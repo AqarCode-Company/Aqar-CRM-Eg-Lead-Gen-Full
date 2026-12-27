@@ -1,10 +1,10 @@
+import { Alert } from '@aqar/ui/layout';
 import { useState } from 'react';
 import { Button, DatePicker, FormField, Input, StatusText, Textarea } from '@aqar/ui/primitives';
 import { TimeField } from '@aqar/ui/time-field';
 import { useI18n } from '@aqar/i18n';
 import { updatePost, type SocialPost } from './socialService';
 import { postErrorText, socialScreenError } from './socialCopy';
-import { SocialNotice } from './SocialNotice';
 
 /**
  * One post, open for editing.
@@ -50,7 +50,10 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
         designBrief: { palette, layout, overlayText: overlay, assetNote },
         videoBrief: {
           hook,
-          shots: shots.split('\n').map((line) => line.trim()).filter(Boolean),
+          shots: shots
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
           onScreenText: post.videoBrief.onScreenText ?? [],
           voiceover,
           durationSeconds: post.videoBrief.durationSeconds ?? 0,
@@ -69,15 +72,21 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
     <div className="crm-stack" data-space="loose">
       {post.pain && (
         <div className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-xs leading-relaxed text-[var(--muted-foreground)]">
-          <div className="font-medium text-[var(--foreground)]">{t('social.post.answers')}: {post.pain.title}</div>
+          <div className="font-medium text-[var(--foreground)]">
+            {t('social.post.answers')}: {post.pain.title}
+          </div>
           <div>«{post.pain.quote}»</div>
           <a className="underline" href={post.pain.source} target="_blank" rel="noreferrer">
             {t('social.post.source')}
           </a>
         </div>
       )}
-      {post.error && <StatusText tone="error" wrap>{postErrorText(post.error, locale)}</StatusText>}
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
+      {post.error && (
+        <StatusText tone="error" wrap>
+          {postErrorText(post.error, locale)}
+        </StatusText>
+      )}
+      {error && <Alert tone="error">{error}</Alert>}
       {saved && <StatusText tone="success">{t('social.post.saved')}</StatusText>}
 
       <FormField label={t('social.post.headline')}>
@@ -97,7 +106,12 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
           <TimeField value={time} onChange={setTime} disabled={locked} />
         </FormField>
         <FormField label={t('social.post.media')}>
-          <Input value={mediaUrl} onChange={(event) => setMediaUrl(event.target.value)} placeholder="https://…" disabled={locked} />
+          <Input
+            value={mediaUrl}
+            onChange={(event) => setMediaUrl(event.target.value)}
+            placeholder="https://…"
+            disabled={locked}
+          />
         </FormField>
       </div>
 
@@ -126,7 +140,12 @@ export function PostEditor({ post, onSaved }: { post: SocialPost; onSaved: (post
             <Textarea rows={3} value={shots} onChange={(event) => setShots(event.target.value)} disabled={locked} />
           </FormField>
           <FormField label={t('social.post.voiceover')}>
-            <Textarea rows={2} value={voiceover} onChange={(event) => setVoiceover(event.target.value)} disabled={locked} />
+            <Textarea
+              rows={2}
+              value={voiceover}
+              onChange={(event) => setVoiceover(event.target.value)}
+              disabled={locked}
+            />
           </FormField>
         </div>
       </div>

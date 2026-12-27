@@ -1,19 +1,9 @@
 import { useEffect, useState } from 'react';
-import {
-  Card,
-  CardHeader,
-  CardTitle,
-  EmptyState,
-  ErrorState,
-  FormField,
-  Input,
-  LoadingState,
-  Progress,
-  StatusText,
-} from '@aqar/ui/primitives';
+import { EmptyState, ErrorState, FormField, Input, LoadingState, Progress, StatusText } from '@aqar/ui/primitives';
 import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { Table } from '@aqar/ui/controls';
 import { Stat } from '@aqar/ui/layout';
+import { SectionCard } from '@aqar/ui/workspace';
 import { useI18n } from '@aqar/i18n';
 import { MapPin } from 'lucide-react';
 import { socialErrorText } from '../social/socialErrors';
@@ -138,25 +128,26 @@ export function CoverageCard({ revision }: { revision: number }) {
             </tbody>
           </Table>
         )}
-        <p className="text-xs text-[var(--muted-foreground)]">{text('readyHint')}</p>
       </>
     );
   };
 
   return (
-    <Card className="crm-panel">
-      <CardHeader>
-        <CardTitle>{text('title')}</CardTitle>
-        {data && data.total > 0 && (
+    <SectionCard
+      title={text('title')}
+      description={data && data.total > 0 ? text('readyHint') : undefined}
+      actions={
+        data && data.total > 0 ? (
           <span className="text-xs text-[var(--muted-foreground)]">
             {text('contacted')
               .replace('{done}', data.contacted.toLocaleString('en-US'))
               .replace('{total}', data.total.toLocaleString('en-US'))}{' '}
             ({sharePercent(data)}%)
           </span>
-        )}
-      </CardHeader>
+        ) : undefined
+      }
+    >
       {body()}
-    </Card>
+    </SectionCard>
   );
 }

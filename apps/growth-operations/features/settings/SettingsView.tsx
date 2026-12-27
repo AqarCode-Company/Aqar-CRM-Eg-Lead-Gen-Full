@@ -228,7 +228,7 @@ export function SettingsView({
 
       {/* General */}
       {tab === 'general' && (
-        <Card className="crm-panel max-w-xl">
+        <Card className="crm-panel">
           <Form onSubmit={(e) => void handleSavePrefs(e)} className="crm-form-rows">
             <FormField label={locale === 'ar' ? 'اسم المالك' : 'Owner Display Name'}>
               <Input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} required />
@@ -556,7 +556,7 @@ export function SettingsView({
                   <div key={tk.id} className="py-[var(--space-3)] flex items-center justify-between gap-[var(--space-3)]">
                     <div className="space-y-[calc(var(--space-1)/2)] min-w-0">
                       <div className="font-medium text-[var(--foreground)]">{tk.label}</div>
-                      <div className="font-mono-tech text-[var(--muted-foreground)]">
+                      <div className="tabular-nums text-[var(--muted-foreground)]">
                         {tk.prefix}... · {tk.scopes.join(', ')} ·{' '}
                         {formatDateTime(new Date(tk.createdAt), locale, workspace.timezone)}
                       </div>

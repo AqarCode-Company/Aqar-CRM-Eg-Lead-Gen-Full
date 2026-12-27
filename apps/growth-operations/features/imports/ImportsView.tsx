@@ -1,14 +1,7 @@
+import { StepList } from '@aqar/ui/workspace';
 import React, { useEffect, useMemo, useState } from 'react';
 import { CardTitle } from '@aqar/ui/primitives';
-import {
-  AlertCircle,
-  ClipboardPaste,
-  Download,
-  FileSpreadsheet,
-  Link2,
-  RotateCcw,
-  Upload,
-} from 'lucide-react';
+import { AlertCircle, ClipboardPaste, Download, FileSpreadsheet, Link2, RotateCcw, Upload } from 'lucide-react';
 import { CAIRO_HOSPITALITY_LEADS_TSV } from './cairoHospitalityLeads';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -36,18 +29,7 @@ import { canUndoBatch, importCopy, importErrorText, importIssueText } from './im
 import type { ImportBatch, MappingTemplate, ReferenceDataBundle } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
 import { Table } from '@aqar/ui/controls';
-import {
-  Button,
-  Card,
-  ConfirmationDialog,
-  Dialog,
-  FormField,
-  Input,
-  LoadingState,
-  Select,
-  StatusText,
-  Textarea,
-} from '@aqar/ui/primitives';
+import { Button, Card, ConfirmationDialog, Dialog, FormField, Input, LoadingState, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { FilePicker } from '@aqar/ui/file-picker';
 
 import { Form } from '@aqar/ui/form';
@@ -481,35 +463,11 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         </div>
       )}
 
-      {/* Wizard Step Indicator */}
-      <div className="crm-grid-5">
-        {(
-          [
-            [1, t('imports.step1')],
-            [2, t('imports.step2')],
-            [3, t('imports.step3')],
-            [4, t('imports.step4')],
-            [5, t('imports.step5')],
-          ] as Array<[1 | 2 | 3 | 4 | 5, string]>
-        ).map(([num, label]) => {
-          const active = step === num;
-          const completed = step > num;
-          return (
-            <div
-              key={num}
-              className={`rounded-[var(--radius)] border px-[var(--space-3)] py-[var(--space-2)] text-xs font-medium truncate ${
-                active
-                  ? 'border-[var(--accent)] bg-[var(--surface-secondary)] text-[var(--foreground)]'
-                  : completed
-                    ? 'border-[var(--border)] bg-[var(--surface)] text-[var(--accent-text)]'
-                    : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
-              }`}
-            >
-              {label}
-            </div>
-          );
-        })}
-      </div>
+      <StepList
+        label={t('imports.title')}
+        current={step}
+        steps={([1, 2, 3, 4, 5] as const).map((num) => t(`imports.step${num}`).replace(/^\d+\.\s*/, ''))}
+      />
 
       {/* Step 1: Source */}
       {step === 1 && (
@@ -786,7 +744,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {step === 4 && (
         <Card className="crm-panel">
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-4)]">
-            <div className="flex flex-wrap items-center gap-[var(--space-4)] text-xs font-mono-tech tabular-nums">
+            <div className="flex flex-wrap items-center gap-[var(--space-4)] text-xs tabular-nums">
               <span className="text-[var(--accent-text)]">
                 {t('imports.newRecords')}: {counts.newCount}
               </span>
@@ -850,11 +808,13 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         </div>
                       ))}
                     </td>
-                    <td className="font-mono-tech tabular-nums" dir="ltr">
-                      <div>{row.phoneE164 || row.phoneRaw || '—'}</div>
+                    <td className="tabular-nums">
+                      <div>
+                        <bdi dir="ltr" className="font-mono-tech">{row.phoneE164 || row.phoneRaw || '—'}</bdi>
+                      </div>
                       {row.mobileE164 && row.mobileE164 !== row.phoneE164 && (
                         <div className="text-2xs text-[var(--accent-text)]">
-                          WA: {row.mobileE164}
+                          <bdi dir="ltr">WA: {row.mobileE164}</bdi>
                         </div>
                       )}
                     </td>
@@ -1056,7 +1016,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                   <div className="font-medium text-[var(--foreground)]">
                     {batch.fileName} · {batch.sourceType}
                   </div>
-                  <div className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <div className="tabular-nums text-[var(--muted-foreground)]">
                     +{batch.createdCount} / ~{batch.updatedCount} / {copy.skipped} {batch.skippedCount} / {copy.errors}{' '}
                     {batch.errorCount} · {formatDateTime(batch.createdAt, locale, timezone)}
                   </div>

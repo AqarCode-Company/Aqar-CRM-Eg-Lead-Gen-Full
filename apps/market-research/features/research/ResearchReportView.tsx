@@ -49,7 +49,15 @@ export function ResearchReportView({ projectId }: { projectId: string }) {
       <PageHeader
         title={copy.reportTitle}
         back={back}
-        actions={<PageHeaderActions primary={<Button onClick={() => window.print()}>{copy.print}</Button>} />}
+        actions={
+          <PageHeaderActions
+            primary={
+              <Button size="sm" onClick={() => window.print()}>
+                {copy.print}
+              </Button>
+            }
+          />
+        }
       />
       <article className="proposal-paper crm-card crm-panel" aria-label={project.title}>
         <div className="crm-stack" data-space="section">

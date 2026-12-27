@@ -1,4 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
+import {
+  DataCard,
+  RecordItem,
+  RecordList,
+  SectionCard,
+  SummaryCard,
+  SummaryGrid,
+  useConfirm,
+} from '@aqar/ui/workspace';
 import { CalendarRange, Copy, Link2, Plus, RefreshCw, Trash2 } from 'lucide-react';
 import { fetchCompanyCard } from '@aqar/api-client';
 import { ClientName } from '@aqar/ui/shell';
@@ -23,10 +32,6 @@ import {
 import { feedAddress, upcomingDays } from './channelCalendar';
 import {
   Button,
-  Card,
-  CardContent,
-  CardDescription,
-  CardTitle,
   Dialog,
   EmptyState,
   ErrorState,
@@ -68,6 +73,7 @@ function dayLabel(day: string, locale: 'ar' | 'en'): { weekday: string; day: str
 }
 
 export function ChannelSyncView({ timezone }: { timezone: string }) {
+  const { confirm, confirmation } = useConfirm();
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
@@ -151,7 +157,14 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
   };
 
   const handleDelete = async (feed: ChannelFeed) => {
-    if (!window.confirm(t('channels.confirmDelete'))) return;
+    if (
+      !(await confirm({
+        title: t('common.delete'),
+        description: t('channels.confirmDelete'),
+        confirmLabel: t('common.delete'),
+      }))
+    )
+      return;
     setBusyId(feed.id);
     try {
       await removeChannelFeed(feed.id);
@@ -166,7 +179,14 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
   };
 
   const handleRotate = async (feed: ChannelFeed) => {
-    if (!window.confirm(t('channels.confirmRotate'))) return;
+    if (
+      !(await confirm({
+        title: t('channels.rotate'),
+        description: t('channels.confirmRotate'),
+        confirmLabel: t('channels.rotate'),
+      }))
+    )
+      return;
     setBusyId(feed.id);
     try {
       await rotateChannelFeedToken(feed.id);
@@ -233,7 +253,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
         actions={
           <PageHeaderActions
             primary={
-              <Button onClick={() => setAddOpen(true)}>
+              <Button size="sm" onClick={() => setAddOpen(true)}>
                 <Plus className="h-4 w-4" />
                 {t('channels.addFeed')}
               </Button>
@@ -244,123 +264,84 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
 
       {loading && <LoadingState rows={5} />}
 
-      {!loading && error && (
-        <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />
-      )}
+      {!loading && error && <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />}
 
       {!loading && !error && overview && (
         <>
-          <div className="crm-grid-4">
-            {[
-              { label: t('channels.statFeeds'), value: String(inbound.length) },
-              { label: t('channels.statNights'), value: String(totalNights) },
-              { label: t('channels.statFailed'), value: String(failed), tone: failed > 0 ? 'error' : undefined },
-              {
-                label: t('channels.statLastSync'),
-                value: lastSync ? formatDateTime(new Date(lastSync), locale, timezone) : t('channels.never'),
-              },
-            ].map((stat) => (
-              <Card key={stat.label} className="p-[var(--space-4)] min-w-0">
-                <CardContent className="grid gap-[var(--space-1)]">
-                  <div className="text-2xs leading-snug text-[var(--muted-foreground)]">{stat.label}</div>
-                  <div
-                    className={`text-sm font-semibold tabular-nums leading-tight sm:text-base ${
-                      stat.tone === 'error' ? 'text-[var(--error-text)]' : 'text-[var(--foreground)]'
-                    }`}
-                  >
-                    {stat.value}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <SummaryGrid label={t('channels.title')}>
+            <SummaryCard label={t('channels.statFeeds')} value={inbound.length} />
+            <SummaryCard label={t('channels.statNights')} value={totalNights} />
+            <SummaryCard label={t('channels.statFailed')} value={failed} tone={failed > 0 ? 'error' : undefined} />
+            <SummaryCard
+              label={t('channels.statLastSync')}
+              value={lastSync ? formatDateTime(new Date(lastSync), locale, timezone) : t('channels.never')}
+            />
+          </SummaryGrid>
 
-          <Card className="crm-panel">
-            <div className="grid min-w-0 gap-[var(--space-1)]">
-              <CardTitle className="flex items-center gap-[var(--space-2)]">
-                <Link2 className="h-4 w-4 text-[var(--accent-text)]" />
-                {t('channels.publishedTitle')}
-              </CardTitle>
-              <CardDescription>{t('channels.publishedDesc')}</CardDescription>
-            </div>
-            <CardContent className="crm-record-stack">
-              {published.length === 0 && (
-                <p className="rounded-[var(--radius)] border border-dashed border-[var(--border)] px-[var(--space-4)] py-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
-                  {t('channels.publishedEmpty')}
-                </p>
-              )}
+          <DataCard
+            title={t('channels.publishedTitle')}
+            description={t('channels.publishedDesc')}
+            count={published.length}
+            empty={published.length === 0 ? <EmptyState icon={Link2} title={t('channels.publishedEmpty')} /> : null}
+          >
+            <RecordList label={t('channels.publishedTitle')}>
               {published.map((feed) => (
-                <div
+                <RecordItem
                   key={feed.id}
-                  className="crm-panel crm-card"
-                  data-surface="secondary"
-                >
-                    <div className="flex min-w-0 flex-wrap items-center gap-[var(--space-2)]">
-                      <span className="text-sm font-semibold text-[var(--foreground)]">{feed.listingName}</span>
-                      <span className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-[calc(var(--space-1)+var(--space-px)+var(--space-px))] py-[calc(var(--space-1)/2)] text-2xs text-[var(--muted-foreground)]">
-                        {t(CHANNEL_LABEL[feed.channel])}
-                      </span>
-                      {statusChip(feed)}
-                    </div>
-                    <div className="grid min-w-0 gap-[var(--space-2)]">
-                      <code
-                        dir="ltr"
-                        className="crm-cell-line w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-[var(--space-3)] py-[var(--space-2)] text-start font-mono-tech text-xs text-[var(--muted-foreground)]"
+                  title={<bdi>{feed.listingName}</bdi>}
+                  detail={t(CHANNEL_LABEL[feed.channel])}
+                  status={statusChip(feed)}
+                  actions={
+                    <>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => {
+                          const address = publishedAddress(feed.outPath);
+                          if (address) void copy(address);
+                        }}
+                        disabled={!feed.outPath}
                       >
-                        {publishedAddress(feed.outPath) ?? '—'}
-                      </code>
-                      <div className="sm:flex sm:flex-wrap sm:gap-2 crm-grid-3">
-                        <Button
-                          size="sm"
-                          className="min-w-0 px-[var(--space-1)] sm:px-3"
-                          variant="outline"
-                          onClick={() => {
-                            const address = publishedAddress(feed.outPath);
-                            if (address) void copy(address);
-                          }}
-                          disabled={!feed.outPath}
-                        >
-                          <Copy className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block" />
-                          {t('channels.copy')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="min-w-0 px-[var(--space-1)] sm:px-3"
-                          variant="ghost"
-                          loading={busyId === feed.id}
-                          onClick={() => void handleRotate(feed)}
-                        >
-                          {t('channels.rotate')}
-                        </Button>
-                        <Button
-                          size="sm"
-                          className="min-w-0 px-[var(--space-1)] sm:px-3"
-                          variant="ghost"
-                          onClick={() => void handleDelete(feed)}
-                          disabled={busyId === feed.id}
-                        >
-                          <Trash2 className="hidden h-3.5 w-3.5 shrink-0 sm:inline-block" />
-                          {t('channels.delete')}
-                        </Button>
-                      </div>
-                    </div>
-                </div>
+                        <Copy aria-hidden="true" />
+                        {t('channels.copy')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        loading={busyId === feed.id}
+                        onClick={() => void handleRotate(feed)}
+                      >
+                        {t('channels.rotate')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void handleDelete(feed)}
+                        disabled={busyId === feed.id}
+                      >
+                        <Trash2 aria-hidden="true" />
+                        {t('channels.delete')}
+                      </Button>
+                    </>
+                  }
+                >
+                  <code
+                    dir="ltr"
+                    className="crm-cell-line w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--canvas)] px-[var(--space-3)] py-[var(--space-2)] text-start font-mono-tech text-xs text-[var(--muted-foreground)]"
+                  >
+                    {publishedAddress(feed.outPath) ?? '—'}
+                  </code>
+                </RecordItem>
               ))}
-            </CardContent>
-          </Card>
+            </RecordList>
+          </DataCard>
 
-          <Card className="crm-panel">
-            <div className="grid min-w-0 gap-[var(--space-1)]">
-              <CardTitle className="flex items-center gap-[var(--space-2)]">
-                <CalendarRange className="h-4 w-4 text-[var(--accent-text)]" />
-                {t('channels.readTitle')}
-              </CardTitle>
-              <CardDescription>
-                {t('channels.readDesc')} · {t('channels.staleHint')} {overview.staleAfterMinutes}
-              </CardDescription>
-            </div>
-            <CardContent className="grid min-w-0 gap-[var(--space-4)]">
-              {inbound.length === 0 ? (
+          <DataCard
+            title={t('channels.readTitle')}
+            description={`${t('channels.readDesc')} · ${t('channels.staleHint')} ${overview.staleAfterMinutes}`}
+            count={inbound.length}
+            empty={
+              inbound.length === 0 ? (
                 <EmptyState
                   icon={CalendarRange}
                   title={t('channels.readEmpty')}
@@ -371,52 +352,60 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                     </Button>
                   }
                 />
-              ) : (
-                <>
-                <ul className="crm-record-stack lg:hidden">
-                  {inbound.map((feed) => (
-                    <li
-                      key={feed.id}
-                      className={`rounded-[var(--radius-card)] border p-[var(--space-3)] ${
-                        selected?.id === feed.id
-                          ? 'border-[var(--accent)]/50 bg-[var(--surface-muted)]'
-                          : 'border-[var(--border)] bg-[var(--surface-secondary)]'
-                      }`}
-                    >
+              ) : null
+            }
+          >
+            <div className="lg:hidden">
+              <RecordList label={t('channels.readTitle')}>
+                {inbound.map((feed) => (
+                  <RecordItem
+                    key={feed.id}
+                    selected={selected?.id === feed.id}
+                    title={
                       <button
                         type="button"
                         onClick={() => setSelectedId(feed.id)}
-                        className="grid w-full min-w-0 gap-[var(--space-1)] text-start"
+                        className="cursor-pointer text-start"
                       >
-                        <div className="crm-row" data-justify="between">
-                          <span className="text-xs font-medium text-[var(--muted-foreground)]">
-                            {t(CHANNEL_LABEL[feed.channel])}
-                          </span>
-                          {statusChip(feed)}
-                        </div>
-                        <div className="crm-cell-line text-sm font-semibold text-[var(--foreground)]">{feed.listingName}</div>
-                        <div className="crm-cell-line h-4 text-2xs text-[var(--muted-foreground)]">{feed.companyName}</div>
-                        <div className="flex flex-wrap items-center gap-x-[var(--space-4)] gap-y-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">
-                          <span>
-                            {t('channels.colLastSync')}:{' '}
-                            {feed.lastSyncedAt
-                              ? formatDateTime(new Date(feed.lastSyncedAt), locale, timezone)
-                              : t('channels.never')}
-                          </span>
-                          <span className="tabular-nums">
-                            {t('channels.colNights')}: {feed.takenNights}
-                          </span>
-                        </div>
-                        <p className="crm-cell-line h-4 text-2xs leading-snug text-[var(--error-text)]">
-                          {feed.lastStatus === 'failed' ? errorText(feed.lastError) : null}
+                        <bdi>{feed.listingName}</bdi>
+                      </button>
+                    }
+                    detail={
+                      <>
+                        <p>
+                          {t(CHANNEL_LABEL[feed.channel])}
+                          {feed.companyId && feed.companyName && (
+                            <>
+                              {' · '}
+                              <ClientName
+                                companyId={feed.companyId}
+                                name={feed.companyName}
+                                load={fetchCompanyCard}
+                                className="hover:text-[var(--accent-text)] hover:underline"
+                              />
+                            </>
+                          )}
                         </p>
+                        <p>
+                          {t('channels.colLastSync')}:{' '}
+                          {feed.lastSyncedAt
+                            ? formatDateTime(new Date(feed.lastSyncedAt), locale, timezone)
+                            : t('channels.never')}{' '}
+                          · {t('channels.colNights')}: {feed.takenNights}
+                        </p>
+                        {feed.lastStatus === 'failed' && (
+                          <p className="text-[var(--error-text)]">{errorText(feed.lastError)}</p>
+                        )}
                         {feed.lastStatus === 'failed' && feed.nextRetryAt && (
-                          <p className="crm-cell-line text-2xs leading-snug text-[var(--muted-foreground)]">
+                          <p>
                             {t('channels.nextRetry')}: {formatDateTime(new Date(feed.nextRetryAt), locale, timezone)}
                           </p>
                         )}
-                      </button>
-                      <div className="mt-[var(--space-2)] flex items-center gap-[var(--space-2)]">
+                      </>
+                    }
+                    status={statusChip(feed)}
+                    actions={
+                      <>
                         <Button
                           size="sm"
                           variant="outline"
@@ -435,170 +424,178 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           <Trash2 className="h-3.5 w-3.5" />
                           {t('channels.delete')}
                         </Button>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
+                      </>
+                    }
+                  />
+                ))}
+              </RecordList>
+            </div>
 
-                <div className="hidden min-w-0 lg:block">
-                <Table className="crm-cell-pad crm-uniform-table table-fixed text-start" minInline="narrow">
-                  <colgroup>
-                    <col className="crm-col-narrow" />
-                    <col className="crm-col-wide" />
-                    <col className="crm-col-wide" />
-                    <col />
-                    <col className="crm-col-narrow" />
-                    <col className="w-36" />
-                  </colgroup>
-                  <thead className="text-xs text-[var(--muted-foreground)]">
-                    <tr>
-                      <TH>{t('channels.colChannel')}</TH>
-                      <TH>{t('channels.colListing')}</TH>
-                      <TH>{t('channels.colLastSync')}</TH>
-                      <TH>{t('channels.colStatus')}</TH>
-                      <TH className="text-center">{t('channels.colNights')}</TH>
-                      <TH>{t('channels.colActions')}</TH>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[var(--border)]">
-                    {inbound.map((feed) => (
-                      <tr
-                        key={feed.id}
-                        tabIndex={0}
-                        aria-current={selected?.id === feed.id ? 'true' : undefined}
-                        onClick={() => setSelectedId(feed.id)}
-                        onKeyDown={(event) => {
-                          if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
-                            event.preventDefault();
-                            setSelectedId(feed.id);
-                          }
-                        }}
-                        className={`cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60 ${
-                          selected?.id === feed.id ? 'bg-[var(--surface-muted)]' : ''
-                        }`}
-                      >
-                        <TD className="whitespace-nowrap text-xs font-medium">{t(CHANNEL_LABEL[feed.channel])}</TD>
-                        <TD>
-                          <div className="crm-cell-line text-sm text-[var(--foreground)]">{feed.listingName}</div>
-                          {feed.companyId && feed.companyName && (
-                            <div className="crm-cell-line text-2xs text-[var(--muted-foreground)]">
-                              <ClientName companyId={feed.companyId} name={feed.companyName} load={fetchCompanyCard} className="hover:text-[var(--accent-text)] hover:underline" />
+            <div className="hidden min-w-0 lg:block">
+              <Table className="crm-cell-pad crm-uniform-table table-fixed text-start" minInline="narrow">
+                <colgroup>
+                  <col className="crm-col-narrow" />
+                  <col className="crm-col-wide" />
+                  <col className="crm-col-wide" />
+                  <col />
+                  <col className="crm-col-narrow" />
+                  <col className="w-36" />
+                </colgroup>
+                <thead className="text-xs text-[var(--muted-foreground)]">
+                  <tr>
+                    <TH>{t('channels.colChannel')}</TH>
+                    <TH>{t('channels.colListing')}</TH>
+                    <TH>{t('channels.colLastSync')}</TH>
+                    <TH>{t('channels.colStatus')}</TH>
+                    <TH className="text-center">{t('channels.colNights')}</TH>
+                    <TH>{t('channels.colActions')}</TH>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[var(--border)]">
+                  {inbound.map((feed) => (
+                    <tr
+                      key={feed.id}
+                      tabIndex={0}
+                      aria-current={selected?.id === feed.id ? 'true' : undefined}
+                      onClick={() => setSelectedId(feed.id)}
+                      onKeyDown={(event) => {
+                        if (event.target === event.currentTarget && (event.key === 'Enter' || event.key === ' ')) {
+                          event.preventDefault();
+                          setSelectedId(feed.id);
+                        }
+                      }}
+                      className={`cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]/60 ${
+                        selected?.id === feed.id ? 'bg-[var(--surface-muted)]' : ''
+                      }`}
+                    >
+                      <TD className="whitespace-nowrap text-xs font-medium">{t(CHANNEL_LABEL[feed.channel])}</TD>
+                      <TD>
+                        <div className="crm-cell-line text-sm text-[var(--foreground)]">{feed.listingName}</div>
+                        {feed.companyId && feed.companyName && (
+                          <div className="crm-cell-line text-2xs text-[var(--muted-foreground)]">
+                            <ClientName
+                              companyId={feed.companyId}
+                              name={feed.companyName}
+                              load={fetchCompanyCard}
+                              className="hover:text-[var(--accent-text)] hover:underline"
+                            />
+                          </div>
+                        )}
+                      </TD>
+                      <TD className="whitespace-nowrap text-xs text-[var(--muted-foreground)]">
+                        {feed.lastSyncedAt
+                          ? formatDateTime(new Date(feed.lastSyncedAt), locale, timezone)
+                          : t('channels.never')}
+                      </TD>
+                      <TD>
+                        <div className="grid min-w-0 gap-[var(--space-1)] leading-snug">
+                          {statusChip(feed)}
+                          {feed.lastStatus === 'failed' && feed.lastError && (
+                            <div className="crm-cell-line text-2xs leading-snug text-[var(--error-text)]">
+                              {errorText(feed.lastError)}
                             </div>
                           )}
-                        </TD>
-                        <TD className="whitespace-nowrap text-xs text-[var(--muted-foreground)]">
-                          {feed.lastSyncedAt
-                            ? formatDateTime(new Date(feed.lastSyncedAt), locale, timezone)
-                            : t('channels.never')}
-                        </TD>
-                        <TD>
-                          <div className="grid min-w-0 gap-[var(--space-1)] leading-snug">
-                            {statusChip(feed)}
-                            {feed.lastStatus === 'failed' && feed.lastError && (
-                              <div className="crm-cell-line text-2xs leading-snug text-[var(--error-text)]">
-                                {errorText(feed.lastError)}
-                              </div>
-                            )}
-                            {feed.lastStatus === 'failed' && feed.nextRetryAt && (
-                              <div className="crm-cell-line text-2xs leading-snug text-[var(--muted-foreground)]">
-                                {t('channels.nextRetry')}: {formatDateTime(new Date(feed.nextRetryAt), locale, timezone)}
-                              </div>
-                            )}
-                          </div>
-                        </TD>
-                        <TD className="text-center text-xs tabular-nums">{feed.takenNights}</TD>
-                        <TD>
-                          <div className="flex items-center justify-start gap-[var(--space-1)]">
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              loading={busyId === feed.id}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                void handleSync(feed);
-                              }}
-                            >
-                              <RefreshCw className="h-3.5 w-3.5" />
-                              {busyId === feed.id ? t('channels.syncing') : t('channels.syncNow')}
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              aria-label={t('channels.delete')}
-                              onClick={(event) => {
-                                event.stopPropagation();
-                                void handleDelete(feed);
-                              }}
-                            >
-                              <Trash2 className="h-4 w-4" />
-                            </Button>
-                          </div>
-                        </TD>
-                      </tr>
-                    ))}
-                  </tbody>
-                </Table>
-                </div>
-                </>
-              )}
-
-              {selected && (
-                <div className="crm-card p-[var(--space-3)]" data-surface="secondary">
-                  <div className="mb-[var(--space-2)] flex flex-wrap items-center justify-between gap-[var(--space-2)]">
-                    <div className="text-xs font-semibold text-[var(--foreground)]">
-                      {t('channels.nightsTitle')} · {selected.listingName}
-                    </div>
-                    <div className="crm-row text-2xs text-[var(--muted-foreground)]" data-wrap="false" data-space="loose">
-                      <span className="flex items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))]">
-                        <span className="inline-block h-2.5 w-2.5 rounded-[var(--radius-xs)] border border-[var(--accent)]/60 bg-[var(--accent)]/25" />
-                        {t('channels.legendTaken')}
-                      </span>
-                      <span className="flex items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))]">
-                        <span className="inline-block h-2.5 w-2.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)]" />
-                        {t('channels.legendFree')}
-                      </span>
-                      <span className="tabular-nums">
-                        {heldInView} / {days.length}
-                      </span>
-                    </div>
-                  </div>
-                  {selected.lastStatus === 'failed' && (selected.lastError || selected.nextRetryAt) && (
-                    <p className="mb-[var(--space-3)] break-words text-xs leading-normal text-[var(--error-text)]">
-                      {errorText(selected.lastError)}
-                      {selected.nextRetryAt && (
-                        <span className="block text-[var(--muted-foreground)]">
-                          {t('channels.nextRetry')}: {formatDateTime(new Date(selected.nextRetryAt), locale, timezone)}
-                        </span>
-                      )}
-                    </p>
-                  )}
-                  <div className="crm-week-strip">
-                    {days.map((day) => {
-                      const held = heldNights.has(day);
-                      const { weekday, day: dayNumber } = dayLabel(day, locale);
-                      return (
-                        <div
-                          key={day}
-                          className={`min-w-0 rounded-[var(--radius)] border px-[var(--space-1)] py-[calc(var(--space-1)+var(--space-px)+var(--space-px))] text-center ${
-                            held
-                              ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--foreground)]'
-                              : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
-                          }`}
-                          title={`${day} · ${held ? t('channels.legendTaken') : t('channels.legendFree')}`}
-                        >
-                          <div className="truncate text-3xs leading-tight">{weekday}</div>
-                          <div className="text-xs font-semibold tabular-nums">{dayNumber}</div>
+                          {feed.lastStatus === 'failed' && feed.nextRetryAt && (
+                            <div className="crm-cell-line text-2xs leading-snug text-[var(--muted-foreground)]">
+                              {t('channels.nextRetry')}: {formatDateTime(new Date(feed.nextRetryAt), locale, timezone)}
+                            </div>
+                          )}
                         </div>
-                      );
-                    })}
-                  </div>
-                  {heldInView === 0 && (
-                    <p className="mt-[var(--space-2)] text-2xs text-[var(--muted-foreground)]">{t('channels.nightsEmpty')}</p>
-                  )}
+                      </TD>
+                      <TD className="text-center text-xs tabular-nums">{feed.takenNights}</TD>
+                      <TD>
+                        <div className="flex items-center justify-start gap-[var(--space-1)]">
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            loading={busyId === feed.id}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void handleSync(feed);
+                            }}
+                          >
+                            <RefreshCw className="h-3.5 w-3.5" />
+                            {busyId === feed.id ? t('channels.syncing') : t('channels.syncNow')}
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            aria-label={t('channels.delete')}
+                            onClick={(event) => {
+                              event.stopPropagation();
+                              void handleDelete(feed);
+                            }}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TD>
+                    </tr>
+                  ))}
+                </tbody>
+              </Table>
+            </div>
+          </DataCard>
+          {selected && (
+            <SectionCard
+              title={
+                <>
+                  {t('channels.nightsTitle')} · <bdi>{selected.listingName}</bdi>
+                </>
+              }
+              actions={
+                <div className="crm-row text-2xs text-[var(--muted-foreground)]" data-space="loose">
+                  <span className="flex items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))]">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[var(--radius-xs)] border border-[var(--accent)]/60 bg-[var(--accent)]/25" />
+                    {t('channels.legendTaken')}
+                  </span>
+                  <span className="flex items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))]">
+                    <span className="inline-block h-2.5 w-2.5 rounded-[var(--radius-xs)] border border-[var(--border)] bg-[var(--surface)]" />
+                    {t('channels.legendFree')}
+                  </span>
+                  <span className="tabular-nums">
+                    {heldInView} / {days.length}
+                  </span>
                 </div>
+              }
+            >
+              {selected.lastStatus === 'failed' && (selected.lastError || selected.nextRetryAt) && (
+                <p className="mb-[var(--space-3)] break-words text-xs leading-normal text-[var(--error-text)]">
+                  {errorText(selected.lastError)}
+                  {selected.nextRetryAt && (
+                    <span className="block text-[var(--muted-foreground)]">
+                      {t('channels.nextRetry')}: {formatDateTime(new Date(selected.nextRetryAt), locale, timezone)}
+                    </span>
+                  )}
+                </p>
               )}
-            </CardContent>
-          </Card>
+              <div className="crm-week-strip">
+                {days.map((day) => {
+                  const held = heldNights.has(day);
+                  const { weekday, day: dayNumber } = dayLabel(day, locale);
+                  return (
+                    <div
+                      key={day}
+                      className={`min-w-0 rounded-[var(--radius)] border px-[var(--space-1)] py-[calc(var(--space-1)+var(--space-px)+var(--space-px))] text-center ${
+                        held
+                          ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--foreground)]'
+                          : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
+                      }`}
+                      title={`${day} · ${held ? t('channels.legendTaken') : t('channels.legendFree')}`}
+                    >
+                      <div className="truncate text-3xs leading-tight">{weekday}</div>
+                      <div className="text-xs font-semibold tabular-nums">{dayNumber}</div>
+                    </div>
+                  );
+                })}
+              </div>
+              {heldInView === 0 && (
+                <p className="mt-[var(--space-2)] text-2xs text-[var(--muted-foreground)]">
+                  {t('channels.nightsEmpty')}
+                </p>
+              )}
+            </SectionCard>
+          )}
         </>
       )}
 
@@ -654,12 +651,16 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
             </FormField>
           )}
           {formError && (
-            <div role="alert" className="rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--error-muted)] p-[calc(var(--space-2)+var(--space-px)+var(--space-px))] text-xs text-[var(--error-text)]">
+            <div
+              role="alert"
+              className="rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--error-muted)] p-[calc(var(--space-2)+var(--space-px)+var(--space-px))] text-xs text-[var(--error-text)]"
+            >
               {formError}
             </div>
           )}
         </Form>
       </Dialog>
+      {confirmation}
     </div>
   );
 }

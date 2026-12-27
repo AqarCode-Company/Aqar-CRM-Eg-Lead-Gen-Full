@@ -1,13 +1,15 @@
+import { DataCard, FilterCard, RecordItem, RecordList, SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { Building2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Card, CardHeader, CardTitle, EmptyState, Input, Select } from '@aqar/ui/primitives';
+import { EmptyState, Input, Select } from '@aqar/ui/primitives';
 import { useScope } from '@aqar/ui/shell/scope';
 import { Table } from '@aqar/ui/controls';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { useI18n } from '@aqar/i18n';
 import { socialErrorText } from '../social/socialErrors';
-import { SocialNotice } from '../social/SocialNotice';
-import { Stat } from '@aqar/ui/layout';
+import { Alert } from '@aqar/ui/layout';
 import { PageHeader } from '@aqar/ui/page-header';
 import { formatDateOnly } from '@aqar/ui/formatting';
 import { CoverageCard } from './CoverageCard';
@@ -113,8 +115,7 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     setPage(1);
   };
 
-  const contactDate = (value: string | null) =>
-    formatDateOnly(value ? new Date(value) : null, locale, timezone);
+  const contactDate = (value: string | null) => formatDateOnly(value ? new Date(value) : null, locale, timezone);
 
   const move = async (row: ProspectRow, bucket: string) => {
     const choice = STAGE_CHOICES.find((entry) => entry.bucket === bucket);
@@ -145,211 +146,205 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     <div className="crm-page-stack">
       <PageHeader title={t('prospects.title')} subtitle={t('prospects.subtitle')} />
 
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('prospects.funnel')}</CardTitle>
-          <span className="text-xs text-[var(--muted-foreground)]">
-            {loading
-              ? t('common.loading')
-              : `${total.toLocaleString('en-US')} ${t('prospects.recordsSuffix')}`}
-          </span>
-        </CardHeader>
-        <div className="crm-grid-4">
-          {(overview?.buckets ?? []).map((bucket) => {
-            const share = total > 0 ? Math.round((bucket.count / total) * 100) : 0;
-            const active = filters.bucket === bucket.key;
-            return (
-              <Stat
-                key={bucket.key}
-                label={t(`prospects.buckets.${bucket.key}`)}
-                hint={`${share}%`}
-                value={bucket.count.toLocaleString('en-US')}
-                share={share}
-                tone={BUCKET_TONE[bucket.key]}
-                onClick={() => setFilter('bucket', active ? '' : bucket.key)}
-                pressed={active}
-              />
-            );
-          })}
-        </div>
-      </Card>
+      <SummaryGrid label={t('prospects.funnel')}>
+        {(overview?.buckets ?? []).map((bucket) => {
+          const share = total > 0 ? Math.round((bucket.count / total) * 100) : 0;
+          const active = filters.bucket === bucket.key;
+          return (
+            <SummaryCard
+              key={bucket.key}
+              label={t(`prospects.buckets.${bucket.key}`)}
+              hint={`${share}%`}
+              value={bucket.count.toLocaleString('en-US')}
+              share={share}
+              tone={BUCKET_TONE[bucket.key]}
+              onClick={() => setFilter('bucket', active ? '' : bucket.key)}
+              pressed={active}
+            />
+          );
+        })}
+      </SummaryGrid>
 
       <CoverageCard revision={moves} />
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('prospects.list')}</CardTitle>
-        </CardHeader>
-        <div className="crm-grid-5">
+      <FilterCard
+        search={
           <Input
-            className="crm-filter-search"
             value={filters.search}
             onChange={(event) => setFilter('search', event.target.value)}
             placeholder={t('prospects.searchPlaceholder')}
             aria-label={t('common.search')}
           />
-          <Select
-            value={filters.governorateId}
-            onValueChange={(value) => setFilter('governorateId', value)}
-            aria-label={t('prospects.governorate')}
-          >
-            <option value="">{t('prospects.allGovernorates')}</option>
-            {(overview?.governorates ?? []).map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.label} ({row.count})
-              </option>
-            ))}
-          </Select>
-          <Select value={filters.sourceId} onValueChange={(value) => setFilter('sourceId', value)} aria-label={t('prospects.source')}>
-            <option value="">{t('prospects.allSources')}</option>
-            {(overview?.sources ?? []).map((row) => (
-              <option key={row.id} value={row.id}>
-                {row.label} ({row.count})
-              </option>
-            ))}
-          </Select>
-          <Select
-            value={filters.website}
-            onValueChange={(value) => setFilter('website', value as ProspectFilters['website'])}
-            aria-label={t('prospects.website')}
-          >
-            <option value="">{t('prospects.allWebsites')}</option>
-            <option value="yes">{t('prospects.websiteYes')}</option>
-            <option value="no">{t('prospects.websiteNone')}</option>
-            <option value="stale">{t('prospects.websiteStale')}</option>
-          </Select>
-          <Select
-            value={filters.lastContact}
-            onValueChange={(value) => setFilter('lastContact', value as ProspectFilters['lastContact'])}
-            aria-label={t('prospects.lastContact')}
-          >
-            <option value="">{t('prospects.allLastContact')}</option>
-            <option value="never">{t('prospects.neverContacted')}</option>
-            <option value="7">{t('prospects.last7Days')}</option>
-            <option value="30">{t('prospects.last30Days')}</option>
-            <option value="90">{t('prospects.last90Days')}</option>
-          </Select>
-        </div>
+        }
+      >
+        <Select
+          value={filters.governorateId}
+          onValueChange={(value) => setFilter('governorateId', value)}
+          aria-label={t('prospects.governorate')}
+        >
+          <option value="">{t('prospects.allGovernorates')}</option>
+          {(overview?.governorates ?? []).map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.label} ({row.count})
+            </option>
+          ))}
+        </Select>
+        <Select
+          value={filters.sourceId}
+          onValueChange={(value) => setFilter('sourceId', value)}
+          aria-label={t('prospects.source')}
+        >
+          <option value="">{t('prospects.allSources')}</option>
+          {(overview?.sources ?? []).map((row) => (
+            <option key={row.id} value={row.id}>
+              {row.label} ({row.count})
+            </option>
+          ))}
+        </Select>
+        <Select
+          value={filters.website}
+          onValueChange={(value) => setFilter('website', value as ProspectFilters['website'])}
+          aria-label={t('prospects.website')}
+        >
+          <option value="">{t('prospects.allWebsites')}</option>
+          <option value="yes">{t('prospects.websiteYes')}</option>
+          <option value="no">{t('prospects.websiteNone')}</option>
+          <option value="stale">{t('prospects.websiteStale')}</option>
+        </Select>
+        <Select
+          value={filters.lastContact}
+          onValueChange={(value) => setFilter('lastContact', value as ProspectFilters['lastContact'])}
+          aria-label={t('prospects.lastContact')}
+        >
+          <option value="">{t('prospects.allLastContact')}</option>
+          <option value="never">{t('prospects.neverContacted')}</option>
+          <option value="7">{t('prospects.last7Days')}</option>
+          <option value="30">{t('prospects.last30Days')}</option>
+          <option value="90">{t('prospects.last90Days')}</option>
+        </Select>
+      </FilterCard>
 
-        {showEmpty ? (
-          <EmptyState
-            icon={Building2}
-            title={t('common.noData')}
-            description={t('prospects.empty')}
-          />
-        ) : (
-          <>
-        {/* Not a `crm-table-workspace`: that frame fits a whole page into the window, and with the
-            funnel above the filters it squeezed the panels until they overlapped. */}
+      <DataCard
+        title={t('prospects.list')}
+        count={loading ? null : total.toLocaleString('en-US')}
+        loading={loading && !data}
+        empty={
+          showEmpty ? (
+            <EmptyState icon={Building2} title={t('common.noData')} description={t('prospects.empty')} />
+          ) : null
+        }
+      >
         <div className="hidden md:block">
-          <Table className="crm-cell-pad" minInline="narrow" scroll="default">
-              <thead>
-                <tr className="text-xs text-[var(--muted-foreground)]">
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.name')}</th>
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.governorate')}</th>
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.source')}</th>
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.website')}</th>
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.lastContact')}</th>
-                  <th scope="col" className="text-start font-medium whitespace-nowrap">{t('prospects.status')}</th>
+          <Table className="crm-cell-pad" minInline="narrow">
+            <thead>
+              <tr className="text-xs text-[var(--muted-foreground)]">
+                <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  {t('prospects.name')}
+                </th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  {t('prospects.governorate')}
+                </th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  {t('prospects.source')}
+                </th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  {t('prospects.website')}
+                </th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  {t('prospects.lastContact')}
+                </th>
+                <th scope="col" className="text-start font-medium whitespace-nowrap">
+                  {t('prospects.status')}
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {items.map((row) => (
+                <tr key={row.id} className="border-t border-[var(--border)]">
+                  <td>
+                    <ClientName
+                      companyId={row.id}
+                      name={row.name}
+                      load={fetchCompanyCard}
+                      onOpen={onSelectCompany}
+                      className="text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
+                    />
+                  </td>
+                  <td className="text-[var(--muted-foreground)]">{row.region ?? '—'}</td>
+                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">{row.source ?? '—'}</td>
+                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">
+                    {row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}
+                  </td>
+                  <td className="text-[var(--muted-foreground)] whitespace-nowrap">{contactDate(row.lastContactAt)}</td>
+                  <td>
+                    <Select
+                      value={row.bucket ?? ''}
+                      placeholder={row.stageCode}
+                      onValueChange={(value) => void move(row, value)}
+                      disabled={moving === row.id}
+                      aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
+                    >
+                      {STAGE_CHOICES.map((choice) => (
+                        <option key={choice.bucket} value={choice.bucket}>
+                          {t(`prospects.buckets.${choice.bucket}`)}
+                        </option>
+                      ))}
+                    </Select>
+                  </td>
                 </tr>
-              </thead>
-              <tbody>
-                {(data?.items ?? []).map((row) => (
-                  <tr key={row.id} className="border-t border-[var(--border)]">
-                    <td>
-                      <button
-                        type="button"
-                        onClick={() => onSelectCompany(row.id)}
-                        className="text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-                      >
-                        {row.name}
-                      </button>
-                    </td>
-                    <td className="text-[var(--muted-foreground)]">
-                      {row.region ?? '—'}
-                    </td>
-                    <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                      {row.source ?? '—'}
-                    </td>
-                    <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                      {row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}
-                    </td>
-                    <td className="text-[var(--muted-foreground)] whitespace-nowrap">
-                      {contactDate(row.lastContactAt)}
-                    </td>
-                    <td>
-                      <Select
-                        value={row.bucket ?? ''}
-                  placeholder={row.stageCode}
-                        onValueChange={(value) => void move(row, value)}
-                        disabled={moving === row.id}
-                        aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
-                      >
-                        {STAGE_CHOICES.map((choice) => (
-                          <option key={choice.bucket} value={choice.bucket}>
-                            {t(`prospects.buckets.${choice.bucket}`)}
-                          </option>
-                        ))}
-                      </Select>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
+              ))}
+            </tbody>
           </Table>
         </div>
 
-        {/* One prospect per card below md: the table needs a sideways scroll at 390, and a card does
-            not. Same fields, same state picker, same handler. */}
-        <div className="grid gap-[var(--space-3)] md:hidden">
-          {(data?.items ?? []).map((row) => (
-            <div
-              key={row.id}
-              className="card-anatomy rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-secondary)]/40"
-            >
-              <button
-                type="button"
-                onClick={() => onSelectCompany(row.id)}
-                className="text-start text-sm font-medium text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-              >
-                {row.name}
-              </button>
-              <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.governorate')}</span>
-                <span className="text-xs text-[var(--foreground)]">{row.region ?? '—'}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.website')}</span>
-                <span className="text-xs text-[var(--foreground)]">{row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo')}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.lastContact')}</span>
-                <span className="text-xs text-[var(--foreground)]">{contactDate(row.lastContactAt)}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-xs text-[var(--muted-foreground)]">{t('prospects.status')}</span>
-                <Select
-                  value={row.bucket ?? ''}
-                  placeholder={row.stageCode}
-                  onValueChange={(value) => void move(row, value)}
-                  disabled={moving === row.id}
-                  aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
-                >
-                  {STAGE_CHOICES.map((choice) => (
-                    <option key={choice.bucket} value={choice.bucket}>
-                      {t(`prospects.buckets.${choice.bucket}`)}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-          ))}
+        {/* One prospect per row below md: the table needs a sideways scroll at 390, and a record row
+            does not. Same fields, same state picker, same handler. */}
+        <div className="md:hidden">
+          <RecordList label={t('prospects.list')}>
+            {items.map((row) => (
+              <RecordItem
+                key={row.id}
+                title={
+                  <ClientName
+                    companyId={row.id}
+                    name={row.name}
+                    load={fetchCompanyCard}
+                    onOpen={onSelectCompany}
+                    className="text-start cursor-pointer"
+                  />
+                }
+                detail={[
+                  row.region,
+                  row.hasWebsite ? t('prospects.websiteYes') : t('prospects.websiteNo'),
+                  `${t('prospects.lastContact')}: ${contactDate(row.lastContactAt)}`,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+                actions={
+                  <Select
+                    value={row.bucket ?? ''}
+                    placeholder={row.stageCode}
+                    onValueChange={(value) => void move(row, value)}
+                    disabled={moving === row.id}
+                    aria-label={`${t('prospects.rowStateAria')} ${row.name}`}
+                  >
+                    {STAGE_CHOICES.map((choice) => (
+                      <option key={choice.bucket} value={choice.bucket}>
+                        {t(`prospects.buckets.${choice.bucket}`)}
+                      </option>
+                    ))}
+                  </Select>
+                }
+              />
+            ))}
+          </RecordList>
         </div>
-          </>
-        )}
+      </DataCard>
 
+      {!showEmpty && (
         <DataPagination
           page={page}
           pageSize={pageSize}
@@ -361,7 +356,7 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
           }}
           locale={locale}
         />
-      </Card>
+      )}
     </div>
   );
 }

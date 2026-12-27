@@ -56,6 +56,11 @@ export const riskSeverityLabel = (value: string, locale: Locale): string => RISK
 const optionsFrom = (map: LabelMap): Array<{ value: string; label: string }> =>
   Object.entries(map).map(([value, label]) => ({ value, label }));
 
+export const briefStatusOptions = (locale: Locale) => optionsFrom(BRIEF_STATUS[locale]);
+export const briefStatusTone = (value: string): 'info' | 'success' | 'neutral' =>
+  value === 'review' ? 'info' : value === 'approved' ? 'success' : 'neutral';
+export const riskSeverityTone = (value: string): 'error' | 'warning' | 'neutral' =>
+  value === 'high' ? 'error' : value === 'medium' ? 'warning' : 'neutral';
 export const feasibilityOptions = (locale: Locale) => optionsFrom(FEASIBILITY[locale]);
 export const requirementKindOptions = (locale: Locale) => optionsFrom(REQUIREMENT_KIND[locale]);
 export const requirementPriorityOptions = (locale: Locale) => optionsFrom(REQUIREMENT_PRIORITY[locale]);

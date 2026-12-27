@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@aqar/i18n';
@@ -95,7 +95,7 @@ describe('the solutions route', () => {
     service.fetchSolutions.mockResolvedValue([solution()]);
     renderRoute();
     expect(await screen.findByText('Hotel onboarding')).toBeTruthy();
-    expect(screen.getByText('Draft')).toBeTruthy();
+    expect(within(screen.getByRole('list', { name: 'Solutions in this workspace' })).getByText('Draft')).toBeTruthy();
     expect(screen.getByText('2 requirements · 1 risk')).toBeTruthy();
     // The row is a real link, so the solution can be sent to someone and reloaded.
     expect(screen.getByRole('link', { name: 'Hotel onboarding' }).getAttribute('href')).toBe('/solutions/solution-1');
@@ -105,7 +105,8 @@ describe('the solutions route', () => {
     service.fetchSolutions.mockResolvedValue([]);
     service.saveSolution.mockResolvedValue(solution({ id: 'solution-9', title: 'Delivery handover' }));
     renderRoute();
-    await screen.findByText('No solution yet. The first one starts above.');
+    await screen.findByText('No solution yet.');
+    fireEvent.click(screen.getAllByRole('button', { name: 'New solution' })[0]!);
 
     fireEvent.change(screen.getByLabelText(/^Solution title/), { target: { value: 'Delivery handover' } });
     fireEvent.change(screen.getByLabelText('The problem it answers'), { target: { value: 'Nothing is recorded' } });
@@ -122,13 +123,44 @@ describe('the solutions route', () => {
   it('refuses an empty title without calling the API', async () => {
     service.fetchSolutions.mockResolvedValue([]);
     renderRoute();
-    await screen.findByText('No solution yet. The first one starts above.');
+    await screen.findByText('No solution yet.');
+    fireEvent.click(screen.getAllByRole('button', { name: 'New solution' })[0]!);
 
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Create solution' }));
     });
-    expect(await screen.findByText('A solution title is required.')).toBeTruthy();
+    expect(await screen.findByText(/Complete the required fields|أكمل الحقول المطلوبة/)).toBeTruthy();
     expect(service.saveSolution).not.toHaveBeenCalled();
+  });
+
+  it('keeps the dialog and what was typed when the save is refused', async () => {
+    service.fetchSolutions.mockResolvedValue([]);
+    service.saveSolution.mockRejectedValue(new Error('refused'));
+    renderRoute();
+    await screen.findByText('No solution yet.');
+    fireEvent.click(screen.getAllByRole('button', { name: 'New solution' })[0]!);
+    fireEvent.change(screen.getByLabelText(/^Solution title/), { target: { value: 'Delivery handover' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Create solution' }));
+    });
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect((screen.getByLabelText(/^Solution title/) as HTMLInputElement).value).toBe('Delivery handover');
+    expect(nav.push).not.toHaveBeenCalled();
+  });
+
+  it('narrows the list by search and by status', async () => {
+    service.fetchSolutions.mockResolvedValue([
+      solution(),
+      solution({ id: 'solution-2', title: 'Payroll', problem: 'Paper sheets', status: 'approved' }),
+    ]);
+    renderRoute();
+    await screen.findByText('Payroll');
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'pay' } });
+    expect(screen.queryByText('Hotel onboarding')).toBeNull();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: /^Draft/ }));
+    expect(screen.queryByText('Payroll')).toBeNull();
+    expect(screen.getByText('Hotel onboarding')).toBeTruthy();
   });
 
   it('drops the previous account rows when the session changes, and ignores a late response', async () => {

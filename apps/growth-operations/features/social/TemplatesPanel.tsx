@@ -1,17 +1,15 @@
+import { Alert } from '@aqar/ui/layout';
+import { MessageSquareText } from 'lucide-react';
+import { EmptyState } from '@aqar/ui/primitives';
+import { FactsGrid, SectionCard } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@aqar/ui/primitives';
+import { Button } from '@aqar/ui/primitives';
 import { Badge } from '@aqar/ui/controls';
 import { useI18n } from '@aqar/i18n';
 import { formatDateTime } from '@aqar/ui/formatting';
-import {
-  fetchTemplates,
-  syncTemplates,
-  type MessageTemplate,
-  type TemplateAccount,
-} from './templateService';
+import { fetchTemplates, syncTemplates, type MessageTemplate, type TemplateAccount } from './templateService';
 import { socialErrorText } from './socialErrors';
-import { SocialNotice } from './SocialNotice';
 
 /**
  * The templates screen: what Meta has approved, what it refused, and what is still waiting.
@@ -79,81 +77,68 @@ export function TemplatesPanel() {
   const waba = accounts.find((entry) => entry.waba) ?? null;
 
   return (
-    <div className="section-stack">
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+    <div className="crm-page-stack">
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('social.templates.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="card-rows">
-          <p className="text-xs leading-relaxed text-[var(--muted-foreground)]">{t('social.templates.intro')}</p>
-          <div className="flex flex-wrap items-end gap-[var(--space-3)]">
-            <Button variant="secondary" loading={busy} onClick={() => void sync()} disabled={!waba}>
-              <RefreshCw className="w-4 h-4" />
-              {t('social.templates.sync')}
-            </Button>
-            <div className="flex flex-wrap gap-[var(--space-3)] text-xs text-[var(--muted-foreground)]">
-              <span>
-                {t('social.templates.status.approved')}: {counts.approved}
-              </span>
-              <span>
-                {t('social.templates.status.pending')}: {counts.pending}
-              </span>
-              <span>
-                {t('social.templates.status.rejected')}: {counts.rejected}
-              </span>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
+      <SectionCard
+        title={t('social.templates.title')}
+        description={t('social.templates.intro')}
+        actions={
+          <Button size="sm" variant="secondary" loading={busy} onClick={() => void sync()} disabled={!waba}>
+            <RefreshCw aria-hidden="true" />
+            <span>{t('social.templates.sync')}</span>
+          </Button>
+        }
+      >
+        <FactsGrid
+          items={(['approved', 'pending', 'rejected'] as const).map((status) => ({
+            label: t(`social.templates.status.${status}`),
+            value: counts[status],
+          }))}
+        />
+      </SectionCard>
 
       {templates.length === 0 ? (
-        <Card className="crm-panel">
-          <CardContent className="p-[var(--space-4)] text-sm leading-loose text-[var(--muted-foreground)]">
-            {accounts.length === 0
+        <EmptyState
+          icon={MessageSquareText}
+          headingLevel={2}
+          title={
+            accounts.length === 0
               ? t('social.templates.emptyNoAccount')
               : !waba
                 ? t('social.templates.emptyNoWaba')
-                : t('social.templates.empty')}
-          </CardContent>
-        </Card>
+                : t('social.templates.empty')
+          }
+        />
       ) : (
         templates.map((template) => (
-          <Card key={template.id} className="card-anatomy">
-            <CardHeader>
-              <CardTitle>{template.name}</CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows">
-              <div className="flex flex-wrap items-center gap-[var(--space-3)] text-xs">
-                <Badge tone={STATUS_TONE[template.status]}>
-                  {t(`social.templates.status.${template.status}`)}
-                </Badge>
-                <span className="text-[var(--muted-foreground)]">{t(`social.templates.category.${template.category}`)}</span>
-                <span className="text-[var(--muted-foreground)]">{template.language}</span>
-                <span className="text-[var(--muted-foreground)]">
-                  {formatDateTime(new Date(template.updatedAt), locale)}
-                </span>
-                {template.accountName && (
-                  <span className="text-[var(--muted-foreground)]">{template.accountName}</span>
-                )}
+          <SectionCard key={template.id} title={template.name}>
+            <div className="flex flex-wrap items-center gap-[var(--space-3)] text-xs">
+              <Badge tone={STATUS_TONE[template.status]}>{t(`social.templates.status.${template.status}`)}</Badge>
+              <span className="text-[var(--muted-foreground)]">
+                {t(`social.templates.category.${template.category}`)}
+              </span>
+              <span className="text-[var(--muted-foreground)]">{template.language}</span>
+              <span className="text-[var(--muted-foreground)]">
+                {formatDateTime(new Date(template.updatedAt), locale)}
+              </span>
+              {template.accountName && <span className="text-[var(--muted-foreground)]">{template.accountName}</span>}
+            </div>
+            <p className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-sm leading-relaxed whitespace-pre-wrap">
+              {template.body ?? '—'}
+            </p>
+            {template.variables.length > 0 && (
+              <div className="text-xs text-[var(--muted-foreground)]">
+                {t('social.templates.variables')}: {template.variables.join(', ')}
               </div>
-              <p className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-sm leading-relaxed whitespace-pre-wrap">
-                {template.body ?? '—'}
-              </p>
-              {template.variables.length > 0 && (
-                <div className="text-xs text-[var(--muted-foreground)]">
-                  {t('social.templates.variables')}: {template.variables.join(', ')}
-                </div>
-              )}
-              {template.rejectedReason && (
-                <SocialNotice tone="error">
-                  {t('social.templates.reasonLabel')}: {reasonText(template.rejectedReason)}
-                </SocialNotice>
-              )}
-            </CardContent>
-          </Card>
+            )}
+            {template.rejectedReason && (
+              <Alert tone="error">
+                {t('social.templates.reasonLabel')}: {reasonText(template.rejectedReason)}
+              </Alert>
+            )}
+          </SectionCard>
         ))
       )}
     </div>

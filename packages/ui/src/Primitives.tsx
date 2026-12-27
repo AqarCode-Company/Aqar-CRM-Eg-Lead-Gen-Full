@@ -205,6 +205,7 @@ export function FormField({
   label,
   required,
   error,
+  hint,
   children,
   className = '',
   ...props
@@ -212,6 +213,8 @@ export function FormField({
   label: string;
   required?: boolean;
   error?: string | null;
+  /** One quiet line under the control: what a good value looks like. An error takes its place. */
+  hint?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 } & React.HTMLAttributes<HTMLDivElement>) {
@@ -250,7 +253,11 @@ export function FormField({
         )}
       </label>
       <FieldLabelContext.Provider value={direct ? null : labelId}>{child}</FieldLabelContext.Provider>
-      {error && <span className="text-xs text-[var(--error-text)]">{error}</span>}
+      {error ? (
+        <span className="text-xs text-[var(--error-text)]">{error}</span>
+      ) : (
+        hint && <span className="text-xs text-[var(--muted-foreground)]">{hint}</span>
+      )}
     </div>
   );
 }
@@ -524,7 +531,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         ? { bottom: window.innerHeight - rect.top + 6 }
         : { top: rect.bottom + 6 }),
       maxHeight,
-      zIndex: 90,
+      zIndex: 'var(--z-menu)',
     });
   };
 
@@ -885,7 +892,7 @@ export function DatePicker({
       ...(openUpwards
         ? { bottom: window.innerHeight - rect.top + 6 }
         : { top: rect.bottom + 6 }),
-      zIndex: 90,
+      zIndex: 'var(--z-menu)',
     });
   };
 
@@ -1026,6 +1033,8 @@ export function DatePicker({
         createPortal(
           <div
             ref={popoverRef}
+            role="group"
+            aria-label={isArabic ? 'اختيار التاريخ' : 'Choose a date'}
             dir={isArabic ? 'rtl' : 'ltr'}
             style={popoverStyle}
             className="rounded-xl border border-[var(--border)] bg-[var(--popover)] p-3 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md"
@@ -1208,7 +1217,7 @@ export function Checkbox({
         onCheckedChange(!checked);
       }}
       className={cn(
-        'relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
+        'relative inline-flex h-4 w-4 before:absolute before:-inset-1 before:content-[""] shrink-0 items-center justify-center rounded-[var(--radius-xs)] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
         // A 16px box is a hard tap target on a phone. The extra hit area is invisible and
         // belongs to the control, so the visual size stays the same.
         'before:absolute before:-inset-1 before:content-[""]',
@@ -1248,7 +1257,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-45 disabled:pointer-events-none',
+        'relative inline-flex h-5 w-9 before:absolute before:-inset-1 before:content-[""] shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-45 disabled:pointer-events-none',
         checked
           ? 'border-[var(--accent)] bg-[var(--accent)]'
           : 'border-[var(--border)] bg-[var(--canvas)]',
@@ -1388,7 +1397,7 @@ export function DropdownMenuContent({
         ...(openUpwards
           ? { bottom: window.innerHeight - rect.top + 6 }
           : { top: rect.bottom + 6 }),
-        zIndex: 90,
+        zIndex: 'var(--z-menu)',
       });
     };
     update();
@@ -1567,6 +1576,7 @@ export function SegmentedControl<T extends string>({
             <button
               key={opt.value}
               type="button"
+              aria-pressed={active}
               onClick={() => onChange(opt.value)}
               className={cn(
                 'h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer',
@@ -1677,7 +1687,10 @@ export function Dialog({
     };
   }, [modalActive]);
 
-  return (
+  // Rendered on the body, over the whole shell: inside the page the overlay sat under the sidebar,
+  // which stayed lit beside a dimmed screen.
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence initial={false} onExitComplete={() => setIsExiting(false)}>
       {open && (
         <motion.div
@@ -1685,7 +1698,7 @@ export function Dialog({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dialog-title"
@@ -1731,7 +1744,8 @@ export function Dialog({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 
@@ -1795,10 +1809,10 @@ export function EmptyState({
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center shadow-[var(--shadow-card)]">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted-foreground)]">
-        <Icon className="w-5 h-5" />
-      </div>
+    <div className="crm-empty-state">
+      <span className="crm-icon-tile" data-tone="muted" aria-hidden="true">
+        <Icon />
+      </span>
       <Heading className="text-sm font-semibold text-[var(--foreground)]">{title}</Heading>
       {description && (
         <p className="mt-1 max-w-md text-xs text-[var(--muted-foreground)]">{description}</p>
@@ -1810,7 +1824,7 @@ export function EmptyState({
 
 export function LoadingState({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="crm-loading-state">
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}

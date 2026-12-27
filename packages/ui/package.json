@@ -20,6 +20,7 @@
     "./time-field": "./src/TimeField.tsx",
     "./tab-nav": "./src/TabNav.tsx",
     "./toast": "./src/ToastContext.tsx",
+    "./workspace": "./src/Workspace.tsx",
     "./styles/base.css": "./src/styles/base.css",
     "./styles/primitives.css": "./src/styles/primitives.css",
     "./styles/app-base.css": "./src/styles/app-base.css",

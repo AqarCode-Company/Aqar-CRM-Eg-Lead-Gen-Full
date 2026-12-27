@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { InputHTMLAttributes, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 const { fetchProspectOverview, fetchProspects, setProspectStage, translate } = vi.hoisted(() => ({
   fetchProspectOverview: vi.fn(),
@@ -15,19 +15,15 @@ vi.mock('./prospectService', () => ({
   setProspectStage,
 }));
 
-vi.mock('@aqar/i18n', () => ({
-  useI18n: () => ({ t: translate, locale: 'en' }),
-}));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ t: translate, locale: 'en' });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 
-vi.mock('@aqar/ui/primitives', () => ({
-  Button: ({ children, onClick, type }: { children?: ReactNode; onClick?: () => void; type?: 'button' | 'submit' }) => (
-    <button onClick={onClick} type={type}>{children}</button>
-  ),
-  Card: ({ children }: { children?: ReactNode }) => <section>{children}</section>,
-  CardHeader: ({ children }: { children?: ReactNode }) => <header>{children}</header>,
-  CardTitle: ({ children }: { children?: ReactNode }) => <h2>{children}</h2>,
-  EmptyState: ({ title }: { title?: string }) => <div>{title}</div>,
-  Input: (props: InputHTMLAttributes<HTMLInputElement>) => <input {...props} />,
+// The screen is rendered with the real kit; only the listbox is swapped for a native select, which
+// jsdom can drive.
+vi.mock('@aqar/ui/primitives', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@aqar/ui/primitives')>()),
   Select: ({
     children,
     onValueChange,
@@ -50,36 +46,9 @@ vi.mock('@aqar/ui/primitives', () => ({
       {children}
     </select>
   ),
-  StatusText: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
-}));
-
-vi.mock('@aqar/ui/controls', () => ({
-  Table: ({ children }: { children?: ReactNode }) => <table>{children}</table>,
-}));
-
-vi.mock('@aqar/ui/data-workspace', () => ({
-  DataPagination: () => null,
-}));
-
-vi.mock('@aqar/ui/layout', () => ({
-  Stat: ({ label, onClick }: { label: string; onClick?: () => void }) => (
-    <button onClick={onClick}>{label}</button>
-  ),
-}));
-
-vi.mock('@aqar/ui/page-header', () => ({
-  PageHeader: ({ title }: { title: string }) => <h1>{title}</h1>,
 }));
 
 vi.mock('./CoverageCard', () => ({ CoverageCard: () => null }));
-
-vi.mock('../social/SocialNotice', () => ({
-  SocialNotice: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
-}));
-
-vi.mock('lucide-react', () => ({
-  Building2: () => null,
-}));
 
 import { ProspectsView } from './ProspectsView';
 
@@ -134,9 +103,7 @@ describe('ProspectsView request ordering', () => {
   it('keeps the latest filter response when an earlier request finishes later', async () => {
     const firstPage = deferred<ReturnType<typeof prospectPage>>();
     const filteredPage = deferred<ReturnType<typeof prospectPage>>();
-    fetchProspects
-      .mockImplementationOnce(() => firstPage.promise)
-      .mockImplementationOnce(() => filteredPage.promise);
+    fetchProspects.mockImplementationOnce(() => firstPage.promise).mockImplementationOnce(() => filteredPage.promise);
 
     render(<ProspectsView timezone="Africa/Cairo" onSelectCompany={() => {}} />);
 

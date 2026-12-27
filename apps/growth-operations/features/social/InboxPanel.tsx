@@ -1,6 +1,10 @@
+import { Alert } from '@aqar/ui/layout';
+import { Inbox } from 'lucide-react';
+import { EmptyState } from '@aqar/ui/primitives';
+import { SectionCard } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, Send, Sparkles } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Select, StatusText, Textarea } from '@aqar/ui/primitives';
+import { Button, FormField, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { useI18n } from '@aqar/i18n';
 import { formatDateTime } from '@aqar/ui/formatting';
 import {
@@ -15,7 +19,6 @@ import {
   type SocialReply,
 } from './socialService';
 import { socialErrorText } from './socialErrors';
-import { SocialNotice } from './SocialNotice';
 
 /**
  * The inbox: a comment on a post, or a message in the Direct inbox.
@@ -49,7 +52,9 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
       setReplies(response.replies);
       setCounts(response.counts);
       setDrafts(
-        Object.fromEntries(response.replies.filter((reply) => reply.draft).map((reply) => [reply.id, reply.draft ?? ''])),
+        Object.fromEntries(
+          response.replies.filter((reply) => reply.draft).map((reply) => [reply.id, reply.draft ?? '']),
+        ),
       );
     } catch (err) {
       setError(socialErrorText(t, err));
@@ -148,15 +153,12 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
   };
 
   return (
-    <div className="section-stack">
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+    <div className="crm-page-stack">
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('social.inbox.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap items-end gap-[var(--space-3)]">
+      <SectionCard title={t('social.inbox.title')}>
+        <div className="crm-row" data-align="end">
           <FormField label={t('social.calendar.account')}>
             <Select value={accountId} onValueChange={setAccountId}>
               <option value="">{t('common.none')}</option>
@@ -178,96 +180,101 @@ export function InboxPanel({ onOpenTemplates }: { onOpenTemplates?: () => void }
               </span>
             ))}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {accountsLoaded && !hasConnectedAccount ? (
-        <Card className="crm-panel">
-          <CardContent className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('social.inbox.noAccount')}</CardContent>
-        </Card>
+        <EmptyState icon={Inbox} headingLevel={2} title={t('social.inbox.noAccount')} />
       ) : replies.length === 0 ? (
-        <Card className="crm-panel">
-          <CardContent className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('social.inbox.empty')}</CardContent>
-        </Card>
+        <EmptyState icon={Inbox} headingLevel={2} title={t('social.inbox.empty')} />
       ) : (
         replies.map((reply) => (
-          <Card key={reply.id} className="card-anatomy">
-            <CardHeader>
-              <CardTitle>
+          <SectionCard
+            key={reply.id}
+            title={
+              <>
                 {reply.channel === 'whatsapp'
                   ? t('social.inbox.kindWhatsapp')
                   : reply.kind === 'dm'
                     ? t('social.inbox.kindDm')
                     : t('social.inbox.kindComment')}{' '}
                 · {reply.author_name ?? reply.author_external_id ?? ''}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows">
+              </>
+            }
+          >
+            <div className="text-xs text-[var(--muted-foreground)]">
+              {formatDateTime(new Date(reply.received_at), locale)} · {t(`social.status.${reply.status}`)}
+              {reply.display_name ? ` · ${reply.display_name}` : ''}
+            </div>
+            <p className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-sm leading-relaxed">
+              {reply.body}
+            </p>
+            {reply.permalink && (
+              <a className="text-xs underline" href={reply.permalink} target="_blank" rel="noreferrer">
+                {t('social.inbox.open')}
+              </a>
+            )}
+            {reply.error && (
+              <StatusText tone="error" wrap>
+                {reply.error}
+              </StatusText>
+            )}
+            {windowState(reply) === 'closed' && (
+              <Alert tone="warning">
+                {t('social.inbox.windowClosed')}
+                {onOpenTemplates && (
+                  <>
+                    {' '}
+                    <button type="button" className="underline" onClick={onOpenTemplates}>
+                      {t('social.inbox.openTemplates')}
+                    </button>
+                  </>
+                )}
+              </Alert>
+            )}
+            {windowState(reply) === 'open' && reply.window_expires_at && (
               <div className="text-xs text-[var(--muted-foreground)]">
-                {formatDateTime(new Date(reply.received_at), locale)} · {t(`social.status.${reply.status}`)}
-                {reply.display_name ? ` · ${reply.display_name}` : ''}
+                {t('social.inbox.windowOpen')}: {formatDateTime(new Date(reply.window_expires_at), locale)}
               </div>
-              <p className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--canvas)] p-[var(--space-3)] text-sm leading-relaxed">
-                {reply.body}
-              </p>
-              {reply.permalink && (
-                <a className="text-xs underline" href={reply.permalink} target="_blank" rel="noreferrer">
-                  {t('social.inbox.open')}
-                </a>
-              )}
-              {reply.error && <StatusText tone="error" wrap>{reply.error}</StatusText>}
-              {windowState(reply) === 'closed' && (
-                <SocialNotice tone="warning">
-                  {t('social.inbox.windowClosed')}
-                  {onOpenTemplates && (
-                    <>
-                      {' '}
-                      <button type="button" className="underline" onClick={onOpenTemplates}>
-                        {t('social.inbox.openTemplates')}
-                      </button>
-                    </>
-                  )}
-                </SocialNotice>
-              )}
-              {windowState(reply) === 'open' && reply.window_expires_at && (
-                <div className="text-xs text-[var(--muted-foreground)]">
-                  {t('social.inbox.windowOpen')}: {formatDateTime(new Date(reply.window_expires_at), locale)}
+            )}
+            {reply.status !== 'sent' && reply.status !== 'ignored' && (
+              <>
+                <FormField label={t('social.inbox.reply')}>
+                  <Textarea
+                    rows={3}
+                    value={drafts[reply.id] ?? ''}
+                    onChange={(event) => setDrafts((current) => ({ ...current, [reply.id]: event.target.value }))}
+                  />
+                </FormField>
+                <div className="flex flex-wrap gap-[var(--space-2)]">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={busy === reply.id}
+                    onClick={() => void draft(reply.id)}
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    {t('social.inbox.draft')}
+                  </Button>
+                  <Button size="sm" variant="ghost" loading={busy === reply.id} onClick={() => void save(reply.id)}>
+                    {t('common.save')}
+                  </Button>
+                  <Button
+                    size="sm"
+                    loading={busy === reply.id}
+                    onClick={() => void send(reply.id)}
+                    disabled={!drafts[reply.id] || windowState(reply) === 'closed'}
+                  >
+                    <Send className="w-4 h-4" />
+                    {t('social.inbox.send')}
+                  </Button>
+                  <Button size="sm" variant="ghost" loading={busy === reply.id} onClick={() => void ignore(reply.id)}>
+                    {t('social.inbox.ignore')}
+                  </Button>
                 </div>
-              )}
-              {reply.status !== 'sent' && reply.status !== 'ignored' && (
-                <>
-                  <FormField label={t('social.inbox.reply')}>
-                    <Textarea
-                      rows={3}
-                      value={drafts[reply.id] ?? ''}
-                      onChange={(event) => setDrafts((current) => ({ ...current, [reply.id]: event.target.value }))}
-                    />
-                  </FormField>
-                  <div className="flex flex-wrap gap-[var(--space-2)]">
-                    <Button size="sm" variant="secondary" loading={busy === reply.id} onClick={() => void draft(reply.id)}>
-                      <Sparkles className="w-4 h-4" />
-                      {t('social.inbox.draft')}
-                    </Button>
-                    <Button size="sm" variant="ghost" loading={busy === reply.id} onClick={() => void save(reply.id)}>
-                      {t('common.save')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      loading={busy === reply.id}
-                      onClick={() => void send(reply.id)}
-                      disabled={!drafts[reply.id] || windowState(reply) === 'closed'}
-                    >
-                      <Send className="w-4 h-4" />
-                      {t('social.inbox.send')}
-                    </Button>
-                    <Button size="sm" variant="ghost" loading={busy === reply.id} onClick={() => void ignore(reply.id)}>
-                      {t('social.inbox.ignore')}
-                    </Button>
-                  </div>
-                </>
-              )}
-            </CardContent>
-          </Card>
+              </>
+            )}
+          </SectionCard>
         ))
       )}
     </div>

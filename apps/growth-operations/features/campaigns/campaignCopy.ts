@@ -8,6 +8,8 @@ const en = {
   opened: 'The draft is open. Your changes are saved to it, not to a new campaign.',
   editing: (name: string) => `Editing the draft: ${name}`,
   newCampaign: 'New campaign',
+  basics: 'Campaign details',
+  audience: 'Audience size',
   counts: (steps: number, targets: number) => `Messages: ${steps} · Targets: ${targets}`,
   status: { draft: 'Draft', approved: 'Approved', running: 'Running', paused: 'Paused', done: 'Done' } as Record<string, string>,
   errors: {
@@ -32,6 +34,8 @@ const ar: typeof en = {
   opened: 'المسودة اتفتحت. أي تعديل هيتحفظ عليها، مش في حملة جديدة.',
   editing: (name) => `بتعدّل المسودة: ${name}`,
   newCampaign: 'حملة جديدة',
+  basics: 'بيانات الحملة',
+  audience: 'حجم الجمهور',
   counts: (steps, targets) => `الرسائل: ${steps} · المستهدفين: ${targets}`,
   status: { draft: 'مسودة', approved: 'معتمدة', running: 'شغالة', paused: 'متوقفة', done: 'خلصت' },
   errors: {

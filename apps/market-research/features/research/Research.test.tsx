@@ -130,7 +130,7 @@ describe('the research list', () => {
   it('says a failed read in Arabic and reads again', async () => {
     answers['research-projects-page'] = new Error('offline');
     open(<ResearchView />, 'ar');
-    const retry = await screen.findByRole('button', { name: 'حاول تاني' });
+    const retry = await screen.findByRole('button', { name: 'إعادة المحاولة' });
     answers['research-projects-page'] = { projects: [project], hasMore: false };
     fireEvent.click(retry);
     expect(await screen.findByText('Clinics market')).toBeTruthy();

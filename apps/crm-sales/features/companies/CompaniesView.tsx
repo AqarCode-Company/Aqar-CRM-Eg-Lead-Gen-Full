@@ -1107,7 +1107,7 @@ export function CompaniesView({
                             {c.roomCount !== null && (
                               <>
                                 <span>·</span>
-                                <span className="font-mono-tech tabular-nums">
+                                <span className="tabular-nums">
                                   {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
                                 </span>
                               </>
@@ -1298,12 +1298,14 @@ export function CompaniesView({
                       </td>
                       <td className="text-[var(--muted-foreground)]">
                         <div className="crm-cell-line max-w-28">{c.propertyType || '—'}</div>
-                        <div className="text-2xs font-mono-tech tabular-nums">
+                        <div className="text-2xs tabular-nums">
                           {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
                         </div>
                       </td>
-                      <td className="font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
-                        {c.phoneE164 || c.phone || '—'}
+                      <td className="whitespace-nowrap">
+                        <bdi dir="ltr" className="font-mono-tech tabular-nums">
+                          {c.phoneE164 || c.phone || '—'}
+                        </bdi>
                       </td>
                       <td>
                         <div className="flex flex-col gap-[var(--space-1)]">
@@ -1350,9 +1352,7 @@ export function CompaniesView({
                         {stageLabel(c.currentStageCode, stageObj ? [stageObj] : [], locale)}
                       </td>
                       <td className="text-[var(--muted-foreground)]">
-                        <div className="text-2xs font-mono-tech tabular-nums">
-                          {formatDateOnly(c.lastContactAt, locale, timezone)}
-                        </div>
+                        <div className="text-2xs tabular-nums">{formatDateOnly(c.lastContactAt, locale, timezone)}</div>
                         <div className="crm-cell-line max-w-28 text-2xs">{c.nextAction || '—'}</div>
                       </td>
                     </tr>

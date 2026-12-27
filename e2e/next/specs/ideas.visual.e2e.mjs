@@ -22,7 +22,7 @@ test.describe('ideas list', () => {
     await page.goto('/ideas');
     await signIn(page, APP);
     await expect(page.getByRole('heading', { name: 'الأفكار' })).toBeVisible();
-    await expect(page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title })).toBeVisible();
+    await expect(page.locator('.crm-record-item').filter({ hasText: SEEDED_IDEA.title })).toBeVisible();
     await settle(page);
 
     await expect(page).toHaveScreenshot('ideas-list-ar-desktop.png');
@@ -33,7 +33,7 @@ test.describe('ideas list', () => {
     await page.goto('/ideas');
     await signIn(page, APP);
     await expect(page.getByRole('heading', { name: 'الأفكار' })).toBeVisible();
-    await expect(page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title })).toBeVisible();
+    await expect(page.locator('.crm-record-item').filter({ hasText: SEEDED_IDEA.title })).toBeVisible();
     await settle(page);
 
     await expect(page).toHaveScreenshot('ideas-list-ar-phone.png');
@@ -58,10 +58,10 @@ test.describe('idea detail', () => {
   test('renders the seeded idea at desktop size', async ({ page }) => {
     await page.goto('/ideas');
     await signIn(page, APP);
-    const seeded = page.locator('.crm-panel').filter({ hasText: SEEDED_IDEA.title });
+    const seeded = page.locator('.crm-record-item').filter({ hasText: SEEDED_IDEA.title });
     await expect(seeded).toBeVisible();
     // The card's link to the record, by the words the card carries: ideas.detail.open.
-    await seeded.getByRole('link', { name: 'عرض السجل' }).click();
+    await seeded.getByRole('link', { name: SEEDED_IDEA.title }).click();
     await expect(page.getByRole('heading', { name: SEEDED_IDEA.title })).toBeVisible();
     await settle(page);
 

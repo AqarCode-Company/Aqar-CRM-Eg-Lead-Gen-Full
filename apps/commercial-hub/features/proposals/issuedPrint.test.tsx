@@ -5,7 +5,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 // One session object, as the provider hands out: a new user per render would re-read the proposal forever.
 const session = vi.hoisted(() => ({ authReady: true, user: { uid: 'ws-1' } }));
 vi.mock('@aqar/auth', () => ({ useAuth: () => session }));
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'ar', t: (key: string) => key }) }));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ locale: 'ar', t: (key: string) => key });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 const timezone = vi.hoisted(() => ({ value: 'Africa/Cairo' as string | null }));
 vi.mock('../workspace/useWorkspaceTimezone', () => ({ useWorkspaceTimezone: () => timezone.value }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => null }));

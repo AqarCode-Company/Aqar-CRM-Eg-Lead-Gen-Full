@@ -14,8 +14,8 @@ shell regions and the two guards as they actually ship.
 | `--space-1` | 4px | inside a label/value pair, a badge, a tight control row |
 | `--space-2` | 8px | between dense rows, sidebar padding, a control's inline padding |
 | `--space-3` | 12px | between adjacent controls or columns, a nav item's inline padding |
-| `--space-4` | 16px | inside a regular card, the shell gutter, the content frame |
-| `--space-6` | 24px | between page sections |
+| `--space-4` | 16px | between page regions (`--page-gap`), inside a card (`--card-padding`), the content frame |
+| `--space-6` | 24px | a large gap inside a card |
 | `--space-8` | 32px | large separations, the footer block |
 
 Tailwind steps 1, 2, 3, 4, 6 and 8 are the same numbers, so `p-4` and `var(--space-4)` are one
@@ -39,9 +39,12 @@ for exactly that and is what the browser audit requires.
 
 `packages/ui/src/styles/primitives.css` builds every layout from those names. A screen composes it:
 
-- `crm-page-stack` lays out sections. Use `crm-page-header` when the title shares a row with actions.
-- `crm-panel` sets regular card insets and section gaps. Leave flush tables, media and intentional
-  exceptions out of this class.
+- `crm-page-stack` puts one gap, `--page-gap`, between the regions of a page. The regions, their order
+  and their components (`@aqar/ui/workspace`) are in the `frontend-design` skill, "The page anatomy".
+- `crm-panel` sets regular card insets and section gaps; `SectionCard` is the component for it. A
+  `DataCard` reaches the card's edges, so a table or a record list needs no wrapper.
+- `crm-summary-grid` fits the number of cards it is given: two across on a phone, six as two rows of
+  three on a tablet, one row on a desktop.
 - `crm-grid-2`, `crm-grid-3`, `crm-grid-4`, `crm-grid-5` and `crm-grid-6` share equal-width tracks
   and one gap. Choose the component that fits the content, not one based on how many items happen to
   be loaded.
@@ -55,8 +58,7 @@ for exactly that and is what the browser audit requires.
   shell scrolls vertically only.
 
 Check desktop and phone widths with the longest labels, an error row, and the last scrollable
-control. Keep the fixed launcher out of the content's resting position by using the shell's reserved
-bottom clearance, not a one-off screen margin.
+control.
 
 ## The shell regions
 

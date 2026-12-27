@@ -1,3 +1,4 @@
+import { DataCard, RecordItem, RecordList, SplitLayout } from '@aqar/ui/workspace';
 import React, { useEffect, useState } from 'react';
 import {
   Check,
@@ -5,13 +6,16 @@ import {
   Edit3,
   ExternalLink,
   Globe,
+  History as HistoryIcon,
   Mail,
   MessageSquare,
   Paperclip,
   Phone,
   Plus,
   RotateCcw,
+  Target,
   Trash2,
+  Users,
 } from 'lucide-react';
 /**
  * The record's quick actions are links (a tel: call, a WhatsApp thread, a demo site), so they
@@ -58,6 +62,8 @@ import { useToast } from '@aqar/ui/toast';
 import {
   Button,
   Card,
+  EmptyState,
+  StatusText,
   ConfirmationDialog,
   DatePicker,
   Dialog,
@@ -185,11 +191,7 @@ export function CompanyDetailView({
         <Button variant="ghost" size="sm" onClick={onBack}>
           {t('common.back')}
         </Button>
-        <ErrorState
-          message={error || t('common.noData')}
-          onRetry={() => void load()}
-          retryLabel={t('common.retry')}
-        />
+        <ErrorState message={error || t('common.noData')} onRetry={() => void load()} retryLabel={t('common.retry')} />
       </div>
     );
   }
@@ -230,7 +232,6 @@ export function CompanyDetailView({
       );
       showToast(t('companies.demoSaved'));
       onDataChanged();
-      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -245,7 +246,6 @@ export function CompanyDetailView({
       await setCompanyDemo(user.uid, user.email || user.uid, company.id, next, Boolean(company.isDemo));
       showToast(next ? t('companies.demoMarked') : t('companies.demoUnmarked'));
       onDataChanged();
-      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -264,7 +264,6 @@ export function CompanyDetailView({
       // Clipboard API unavailable
     }
   };
-
 
   /** One failed action says so; it used to reject with nobody listening and leave the row in place. */
   const attempt = async (action: () => Promise<void>) => {
@@ -298,7 +297,6 @@ export function CompanyDetailView({
       setOppOpen(false);
       showToast(locale === 'ar' ? 'تمت إضافة الفرصة التجارية' : 'Opportunity created');
       onDataChanged();
-      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -320,7 +318,6 @@ export function CompanyDetailView({
       await transitionOpportunityStage(user.uid, user.email || user.uid, opp, target);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     }
@@ -331,20 +328,13 @@ export function CompanyDetailView({
     if (!user || !stagePrompt) return;
     setBusy(true);
     try {
-      await transitionOpportunityStage(
-        user.uid,
-        user.email || user.uid,
-        stagePrompt.opp,
-        stagePrompt.targetStage,
-        {
-          lostReason: lostReason || null,
-          deferredUntil: deferredUntil ? dateTimeInTimezoneToUtc(deferredUntil, '09:00', timezone) : null,
-        },
-      );
+      await transitionOpportunityStage(user.uid, user.email || user.uid, stagePrompt.opp, stagePrompt.targetStage, {
+        lostReason: lostReason || null,
+        deferredUntil: deferredUntil ? dateTimeInTimezoneToUtc(deferredUntil, '09:00', timezone) : null,
+      });
       setStagePrompt(null);
       showToast(locale === 'ar' ? 'تم تحديث المرحلة' : 'Stage updated');
       onDataChanged();
-      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -410,9 +400,7 @@ export function CompanyDetailView({
         title={company.nameAr || company.nameEn}
         badge={
           company.isDeleted && (
-            <PageHeaderBadge tone="danger">
-              {locale === 'ar' ? 'مؤرشفة' : 'Archived'}
-            </PageHeaderBadge>
+            <PageHeaderBadge tone="danger">{locale === 'ar' ? 'مؤرشفة' : 'Archived'}</PageHeaderBadge>
           )
         }
         actions={
@@ -501,224 +489,217 @@ export function CompanyDetailView({
 
       {/* Tab Content */}
       {tab === 'overview' && (
-        <div className="crm-grid-3">
-          <div className="lg:col-span-3">
-            <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
-          </div>
-          <Card className="lg:col-span-2 p-[var(--space-4)] text-sm crm-grid-2">
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>
-              <div className="font-medium">{company.nameAr || '—'}</div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameEn')}</div>
-              <div className="font-medium" dir="ltr">{company.nameEn || '—'}</div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.phoneE164')}</div>
-              <div className="font-mono-tech tabular-nums" dir="ltr">
-                {company.phoneE164 || company.phone || '—'}
+        <SplitLayout
+          main={
+            <Card className="p-[var(--card-padding)] text-sm crm-grid-2">
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameAr')}</div>
+                <div className="font-medium">{company.nameAr || '—'}</div>
               </div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.email')}</div>
-              <div className="font-mono-tech" dir="ltr">
-                {company.email ? (
-                  <button
-                    type="button"
-                    onClick={() => openEmailComposer(company.email)}
-                    className="inline-flex items-center gap-[var(--space-2)] text-[var(--accent-text)] hover:underline cursor-pointer"
-                  >
-                    <span>{company.email}</span>
-                    <Mail className="w-3.5 h-3.5" />
-                  </button>
-                ) : (
-                  <span>—</span>
-                )}
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameEn')}</div>
+                <div className="font-medium">
+                  <bdi>{company.nameEn || '—'}</bdi>
+                </div>
               </div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.website')}</div>
-              <div className="crm-row" data-wrap="false">
-                {company.website ? (
-                  <a
-                    href={normalizeHttpUrl(company.website)}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-[var(--accent-text)] hover:underline truncate"
-                    dir="ltr"
-                  >
-                    <span dir="ltr">{bareDomain(company.website)}</span>
-                  </a>
-                ) : (
-                  <span>—</span>
-                )}
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.phoneE164')}</div>
+                <div>
+                  <bdi dir="ltr" className="font-mono-tech tabular-nums">
+                    {company.phoneE164 || company.phone || '—'}
+                  </bdi>
+                </div>
               </div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
-              <div>{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
-            </div>
-            <div className="sm:col-span-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-muted)]/40 p-[var(--space-4)] space-y-[var(--space-3)]">
-              <div className="crm-row" data-justify="between">
-                <span className="text-xs font-medium text-[var(--muted-foreground)]">
-                  {t('companies.demoUrl')}
-                </span>
-                {company.demoUrl && (
-                  <div className="crm-row" data-wrap="false" data-space="loose">
-                    <a
-                      href={normalizeHttpUrl(company.demoUrl)}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-[var(--space-1)] text-xs font-medium text-[var(--accent-text)] hover:underline"
-                    >
-                      <span>{t('companies.openDemo')}</span>
-                      <ExternalLink className="w-3.5 h-3.5" />
-                    </a>
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.email')}</div>
+                <div>
+                  {company.email ? (
                     <button
                       type="button"
-                      onClick={() => void handleCopyDemoUrl()}
-                      className="inline-flex items-center gap-[var(--space-1)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                      onClick={() => openEmailComposer(company.email)}
+                      className="inline-flex items-center gap-[var(--space-2)] text-[var(--accent-text)] hover:underline cursor-pointer"
                     >
-                      {demoCopied ? (
-                        <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
-                      ) : (
-                        <Copy className="w-3.5 h-3.5" />
-                      )}
-                      <span>{demoCopied ? t('common.copied') : t('common.copy')}</span>
+                      <bdi dir="ltr">{company.email}</bdi>
+                      <Mail className="w-3.5 h-3.5" />
                     </button>
-                  </div>
-                )}
+                  ) : (
+                    <span>—</span>
+                  )}
+                </div>
               </div>
-              <Form onSubmit={(e) => void handleSaveDemoUrl(e)} className="flex flex-col sm:flex-row gap-[var(--space-2)]">
-                <Input
-                  dir="ltr"
-                  value={demoUrlDraft}
-                  onChange={(e) => setDemoUrlDraft(e.target.value)}
-                  placeholder={t('companies.demoUrlPlaceholder')}
-                  className="flex-1"
-                />
-                <Button
-                  type="submit"
-                  size="sm"
-                  variant="secondary"
-                  loading={savingDemo}
-                  className="shrink-0"
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.website')}</div>
+                <div className="crm-row" data-wrap="false">
+                  {company.website ? (
+                    <a
+                      href={normalizeHttpUrl(company.website)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-[var(--accent-text)] hover:underline truncate"
+                      dir="ltr"
+                    >
+                      <span dir="ltr">{bareDomain(company.website)}</span>
+                    </a>
+                  ) : (
+                    <span>—</span>
+                  )}
+                </div>
+              </div>
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.websiteStatus')}</div>
+                <div>{websiteStatusLabel(company.websiteStatus, t, locale)}</div>
+              </div>
+              <div className="sm:col-span-2 rounded-[var(--radius-card)] border border-[var(--border)] bg-[var(--surface-muted)]/40 p-[var(--space-4)] space-y-[var(--space-3)]">
+                <div className="crm-row" data-justify="between">
+                  <span className="text-xs font-medium text-[var(--muted-foreground)]">{t('companies.demoUrl')}</span>
+                  {company.demoUrl && (
+                    <div className="crm-row" data-wrap="false" data-space="loose">
+                      <a
+                        href={normalizeHttpUrl(company.demoUrl)}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-[var(--space-1)] text-xs font-medium text-[var(--accent-text)] hover:underline"
+                      >
+                        <span>{t('companies.openDemo')}</span>
+                        <ExternalLink className="w-3.5 h-3.5" />
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => void handleCopyDemoUrl()}
+                        className="inline-flex items-center gap-[var(--space-1)] text-xs text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
+                      >
+                        {demoCopied ? (
+                          <Check className="w-3.5 h-3.5 text-[var(--success-text)]" />
+                        ) : (
+                          <Copy className="w-3.5 h-3.5" />
+                        )}
+                        <span>{demoCopied ? t('common.copied') : t('common.copy')}</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+                <Form
+                  onSubmit={(e) => void handleSaveDemoUrl(e)}
+                  className="flex flex-col sm:flex-row gap-[var(--space-2)]"
                 >
-                  {t('companies.saveDemoUrl')}
-                </Button>
-              </Form>
-            </div>
-            {/* A demo project must never be counted as a real prospect, so the flag is a control here and
+                  <Input
+                    dir="ltr"
+                    value={demoUrlDraft}
+                    onChange={(e) => setDemoUrlDraft(e.target.value)}
+                    placeholder={t('companies.demoUrlPlaceholder')}
+                    className="flex-1"
+                  />
+                  <Button type="submit" size="sm" variant="secondary" loading={savingDemo} className="shrink-0">
+                    {t('companies.saveDemoUrl')}
+                  </Button>
+                </Form>
+              </div>
+              {/* A demo project must never be counted as a real prospect, so the flag is a control here and
                 the prospects list reads it, rather than a note someone has to remember to add. */}
-            <div className="sm:col-span-2">
-              <Switch
-                checked={Boolean(company.isDemo)}
-                onChange={(event) => void handleToggleDemo(event.target.checked)}
-                disabled={savingDemo}
-                label={t('companies.demoProject')}
-                hint={t('companies.demoProjectHint')}
-              />
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
-              <div>{company.propertyType || '—'}</div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.roomCount')}</div>
-              <div className="font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.source')}</div>
-              <div>
-                {source ? (locale === 'ar' ? source.nameAr : source.nameEn) : '—'}
+              <div className="sm:col-span-2">
+                <Switch
+                  checked={Boolean(company.isDemo)}
+                  onChange={(event) => void handleToggleDemo(event.target.checked)}
+                  disabled={savingDemo}
+                  label={t('companies.demoProject')}
+                  hint={t('companies.demoProjectHint')}
+                />
               </div>
-            </div>
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.lastContact')}</div>
-              <div className="font-mono-tech tabular-nums">
-                {formatDateTime(company.lastContactAt, locale, timezone)}
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.propertyType')}</div>
+                <div>{company.propertyType || '—'}</div>
               </div>
-            </div>
-            <div className="crm-stack sm:col-span-2" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
-              <div>{company.address || '—'}</div>
-            </div>
-            <div className="crm-stack sm:col-span-2" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>
-              <div className=" whitespace-pre-wrap text-[var(--muted-foreground)]">
-                {company.notes || '—'}
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.roomCount')}</div>
+                <div className="font-mono-tech tabular-nums">{formatNumber(company.roomCount)}</div>
               </div>
-            </div>
-          </Card>
-
-          <Card className="crm-panel">
-            <div className="crm-stack" data-space="tight">
-              <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
-              <div className="text-sm font-medium">{company.nextAction || '—'}</div>
-              {company.nextActionDueAt && (
-                <div className="mt-[var(--space-1)] text-xs font-mono-tech text-[var(--warning-text)]">
-                  {formatDateOnly(company.nextActionDueAt, locale, timezone)}
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.source')}</div>
+                <div>{source ? (locale === 'ar' ? source.nameAr : source.nameEn) : '—'}</div>
+              </div>
+              <div className="crm-stack" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.lastContact')}</div>
+                <div className="tabular-nums">{formatDateTime(company.lastContactAt, locale, timezone)}</div>
+              </div>
+              <div className="crm-stack sm:col-span-2" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
+                <div>{company.address || '—'}</div>
+              </div>
+              <div className="crm-stack sm:col-span-2" data-space="tight">
+                <div className="text-xs text-[var(--muted-foreground)]">{t('common.notes')}</div>
+                <div className=" whitespace-pre-wrap text-[var(--muted-foreground)]">{company.notes || '—'}</div>
+              </div>
+            </Card>
+          }
+          aside={
+            <>
+              <Card className="crm-panel">
+                <div className="crm-stack" data-space="tight">
+                  <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
+                  <div className="text-sm font-medium">{company.nextAction || '—'}</div>
+                  {company.nextActionDueAt && (
+                    <div className="mt-[var(--space-1)] text-xs tabular-nums text-[var(--warning-text)]">
+                      {formatDateOnly(company.nextActionDueAt, locale, timezone)}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
 
-            <div className="border-t border-[var(--border)] pt-[var(--space-4)]">
-              <div className="text-xs text-[var(--muted-foreground)] mb-[var(--space-2)]">{t('companies.tags')}</div>
-              {companyTags.length === 0 ? (
-                <div className="text-xs text-[var(--muted-foreground)]">—</div>
-              ) : (
-                <div className="text-xs text-[var(--foreground)]">
-                  {companyTags.map((tg) => (locale === 'ar' ? tg.nameAr : tg.nameEn)).join(' · ')}
+                <div className="border-t border-[var(--border)] pt-[var(--space-4)]">
+                  <div className="text-xs text-[var(--muted-foreground)] mb-[var(--space-2)]">
+                    {t('companies.tags')}
+                  </div>
+                  {companyTags.length === 0 ? (
+                    <div className="text-xs text-[var(--muted-foreground)]">—</div>
+                  ) : (
+                    <div className="text-xs text-[var(--foreground)]">
+                      {companyTags.map((tg) => (locale === 'ar' ? tg.nameAr : tg.nameEn)).join(' · ')}
+                    </div>
+                  )}
                 </div>
-              )}
-            </div>
-          </Card>
-        </div>
+              </Card>
+              <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
+            </>
+          }
+        />
       )}
 
       {tab === 'contacts' && (
-        <div className="crm-stack" data-space="loose">
-          <div className="flex justify-end">
+        <DataCard
+          title={t('companies.tabs.contacts')}
+          count={contacts.length}
+          actions={
             <Button size="sm" onClick={() => setContactForm('new')}>
-              <Plus className="w-4 h-4" />
+              <Plus aria-hidden="true" />
               <span>{t('contacts.addContact')}</span>
             </Button>
-          </div>
-          {contacts.length === 0 ? (
-            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
-              {t('common.noData')}
-            </Card>
-          ) : (
-            <div className="crm-grid-2">
-              {contacts.map((ct) => {
-                const cTel = buildTelUrl(ct.phoneE164, ct.phone);
-                const cWa = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
-                return (
-                  <Card key={ct.id} className="p-[var(--space-4)] flex items-start justify-between gap-[var(--space-3)]">
-                    <div className="crm-stack" data-space="tight">
-                      <div className="text-sm font-semibold text-[var(--foreground)]">
-                        {ct.fullName}{' '}
-                        {ct.isPrimary && (
-                          <span className="text-xs font-normal text-[var(--accent-text)]">
-                            · {t('contacts.isPrimary')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-[var(--muted-foreground)]">
-                        {ct.jobTitle || '—'}
-                      </div>
-                      <div className="text-xs font-mono-tech tabular-nums" dir="ltr">
-                        {ct.phoneE164 || ct.phone || '—'} {ct.email ? `· ${ct.email}` : ''}
-                      </div>
-                    </div>
-                    <div className="flex items-center gap-[var(--space-2)] shrink-0">
+          }
+          empty={contacts.length === 0 ? <EmptyState icon={Users} title={t('common.noData')} /> : null}
+        >
+          <RecordList label={t('companies.tabs.contacts')}>
+            {contacts.map((ct) => {
+              const cTel = buildTelUrl(ct.phoneE164, ct.phone);
+              const cWa = ct.hasWhatsapp ? buildWhatsAppUrl(ct.phoneE164) : null;
+              return (
+                <RecordItem
+                  key={ct.id}
+                  title={ct.fullName}
+                  detail={
+                    <>
+                      {ct.jobTitle || '—'} ·{' '}
+                      <bdi className="font-mono-tech tabular-nums">{ct.phoneE164 || ct.phone || '—'}</bdi>
+                      {ct.email && (
+                        <>
+                          {' '}
+                          · <bdi>{ct.email}</bdi>
+                        </>
+                      )}
+                    </>
+                  }
+                  status={ct.isPrimary && <StatusText tone="success">{t('contacts.isPrimary')}</StatusText>}
+                  actions={
+                    <>
                       {cTel && (
-                        <a
-                          href={cTel}
-                          className="crm-tile"
-                          title={t('contacts.callNow')}
-                        >
+                        <a href={cTel} className="crm-tile" title={t('contacts.callNow')}>
                           <Phone className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                         </a>
                       )}
@@ -765,55 +746,55 @@ export function CompanyDetailView({
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
-                    </div>
-                  </Card>
-                );
-              })}
-            </div>
-          )}
-        </div>
+                    </>
+                  }
+                />
+              );
+            })}
+          </RecordList>
+        </DataCard>
       )}
 
       {tab === 'opportunities' && (
-        <div className="crm-stack" data-space="loose">
-          <div className="flex justify-end">
+        <DataCard
+          title={t('companies.tabs.opportunities')}
+          count={opportunities.length}
+          actions={
             <Button size="sm" onClick={() => setOppOpen(true)}>
-              <Plus className="w-4 h-4" />
+              <Plus aria-hidden="true" />
               <span>{t('opportunities.addOpportunity')}</span>
             </Button>
-          </div>
-          {opportunities.length === 0 ? (
-            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
-              {t('common.noData')}
-            </Card>
-          ) : (
-            <div className="space-y-[var(--space-3)]">
-              {opportunities.map((opp) => (
-                <Card key={opp.id} className="p-[var(--space-4)] flex flex-wrap items-center justify-between gap-[var(--space-4)]">
-                  <div className="crm-stack" data-space="tight">
-                    <div className="text-sm font-semibold text-[var(--foreground)]">
-                      {opp.title}
-                    </div>
-                    <div className="text-xs text-[var(--muted-foreground)] flex flex-wrap items-center gap-[var(--space-2)]">
-                      <span>{t(`opportunities.statuses.${opp.status}`)}</span>
-                      {opp.estimatedValue !== null && (
-                        <>
-                          <span>·</span>
-                          <span className="font-mono-tech tabular-nums">
-                            {formatNumber(opp.estimatedValue)} {opp.currency || 'EGP'}
-                          </span>
-                        </>
-                      )}
-                      {opp.lostReason && (
-                        <>
-                          <span>·</span>
-                          <span className="text-[var(--error-text)]">{opp.lostReason}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
+          }
+          empty={opportunities.length === 0 ? <EmptyState icon={Target} title={t('common.noData')} /> : null}
+        >
+          <RecordList label={t('companies.tabs.opportunities')}>
+            {opportunities.map((opp) => (
+              <RecordItem
+                key={opp.id}
+                title={opp.title}
+                detail={
+                  <>
+                    {t(`opportunities.statuses.${opp.status}`)}
+                    {opp.estimatedValue !== null && (
+                      <>
+                        {' '}
+                        ·{' '}
+                        <bdi className="font-mono-tech tabular-nums">
+                          {formatNumber(opp.estimatedValue)} {opp.currency || 'EGP'}
+                        </bdi>
+                      </>
+                    )}
+                    {opp.lostReason && (
+                      <>
+                        {' '}
+                        · <span className="text-[var(--error-text)]">{opp.lostReason}</span>
+                      </>
+                    )}
+                  </>
+                }
+                actions={
                   <Select
-                    className="w-48"
+                    className="crm-row-select"
                     aria-label={`${t('opportunities.stageSelect')} — ${opp.title}`}
                     value={opp.stageCode}
                     onChange={(e) => void handleStageSelect(opp, e.target.value)}
@@ -824,97 +805,89 @@ export function CompanyDetailView({
                       </option>
                     ))}
                   </Select>
-                </Card>
-              ))}
-            </div>
-          )}
-        </div>
+                }
+              />
+            ))}
+          </RecordList>
+        </DataCard>
       )}
 
       {tab === 'timeline' && (
-        <div className="crm-stack" data-space="loose">
-          <div className="flex justify-end">
-            <Button size="sm" onClick={() => setFollowUpOpen(true)}>
-              <Plus className="w-4 h-4" />
-              <span>{followUpLabel}</span>
-            </Button>
-          </div>
+        <>
           <CompanyTimeline companyId={company.id} timezone={timezone} />
           {/* One way in: the card above writes every new interaction. What the old activity
               records hold is still here to read, and it is named for what it is. */}
-          <div className="pt-[var(--space-2)]">
-            <h3 className="text-sm font-semibold">{t('companies.legacyActivities')}</h3>
-            <p className="mt-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">{t('companies.legacyActivitiesHint')}</p>
-          </div>
-          {activities.length === 0 ? (
-            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
-              {t('common.noData')}
-            </Card>
-          ) : (
-            <Card className="divide-y divide-[var(--border)]">
+          <DataCard
+            title={t('companies.legacyActivities')}
+            description={t('companies.legacyActivitiesHint')}
+            count={activities.length}
+            actions={
+              <Button size="sm" onClick={() => setFollowUpOpen(true)}>
+                <Plus aria-hidden="true" />
+                <span>{followUpLabel}</span>
+              </Button>
+            }
+            empty={activities.length === 0 ? <EmptyState icon={HistoryIcon} title={t('common.noData')} /> : null}
+          >
+            <RecordList label={t('companies.legacyActivities')}>
               {activities.map((act) => (
-                <div key={act.id} className="p-[var(--space-4)] space-y-[var(--space-1)]">
-                  <div className="crm-row" data-wrap="false" data-justify="between">
-                    <span className="text-xs font-semibold text-[var(--accent-text)]">
-                      {t(`activities.types.${act.type}`)}
-                    </span>
-                    <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                <RecordItem
+                  key={act.id}
+                  title={act.summary}
+                  detail={
+                    <>
+                      <span className="text-[var(--accent-text)]">{t(`activities.types.${act.type}`)}</span>
+                      {act.outcome && (
+                        <p>
+                          {t('activities.outcome')}: {act.outcome}
+                        </p>
+                      )}
+                      {act.dueAt && !act.isCompleted && (
+                        <p className="text-[var(--warning-text)]">
+                          {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
+                        </p>
+                      )}
+                      {act.nextStep && (
+                        <p className="text-[var(--warning-text)]">
+                          {t('activities.nextStep')}: {act.nextStep}
+                        </p>
+                      )}
+                    </>
+                  }
+                  status={
+                    <span className="text-xs tabular-nums text-[var(--muted-foreground)]">
                       {formatDateTime(act.occurredAt, locale, timezone)}
                     </span>
-                  </div>
-                  <div className="text-sm text-[var(--foreground)]">{act.summary}</div>
-                  {act.dueAt && !act.isCompleted && (
-                    <div className="text-xs text-[var(--warning-text)]">
-                      {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
-                    </div>
-                  )}
-                  {act.outcome && (
-                    <div className="text-xs text-[var(--muted-foreground)]">
-                      {t('activities.outcome')}: {act.outcome}
-                    </div>
-                  )}
-                  {act.nextStep && (
-                    <div className="text-xs text-[var(--warning-text)]">
-                      {t('activities.nextStep')}: {act.nextStep}
-                    </div>
-                  )}
-                </div>
+                  }
+                />
               ))}
-            </Card>
-          )}
-        </div>
+            </RecordList>
+          </DataCard>
+        </>
       )}
 
       {tab === 'attachments' && (
-        <div className="crm-stack" data-space="loose">
-          <div className="flex justify-end">
+        <DataCard
+          title={t('companies.tabs.attachments')}
+          count={attachments.length}
+          actions={
             <Button size="sm" onClick={() => setAttOpen(true)}>
-              <Paperclip className="w-4 h-4" />
+              <Paperclip aria-hidden="true" />
               <span>{t('companies.addAttachment')}</span>
             </Button>
-          </div>
-          {attachments.length === 0 ? (
-            <Card className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
-              {t('common.noData')}
-            </Card>
-          ) : (
-            <Card className="divide-y divide-[var(--border)]">
-              {attachments.map((att) => (
-                <div key={att.id} className="p-[var(--space-4)] flex items-center justify-between gap-[var(--space-3)]">
-                  <div>
-                    <div className="text-sm font-medium text-[var(--foreground)]">{att.fileName}</div>
-                    {att.notes && (
-                      <div className="text-xs text-[var(--muted-foreground)]">{att.notes}</div>
-                    )}
-                  </div>
-                  <div className="crm-row" data-wrap="false">
+          }
+          empty={attachments.length === 0 ? <EmptyState icon={Paperclip} title={t('common.noData')} /> : null}
+        >
+          <RecordList label={t('companies.tabs.attachments')}>
+            {attachments.map((att) => (
+              <RecordItem
+                key={att.id}
+                title={<bdi>{att.fileName}</bdi>}
+                detail={att.notes}
+                actions={
+                  <>
                     {att.externalUrl && (
-                      <a
-                        href={att.externalUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="crm-tile"
-                      >
+                      <a href={att.externalUrl} target="_blank" rel="noopener noreferrer" className="crm-tile">
                         <ExternalLink className="w-3.5 h-3.5 text-[var(--accent-text)]" />
                       </a>
                     )}
@@ -932,38 +905,35 @@ export function CompanyDetailView({
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
-                  </div>
-                </div>
-              ))}
-            </Card>
-          )}
-        </div>
+                  </>
+                }
+              />
+            ))}
+          </RecordList>
+        </DataCard>
       )}
 
       {tab === 'history' && (
-        <Card className="divide-y divide-[var(--border)]">
-          {auditLogs.length === 0 ? (
-            <div className="p-[var(--space-6)] text-center text-xs text-[var(--muted-foreground)]">
-              {t('common.noData')}
-            </div>
-          ) : (
-            auditLogs.map((log) => (
-              <div key={log.id} className="p-[var(--space-4)] space-y-[var(--space-1)] text-xs">
-                <div className="crm-row" data-wrap="false" data-justify="between">
-                  <span className="font-semibold text-[var(--foreground)]">
-                    {log.action} · {log.entity}
-                  </span>
-                  <span className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+        <DataCard
+          title={t('companies.tabs.history')}
+          count={auditLogs.length}
+          empty={auditLogs.length === 0 ? <EmptyState icon={HistoryIcon} title={t('common.noData')} /> : null}
+        >
+          <RecordList label={t('companies.tabs.history')}>
+            {auditLogs.map((log) => (
+              <RecordItem
+                key={log.id}
+                title={`${log.action} · ${log.entity}`}
+                detail={`${log.actorLabel} · ${log.changedFields.join(', ')}`}
+                status={
+                  <span className="text-xs tabular-nums text-[var(--muted-foreground)]">
                     {formatDateTime(log.createdAt, locale, timezone)}
                   </span>
-                </div>
-                <div className="text-[var(--muted-foreground)]">
-                  {log.actorLabel} · {log.changedFields.join(', ')}
-                </div>
-              </div>
-            ))
-          )}
-        </Card>
+                }
+              />
+            ))}
+          </RecordList>
+        </DataCard>
       )}
 
       {/* Modals */}
@@ -975,7 +945,6 @@ export function CompanyDetailView({
         timezone={timezone}
         onSaved={() => {
           onDataChanged();
-          
         }}
       />
 
@@ -1040,15 +1009,13 @@ export function CompanyDetailView({
             </Select>
           </FormField>
           <FormField label={t('opportunities.estimatedValue')}>
-            <Input
-              dir="ltr"
-              type="number"
-              min={0}
-              value={oValue}
-              onChange={(e) => setOValue(e.target.value)}
-            />
+            <Input dir="ltr" type="number" min={0} value={oValue} onChange={(e) => setOValue(e.target.value)} />
           </FormField>
-          <div className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]" data-wrap="false" data-justify="end">
+          <div
+            className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]"
+            data-wrap="false"
+            data-justify="end"
+          >
             <Button variant="secondary" size="sm" type="button" onClick={() => setOppOpen(false)}>
               {t('common.cancel')}
             </Button>
@@ -1063,32 +1030,18 @@ export function CompanyDetailView({
       <Dialog
         open={Boolean(stagePrompt)}
         onClose={() => setStagePrompt(null)}
-        title={
-          stagePrompt
-            ? locale === 'ar'
-              ? stagePrompt.targetStage.nameAr
-              : stagePrompt.targetStage.nameEn
-            : ''
-        }
+        title={stagePrompt ? (locale === 'ar' ? stagePrompt.targetStage.nameAr : stagePrompt.targetStage.nameEn) : ''}
         maxWidthClass="max-w-md"
       >
         <Form onSubmit={(e) => void handleConfirmStagePrompt(e)} className="space-y-[var(--space-4)]">
           {stagePrompt?.targetStage.outcomeType === 'lost' && (
             <FormField label={t('opportunities.lostReason')} required>
-              <Textarea
-                value={lostReason}
-                onChange={(e) => setLostReason(e.target.value)}
-                required
-              />
+              <Textarea value={lostReason} onChange={(e) => setLostReason(e.target.value)} required />
             </FormField>
           )}
           {stagePrompt?.targetStage.outcomeType === 'deferred' && (
             <FormField label={t('opportunities.deferredUntil')} required>
-              <DatePicker
-                value={deferredUntil}
-                onChange={setDeferredUntil}
-                required
-              />
+              <DatePicker value={deferredUntil} onChange={setDeferredUntil} required />
             </FormField>
           )}
           <div className="crm-row" data-justify="end">
@@ -1103,12 +1056,7 @@ export function CompanyDetailView({
       </Dialog>
 
       {/* Schedule Follow-up Modal */}
-      <Dialog
-        open={followUpOpen}
-        onClose={() => setFollowUpOpen(false)}
-        title={followUpLabel}
-        maxWidthClass="max-w-md"
-      >
+      <Dialog open={followUpOpen} onClose={() => setFollowUpOpen(false)} title={followUpLabel} maxWidthClass="max-w-md">
         <Form onSubmit={(e) => void handleScheduleFollowUp(e)} className="space-y-[var(--space-3)]">
           <FormField label={t('activities.type')}>
             <Select value={fType} onChange={(e) => setFType(e.target.value as Activity['type'])}>
@@ -1173,7 +1121,6 @@ export function CompanyDetailView({
         initialRecipientEmail={emailRecipient}
         onLogged={() => {
           onDataChanged();
-          
         }}
       />
     </div>

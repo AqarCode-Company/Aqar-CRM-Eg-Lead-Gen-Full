@@ -1,4 +1,13 @@
 'use client';
+import {
+  DataCard,
+  RecordItem,
+  RecordList,
+  SectionCard,
+  SummaryCard,
+  SummaryGrid,
+  SummaryLine,
+} from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -8,7 +17,7 @@ import { formatNumber } from '@aqar/ui/formatting';
 import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { getCompetitorOverview, getMarketInsights } from './competitorService';
 import type { CompetitorOverview, MarketInsights } from './types';
-import { Card, EmptyState, ErrorState, LoadingState } from '@aqar/ui/primitives';
+import { EmptyState, ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 
 /**
@@ -95,65 +104,46 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
     <div className="crm-page-stack">
       <PageHeader title={t('competitors.viewInsights')} />
 
-      <div className="crm-grid-4">
+      <SummaryGrid label={t('competitors.viewInsights')}>
         {cards.map((card) => (
-          <Card key={card.label} className="crm-stat">
-            <p className="crm-stat-label">{card.label}</p>
-            <p
-              className={`crm-stat-value font-mono-tech tabular-nums ${
-                card.tone === 'warning' ? 'text-[var(--warning-text)]' : ''
-              }`}
-            >
-              {formatNumber(card.value)}
-            </p>
-            <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{card.note}</p>
-          </Card>
+          <SummaryCard
+            key={card.label}
+            label={card.label}
+            value={formatNumber(card.value)}
+            note={card.note}
+            tone={card.tone}
+          />
         ))}
-      </div>
+      </SummaryGrid>
 
-      <Card className="crm-panel">
-        <h3 className="text-sm font-semibold">{t('competitors.insightsGapsTitle')}</h3>
-        <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
-          {t('competitors.insightsGapsBody')}
-        </p>
-        {uncovered.length === 0 ? (
-          <p className="mt-3 text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>
-        ) : (
-          <ul className="crm-stack mt-3">
-            {uncovered.slice(0, 8).map((need) => (
-              <li key={need.id} className="rounded-lg border border-[var(--border)] px-3 py-2 text-xs">
-                <p className="font-medium">{need.need}</p>
-                <p className="mt-0.5 text-[var(--muted-foreground)]">{need.gap}</p>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+      <DataCard
+        title={t('competitors.insightsGapsTitle')}
+        description={t('competitors.insightsGapsBody')}
+        count={uncovered.length}
+        empty={
+          uncovered.length === 0 ? (
+            <p className="text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>
+          ) : null
+        }
+      >
+        <RecordList label={t('competitors.insightsGapsTitle')}>
+          {uncovered.slice(0, 8).map((need) => (
+            <RecordItem key={need.id} title={need.need} detail={need.gap} />
+          ))}
+        </RecordList>
+      </DataCard>
 
-      <Card className="crm-panel">
-        <h3 className="text-sm font-semibold">{t('competitors.insightsFreshnessTitle')}</h3>
-        <ul className="mt-2 space-y-1 text-xs">
-          <li className="flex items-center justify-between">
-            <span className="text-[var(--muted-foreground)]">{t('competitors.overviewFresh30')}</span>
-            <span className="font-mono-tech tabular-nums">
-              {formatNumber(overview.freshness.verifiedLast30Days)}
-            </span>
-          </li>
-          <li className="flex items-center justify-between">
-            <span className="text-[var(--muted-foreground)]">{t('competitors.overviewStale90')}</span>
-            <span className="font-mono-tech tabular-nums">
-              {formatNumber(overview.freshness.staleOver90Days)}
-            </span>
-          </li>
-          <li className="flex items-center justify-between">
-            <span className="text-[var(--muted-foreground)]">{t('competitors.overviewNever')}</span>
-            <span className="font-mono-tech tabular-nums">{formatNumber(unverified)}</span>
-          </li>
-        </ul>
-        <p className="mt-2 text-2xs text-[var(--muted-foreground)]">
-          {t('competitors.insightsFreshnessBody')}
-        </p>
-      </Card>
+      <SectionCard title={t('competitors.insightsFreshnessTitle')} description={t('competitors.insightsFreshnessBody')}>
+        <SummaryLine
+          label={t('competitors.overviewFresh30')}
+          value={formatNumber(overview.freshness.verifiedLast30Days)}
+        />
+        <SummaryLine
+          label={t('competitors.overviewStale90')}
+          value={formatNumber(overview.freshness.staleOver90Days)}
+        />
+        <SummaryLine label={t('competitors.overviewNever')} value={formatNumber(unverified)} />
+      </SectionCard>
     </div>
   );
 }

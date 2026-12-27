@@ -1,12 +1,24 @@
 'use client';
-import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useEffect, useRef, useState } from 'react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
-import { PageHeader } from '@aqar/ui/page-header';
-import { Button, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
+import { IconButton } from '@aqar/ui/controls';
+import { Alert, FormGrid, Page } from '@aqar/ui/layout';
+import {
+  Button,
+  ConfirmationDialog,
+  FormField,
+  Input,
+  Select,
+  StatusText,
+  Textarea,
+} from '@aqar/ui/primitives';
+import { DataCard, FactsGrid, FormDialog, RecordItem, RecordList, SectionCard, SplitLayout } from '@aqar/ui/workspace';
 import {
   allowedStatusMoves,
   briefStatusLabel,
+  briefStatusTone,
   feasibilityOptions,
   requirementKindLabel,
   requirementKindOptions,
@@ -14,11 +26,12 @@ import {
   requirementPriorityOptions,
   riskSeverityLabel,
   riskSeverityOptions,
+  riskSeverityTone,
   statusMoveLabel,
 } from './solutionLabels';
 import { SolutionVersionsPanel } from './SolutionVersionsPanel';
 import { SolutionBlueprintPanel } from './SolutionBlueprintPanel';
-import type { SolutionBrief, SolutionDetail } from './solutionService';
+import type { SolutionBrief, SolutionDetail, SolutionRequirement, SolutionRisk } from './solutionService';
 
 /** The brief's editable fields, as the form holds them. */
 export interface BriefFields {
@@ -50,9 +63,9 @@ const fieldsOf = (brief: SolutionBrief): BriefFields => ({
  * shape for that. The status moves are buttons for the moves the domain allows, so the screen cannot
  * offer a transition nobody defined.
  *
- * Requirements and risks are added, edited and removed here, and always shown as they come back from
- * the database. A removal asks once, inline, and says what will go: it is the one action on this
- * screen that cannot be taken back.
+ * Requirements and risks are short records, so each is added and edited in a dialog and the page
+ * stays a page about the solution. They are always shown as they come back from the database, and a
+ * removal asks first: it is the one action on this screen that cannot be taken back.
  */
 export function SolutionDetailView({
   detail,
@@ -76,11 +89,11 @@ export function SolutionDetailView({
   writeError: string | null;
   onSaveBrief: (fields: BriefFields) => void;
   onMoveStatus: (status: string) => void;
-  onAddRequirement: (input: { statement: string; kind: string; priority: string }) => void;
-  onUpdateRequirement: (input: { id: string; statement: string; kind: string; priority: string }) => void;
+  onAddRequirement: (input: { statement: string; kind: string; priority: string }) => Promise<void>;
+  onUpdateRequirement: (input: { id: string; statement: string; kind: string; priority: string }) => Promise<void>;
   onDeleteRequirement: (id: string) => void;
-  onAddRisk: (input: { description: string; severity: string; mitigation: string }) => void;
-  onUpdateRisk: (input: { id: string; description: string; severity: string; mitigation: string }) => void;
+  onAddRisk: (input: { description: string; severity: string; mitigation: string }) => Promise<void>;
+  onUpdateRisk: (input: { id: string; description: string; severity: string; mitigation: string }) => Promise<void>;
   onDeleteRisk: (id: string) => void;
 }) {
   const copy = COPY[locale];
@@ -101,52 +114,44 @@ export function SolutionDetailView({
     setForm(fieldsOf(brief));
   }, [brief]);
 
-  // One row is edited at a time, and one row waits for a confirmation at a time: two open forms on
-  // one screen invite a save into the wrong row, and a delete is the one action here that cannot be
-  // taken back.
-  const [editingRequirement, setEditingRequirement] = useState<{ id: string; statement: string; kind: string; priority: string } | null>(null);
-  const [confirmingRequirement, setConfirmingRequirement] = useState<string | null>(null);
-  const [editingRisk, setEditingRisk] = useState<{ id: string; description: string; severity: string; mitigation: string } | null>(null);
-  const [confirmingRisk, setConfirmingRisk] = useState<string | null>(null);
-  const [statement, setStatement] = useState('');
-  const [kind, setKind] = useState('functional');
-  const [priority, setPriority] = useState('should');
-  const [description, setDescription] = useState('');
-  const [severity, setSeverity] = useState('medium');
-  const [mitigation, setMitigation] = useState('');
+  // One record is open at a time: `new` starts one, a record edits it.
+  const [requirement, setRequirement] = useState<SolutionRequirement | 'new' | null>(null);
+  const [risk, setRisk] = useState<SolutionRisk | 'new' | null>(null);
+  const [removing, setRemoving] = useState<{ on: 'requirement' | 'risk'; id: string; text: string } | null>(null);
 
   const set = (key: keyof BriefFields) => (value: string) => setForm((current) => ({ ...current, [key]: value }));
   const moves = allowedStatusMoves(brief.status);
 
+  const recordActions = (record: SolutionRequirement | SolutionRisk, text: string, on: 'requirement' | 'risk', edit: () => void) => (
+    <span className="crm-row" data-wrap="false" data-space="tight">
+      <IconButton label={`${copy.edit}: ${text}`} size="sm" onClick={edit}>
+        <Pencil className="size-4" aria-hidden="true" />
+      </IconButton>
+      <IconButton label={`${copy.remove}: ${text}`} size="sm" onClick={() => setRemoving({ on, id: record.id, text })}>
+        <Trash2 className="size-4" aria-hidden="true" />
+      </IconButton>
+    </span>
+  );
+
   return (
-    <section className="crm-foundation">
-      <PageHeader
-        eyebrow={copy.eyebrow}
-        title={brief.title}
-        subtitle={copy.subtitle}
-        meta={briefStatusLabel(brief.status, locale)}
-      />
-      <p className="crm-foundation-text">
-        <Link className="crm-foundation-accent" href="/solutions">
-          {copy.back}
-        </Link>
-      </p>
+    <Page
+      title={brief.title}
+      subtitle={copy.subtitle}
+      back={{ label: copy.back, href: '/solutions', linkComponent: Link }}
+      badge={<StatusText tone={briefStatusTone(brief.status)}>{briefStatusLabel(brief.status, locale)}</StatusText>}
+      actions={moves.map((next) => (
+        <Button key={next} type="button" variant="secondary" size="sm" disabled={busy} onClick={() => onMoveStatus(next)}>
+          {statusMoveLabel(brief.status, next, locale)}
+        </Button>
+      ))}
+    >
+      {savedAt && <Alert tone="success">{copy.saved(savedAt)}</Alert>}
+      {writeError && <Alert tone="error">{writeError}</Alert>}
 
-      {savedAt && (
-        <p className="crm-foundation-text crm-foundation-accent" role="status">
-          {copy.saved(savedAt)}
-        </p>
-      )}
-      {writeError && (
-        <p className="crm-foundation-text crm-foundation-accent" role="alert">
-          {writeError}
-        </p>
-      )}
-
-      <section className="crm-foundation-card">
-        <h2 className="crm-foundation-title">{copy.briefHeading}</h2>
-        <div className="crm-stack">
-          <FormField label={copy.titleField} required error={titleError}>
+      <SplitLayout
+        main={
+          <SectionCard title={copy.briefHeading}>
+            <FormField label={copy.titleField} required error={titleError}>
             <Input
               ref={titleRef}
               maxLength={200}
@@ -158,10 +163,11 @@ export function SolutionDetailView({
               }}
             />
           </FormField>
-          <FormField label={copy.problemField}>
+            <FormGrid>
+              <FormField label={copy.problemField}>
             <Textarea rows={3} maxLength={4000} value={form.problem} onChange={(event) => set('problem')(event.target.value)} />
           </FormField>
-          <FormField label={copy.proposedField}>
+              <FormField label={copy.proposedField}>
             <Textarea
               rows={3}
               maxLength={4000}
@@ -169,7 +175,7 @@ export function SolutionDetailView({
               onChange={(event) => set('proposedSolution')(event.target.value)}
             />
           </FormField>
-          <FormField label={copy.scopeInField}>
+              <FormField label={copy.scopeInField}>
             <Textarea
               rows={2}
               maxLength={4000}
@@ -177,7 +183,7 @@ export function SolutionDetailView({
               onChange={(event) => set('scopeIncluded')(event.target.value)}
             />
           </FormField>
-          <FormField label={copy.scopeOutField}>
+              <FormField label={copy.scopeOutField}>
             <Textarea
               rows={2}
               maxLength={4000}
@@ -185,7 +191,7 @@ export function SolutionDetailView({
               onChange={(event) => set('scopeExcluded')(event.target.value)}
             />
           </FormField>
-          <FormField label={copy.feasibilityField}>
+              <FormField label={copy.feasibilityField}>
             <Select value={form.feasibilityVerdict} onChange={(event) => set('feasibilityVerdict')(event.target.value)}>
               {feasibilityOptions(locale).map((option) => (
                 <option key={option.value} value={option.value}>
@@ -194,7 +200,7 @@ export function SolutionDetailView({
               ))}
             </Select>
           </FormField>
-          <FormField label={copy.feasibilityNotesField}>
+              <FormField label={copy.feasibilityNotesField}>
             <Textarea
               rows={2}
               maxLength={4000}
@@ -202,371 +208,227 @@ export function SolutionDetailView({
               onChange={(event) => set('feasibilityNotes')(event.target.value)}
             />
           </FormField>
-          <div className="crm-row">
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                if (!form.title.trim()) {
-                  setTitleError(copy.titleRequired);
-                  titleRef.current?.focus();
-                  return;
-                }
-                onSaveBrief(form);
-              }}
+            </FormGrid>
+            <div className="crm-row" data-justify="end">
+              <Button
+                type="button"
+                size="sm"
+                disabled={busy}
+                onClick={() => {
+                  if (!form.title.trim()) {
+                    setTitleError(copy.titleRequired);
+                    titleRef.current?.focus();
+                    return;
+                  }
+                  onSaveBrief(form);
+                }}
+              >
+                {copy.save}
+              </Button>
+            </div>
+          </SectionCard>
+        }
+        aside={
+          <>
+            <SectionCard title={copy.statusHeading} description={copy.statusNow(briefStatusLabel(brief.status, locale))}>
+              <FactsGrid
+                items={[
+                  { label: copy.created, value: formatDay(brief.createdAt, locale) },
+                  { label: copy.updated, value: formatDay(brief.updatedAt, locale) },
+                ]}
+              />
+            </SectionCard>
+            <DataCard
+              title={copy.requirementsHeading}
+              count={detail.requirements.length}
+              actions={
+                <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => setRequirement('new')}>
+                  <Plus className="size-4" aria-hidden="true" />
+                  {copy.addRequirement}
+                </Button>
+              }
+              empty={detail.requirements.length === 0 ? <p className="crm-card-heading-note">{copy.noRequirements}</p> : null}
             >
-              {copy.save}
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="crm-foundation-card">
-        <h2 className="crm-foundation-title">{copy.statusHeading}</h2>
-        <p className="crm-foundation-text">{copy.statusNow(briefStatusLabel(brief.status, locale))}</p>
-        <div className="crm-row">
-          {moves.map((next) => (
-            <Button
-              key={next}
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => onMoveStatus(next)}
-            >
-              {statusMoveLabel(brief.status, next, locale)}
-            </Button>
-          ))}
-        </div>
-      </section>
-
-      <section className="crm-foundation-card">
-        <h2 className="crm-foundation-title">{copy.requirementsHeading(detail.requirements.length)}</h2>
-        {detail.requirements.length === 0 ? (
-          <p className="crm-foundation-text">{copy.noRequirements}</p>
-        ) : (
-          <ul className="crm-stack">
-            {detail.requirements.map((requirement) =>
-              editingRequirement?.id === requirement.id ? (
-                <li className="crm-stack" key={requirement.id}>
-                  <FormField label={copy.requirementField}>
-                    <Input
-                      maxLength={500}
-                      value={editingRequirement.statement}
-                      onChange={(event) => setEditingRequirement({ ...editingRequirement, statement: event.target.value })}
-                    />
-                  </FormField>
-                  <div className="crm-row">
-                    <FormField label={copy.kindField}>
-                      <Select
-                        value={editingRequirement.kind}
-                        onChange={(event) => setEditingRequirement({ ...editingRequirement, kind: event.target.value })}
-                      >
-                        {requirementKindOptions(locale).map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                    <FormField label={copy.priorityField}>
-                      <Select
-                        value={editingRequirement.priority}
-                        onChange={(event) => setEditingRequirement({ ...editingRequirement, priority: event.target.value })}
-                      >
-                        {requirementPriorityOptions(locale).map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => {
-                        if (!editingRequirement.statement.trim()) return;
-                        onUpdateRequirement({
-                          id: editingRequirement.id,
-                          statement: editingRequirement.statement.trim(),
-                          kind: editingRequirement.kind,
-                          priority: editingRequirement.priority,
-                        });
-                        setEditingRequirement(null);
-                      }}
-                    >
-                      {copy.saveRequirement}
-                    </Button>
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setEditingRequirement(null)}>
-                      {copy.cancel}
-                    </Button>
-                  </div>
-                </li>
-              ) : (
-                <li className="crm-stack" key={requirement.id}>
-                  <div className="crm-row">
-                    <span className="crm-foundation-text" dir="auto">
-                      {requirement.statement}
-                    </span>
-                    <span className="crm-foundation-text">
-                      {requirementKindLabel(requirement.kind, locale)} ·{' '}
-                      {requirementPriorityLabel(requirement.priority, locale)}
-                    </span>
-                  </div>
-                  <div className="crm-row">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        setEditingRequirement({
-                          id: requirement.id,
-                          statement: requirement.statement,
-                          kind: requirement.kind,
-                          priority: requirement.priority,
-                        })
-                      }
-                    >
-                      {copy.edit}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() => setConfirmingRequirement(requirement.id)}
-                    >
-                      {copy.remove}
-                    </Button>
-                  </div>
-                  {confirmingRequirement === requirement.id && (
-                    <div className="crm-row">
-                      <span className="crm-foundation-text">{copy.confirmRemoveRequirement}</span>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => {
-                          onDeleteRequirement(requirement.id);
-                          setConfirmingRequirement(null);
-                        }}
-                      >
-                        {copy.remove}
-                      </Button>
-                      <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmingRequirement(null)}>
-                        {copy.cancel}
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ),
-            )}
-          </ul>
-        )}
-        <div className="crm-stack">
-          <FormField label={copy.requirementField}>
-            <Input maxLength={500} value={statement} onChange={(event) => setStatement(event.target.value)} />
-          </FormField>
-          <div className="crm-row">
-            <FormField label={copy.kindField}>
-              <Select value={kind} onChange={(event) => setKind(event.target.value)}>
-                {requirementKindOptions(locale).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
+              <RecordList label={copy.requirementsHeading}>
+                {detail.requirements.map((row) => (
+                  <RecordItem
+                    key={row.id}
+                    title={<span dir="auto">{row.statement}</span>}
+                    detail={`${requirementKindLabel(row.kind, locale)} · ${requirementPriorityLabel(row.priority, locale)}`}
+                    actions={recordActions(row, row.statement, 'requirement', () => setRequirement(row))}
+                  />
                 ))}
-              </Select>
-            </FormField>
-            <FormField label={copy.priorityField}>
-              <Select value={priority} onChange={(event) => setPriority(event.target.value)}>
-                {requirementPriorityOptions(locale).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                if (!statement.trim()) return;
-                onAddRequirement({ statement: statement.trim(), kind, priority });
-                setStatement('');
-              }}
+              </RecordList>
+            </DataCard>
+            <DataCard
+              title={copy.risksHeading}
+              count={detail.risks.length}
+              actions={
+                <Button type="button" variant="secondary" size="sm" disabled={busy} onClick={() => setRisk('new')}>
+                  <Plus className="size-4" aria-hidden="true" />
+                  {copy.addRisk}
+                </Button>
+              }
+              empty={detail.risks.length === 0 ? <p className="crm-card-heading-note">{copy.noRisks}</p> : null}
             >
-              {copy.addRequirement}
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="crm-foundation-card">
-        <h2 className="crm-foundation-title">{copy.risksHeading(detail.risks.length)}</h2>
-        {detail.risks.length === 0 ? (
-          <p className="crm-foundation-text">{copy.noRisks}</p>
-        ) : (
-          <ul className="crm-stack">
-            {detail.risks.map((risk) =>
-              editingRisk?.id === risk.id ? (
-                <li className="crm-stack" key={risk.id}>
-                  <FormField label={copy.riskField}>
-                    <Input
-                      maxLength={500}
-                      value={editingRisk.description}
-                      onChange={(event) => setEditingRisk({ ...editingRisk, description: event.target.value })}
-                    />
-                  </FormField>
-                  <div className="crm-row">
-                    <FormField label={copy.severityField}>
-                      <Select
-                        value={editingRisk.severity}
-                        onChange={(event) => setEditingRisk({ ...editingRisk, severity: event.target.value })}
-                      >
-                        {riskSeverityOptions(locale).map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </Select>
-                    </FormField>
-                    <FormField label={copy.mitigationField}>
-                      <Input
-                        maxLength={1000}
-                        value={editingRisk.mitigation}
-                        onChange={(event) => setEditingRisk({ ...editingRisk, mitigation: event.target.value })}
-                      />
-                    </FormField>
-                    <Button
-                      type="button"
-                      variant="primary"
-                      size="sm"
-                      disabled={busy}
-                      onClick={() => {
-                        if (!editingRisk.description.trim()) return;
-                        onUpdateRisk({
-                          id: editingRisk.id,
-                          description: editingRisk.description.trim(),
-                          severity: editingRisk.severity,
-                          mitigation: editingRisk.mitigation.trim(),
-                        });
-                        setEditingRisk(null);
-                      }}
-                    >
-                      {copy.saveRisk}
-                    </Button>
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setEditingRisk(null)}>
-                      {copy.cancel}
-                    </Button>
-                  </div>
-                </li>
-              ) : (
-                <li className="crm-stack" key={risk.id}>
-                  <div className="crm-row">
-                    <span className="crm-foundation-text" dir="auto">
-                      {risk.description}
-                    </span>
-                    <span className="crm-foundation-text">
-                      {copy.severityLabel(riskSeverityLabel(risk.severity, locale))}
-                      {risk.mitigation ? ` · ${copy.mitigationLabel(risk.mitigation)}` : ''}
-                    </span>
-                  </div>
-                  <div className="crm-row">
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      size="sm"
-                      onClick={() =>
-                        setEditingRisk({
-                          id: risk.id,
-                          description: risk.description,
-                          severity: risk.severity,
-                          mitigation: risk.mitigation,
-                        })
-                      }
-                    >
-                      {copy.edit}
-                    </Button>
-                    <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmingRisk(risk.id)}>
-                      {copy.remove}
-                    </Button>
-                  </div>
-                  {confirmingRisk === risk.id && (
-                    <div className="crm-row">
-                      <span className="crm-foundation-text">{copy.confirmRemoveRisk}</span>
-                      <Button
-                        type="button"
-                        variant="primary"
-                        size="sm"
-                        disabled={busy}
-                        onClick={() => {
-                          onDeleteRisk(risk.id);
-                          setConfirmingRisk(null);
-                        }}
-                      >
-                        {copy.remove}
-                      </Button>
-                      <Button type="button" variant="secondary" size="sm" onClick={() => setConfirmingRisk(null)}>
-                        {copy.cancel}
-                      </Button>
-                    </div>
-                  )}
-                </li>
-              ),
-            )}
-          </ul>
-        )}
-        <div className="crm-stack">
-          <FormField label={copy.riskField}>
-            <Input maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} />
-          </FormField>
-          <div className="crm-row">
-            <FormField label={copy.severityField}>
-              <Select value={severity} onChange={(event) => setSeverity(event.target.value)}>
-                {riskSeverityOptions(locale).map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
+              <RecordList label={copy.risksHeading}>
+                {detail.risks.map((row) => (
+                  <RecordItem
+                    key={row.id}
+                    title={<span dir="auto">{row.description}</span>}
+                    detail={
+                      <>
+                        <StatusText tone={riskSeverityTone(row.severity)}>
+                          {copy.severityLabel(riskSeverityLabel(row.severity, locale))}
+                        </StatusText>
+                        {row.mitigation && <span dir="auto">{` · ${copy.mitigationLabel(row.mitigation)}`}</span>}
+                      </>
+                    }
+                    actions={recordActions(row, row.description, 'risk', () => setRisk(row))}
+                  />
                 ))}
-              </Select>
-            </FormField>
-            <FormField label={copy.mitigationField}>
-              <Input maxLength={1000} value={mitigation} onChange={(event) => setMitigation(event.target.value)} />
-            </FormField>
-            <Button
-              type="button"
-              variant="secondary"
-              size="sm"
-              disabled={busy}
-              onClick={() => {
-                if (!description.trim()) return;
-                onAddRisk({ description: description.trim(), severity, mitigation: mitigation.trim() });
-                setDescription('');
-                setMitigation('');
-              }}
-            >
-              {copy.addRisk}
-            </Button>
-          </div>
-        </div>
-      </section>
+              </RecordList>
+            </DataCard>
+          </>
+        }
+      />
 
-      <SolutionVersionsPanel key={brief.id} briefId={brief.id} locale={locale} />
-      <SolutionBlueprintPanel key={brief.id} briefId={brief.id} locale={locale} />
-    </section>
+      <SolutionVersionsPanel key={`versions-${brief.id}`} briefId={brief.id} locale={locale} />
+      <SolutionBlueprintPanel key={`blueprint-${brief.id}`} briefId={brief.id} locale={locale} />
+
+      {requirement && (
+        <RequirementDialog
+          locale={locale}
+          requirement={requirement === 'new' ? null : requirement}
+          onClose={() => setRequirement(null)}
+          onSave={(input) => (requirement === 'new' ? onAddRequirement(input) : onUpdateRequirement({ id: requirement.id, ...input }))}
+        />
+      )}
+      {risk && (
+        <RiskDialog
+          locale={locale}
+          risk={risk === 'new' ? null : risk}
+          onClose={() => setRisk(null)}
+          onSave={(input) => (risk === 'new' ? onAddRisk(input) : onUpdateRisk({ id: risk.id, ...input }))}
+        />
+      )}
+      <ConfirmationDialog
+        open={removing !== null}
+        onClose={() => setRemoving(null)}
+        title={removing?.on === 'risk' ? copy.confirmRemoveRisk : copy.confirmRemoveRequirement}
+        description={removing?.text ?? ''}
+        confirmLabel={copy.remove}
+        cancelLabel={copy.cancel}
+        onConfirm={() => {
+          if (removing?.on === 'risk') onDeleteRisk(removing.id);
+          else if (removing) onDeleteRequirement(removing.id);
+          setRemoving(null);
+        }}
+      />
+    </Page>
   );
+}
+
+function RequirementDialog({
+  locale,
+  requirement,
+  onClose,
+  onSave,
+}: {
+  locale: Locale;
+  requirement: SolutionRequirement | null;
+  onClose: () => void;
+  onSave: (input: { statement: string; kind: string; priority: string }) => Promise<void>;
+}) {
+  const copy = COPY[locale];
+  const [statement, setStatement] = useState(requirement?.statement ?? '');
+  const [kind, setKind] = useState(requirement?.kind ?? 'functional');
+  const [priority, setPriority] = useState(requirement?.priority ?? 'should');
+  return (
+    <FormDialog
+      open
+      onClose={onClose}
+      title={requirement ? copy.editRequirement : copy.addRequirement}
+      submitLabel={copy.saveRequirement}
+      onSubmit={() => onSave({ statement: statement.trim(), kind, priority })}
+    >
+      <FormField label={copy.requirementField} required>
+        <Input required autoFocus maxLength={500} value={statement} onChange={(event) => setStatement(event.target.value)} />
+      </FormField>
+      <FormGrid>
+        <FormField label={copy.kindField}>
+          <Select value={kind} onChange={(event) => setKind(event.target.value)}>
+            {requirementKindOptions(locale).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <FormField label={copy.priorityField}>
+          <Select value={priority} onChange={(event) => setPriority(event.target.value)}>
+            {requirementPriorityOptions(locale).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      </FormGrid>
+    </FormDialog>
+  );
+}
+
+function RiskDialog({
+  locale,
+  risk,
+  onClose,
+  onSave,
+}: {
+  locale: Locale;
+  risk: SolutionRisk | null;
+  onClose: () => void;
+  onSave: (input: { description: string; severity: string; mitigation: string }) => Promise<void>;
+}) {
+  const copy = COPY[locale];
+  const [description, setDescription] = useState(risk?.description ?? '');
+  const [severity, setSeverity] = useState(risk?.severity ?? 'medium');
+  const [mitigation, setMitigation] = useState(risk?.mitigation ?? '');
+  return (
+    <FormDialog
+      open
+      onClose={onClose}
+      title={risk ? copy.editRisk : copy.addRisk}
+      submitLabel={copy.saveRisk}
+      onSubmit={() => onSave({ description: description.trim(), severity, mitigation: mitigation.trim() })}
+    >
+      <FormField label={copy.riskField} required>
+        <Input required autoFocus maxLength={500} value={description} onChange={(event) => setDescription(event.target.value)} />
+      </FormField>
+      <FormField label={copy.severityField}>
+        <Select value={severity} onChange={(event) => setSeverity(event.target.value)}>
+          {riskSeverityOptions(locale).map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </Select>
+      </FormField>
+      <FormField label={copy.mitigationField}>
+        <Textarea rows={3} maxLength={1000} value={mitigation} onChange={(event) => setMitigation(event.target.value)} />
+      </FormField>
+    </FormDialog>
+  );
+}
+
+function formatDay(iso: string, locale: Locale): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return '—';
+  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium' }).format(date);
 }
 
 const COPY = {
   en: {
-    eyebrow: 'Solution Studio',
-    title: 'Solution',
     subtitle: 'The brief, the requirements against it and the risks it carries.',
     back: 'All solutions',
     saved: (at: string) => `Saved at ${at}`,
@@ -582,13 +444,13 @@ const COPY = {
     save: 'Save the brief',
     statusHeading: 'Status',
     statusNow: (label: string) => `This solution is ${label.toLowerCase()}.`,
-    requirementsHeading: (count: number) => `Requirements (${count})`,
+    requirementsHeading: 'Requirements',
     noRequirements: 'No requirement recorded yet.',
     requirementField: 'Requirement',
     kindField: 'Requirement kind',
     priorityField: 'Priority',
     addRequirement: 'Add requirement',
-    risksHeading: (count: number) => `Risks (${count})`,
+    risksHeading: 'Risks',
     noRisks: 'No risk recorded yet.',
     riskField: 'Risk',
     severityField: 'Severity',
@@ -596,6 +458,10 @@ const COPY = {
     mitigationLabel: (value: string) => `Mitigation: ${value}`,
     severityLabel: (value: string) => `Severity: ${value}`,
     addRisk: 'Add risk',
+    editRequirement: 'Edit requirement',
+    editRisk: 'Edit risk',
+    created: 'Created',
+    updated: 'Last update',
     edit: 'Edit',
     remove: 'Remove',
     cancel: 'Cancel',
@@ -605,8 +471,6 @@ const COPY = {
     confirmRemoveRisk: 'Remove this risk?',
   },
   ar: {
-    eyebrow: 'ستوديو الحلول',
-    title: 'حل',
     subtitle: 'الموجز، والمتطلبات اللي عليه، والمخاطر اللي حواليه.',
     back: 'كل الحلول',
     saved: (at: string) => `اتحفظ الساعة ${at}`,
@@ -622,13 +486,13 @@ const COPY = {
     save: 'احفظ الموجز',
     statusHeading: 'الحالة',
     statusNow: (label: string) => `الحل حاليًا: ${label}.`,
-    requirementsHeading: (count: number) => `المتطلبات (${count})`,
+    requirementsHeading: 'المتطلبات',
     noRequirements: 'مفيش متطلب مسجّل لسه.',
     requirementField: 'المتطلب',
     kindField: 'نوع المتطلب',
     priorityField: 'الأولوية',
     addRequirement: 'أضف متطلب',
-    risksHeading: (count: number) => `المخاطر (${count})`,
+    risksHeading: 'المخاطر',
     noRisks: 'مفيش خطر مسجّل لسه.',
     riskField: 'الخطر',
     severityField: 'الشدة',
@@ -636,6 +500,10 @@ const COPY = {
     mitigationLabel: (value: string) => `التخفيف: ${value}`,
     severityLabel: (value: string) => `الشدة: ${value}`,
     addRisk: 'أضف خطر',
+    editRequirement: 'عدّل المتطلب',
+    editRisk: 'عدّل الخطر',
+    created: 'اتعمل',
+    updated: 'آخر تحديث',
     edit: 'عدّل',
     remove: 'احذف',
     cancel: 'إلغاء',

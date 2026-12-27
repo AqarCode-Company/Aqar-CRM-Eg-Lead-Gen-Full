@@ -2,7 +2,10 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ t: (key: string) => key }) }));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ t: (key: string) => key });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: 'ws-1' } }) }));
 
 import { WebsitesView } from './WebsitesView';

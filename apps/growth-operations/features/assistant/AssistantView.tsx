@@ -275,7 +275,7 @@ export function AssistantView() {
             >
               <div>
                 <p className="text-xs font-semibold">{token.label}</p>
-                <p className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
+                <p className="w-fit text-2xs text-[var(--muted-foreground)]" dir="ltr">
                   {`${token.prefix}… · ${token.scopes.join(', ')}`}
                 </p>
               </div>

@@ -1,23 +1,19 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, FileText, Gauge, History, Paperclip } from 'lucide-react';
+import { CircleDot, FileText, Flag, Gauge, History, Layers, Paperclip } from 'lucide-react';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
-import { PageHeader } from '@aqar/ui/layout';
+import { FormGrid, Grid, Inset, Page } from '@aqar/ui/layout';
+import { DataCard, FactsGrid, RecordItem, RecordList, SectionCard, SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { formatDateTime } from '@aqar/ui/formatting';
 import { FilePicker } from '@aqar/ui/file-picker';
 import { TabNav } from '@aqar/ui/tab-nav';
 import {
   Button,
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
   EmptyState,
   ErrorState,
   FormField,
-  Input,
   LoadingState,
   Select,
   StatusText,
@@ -216,28 +212,46 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
   if (error) return <ErrorState message={error} onRetry={() => void loadIdea()} retryLabel={t('common.retry')} />;
   if (!idea) return <EmptyState icon={FileText} title={t('ideas.detail.notFound')} headingLevel={2} />;
 
-  return (
-    <div className="crm-page-stack">
-      <PageHeader
-        title={idea.title}
-        description={idea.summary ?? t('ideas.detail.subtitle')}
-        actions={
-          <Link href="/ideas" className="crm-tile">
-            <ArrowRight className="w-3.5 h-3.5 rtl:rotate-180" />
-            <span>{t('ideas.detail.back')}</span>
-          </Link>
-        }
-      />
+  const evaluation = idea.evaluation;
+  const verdict = !evaluation
+    ? null
+    : evaluation.score >= 60
+      ? { tone: 'success' as const, label: t('ideas.evaluation.verdictHigh') }
+      : evaluation.score >= 30
+        ? { tone: 'info' as const, label: t('ideas.evaluation.verdictMid') }
+        : { tone: 'warning' as const, label: t('ideas.evaluation.verdictLow') };
+  const criterion = (label: string, value: string, onChange: (next: string) => void) => (
+    <FormField label={label} required>
+      <Select value={value} onValueChange={onChange}>
+        {CRITERIA.map((step) => (
+          <option key={step} value={String(step)}>
+            {step}
+          </option>
+        ))}
+      </Select>
+    </FormField>
+  );
 
-      <div className="crm-row" data-wrap="true">
-        <StatusText tone={toneOf(idea.status)}>{t(`ideas.statuses.${idea.status}`)}</StatusText>
-        <span className="text-2xs text-[var(--muted-foreground)]">
-          {t('ideas.origin')}: {t(`ideas.origins.${idea.origin}`)} · {t('ideas.priority')}: {idea.priority}
-        </span>
-        <span className="text-2xs text-[var(--muted-foreground)]">
-          {t('ideas.evaluation.sector')}: {sectorName(idea.sector)}
-        </span>
-      </div>
+  return (
+    <Page
+      title={idea.title}
+      subtitle={idea.summary ?? t('ideas.detail.subtitle')}
+      badge={<StatusText tone={toneOf(idea.status)}>{t(`ideas.statuses.${idea.status}`)}</StatusText>}
+      back={{ label: t('ideas.detail.back'), href: '/ideas', linkComponent: Link }}
+    >
+      <SummaryGrid label={t('ideas.detail.summary')}>
+        <SummaryCard
+          icon={Gauge}
+          label={t('ideas.evaluation.current')}
+          value={evaluation?.score ?? '—'}
+          unit={evaluation ? '/ 100' : undefined}
+          tone={verdict?.tone}
+          hint={verdict?.label}
+        />
+        <SummaryCard icon={Flag} label={t('ideas.priority')} value={idea.priority} />
+        <SummaryCard icon={CircleDot} label={t('ideas.origin')} value={t(`ideas.origins.${idea.origin}`)} />
+        <SummaryCard icon={Layers} label={t('ideas.evaluation.sector')} value={sectorName(idea.sector)} />
+      </SummaryGrid>
 
       <TabNav
         tabs={[
@@ -251,231 +265,159 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
       />
 
       {tab === 'evaluation' && (
-        <div className="crm-grid-2">
-          <Card className="crm-panel">
-            <CardHeader>
-              <CardTitle>{t('ideas.evaluation.current')}</CardTitle>
-            </CardHeader>
-            <CardContent className="crm-stack">
-              {idea.evaluation ? (
-                <>
-                  <div className="crm-row" data-wrap="false" data-justify="between">
-                    <span className="text-2xl font-semibold tabular-nums text-[var(--foreground)]">
-                      {idea.evaluation.score}
-                      <span className="text-sm text-[var(--muted-foreground)]"> / 100</span>
-                    </span>
-                    <StatusText tone={idea.evaluation.score >= 60 ? 'success' : idea.evaluation.score >= 30 ? 'info' : 'warning'}>
-                      {idea.evaluation.score >= 60
-                        ? t('ideas.evaluation.verdictHigh')
-                        : idea.evaluation.score >= 30
-                          ? t('ideas.evaluation.verdictMid')
-                          : t('ideas.evaluation.verdictLow')}
-                    </StatusText>
-                  </div>
-                  <dl className="crm-stack" data-space="tight">
-                    <div className="crm-row" data-wrap="false" data-justify="between">
-                      <dt className="text-xs text-[var(--muted-foreground)]">{t('ideas.evaluation.impact')}</dt>
-                      <dd className="text-xs tabular-nums">{idea.evaluation.impact} / 5</dd>
-                    </div>
-                    <div className="crm-row" data-wrap="false" data-justify="between">
-                      <dt className="text-xs text-[var(--muted-foreground)]">{t('ideas.evaluation.confidence')}</dt>
-                      <dd className="text-xs tabular-nums">{idea.evaluation.confidence} / 5</dd>
-                    </div>
-                    <div className="crm-row" data-wrap="false" data-justify="between">
-                      <dt className="text-xs text-[var(--muted-foreground)]">{t('ideas.evaluation.effort')}</dt>
-                      <dd className="text-xs tabular-nums">{idea.evaluation.effort} / 5</dd>
-                    </div>
-                    <div className="crm-row" data-wrap="false" data-justify="between">
-                      <dt className="text-xs text-[var(--muted-foreground)]">{t('ideas.evaluation.scoredAgainst')}</dt>
-                      <dd className="text-xs">{sectorName(idea.evaluationSector)}</dd>
-                    </div>
-                  </dl>
-                  {idea.evaluation.notes && (
-                    <p className="text-xs text-[var(--muted-foreground)]">{idea.evaluation.notes}</p>
-                  )}
-                  <div className="text-2xs text-[var(--muted-foreground)]">
-                    {idea.evaluation.evaluatedBy ?? '—'} ·{' '}
-                    {formatDateTime(idea.evaluation.evaluatedAt ? new Date(idea.evaluation.evaluatedAt) : null, locale)}
-                  </div>
-                </>
-              ) : (
-                <p className="text-xs text-[var(--muted-foreground)]">{t('ideas.evaluation.none')}</p>
-              )}
-            </CardContent>
-          </Card>
+        <Grid columns={2}>
+          <SectionCard title={t('ideas.evaluation.score')} description={t('ideas.evaluation.formula')}>
+            <FormGrid columns={3}>
+              {criterion(t('ideas.evaluation.impact'), impact, setImpact)}
+              {criterion(t('ideas.evaluation.confidence'), confidence, setConfidence)}
+              {criterion(t('ideas.evaluation.effort'), effort, setEffort)}
+            </FormGrid>
+            <FormField label={t('ideas.evaluation.sector')}>
+              <Select value={sectorId} onValueChange={setSectorId}>
+                <option value="">{t('ideas.evaluation.noSector')}</option>
+                {sectors.map((sector) => (
+                  <option key={sector.id} value={sector.id}>
+                    {locale === 'ar' ? sector.nameAr : sector.nameEn}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+            <FormField label={t('ideas.evaluation.notes')}>
+              <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
+            </FormField>
+            <div className="crm-row" data-justify="between">
+              <span className="text-sm text-[var(--muted-foreground)]">
+                {t('ideas.evaluation.preview')}:{' '}
+                <output className="font-semibold tabular-nums text-[var(--foreground)]">{score ?? '—'}</output>
+              </span>
+              <Button size="sm" loading={saving} disabled={score === null} onClick={() => void saveEvaluation()}>
+                {t('ideas.evaluation.save')}
+              </Button>
+            </div>
+          </SectionCard>
 
-          <Card className="crm-panel">
-            <CardHeader>
-              <CardTitle>{t('ideas.evaluation.score')}</CardTitle>
-            </CardHeader>
-            <CardContent className="crm-stack">
-              <FormField label={t('ideas.evaluation.impact')} required>
-                <Select value={impact} onValueChange={setImpact}>
-                  {CRITERIA.map((value) => (
-                    <option key={value} value={String(value)}>
-                      {value}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField label={t('ideas.evaluation.confidence')} required>
-                <Select value={confidence} onValueChange={setConfidence}>
-                  {CRITERIA.map((value) => (
-                    <option key={value} value={String(value)}>
-                      {value}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField label={t('ideas.evaluation.effort')} required>
-                <Select value={effort} onValueChange={setEffort}>
-                  {CRITERIA.map((value) => (
-                    <option key={value} value={String(value)}>
-                      {value}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField label={t('ideas.evaluation.sector')}>
-                <Select value={sectorId} onValueChange={setSectorId}>
-                  <option value="">{t('ideas.evaluation.noSector')}</option>
-                  {sectors.map((sector) => (
-                    <option key={sector.id} value={sector.id}>
-                      {locale === 'ar' ? sector.nameAr : sector.nameEn}
-                    </option>
-                  ))}
-                </Select>
-              </FormField>
-              <FormField label={t('ideas.evaluation.notes')}>
-                <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
-              </FormField>
-              <Input readOnly value={score === null ? '—' : String(score)} aria-label={t('ideas.evaluation.preview')} />
-              <p className="text-2xs text-[var(--muted-foreground)]">{t('ideas.evaluation.formula')}</p>
-              <div className="crm-row" data-wrap="false">
-                <Button loading={saving} disabled={score === null} onClick={() => void saveEvaluation()}>
-                  {t('ideas.evaluation.save')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
+          <SectionCard title={t('ideas.evaluation.current')}>
+            {evaluation ? (
+              <>
+                <FactsGrid
+                  items={[
+                    { label: t('ideas.evaluation.impact'), value: `${evaluation.impact} / 5` },
+                    { label: t('ideas.evaluation.confidence'), value: `${evaluation.confidence} / 5` },
+                    { label: t('ideas.evaluation.effort'), value: `${evaluation.effort} / 5` },
+                    { label: t('ideas.evaluation.scoredAgainst'), value: sectorName(idea.evaluationSector) },
+                  ]}
+                />
+                {evaluation.notes && <Inset><p className="text-sm" dir="auto">{evaluation.notes}</p></Inset>}
+                <p className="text-2xs text-[var(--muted-foreground)]">
+                  {evaluation.evaluatedBy ?? '—'} ·{' '}
+                  {formatDateTime(evaluation.evaluatedAt ? new Date(evaluation.evaluatedAt) : null, locale)}
+                </p>
+              </>
+            ) : (
+              <p className="text-sm text-[var(--muted-foreground)]">{t('ideas.evaluation.none')}</p>
+            )}
+          </SectionCard>
+        </Grid>
       )}
 
       {tab === 'history' && (
-        <Card className="divide-y divide-[var(--border)]">
-          {historyState === 'loading' ? (
-            <LoadingState rows={4} />
-          ) : historyState === 'error' ? (
-            <div className="p-[var(--space-4)]">
-              <ErrorState
-                message={t('ideas.history.failed')}
-                onRetry={() => void loadHistory()}
-                retryLabel={t('common.retry')}
-              />
-            </div>
-          ) : history.length === 0 ? (
-            <div className="p-[var(--space-6)]">
-              <EmptyState icon={History} title={t('ideas.history.empty')} headingLevel={2} />
-            </div>
-          ) : (
-            history.map((entry) => (
-              <div key={entry.id} className="crm-stack p-[var(--space-4)]" data-space="tight">
-                <div className="crm-row" data-wrap="false" data-justify="between">
-                  <span className="text-xs font-semibold text-[var(--foreground)]">{actionLabel(entry.action)}</span>
-                  <span className="font-mono-tech text-2xs tabular-nums text-[var(--muted-foreground)]">
+        <DataCard
+          title={t('ideas.history.tab')}
+          loading={historyState === 'loading'}
+          error={historyState === 'error' ? t('ideas.history.failed') : null}
+          onRetry={() => void loadHistory()}
+          empty={history.length === 0 ? <EmptyState icon={History} title={t('ideas.history.empty')} headingLevel={2} /> : null}
+        >
+          <RecordList label={t('ideas.history.tab')}>
+            {history.map((entry) => (
+              <RecordItem
+                key={entry.id}
+                title={actionLabel(entry.action)}
+                detail={
+                  <>
+                    <p>
+                      {t('ideas.history.by')}: {entry.actorLabel || entry.actorType}
+                    </p>
+                    <ul>
+                      {describeChanges(entry).map((change) => (
+                        <li key={change.field}>
+                          {change.label ? t(`ideas.history.fields.${change.label}`) : change.field}:{' '}
+                          <span className="text-[var(--foreground)]">
+                            {change.previous === null || change.previous === undefined || change.previous === ''
+                              ? historyValue(change.kind, change.next)
+                              : t('ideas.history.change')
+                                  .replace('{from}', () => historyValue(change.kind, change.previous))
+                                  .replace('{to}', () => historyValue(change.kind, change.next))}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  </>
+                }
+                status={
+                  <time dateTime={entry.createdAt} className="text-2xs tabular-nums text-[var(--muted-foreground)]">
                     {formatDateTime(new Date(entry.createdAt), locale)}
-                  </span>
-                </div>
-                <div className="text-2xs text-[var(--muted-foreground)]">
-                  {t('ideas.history.by')}: {entry.actorLabel || entry.actorType}
-                </div>
-                {describeChanges(entry).length > 0 && (
-                  <ul className="crm-stack" data-space="tight">
-                    {describeChanges(entry).map((change) => (
-                      <li key={change.field} className="text-2xs">
-                        <span className="text-[var(--muted-foreground)]">
-                          {change.label ? t(`ideas.history.fields.${change.label}`) : change.field}:
-                        </span>{' '}
-                        <span>
-                          {change.previous === null || change.previous === undefined || change.previous === ''
-                            ? historyValue(change.kind, change.next)
-                            : t('ideas.history.change')
-                                .replace('{from}', () => historyValue(change.kind, change.previous))
-                                .replace('{to}', () => historyValue(change.kind, change.next))}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            ))
-          )}
-        </Card>
+                  </time>
+                }
+              />
+            ))}
+          </RecordList>
+        </DataCard>
       )}
 
       {tab === 'attachments' && (
-        <div className="crm-stack">
-          <Card className="crm-panel">
-            <CardHeader>
-              <CardTitle>{t('ideas.attachments.upload')}</CardTitle>
-            </CardHeader>
-            <CardContent className="crm-stack">
-              <FilePicker
-                title={t('ideas.attachments.choose')}
-                hint={t('ideas.attachments.hint').replace('{size}', formatBytes(maxBytes))}
-                onFile={(file) => void upload(file)}
-                disabled={uploading}
-                icon={<Paperclip className="w-5 h-5" />}
-              />
-              {uploading && <p className="text-2xs text-[var(--muted-foreground)]">{t('ideas.attachments.uploading')}</p>}
-            </CardContent>
-          </Card>
+        <>
+          <SectionCard title={t('ideas.attachments.upload')}>
+            <FilePicker
+              title={t('ideas.attachments.choose')}
+              hint={t('ideas.attachments.hint').replace('{size}', formatBytes(maxBytes))}
+              onFile={(file) => void upload(file)}
+              disabled={uploading}
+              icon={<Paperclip />}
+            />
+            {uploading && <p className="text-2xs text-[var(--muted-foreground)]">{t('ideas.attachments.uploading')}</p>}
+          </SectionCard>
 
-          <Card className="divide-y divide-[var(--border)]">
-            {attachmentsState === 'loading' ? (
-              <LoadingState rows={3} />
-            ) : attachmentsState === 'error' ? (
-              <div className="p-[var(--space-4)]">
-                <ErrorState
-                  message={t('ideas.attachments.failed')}
-                  onRetry={() => void loadAttachments()}
-                  retryLabel={t('common.retry')}
-                />
-              </div>
-            ) : attachments.length === 0 ? (
-              <div className="p-[var(--space-6)]">
+          <DataCard
+            title={t('ideas.attachments.tab')}
+            loading={attachmentsState === 'loading'}
+            loadingRows={3}
+            error={attachmentsState === 'error' ? t('ideas.attachments.failed') : null}
+            onRetry={() => void loadAttachments()}
+            empty={
+              attachments.length === 0 ? (
                 <EmptyState icon={Paperclip} title={t('ideas.attachments.empty')} headingLevel={2} />
-              </div>
-            ) : (
-              attachments.map((attachment) => (
-                <div key={attachment.id} className="crm-row p-[var(--space-4)]" data-wrap="true" data-justify="between">
-                  <div className="crm-stack" data-space="tight">
-                    <span className="text-xs font-semibold text-[var(--foreground)]">{attachment.fileName}</span>
-                    <span className="text-2xs text-[var(--muted-foreground)]">
-                      {attachment.mimeType} · {formatBytes(attachment.sizeBytes)} ·{' '}
+              ) : null
+            }
+          >
+            <RecordList label={t('ideas.attachments.tab')}>
+              {attachments.map((attachment) => (
+                <RecordItem
+                  key={attachment.id}
+                  title={<bdi>{attachment.fileName}</bdi>}
+                  detail={
+                    <>
+                      <bdi>{attachment.mimeType}</bdi> · <bdi>{formatBytes(attachment.sizeBytes)}</bdi> ·{' '}
                       {formatDateTime(new Date(attachment.createdAt), locale)}
                       {attachment.uploadedBy ? ` · ${attachment.uploadedBy}` : ''}
-                    </span>
-                  </div>
-                  {attachment.downloadUrl ? (
-                    <a
-                      href={attachment.downloadUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="crm-tile"
-                    >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>{t('ideas.attachments.open')}</span>
-                    </a>
-                  ) : (
-                    <span className="text-2xs text-[var(--muted-foreground)]">{t('ideas.attachments.unavailable')}</span>
-                  )}
-                </div>
-              ))
-            )}
-          </Card>
-        </div>
+                    </>
+                  }
+                  actions={
+                    attachment.downloadUrl ? (
+                      <a href={attachment.downloadUrl} target="_blank" rel="noopener noreferrer" className="crm-tile">
+                        <FileText aria-hidden="true" />
+                        <span>{t('ideas.attachments.open')}</span>
+                      </a>
+                    ) : (
+                      <span className="text-2xs text-[var(--muted-foreground)]">{t('ideas.attachments.unavailable')}</span>
+                    )
+                  }
+                />
+              ))}
+            </RecordList>
+          </DataCard>
+        </>
       )}
-    </div>
+    </Page>
   );
 }

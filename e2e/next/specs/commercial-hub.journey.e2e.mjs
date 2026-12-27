@@ -36,6 +36,7 @@ test.describe('commercial-hub proposals journey', () => {
     await settle(page);
 
     // The composer prices from the published catalogue; the save is the server's decision.
+    await page.getByRole('button', { name: 'عرض جديد' }).first().click();
     const clientField = page.getByLabel('اسم العميل');
     await expect(clientField).toBeVisible({ timeout: 30000 });
     await clientField.fill(clientName);

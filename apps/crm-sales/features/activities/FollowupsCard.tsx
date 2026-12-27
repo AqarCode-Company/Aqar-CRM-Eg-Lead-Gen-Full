@@ -1,16 +1,23 @@
 import { useEffect, useState } from 'react';
 import { fetchCompanyCard } from '@aqar/api-client';
 import { ClientName } from '@aqar/ui/shell';
-import { Button, Card, CardHeader, CardTitle, EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
+import { Button, EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { useScope } from '@aqar/ui/shell/scope';
 import { Table } from '@aqar/ui/controls';
 import { Stat } from '@aqar/ui/layout';
+import { SectionCard } from '@aqar/ui/workspace';
 import { formatDateOnly } from '@aqar/ui/formatting';
 import { useI18n } from '@aqar/i18n';
 import { MessageCircle } from 'lucide-react';
 import { socialErrorText } from '../social/socialErrors';
 import { setProspectStage } from '../prospects/prospectService';
-import { fetchFollowups, restartFollowup, type FollowupRow, type Followups, type FollowupState } from './followupService';
+import {
+  fetchFollowups,
+  restartFollowup,
+  type FollowupRow,
+  type Followups,
+  type FollowupState,
+} from './followupService';
 
 const STATE_TONE: Record<FollowupState, 'success' | 'warning' | 'info' | 'neutral'> = {
   replied: 'success',
@@ -79,39 +86,72 @@ export function FollowupsCard({ timezone, revision, onSelectCompany, onMoved }: 
   const body = () => {
     if (error) return <ErrorState message={error} onRetry={() => setAttempt((count) => count + 1)} />;
     if (!data) return <LoadingState rows={3} />;
-    if (data.items.length === 0) return <EmptyState icon={MessageCircle} title={t('common.noData')} description={text('empty')} />;
+    if (data.items.length === 0)
+      return <EmptyState icon={MessageCircle} title={t('common.noData')} description={text('empty')} />;
     const total = STATES.reduce((sum, state) => sum + data.counts[state], 0);
     return (
       <>
         <div className="crm-grid-4">
           {STATES.map((state) => (
-            <Stat key={state} label={text(`states.${state}`)} value={data.counts[state].toLocaleString('en-US')} tone={STATE_TONE[state]} />
+            <Stat
+              key={state}
+              label={text(`states.${state}`)}
+              value={data.counts[state].toLocaleString('en-US')}
+              tone={STATE_TONE[state]}
+            />
           ))}
         </div>
         <Table className="crm-cell-pad" scroll="compact">
           <thead>
             <tr className="text-xs text-[var(--muted-foreground)]">
-              <th scope="col" className="text-start font-medium">{text('client')}</th>
-              <th scope="col" className="text-start font-medium">{text('state')}</th>
-              <th scope="col" className="text-start font-medium">{text('attempt')}</th>
-              <th scope="col" className="hidden text-start font-medium md:table-cell">{text('last')}</th>
-              <th scope="col" className="hidden text-start font-medium sm:table-cell">{text('next')}</th>
+              <th scope="col" className="text-start font-medium">
+                {text('client')}
+              </th>
+              <th scope="col" className="text-start font-medium">
+                {text('state')}
+              </th>
+              <th scope="col" className="text-start font-medium">
+                {text('attempt')}
+              </th>
+              <th scope="col" className="hidden text-start font-medium md:table-cell">
+                {text('last')}
+              </th>
+              <th scope="col" className="hidden text-start font-medium sm:table-cell">
+                {text('next')}
+              </th>
             </tr>
           </thead>
           <tbody>
             {data.items.map((row) => (
               <tr key={row.id} className="border-t border-[var(--border)]">
                 <td>
-                  <ClientName companyId={row.id} name={row.name} load={fetchCompanyCard} onOpen={onSelectCompany} className="text-start text-[var(--accent-text)] hover:underline cursor-pointer" />
+                  <ClientName
+                    companyId={row.id}
+                    name={row.name}
+                    load={fetchCompanyCard}
+                    onOpen={onSelectCompany}
+                    className="text-start text-[var(--accent-text)] hover:underline cursor-pointer"
+                  />
                 </td>
                 <td>
                   <StatusText tone={STATE_TONE[row.state]}>{text(`states.${row.state}`)}</StatusText>
                   {row.state === 'decide' && (
                     <div className="flex flex-wrap gap-[var(--space-2)]">
-                      <Button size="sm" disabled={busy === row.id} onClick={() => void decide(row, true)} aria-label={`${text('restart')} ${row.name}`}>
+                      <Button
+                        size="sm"
+                        disabled={busy === row.id}
+                        onClick={() => void decide(row, true)}
+                        aria-label={`${text('restart')} ${row.name}`}
+                      >
                         {text('restart')}
                       </Button>
-                      <Button size="sm" variant="outline" disabled={busy === row.id} onClick={() => void decide(row, false)} aria-label={`${text('stop')} ${row.name}`}>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        disabled={busy === row.id}
+                        onClick={() => void decide(row, false)}
+                        aria-label={`${text('stop')} ${row.name}`}
+                      >
                         {text('stop')}
                       </Button>
                     </div>
@@ -132,20 +172,23 @@ export function FollowupsCard({ timezone, revision, onSelectCompany, onMoved }: 
         </Table>
         {total > data.items.length && (
           <p className="text-xs text-[var(--muted-foreground)]">
-            {text('more').replace('{shown}', String(data.items.length)).replace('{total}', total.toLocaleString('en-US'))}
+            {text('more')
+              .replace('{shown}', String(data.items.length))
+              .replace('{total}', total.toLocaleString('en-US'))}
           </p>
         )}
-        <p className="text-xs text-[var(--muted-foreground)]">{text('hint').replace('{max}', String(data.attemptsPerRound))}</p>
       </>
     );
   };
 
   return (
-    <Card className="crm-panel">
-      <CardHeader>
-        <CardTitle>{text('title')}</CardTitle>
-      </CardHeader>
+    <SectionCard
+      title={text('title')}
+      description={
+        data && data.items.length > 0 ? text('hint').replace('{max}', String(data.attemptsPerRound)) : undefined
+      }
+    >
       {body()}
-    </Card>
+    </SectionCard>
   );
 }

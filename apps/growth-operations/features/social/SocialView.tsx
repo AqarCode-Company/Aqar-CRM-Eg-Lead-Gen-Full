@@ -1,5 +1,6 @@
+import { LoadingState } from '@aqar/ui/primitives';
+import { TabNav } from '@aqar/ui/tab-nav';
 import { lazy, Suspense, useState } from 'react';
-import { SegmentedControl } from '@aqar/ui/primitives';
 import { chatbotCopy } from './chatbotCopy';
 import { useI18n } from '@aqar/i18n';
 import { PageHeader } from '@aqar/ui/layout';
@@ -8,9 +9,7 @@ const AccountsPanel = lazy(() => import('./AccountsPanel').then((module) => ({ d
 const CalendarPanel = lazy(() => import('./CalendarPanel').then((module) => ({ default: module.CalendarPanel })));
 const ApprovalPanel = lazy(() => import('./ApprovalPanel').then((module) => ({ default: module.ApprovalPanel })));
 const InboxPanel = lazy(() => import('./InboxPanel').then((module) => ({ default: module.InboxPanel })));
-const TemplatesPanel = lazy(() =>
-  import('./TemplatesPanel').then((module) => ({ default: module.TemplatesPanel })),
-);
+const TemplatesPanel = lazy(() => import('./TemplatesPanel').then((module) => ({ default: module.TemplatesPanel })));
 const ChatbotsPanel = lazy(() => import('./ChatbotsPanel').then((module) => ({ default: module.ChatbotsPanel })));
 const ReportPanel = lazy(() => import('./ReportPanel').then((module) => ({ default: module.ReportPanel })));
 
@@ -38,23 +37,21 @@ export function SocialView() {
     <div className="crm-page-stack">
       <PageHeader title={t('social.title')} description={t('social.subtitle')} />
 
-      <div className="min-w-0 [&>div]:h-auto [&>div]:max-w-full [&>div]:flex-wrap">
-        <SegmentedControl<SocialTab>
-          value={tab}
-          onChange={setTab}
-          options={[
-            { value: 'accounts', label: t('social.tabs.accounts') },
-            { value: 'calendar', label: t('social.tabs.calendar') },
-            { value: 'approval', label: t('social.tabs.approval') },
-            { value: 'inbox', label: t('social.tabs.inbox') },
-            { value: 'templates', label: t('social.tabs.templates') },
-            { value: 'chatbots', label: chatbotCopy(locale).title },
-            { value: 'report', label: t('social.tabs.report') },
-          ]}
-        />
-      </div>
+      <TabNav
+        ariaLabel={t('social.title')}
+        activeTab={tab}
+        onChange={(next) => setTab(next as SocialTab)}
+        tabs={[
+          ...(['accounts', 'calendar', 'approval', 'inbox', 'templates'] as const).map((id) => ({
+            id,
+            label: t(`social.tabs.${id}`),
+          })),
+          { id: 'chatbots', label: chatbotCopy(locale).title },
+          { id: 'report', label: t('social.tabs.report') },
+        ]}
+      />
 
-      <Suspense fallback={<div className="text-sm text-[var(--muted-foreground)]">{t('common.loading')}</div>}>
+      <Suspense fallback={<LoadingState rows={5} />}>
         {tab === 'accounts' && <AccountsPanel />}
         {tab === 'calendar' && <CalendarPanel />}
         {tab === 'approval' && <ApprovalPanel />}

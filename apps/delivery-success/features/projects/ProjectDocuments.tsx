@@ -1,6 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { LoadingState } from '@aqar/ui/primitives';
+import { Alert } from '@aqar/ui/layout';
+import { DataCard, RecordItem, RecordList } from '@aqar/ui/workspace';
 import { FilePicker } from '@aqar/ui/file-picker';
 import { listProjectDocuments, uploadProjectDocument, type ProjectDocument } from './projectDocumentService';
 
@@ -14,7 +15,6 @@ import { listProjectDocuments, uploadProjectDocument, type ProjectDocument } fro
 export function ProjectDocuments({
   projectId,
   copy,
-  onError,
 }: {
   projectId: string;
   copy: {
@@ -22,14 +22,15 @@ export function ProjectDocuments({
     empty: string;
     upload: string;
     tooLarge: (limit: string) => string;
+    tooLargeHint: (limit: string) => string;
     failed: string;
     loadFailed: string;
   };
-  onError: (message: string | null) => void;
 }) {
   const [documents, setDocuments] = useState<ProjectDocument[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [maxBytes, setMaxBytes] = useState(5 * 1024 * 1024);
 
   const load = useCallback(async () => {
@@ -38,13 +39,13 @@ export function ProjectDocuments({
       const page = await listProjectDocuments(projectId);
       setDocuments(page.documents);
       setMaxBytes(page.maxBytes);
-      onError(null);
+      setError(null);
     } catch {
-      onError(copy.loadFailed);
+      setError(copy.loadFailed);
     } finally {
       setLoading(false);
     }
-  }, [projectId, copy.loadFailed, onError]);
+  }, [projectId, copy.loadFailed]);
 
   useEffect(() => {
     void load();
@@ -52,55 +53,55 @@ export function ProjectDocuments({
 
   const upload = async (file: File) => {
     if (file.size > maxBytes) {
-      onError(copy.tooLarge(formatBytes(maxBytes)));
+      setError(copy.tooLarge(formatBytes(maxBytes)));
       return;
     }
     setBusy(true);
     // A refusal from the last attempt belongs to that attempt, not to this one.
-    onError(null);
+    setError(null);
     try {
       await uploadProjectDocument({ projectId, file });
-      onError(null);
+      setError(null);
       await load();
     } catch {
-      onError(copy.failed);
+      setError(copy.failed);
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="crm-stack">
-      <h3 className="crm-foundation-title">{copy.title}</h3>
-      {loading ? (
-        <LoadingState rows={2} />
-      ) : documents.length === 0 ? (
-        <p className="crm-foundation-text">{copy.empty}</p>
-      ) : (
-        <ul className="crm-stack">
-          {documents.map((document) => (
-            <li className="crm-row" key={document.id} data-justify="between">
-              <span className="crm-foundation-text" dir="auto">
-                {document.downloadUrl ? (
-                  <a href={document.downloadUrl} className="crm-foundation-text" rel="noreferrer noopener">
-                    {document.fileName}
-                  </a>
-                ) : (
-                  document.fileName
-                )}
-                <span className="crm-foundation-text"> · {formatBytes(document.sizeBytes)}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-      )}
-      <FilePicker
-        title={copy.upload}
-        hint={copy.empty}
-        disabled={busy}
-        onFile={(file) => void upload(file)}
-      />
-    </div>
+    <DataCard
+      title={copy.title}
+      count={documents.length || null}
+      loading={loading && documents.length === 0}
+      loadingRows={2}
+      empty={documents.length === 0 ? <p className="crm-card-heading-note">{copy.empty}</p> : null}
+      footer={
+        <div className="crm-stack">
+          {error && <Alert tone="error">{error}</Alert>}
+          <FilePicker title={copy.upload} hint={copy.tooLargeHint(formatBytes(maxBytes))} disabled={busy} onFile={(file) => void upload(file)} />
+        </div>
+      }
+    >
+      <RecordList label={copy.title}>
+        {documents.map((document) => (
+          <RecordItem
+            key={document.id}
+            title={
+              document.downloadUrl ? (
+                <a href={document.downloadUrl} rel="noreferrer noopener" dir="auto">
+                  {document.fileName}
+                </a>
+              ) : (
+                <span dir="auto">{document.fileName}</span>
+              )
+            }
+            detail={formatBytes(document.sizeBytes)}
+          />
+        ))}
+      </RecordList>
+    </DataCard>
   );
 }
 

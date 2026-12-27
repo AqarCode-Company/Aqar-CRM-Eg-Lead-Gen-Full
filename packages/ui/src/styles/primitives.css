@@ -33,7 +33,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
-    gap: var(--section-gap);
+    gap: var(--page-gap);
     min-inline-size: 0;
   }
   .crm-page-stack > * { min-inline-size: 0; }
@@ -41,10 +41,11 @@
   .crm-page-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: flex-end;
+    align-items: center;
     justify-content: space-between;
-    gap: var(--space-3);
+    gap: var(--space-3) var(--space-4);
     min-inline-size: 0;
+    padding: var(--card-padding);
   }
   .crm-page-header > * { min-inline-size: 0; }
 
@@ -66,6 +67,9 @@
     --crm-grid-gap: var(--space-3);
     gap: var(--crm-grid-gap);
     min-inline-size: 0;
+  }
+  .crm-page-stack > :is(.crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-5, .crm-grid-6) {
+    --crm-grid-gap: var(--page-gap);
   }
   .crm-grid-2 > *, .crm-grid-3 > *, .crm-grid-4 > *, .crm-grid-5 > *, .crm-grid-6 > * {
     min-inline-size: 0;
@@ -293,6 +297,7 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius);
     min-inline-size: 0;
+    align-content: start;
   }
   .crm-inset[data-surface='canvas'] { background: var(--canvas); }
   .crm-inset[data-surface='muted'] { background: color-mix(in oklab, var(--surface-muted) 40%, transparent); }
@@ -397,14 +402,26 @@
     padding: var(--card-padding);
     border: var(--border-width, 1px) solid var(--border);
     border-radius: var(--radius-card);
-    background: color-mix(in oklab, var(--surface-secondary) 40%, transparent);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+    align-content: start;
     text-align: start;
     min-inline-size: 0;
     transition: border-color var(--duration-ui) var(--ease-out);
   }
-  .crm-stat:hover,
-  .crm-stat[aria-pressed='true'] {
+  /* Inside a panel the figure is a block of that panel, not a second card on top of it. */
+  .crm-panel .crm-stat {
+    background: color-mix(in oklab, var(--surface-secondary) 40%, transparent);
+    box-shadow: none;
+  }
+  /* Only a figure that does something answers the pointer. */
+  button.crm-stat { cursor: pointer; }
+  button.crm-stat:hover {
     border-color: color-mix(in oklab, var(--accent) 45%, transparent);
+  }
+  .crm-stat[aria-pressed='true'] {
+    border-color: var(--accent);
+    background: color-mix(in oklab, var(--accent) 8%, var(--card));
   }
   .crm-stat-label {
     display: flex;
@@ -416,28 +433,430 @@
     color: var(--muted-foreground);
   }
   .crm-stat-value {
-    display: block;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
     justify-self: stretch;
+    line-height: var(--leading-snug);
+    font-variant-numeric: var(--numeric-tabular);
     text-align: start;
     font-size: var(--text-stat);
     font-weight: var(--font-weight-semibold);
     color: var(--foreground);
   }
+  /* A figure is set large; words in the same place are read, not scanned. */
+  .crm-stat-value[data-text='true'] { font-size: var(--text-base); line-height: var(--leading-snug); }
+  .crm-stat-note { font-size: var(--text-2xs); line-height: var(--leading-snug); color: var(--muted-foreground); }
+  .crm-stat-unit { font-size: var(--text-xs); font-weight: var(--font-weight-normal); color: var(--muted-foreground); }
 
+
+  .crm-stat-value[data-tone='success'] { color: var(--success-text); }
+  .crm-stat-value[data-tone='warning'] { color: var(--warning-text); }
+  .crm-stat-value[data-tone='error'] { color: var(--error-text); }
+
+  /* An icon in a tile: a figure's, a destination's, an empty state's. */
+  .crm-icon-tile {
+    --tile-tone: var(--accent-text);
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: var(--icon-tile);
+    block-size: var(--icon-tile);
+    border-radius: var(--radius-input);
+    background: color-mix(in oklab, var(--tile-tone) 12%, transparent);
+    color: var(--tile-tone);
+  }
+  .crm-icon-tile > svg { inline-size: var(--space-4); block-size: var(--space-4); }
+  .crm-icon-tile[data-size='small'] { inline-size: var(--icon-tile-small); block-size: var(--icon-tile-small); }
+  .crm-icon-tile[data-tone='success'] { --tile-tone: var(--success-text); }
+  .crm-icon-tile[data-tone='warning'] { --tile-tone: var(--warning-text); }
+  .crm-icon-tile[data-tone='error'] { --tile-tone: var(--error-text); }
+  .crm-icon-tile[data-tone='info'] { --tile-tone: var(--info-text); }
+  .crm-icon-tile:is([data-tone='muted'], [data-tone='neutral']) {
+    background: var(--surface-muted);
+    color: var(--muted-foreground);
+  }
+
+  /* --- The regions of a workspace screen (packages/ui/src/Workspace.tsx) --- */
+
+  /* As many tracks as there are figures and as fit: never an empty one at the end. */
+  .crm-summary-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--summary-min)), 1fr));
+    gap: var(--page-gap);
+    min-inline-size: 0;
+  }
+  @media (max-width: 39.999rem) {
+    .crm-summary-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--space-3);
+    }
+    .crm-summary-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+    .crm-summary-grid .crm-icon-tile { display: none; }
+  }
+  /* Six cards on a tablet are two rows of three, and five are one row: never four and a leftover. */
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .crm-summary-grid:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .crm-summary-grid:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
+  }
+  .crm-summary-grid > * { min-inline-size: 0; }
+
+  .crm-steps {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-3) var(--card-padding);
+    list-style: none;
+    min-inline-size: 0;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--muted-foreground);
+  }
+  .crm-steps > li {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .crm-steps-mark {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-round);
+  }
+  .crm-steps-mark svg { inline-size: var(--space-3); block-size: var(--space-3); }
+  .crm-steps > [data-state='current'] { color: var(--foreground); }
+  .crm-steps > [data-state='current'] .crm-steps-mark { border-color: var(--accent); background: var(--accent); color: var(--accent-foreground); }
+  .crm-steps > [data-state='done'] .crm-steps-mark { border-color: var(--accent); color: var(--accent-text); }
+  @media (max-width: 47.999rem) {
+    .crm-steps > li { flex: 0 0 auto; }
+    .crm-steps > [data-state='current'] { flex: 1 1 0; }
+    .crm-steps > :not([data-state='current']) .crm-steps-name {
+      position: absolute;
+      inline-size: var(--space-px);
+      block-size: var(--space-px);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+
+  .crm-filter-card {
+    display: grid;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-3) var(--card-padding);
+  }
+  .crm-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+  }
+  .crm-filter-row > * {
+    flex: 1 1 var(--filter-min);
+    min-inline-size: 0;
+  }
+  .crm-filter-row > .crm-filter-row-search { flex: 3 1 var(--filter-search-width); }
+  .crm-filter-row > .crm-filter-row-actions {
+    display: flex;
+    flex: 0 0 auto;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+    margin-inline-start: auto;
+  }
+  @media (max-width: 39.999rem) {
+    .crm-filter-row { gap: var(--space-2); }
+    .crm-filter-row > * { flex: 1 1 calc(50% - var(--space-2)); }
+    .crm-filter-row > :is(.crm-filter-row-search, .crm-filter-row-actions) { flex: 1 1 100%; }
+  }
+
+  .crm-card-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-3);
+    min-inline-size: 0;
+  }
+  .crm-card-heading-text {
+    display: grid;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .crm-card-heading .crm-panel-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+  .crm-card-heading-icon {
+    flex-shrink: 0;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    color: var(--accent-text);
+  }
+  .crm-card-heading-count {
+    font-size: var(--text-xs);
+    font-variant-numeric: var(--numeric-tabular);
+    font-weight: var(--font-weight-normal, 400);
+    color: var(--muted-foreground);
+  }
+  .crm-card-heading-note {
+    margin: 0;
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+    color: var(--muted-foreground);
+  }
+
+  /* The data card clips to its own radius, so a table inside it needs no edge of its own. */
+  .crm-data-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    min-inline-size: 0;
+    overflow: hidden;
+  }
+  .crm-data-card > .crm-card-heading {
+    padding: var(--space-3) var(--card-padding);
+    border-block-end: var(--border-width) solid var(--border);
+  }
+  .crm-data-card-body {
+    min-inline-size: 0;
+    padding: var(--card-padding);
+  }
+  .crm-data-card[data-flush='true'] > .crm-data-card-body { padding: 0; }
+  .crm-data-card-footer {
+    min-inline-size: 0;
+    padding: var(--space-3) var(--card-padding);
+    border-block-start: var(--border-width) solid var(--border);
+  }
+
+  .crm-record-list {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+  .crm-record-item {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-3) var(--card-padding);
+    transition: background-color var(--duration-ui) var(--ease-out);
+  }
+  .crm-record-item + .crm-record-item { border-block-start: var(--border-width) solid var(--border); }
+  .crm-record-item:hover { background: color-mix(in oklab, var(--surface-muted) 60%, transparent); }
+  .crm-record-item[data-selected='true'] { background: color-mix(in oklab, var(--accent) 8%, transparent); }
+  .crm-record-item-main {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2) var(--space-4);
+    min-inline-size: 0;
+  }
+  .crm-record-item-text {
+    display: grid;
+    flex: 1 1 var(--summary-min);
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  /* A summary in the other language keeps its own reading direction and still sits under its title. */
+  .crm-record-item-text [dir='auto'] { inline-size: fit-content; }
+  .crm-record-item-title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+    line-height: var(--leading-snug);
+    overflow-wrap: anywhere;
+  }
+  /* A name that opens its record is a target, not only a word: 24px tall wherever it stands. */
+  .crm-record-item-title :is(a, button),
+  .crm-table td button:not([role='checkbox']),
+  .crm-shell-footer a { min-block-size: var(--space-6); }
+  .crm-record-item-title a,
+  .crm-shell-footer a { display: inline-flex; align-items: center; }
+  .crm-record-item-title :is(a, button):hover { color: var(--accent-text); }
+  .crm-record-item-detail {
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+    color: var(--muted-foreground);
+    overflow-wrap: anywhere;
+  }
+  .crm-record-item-end {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  /* A state picker at the end of a record row: as wide as its words, not as the row. */
+  .crm-row-select { inline-size: auto; min-inline-size: var(--filter-min); }
+
+  .crm-launch-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--launch-min)), 1fr));
+    gap: var(--page-gap);
+    min-inline-size: 0;
+  }
+  .crm-launch-card {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--card-padding);
+    color: var(--foreground);
+    text-decoration: none;
+    transition: border-color var(--duration-ui) var(--ease-out);
+  }
+  .crm-launch-card:hover { border-color: color-mix(in oklab, var(--accent) 45%, transparent); }
+  .crm-launch-card-text {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-inline-size: 0;
+  }
+  .crm-launch-card-title {
+    font-size: var(--text-sm);
+    font-weight: var(--font-weight-semibold);
+  }
+  .crm-launch-card-note {
+    font-size: var(--text-xs);
+    line-height: var(--leading-relaxed);
+    color: var(--muted-foreground);
+  }
+  .crm-launch-card-arrow {
+    flex-shrink: 0;
+    inline-size: var(--space-4);
+    block-size: var(--space-4);
+    color: var(--muted-foreground);
+  }
+
+  .crm-form-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-3) var(--space-4);
+    align-items: start;
+    min-inline-size: 0;
+  }
+  @media (min-width: 40rem) {
+    .crm-form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .crm-form-grid[data-columns='3'] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+
+  .crm-facts-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--summary-min)), 1fr));
+    gap: var(--space-3) var(--space-4);
+    margin: 0;
+    min-inline-size: 0;
+  }
+  @media (max-width: 39.999rem) {
+    .crm-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
+  .crm-facts-grid > * { min-inline-size: 0; }
+  .crm-facts-grid dt {
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
+  }
+  .crm-facts-grid dd {
+    margin: 0;
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+  }
+
+  /* The record, and what surrounds it. One column until there is room for two. */
+  /* A line of a priced summary, and the total that closes it. */
+  .crm-summary-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    font-size: var(--text-sm);
+  }
+  .crm-summary-line > :first-child { min-inline-size: 0; color: var(--muted-foreground); overflow-wrap: anywhere; }
+  .crm-summary-line > bdi { flex-shrink: 0; }
+  .crm-summary-line[data-total='true'] {
+    padding-block-start: var(--space-2);
+    border-block-start: var(--border-width) solid var(--border);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+  }
+  .crm-summary-line[data-total='true'] > :first-child { color: inherit; }
+  .crm-summary-line[data-total='true'] > bdi { color: var(--accent-text); }
+
+  .crm-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: var(--page-gap);
+    min-inline-size: 0;
+  }
+  .crm-split-column {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: var(--page-gap);
+    min-inline-size: 0;
+  }
+  @media (min-width: 80rem) {
+    .crm-split { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+  }
+
+  /* Nothing here, or not here yet. On the canvas each is a card; inside a card it is that
+     card's content, so it gives up its own edge instead of drawing a box in a box. */
+  .crm-empty-state,
+  .crm-loading-state {
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--card);
+    box-shadow: var(--shadow-card);
+  }
+  .crm-empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: calc(var(--space-6) * 2) var(--space-6);
+    text-align: center;
+  }
+  .crm-empty-state > .crm-icon-tile { margin-block-end: var(--space-3); }
+  .crm-loading-state {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--card-padding);
+  }
+  .crm-card :is(.crm-empty-state, .crm-loading-state) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .crm-card .crm-loading-state { padding: 0; }
+  .crm-card .crm-empty-state { padding-block: var(--space-8); }
 
   /* A table stops at the same height everywhere: the scroll box is one of three
      named sizes, never a number written on the screen. */
   .crm-table-workspace {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--page-gap);
     /* A list that can shrink past this stops being a list: the header row and whatever the body
        says disappear under the filters, and the pagination lands where the table was. */
     min-block-size: var(--table-workspace-floor);
     block-size: 100%;
   }
   .crm-table-workspace > .crm-table-scroll {
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-block-size: 0;
     max-block-size: 100%;
   }
@@ -499,14 +918,16 @@
      every viewport, and it is what clipped the last row and left the dead strip. */
   .crm-table-workspace > .crm-table,
   .crm-table-workspace > .crm-table-frame > .crm-table {
-    flex: 1 1 auto;
+    /* As tall as its rows, and no taller than the window leaves it: a short list is followed by
+       its pagination, not by an empty panel. */
+    flex: 0 1 auto;
     min-block-size: 0;
     max-block-size: none;
   }
   .crm-table-workspace > .crm-table-frame {
     display: flex;
     flex-direction: column;
-    flex: 1 1 auto;
+    flex: 0 1 auto;
     min-block-size: 0;
   }
 
@@ -618,27 +1039,22 @@
    measured from the shell's footer row, so the bubble floats above the footer instead of
    sitting on top of it, at every width. */
 :root {
-  --crm-gutter: var(--space-4);
   --crm-launcher-size: 3rem;
   --crm-launcher-bottom: calc(var(--shell-footer-block) + var(--shell-gutter) + var(--space-2));
 }
-@media (min-width: 64rem) {
-  :root { --crm-gutter: var(--space-6); }
-}
+@layer components {
+  .crm-scroll-content {
+    /* Room for a focus ring and a card's shadow at the edge of the scroller, taken back by the
+       scroller's negative margin so the cards still line up with the shell header. */
+    padding: var(--space-1);
+    scroll-padding-block: var(--space-4);
+  }
 
-.crm-scroll-content {
-  padding-inline: var(--crm-gutter);
-  padding-block-start: var(--crm-gutter);
-  /* The end of the list has to be reachable above the launcher. The launcher floats over
-     the footer's row now, so the room the scroller reserves is the bubble's clearance
-     minus the row the footer already occupies. Without that subtraction every list ends
-     one footer-row further down than it used to, and the pagination row drops below the
-     fold on screens where it was visible before. */
-  padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) - var(--shell-footer-block) - var(--shell-gutter) + env(safe-area-inset-bottom, 0px));
-  scroll-padding-block-end: calc(var(--crm-launcher-size) + var(--crm-launcher-bottom) + var(--space-2) - var(--shell-footer-block) - var(--shell-gutter) + env(safe-area-inset-bottom, 0px));
-  scrollbar-gutter: stable;
+  /* A screen with a floating launcher keeps its last row clear of it. */
+  .crm-shell:has(.crm-launcher) .crm-scroll-content {
+    padding-block-end: calc(var(--crm-launcher-size) + var(--space-4));
+  }
 }
-
 .crm-launcher {
   inline-size: var(--crm-launcher-size);
   block-size: var(--crm-launcher-size);
@@ -682,7 +1098,7 @@ table > thead > tr > th,
    frame still applies wherever nothing hides it. The margin rule moves in with it so the
    media block's margin-block-end: 0 keeps winning over it by source order, as before. */
 @layer components {
-  .crm-route-content { margin-block-end: var(--section-gap); }
+  .crm-route-content { min-inline-size: 0; }
 
   /* A route that owns a data table fills the frame instead of growing past it.
 
@@ -702,14 +1118,12 @@ table > thead > tr > th,
       /* A frame shorter than the page scrolls instead of clipping it: with the floor on the table
          below, the filters, the header and the empty state stay reachable at every height. */
       overflow: auto;
-      padding-block-end: var(--crm-gutter);
     }
     .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content {
       display: flex;
       flex-direction: column;
       flex: 1 1 auto;
       min-block-size: 0;
-      margin-block-end: 0;
     }
     .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > :is(.crm-table-workspace, :has(.crm-table-workspace)),
     .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > * > :is(.crm-table-workspace, :has(.crm-table-workspace)) {
@@ -762,11 +1176,12 @@ table > thead > tr > th,
    edge reads as a broken control, not as a hint that more options exist. */
 @media (max-width: 39.999rem) {
   .crm-segment-scroll {
-    inline-size: 100%;
+    inline-size: fit-content;
     overflow-x: visible;
   }
   .crm-segment-scroll > * {
-    inline-size: 100%;
+    inline-size: auto;
+    max-inline-size: 100%;
     flex-wrap: wrap;
     /* The shell is a fixed single row at every width; once the pills wrap on a
        phone it has to grow, or the second row spills outside the border. */
@@ -951,30 +1366,39 @@ table > thead > tr > th,
     overflow-x: hidden;
     overflow-y: auto;
     scrollbar-gutter: stable;
+    /* The regions of a screen are cards on the canvas, so the scroller draws no card of its own.
+       Its scrollbar lives in the shell gutter, which keeps the cards' edges on the same two lines
+       as the shell header and footer. */
+    margin-block: calc(var(--space-1) * -1);
+    margin-inline: calc(var(--space-1) * -1) calc((var(--space-1) + var(--scrollbar-size)) * -1);
+  }
+  /* A page of prose has no cards of its own and keeps the panel. */
+  .crm-shell-scroll[data-surface='panel'] {
+    margin: 0;
+    padding: var(--card-padding);
     border: var(--border-width) solid var(--shell-edge);
     border-radius: var(--radius-shell);
     background: var(--canvas);
     box-shadow: var(--shadow-card);
   }
+  @media (min-width: 64rem) {
+    .crm-shell-scroll[data-surface='panel'] { padding: var(--space-6); }
+  }
   .crm-shell-scroll::-webkit-scrollbar-track {
     margin-block: var(--space-2);
   }
 
-  /* The pagination belongs to the list and has to be reachable at rest, not at the end
-     of a scroll. It sticks to the bottom edge of the scroll region, so it is on screen
-     the moment a list opens, whatever the list's length, and settles into its own place
-     when the reader reaches the end. The launcher floats in the inline-end corner of the
-     same edge, so the bar keeps that corner clear instead of putting the page buttons
-     underneath it. */
+  /* Where in the list the reader is: its own card, the last region of the screen. */
   .crm-data-pagination {
-    /* In flow, below the table. It used to stick to the bottom edge of the scroll region,
-       which put the bar over the last rows: at rest a row sat behind it and the row under
-       it was sliced by the panel edge. The table's own box ends between two rows now, so
-       the bar has a clean line to sit under. */
-    position: static;
-    margin-block-start: var(--space-2);
-    padding-inline-start: var(--space-4);
-    padding-inline-end: calc(var(--crm-launcher-size) + var(--space-3));
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    padding: var(--space-2) var(--card-padding);
+    font-size: var(--text-xs);
+    color: var(--muted-foreground);
   }
 
   /* The footer: one thin row, pinned by the grid, never taller than a line of small

@@ -1,6 +1,8 @@
+import { Alert } from '@aqar/ui/layout';
+import { SectionCard } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarClock, PenLine, Sparkles } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Progress, Select, Textarea } from '@aqar/ui/primitives';
+import { Button, FormField, Input, Progress, Select, Textarea } from '@aqar/ui/primitives';
 import { formatDateTime } from '@aqar/ui/formatting';
 import { MonthField } from '@aqar/ui/month-field';
 import { useI18n } from '@aqar/i18n';
@@ -20,7 +22,6 @@ import {
 import { socialErrorCode } from './socialErrors';
 import { socialCopy, socialScreenError, writeFailureText } from './socialCopy';
 import { postInstant } from './postSchedule';
-import { SocialNotice } from './SocialNotice';
 import { PostEditor } from './PostEditor';
 
 function nextMonth(): string {
@@ -106,8 +107,14 @@ export function CalendarPanel() {
         perWeek: Number(perWeek) || 4,
         brief: {
           season: season || undefined,
-          offers: offers.split('\n').map((line) => line.trim()).filter(Boolean),
-          events: events.split('\n').map((line) => line.trim()).filter(Boolean),
+          offers: offers
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+          events: events
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
           notes: notes || undefined,
         },
       });
@@ -142,7 +149,9 @@ export function CalendarPanel() {
         if (stop.current || result.finished) break;
         // A step that wrote nothing asks for the same posts again, and every ask is a paid call.
         if (result.generated <= written) {
-          setError(copy.writeStopped(result.planned - result.generated, writeFailureText(result.failures?.[0]?.code, locale)));
+          setError(
+            copy.writeStopped(result.planned - result.generated, writeFailureText(result.failures?.[0]?.code, locale)),
+          );
           break;
         }
         written = result.generated;
@@ -210,7 +219,8 @@ export function CalendarPanel() {
     // Saving a new day or time does not move the publishing time by itself, so a scheduled post
     // would still go out at the old one.
     if (post.status !== 'scheduled') return;
-    if (post.scheduledAt && postInstant(post.date, post.time, timezone).at.getTime() === Date.parse(post.scheduledAt)) return;
+    if (post.scheduledAt && postInstant(post.date, post.time, timezone).at.getTime() === Date.parse(post.scheduledAt))
+      return;
     void schedule(post);
   };
 
@@ -218,15 +228,12 @@ export function CalendarPanel() {
   const planned = detail ? detail.posts.length : 0;
 
   return (
-    <div className="section-stack">
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+    <div className="crm-page-stack">
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('social.calendar.newTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent className="crm-grid-3">
+      <SectionCard title={t('social.calendar.newTitle')}>
+        <div className="crm-grid-3">
           <FormField label={t('social.calendar.account')}>
             <Select value={accountId} onValueChange={setAccountId}>
               <option value="">{t('common.none')}</option>
@@ -250,13 +257,27 @@ export function CalendarPanel() {
             <Input type="number" min={1} max={7} value={perWeek} onChange={(event) => setPerWeek(event.target.value)} />
           </FormField>
           <FormField label={t('social.calendar.season')}>
-            <Input value={season} onChange={(event) => setSeason(event.target.value)} placeholder={t('social.calendar.seasonHint')} />
+            <Input
+              value={season}
+              onChange={(event) => setSeason(event.target.value)}
+              placeholder={t('social.calendar.seasonHint')}
+            />
           </FormField>
           <FormField label={t('social.calendar.events')}>
-            <Textarea rows={2} value={events} onChange={(event) => setEvents(event.target.value)} placeholder={t('social.calendar.eventsHint')} />
+            <Textarea
+              rows={2}
+              value={events}
+              onChange={(event) => setEvents(event.target.value)}
+              placeholder={t('social.calendar.eventsHint')}
+            />
           </FormField>
           <FormField label={t('social.calendar.offers')} className="md:col-span-2">
-            <Textarea rows={2} value={offers} onChange={(event) => setOffers(event.target.value)} placeholder={t('social.calendar.offersHint')} />
+            <Textarea
+              rows={2}
+              value={offers}
+              onChange={(event) => setOffers(event.target.value)}
+              placeholder={t('social.calendar.offersHint')}
+            />
           </FormField>
           <FormField label={t('social.calendar.notes')}>
             <Textarea rows={2} value={notes} onChange={(event) => setNotes(event.target.value)} />
@@ -267,15 +288,12 @@ export function CalendarPanel() {
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">{t('social.calendar.createHint')}</span>
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {calendars.length > 0 && (
-        <Card className="crm-panel">
-          <CardHeader>
-            <CardTitle>{t('social.calendar.existing')}</CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-[var(--space-2)]">
+        <SectionCard title={t('social.calendar.existing')}>
+          <div className="crm-row">
             {calendars.map((calendar) => (
               <Button
                 key={calendar.id}
@@ -286,98 +304,112 @@ export function CalendarPanel() {
                 {calendar.month} · {calendar.display_name ?? calendar.account_id.slice(0, 6)}
               </Button>
             ))}
-          </CardContent>
-        </Card>
+          </div>
+        </SectionCard>
       )}
 
       {detail && (
-        <Card className="crm-panel">
-          <CardHeader>
-            <CardTitle>
+        <SectionCard
+          title={
+            <>
               {detail.calendar.month} · {detail.calendar.display_name ?? ''}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="card-rows">
-            <div className="crm-row" data-space="loose">
-              <Button onClick={() => void write()} loading={writing} disabled={filled >= planned}>
-                <Sparkles className="w-4 h-4" />
-                {t('social.calendar.generate')}
+            </>
+          }
+        >
+          <div className="crm-row" data-space="loose">
+            <Button onClick={() => void write()} loading={writing} disabled={filled >= planned}>
+              <Sparkles className="w-4 h-4" />
+              {t('social.calendar.generate')}
+            </Button>
+            {writing && (
+              <Button
+                variant="ghost"
+                onClick={() => {
+                  stop.current = true;
+                }}
+              >
+                {t('common.cancel')}
               </Button>
-              {writing && (
-                <Button variant="ghost" onClick={() => { stop.current = true; }}>
-                  {t('common.cancel')}
-                </Button>
-              )}
-              <div className="min-w-[var(--control-min-width)] flex-1">
-                <Progress value={filled} max={Math.max(planned, 1)} label={`${t('social.calendar.progress')} ${filled}/${planned}`} />
-              </div>
-              <span className="text-xs text-[var(--muted-foreground)]">
-                {filled}/{planned}
-              </span>
+            )}
+            <div className="min-w-[var(--control-min-width)] flex-1">
+              <Progress
+                value={filled}
+                max={Math.max(planned, 1)}
+                label={`${t('social.calendar.progress')} ${filled}/${planned}`}
+              />
             </div>
-            <p className="text-xs text-[var(--muted-foreground)]">{t('social.calendar.batchHint')}</p>
+            <span className="text-xs text-[var(--muted-foreground)]">
+              {filled}/{planned}
+            </span>
+          </div>
+          <p className="text-xs text-[var(--muted-foreground)]">{t('social.calendar.batchHint')}</p>
 
-            <div className="crm-grid-3">
-              {detail.posts.map((post) => (
-                <div key={post.id} className="rounded-[var(--radius)] border border-[var(--border)] p-[var(--space-3)]">
-                  <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-                    <span>{post.date} · {post.time}</span>
-                    <span>{t(`social.formats.${post.format}`)}</span>
-                  </div>
-                  <div className="mt-[var(--space-1)] text-sm font-medium text-[var(--foreground)]">
-                    {post.headline || post.pain?.title || t('social.calendar.unwritten')}
-                  </div>
-                  <div className="mt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">
-                    {t(`social.pillars.${post.pillar}`)} · {t(`social.status.${post.status}`)}
-                  </div>
-                  {post.caption && <p className="mt-[var(--space-2)] line-clamp-3 text-xs leading-normal text-[var(--muted-foreground)]">{post.caption}</p>}
-                  {post.status === 'scheduled' && post.scheduledAt && (
-                    <p className="mt-[var(--space-2)] text-xs font-medium text-[var(--accent-text)]">
-                      {copy.goesOut(whenText(post.scheduledAt))}
-                    </p>
-                  )}
-                  {post.status === 'approved' && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="mt-[var(--space-2)]"
-                      loading={actingOn === post.id}
-                      onClick={() => void schedule(post)}
-                    >
-                      <CalendarClock className="w-3.5 h-3.5" />
-                      {copy.schedule}
-                    </Button>
-                  )}
-                  {post.status === 'scheduled' && (
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="mt-[var(--space-2)]"
-                      loading={actingOn === post.id}
-                      onClick={() => void stopPublishing(post)}
-                    >
-                      {copy.stop}
-                    </Button>
-                  )}
+          <div className="crm-grid-3">
+            {detail.posts.map((post) => (
+              <div key={post.id} className="rounded-[var(--radius)] border border-[var(--border)] p-[var(--space-3)]">
+                <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+                  <span>
+                    {post.date} · {post.time}
+                  </span>
+                  <span>{t(`social.formats.${post.format}`)}</span>
+                </div>
+                <div className="mt-[var(--space-1)] text-sm font-medium text-[var(--foreground)]">
+                  {post.headline || post.pain?.title || t('social.calendar.unwritten')}
+                </div>
+                <div className="mt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">
+                  {t(`social.pillars.${post.pillar}`)} · {t(`social.status.${post.status}`)}
+                </div>
+                {post.caption && (
+                  <p className="mt-[var(--space-2)] line-clamp-3 text-xs leading-normal text-[var(--muted-foreground)]">
+                    {post.caption}
+                  </p>
+                )}
+                {post.status === 'scheduled' && post.scheduledAt && (
+                  <p className="mt-[var(--space-2)] text-xs font-medium text-[var(--accent-text)]">
+                    {copy.goesOut(whenText(post.scheduledAt))}
+                  </p>
+                )}
+                {post.status === 'approved' && (
                   <Button
                     size="sm"
-                    variant="ghost"
+                    variant="secondary"
                     className="mt-[var(--space-2)]"
-                    onClick={() => setOpenPost(openPost === post.id ? null : post.id)}
+                    loading={actingOn === post.id}
+                    onClick={() => void schedule(post)}
                   >
-                    <PenLine className="w-3.5 h-3.5" />
-                    {t('social.post.edit')}
+                    <CalendarClock className="w-3.5 h-3.5" />
+                    {copy.schedule}
                   </Button>
-                  {openPost === post.id && (
-                    <div className="mt-[var(--space-2)] border-t border-[var(--border)] pt-[var(--space-3)]">
-                      <PostEditor post={post} onSaved={onSaved} />
-                    </div>
-                  )}
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+                )}
+                {post.status === 'scheduled' && (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="mt-[var(--space-2)]"
+                    loading={actingOn === post.id}
+                    onClick={() => void stopPublishing(post)}
+                  >
+                    {copy.stop}
+                  </Button>
+                )}
+                <Button
+                  size="sm"
+                  variant="ghost"
+                  className="mt-[var(--space-2)]"
+                  onClick={() => setOpenPost(openPost === post.id ? null : post.id)}
+                >
+                  <PenLine className="w-3.5 h-3.5" />
+                  {t('social.post.edit')}
+                </Button>
+                {openPost === post.id && (
+                  <div className="mt-[var(--space-2)] border-t border-[var(--border)] pt-[var(--space-3)]">
+                    <PostEditor post={post} onSaved={onSaved} />
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </SectionCard>
       )}
     </div>
   );

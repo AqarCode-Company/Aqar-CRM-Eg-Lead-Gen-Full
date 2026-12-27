@@ -1,7 +1,6 @@
+import { SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Grid, Page, PanelCard } from '@aqar/ui/layout';
-import { motion } from 'motion/react';
-import { DURATION, useMotionPrefs } from '@aqar/ui';
 import { SectionBoundary } from '../feedback/SectionBoundary';
 import { formatAppError } from '@aqar/shared-utils';
 import { CardTitle } from '@aqar/ui/primitives';
@@ -50,7 +49,6 @@ export function DashboardView({
 }: DashboardViewProps) {
   const { user } = useAuth();
   const { t, locale } = useI18n();
-  const { reduce } = useMotionPrefs();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,43 +116,39 @@ export function DashboardView({
   const kpis: Array<{
     label: string;
     value: number;
-    tone?: 'accent' | 'warning' | 'error' | 'neutral';
+    tone?: 'success' | 'warning' | 'error';
     onClick: () => void;
   }> = [
     {
       label: t('dashboard.totalCompanies'),
       value: metrics.totalCompanies,
-      tone: 'accent',
       onClick: () => onNavigateCompaniesWithFilter({}),
     },
     {
       label: t('dashboard.openOpportunities'),
       value: metrics.openOpportunitiesCount,
-      tone: 'neutral',
       onClick: () => onNavigate('opportunities'),
     },
     {
       label: t('dashboard.addedThisWeek'),
       value: metrics.addedThisWeekCount,
-      tone: 'neutral',
       onClick: () => onNavigateCompaniesWithFilter({}),
     },
     {
       label: t('dashboard.dueToday'),
       value: metrics.dueTodayCount,
-      tone: metrics.dueTodayCount > 0 ? 'warning' : 'neutral',
+      tone: metrics.dueTodayCount > 0 ? 'warning' : undefined,
       onClick: () => onNavigate('follow-ups'),
     },
     {
       label: t('dashboard.overdueFollowUps'),
       value: metrics.overdueCount,
-      tone: metrics.overdueCount > 0 ? 'error' : 'neutral',
+      tone: metrics.overdueCount > 0 ? 'error' : undefined,
       onClick: () => onNavigate('follow-ups'),
     },
     {
       label: t('dashboard.upcoming7Days'),
       value: metrics.upcoming7DaysCount,
-      tone: 'neutral',
       onClick: () => onNavigate('follow-ups'),
     },
   ];
@@ -183,37 +177,11 @@ export function DashboardView({
       />
 
       {/* Clickable KPI Strip */}
-      <Grid columns={6} density="compact">
-        {kpis.map((kpi, index) => {
-          const valColor =
-            kpi.tone === 'accent'
-              ? 'text-[var(--accent-text)]'
-              : kpi.tone === 'error'
-                ? 'text-[var(--error-text)]'
-                : kpi.tone === 'warning'
-                  ? 'text-[var(--warning-text)]'
-                  : 'text-[var(--foreground)]';
-          return (
-            <motion.div
-              key={kpi.label}
-              initial={{ opacity: 0, y: reduce ? 0 : 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{
-                duration: DURATION.entrance,
-                delay: reduce ? 0 : index * 0.05,
-                ease: [0.23, 1, 0.32, 1],
-              }}
-            >
-              <PanelCard onClick={kpi.onClick} className="h-full">
-                <div className="min-h-8 text-xs leading-snug text-[var(--muted-foreground)]">{kpi.label}</div>
-                <div className={`text-2xl font-semibold tabular-nums font-mono-tech ${valColor}`}>
-                  {formatNumber(kpi.value)}
-                </div>
-              </PanelCard>
-            </motion.div>
-          );
-        })}
-      </Grid>
+      <SummaryGrid label={t('dashboard.title')}>
+        {kpis.map((kpi) => (
+          <SummaryCard key={kpi.label} label={kpi.label} value={formatNumber(kpi.value)} tone={kpi.tone} onClick={kpi.onClick} />
+        ))}
+      </SummaryGrid>
 
       {/* Revenue Breakdown Visualization (Recharts) */}
       <Suspense fallback={<LoadingState rows={2} />}>
@@ -366,7 +334,7 @@ export function DashboardView({
                   <div className="text-xs text-[var(--muted-foreground)] truncate">
                     {act.summary}
                   </div>
-                  <div className="text-2xs font-mono-tech text-[var(--muted-foreground)]">
+                  <div className="text-2xs tabular-nums text-[var(--muted-foreground)]">
                     {formatDateTime(act.occurredAt, locale, timezone)}
                   </div>
                 </div>
@@ -399,7 +367,7 @@ export function DashboardView({
                     <div className="text-xs font-medium text-[var(--foreground)] truncate">
                       {imp.fileName}
                     </div>
-                    <div className="text-2xs font-mono-tech text-[var(--muted-foreground)]">
+                    <div className="text-2xs tabular-nums text-[var(--muted-foreground)]">
                       +{imp.createdCount} / ~{imp.updatedCount} · {formatDateTime(imp.createdAt, locale, timezone)}
                     </div>
                   </div>
@@ -443,7 +411,7 @@ export function DashboardView({
                   <div className="text-xs font-medium text-[var(--foreground)]">
                     {log.action} · {log.entity}
                   </div>
-                  <div className="text-2xs font-mono-tech text-[var(--muted-foreground)] truncate">
+                  <div className="text-2xs tabular-nums text-[var(--muted-foreground)] truncate">
                     {log.actorLabel} · {formatDateTime(log.createdAt, locale, timezone)}
                   </div>
                 </div>

@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { callApi } from '@aqar/api-client';
 import type { Locale } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
-import { Button, FormField, Input } from '@aqar/ui/primitives';
+import { Alert } from '@aqar/ui/layout';
+import { Button, Dialog, FormField, Input } from '@aqar/ui/primitives';
 import type { DeliveryProject } from './projectService';
 
 type LinkKind = 'company' | 'opportunity';
@@ -57,24 +58,39 @@ export function ProjectLinks({ project, locale, busy, onSave }: {
       setSaving(false);
     }
   };
-  return <div className="crm-stack">
-    <Button type="button" variant="secondary" disabled={busy || saving} onClick={() => setOpen(!open)}>{open ? copy.close : copy.edit}</Button>
-    {open && <>
-      <FormField label={copy.search}>
-        <Input value={query} onChange={(event) => setQuery(event.target.value)} />
-      </FormField>
-      {failed && <p role="alert">{copy.error}</p>}
-      {saveError && <p role="alert">{saveError}</p>}
-      {!searching && !failed && query.trim().length >= 2 && !results.length && <p>{copy.empty}</p>}
-      <ul className="crm-stack">
-        {results.map((result) => <li key={result.type + ':' + result.id} className="crm-row">
-          <Button type="button" variant="secondary" disabled={busy || saving} onClick={() => link(result.type as LinkKind, result.id)}>
-            {result.type === 'company' ? copy.company : copy.opportunity} · {result.label}
-          </Button>
-        </li>)}
-      </ul>
-      {project.companyId && <Button type="button" variant="secondary" disabled={busy || saving} onClick={() => link('company', '')}>{copy.clear} · {copy.company}</Button>}
-      {project.opportunityId && <Button type="button" variant="secondary" disabled={busy || saving} onClick={() => link('opportunity', '')}>{copy.clear} · {copy.opportunity}</Button>}
-    </>}
-  </div>;
+  const act = (label: string, run: () => void) => (
+    <Button type="button" variant="secondary" size="sm" disabled={busy || saving} onClick={run}>{label}</Button>
+  );
+  return (
+    <>
+      <div className="crm-row">{act(copy.edit, () => setOpen(true))}</div>
+      <Dialog open={open} onClose={() => setOpen(false)} title={copy.edit} closeLabel={copy.close}>
+        <div className="crm-stack" data-space="loose">
+          <FormField label={copy.search}>
+            <Input value={query} onChange={(event) => setQuery(event.target.value)} />
+          </FormField>
+          {failed && <Alert tone="error">{copy.error}</Alert>}
+          {saveError && <Alert tone="error">{saveError}</Alert>}
+          {!searching && !failed && query.trim().length >= 2 && !results.length && (
+            <p className="crm-card-heading-note">{copy.empty}</p>
+          )}
+          {results.length > 0 && (
+            <ul className="crm-row">
+              {results.map((result) => (
+                <li key={result.type + ':' + result.id}>
+                  {act(`${result.type === 'company' ? copy.company : copy.opportunity} · ${result.label}`, () => void link(result.type as LinkKind, result.id))}
+                </li>
+              ))}
+            </ul>
+          )}
+          {(project.companyId || project.opportunityId) && (
+            <div className="crm-row" data-divider="top">
+              {project.companyId && act(`${copy.clear} · ${copy.company}`, () => void link('company', ''))}
+              {project.opportunityId && act(`${copy.clear} · ${copy.opportunity}`, () => void link('opportunity', ''))}
+            </div>
+          )}
+        </div>
+      </Dialog>
+    </>
+  );
 }

@@ -143,7 +143,7 @@ describe('IdeaDetailView', () => {
     renderView();
     expect(await screen.findByText('فكرة الاختبار')).toBeTruthy();
     // 38.4 out of 100, given against the Hotels sector of the taxonomy.
-    expect(await screen.findByText('38.4')).toBeTruthy();
+    expect((await screen.findAllByText('38.4')).length).toBeGreaterThan(0);
     expect(screen.getByText('/ 100')).toBeTruthy();
     expect(screen.getAllByText('الفنادق').length).toBeGreaterThan(0);
     expect(callApi).toHaveBeenCalledWith('idea-get', { id: 'idea-1' });
@@ -169,7 +169,7 @@ describe('IdeaDetailView', () => {
 
     expect(await screen.findByText('تقييم الفكرة')).toBeTruthy();
     expect(screen.getAllByText(/owner@example\.invalid/)).toHaveLength(3);
-    const lines = screen.getAllByRole('listitem').map((line) => line.textContent);
+    const lines = [...document.querySelectorAll('li li')].map((line) => line.textContent);
     expect(lines).toEqual([
       'الأثر: من 3 إلى 4',
       'الجهد: 2',

@@ -1,6 +1,9 @@
 'use client';
 import { useState } from 'react';
 import type { Locale } from '@aqar/i18n';
+import { formatDateOnly } from '@aqar/ui/formatting';
+import { FormGrid } from '@aqar/ui/layout';
+import { SectionCard } from '@aqar/ui/workspace';
 import { Button, DatePicker, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
 import { projectHealthOptions, projectStatusOptions } from './projectLabels';
 import type { DeliveryProject, ProjectPatch } from './projectService';
@@ -8,6 +11,11 @@ import type { DeliveryProject, ProjectPatch } from './projectService';
 /** The calendar day of a stored date. The API keeps a due day as midnight UTC, so it is read as UTC. */
 export function dayOf(iso: string | null): string {
   return iso ? iso.slice(0, 10) : '';
+}
+
+/** The same day as the reader sees it: written in words, so it cannot turn around inside Arabic text. */
+export function dayText(iso: string | null, locale: Locale): string {
+  return iso ? formatDateOnly(new Date(iso), locale, 'UTC') : '';
 }
 
 /**
@@ -51,9 +59,8 @@ export function ProjectRecord({
   };
 
   return (
-    <div className="crm-stack">
-      <h3 className="crm-foundation-title">{copy.title}</h3>
-      <div className="crm-row">
+    <SectionCard title={copy.title}>
+      <FormGrid>
         <FormField label={copy.status}>
           <Select value={form.status} onValueChange={(status) => edit({ status })}>
             {projectStatusOptions(locale).map((option) => (
@@ -79,7 +86,7 @@ export function ProjectRecord({
             onChange={(event) => edit({ slaTargetDays: event.target.value.trim() })}
           />
         </FormField>
-      </div>
+      </FormGrid>
       <FormField label={copy.handover}>
         <Textarea
           rows={3}
@@ -89,12 +96,12 @@ export function ProjectRecord({
           onChange={(event) => edit({ handoverNotes: event.target.value })}
         />
       </FormField>
-      <div className="crm-row">
+      <div className="crm-row" data-justify="end">
         <Button size="sm" loading={saving} disabled={!changed.length || slaInvalid} onClick={() => void save()}>
           {copy.save}
         </Button>
       </div>
-    </div>
+    </SectionCard>
   );
 }
 

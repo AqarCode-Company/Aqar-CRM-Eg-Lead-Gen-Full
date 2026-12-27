@@ -1,9 +1,13 @@
 'use client';
+import { GitBranch } from 'lucide-react';
+import { EmptyState } from '@aqar/ui/primitives';
+import { Alert } from '@aqar/ui/layout';
+import { DataCard, LoadMoreCard, RecordItem, RecordList, SectionCard, SplitLayout } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@aqar/i18n';
 import { createRequestSequenceGuard, formatAppError } from '@aqar/shared-utils';
 import { formatDateTime } from '@aqar/ui/formatting';
-import { Button, Card, Dialog, ErrorState, LoadingState, SegmentedControl, StatusText } from '@aqar/ui/primitives';
+import { Button, Dialog, ErrorState, LoadingState, SegmentedControl, StatusText } from '@aqar/ui/primitives';
 import { WorkflowStageControls } from './WorkflowStageControls';
 import {
   controlWorkflow,
@@ -30,7 +34,11 @@ export function workflowTone(status: string): 'success' | 'warning' | 'error' | 
  * `openedId` is the workflow the reader is on. A workflow just started is opened by its id like any
  * other, so what is on screen is always what the server holds.
  */
-export function WorkflowInstancesPanel({ openedId, onOpen, timezone }: {
+export function WorkflowInstancesPanel({
+  openedId,
+  onOpen,
+  timezone,
+}: {
   openedId: string | null;
   onOpen: (id: string | null) => void;
   timezone: string;
@@ -58,12 +66,17 @@ export function WorkflowInstancesPanel({ openedId, onOpen, timezone }: {
 
   if (openedId) return <OpenWorkflow key={openedId} id={openedId} onBack={() => onOpen(null)} />;
 
-  const at = (key: string, date: string) => t(key).replace('{date}', () => formatDateTime(new Date(date), locale, timezone));
+  const at = (key: string, date: string) =>
+    t(key).replace('{date}', () => formatDateTime(new Date(date), locale, timezone));
   return (
-    <Card className="crm-panel">
-      <div className="crm-stack" data-space="loose">
-        <div className="crm-row" data-justify="between">
-          <h2 className="crm-foundation-title">{t('workflows.running')}</h2>
+    <>
+      <DataCard
+        title={t('workflows.running')}
+        loading={!page}
+        loadingRows={3}
+        error={error}
+        onRetry={() => setReload((count) => count + 1)}
+        actions={
           <SegmentedControl
             value={query.filter}
             onChange={(filter) => {
@@ -77,47 +90,63 @@ export function WorkflowInstancesPanel({ openedId, onOpen, timezone }: {
               { value: 'all', label: t('workflows.filterAll') },
             ]}
           />
-        </div>
-        {error ? (
-          <ErrorState message={error} onRetry={() => setReload((count) => count + 1)} retryLabel={t('common.retry')} />
-        ) : !page ? (
-          <LoadingState rows={3} />
-        ) : page.instances.length === 0 ? (
-          <p className="crm-foundation-text">{t(query.filter === 'open' ? 'workflows.noneOpen' : 'workflows.noneMatching')}</p>
-        ) : (
-          <ul className="crm-stack" data-space="loose">
-            {page.instances.map((item) => (
-              <li className="crm-row" data-justify="between" key={item.id}>
-                <div className="crm-stack" data-space="tight">
-                  <p className="break-words text-sm font-medium" dir="auto">{item.title}</p>
-                  <p className="break-words text-xs text-[var(--muted-foreground)]" dir="auto">
-                    {`${item.templateName} · v${item.versionNo} · ${item.stageName}`}
+        }
+        empty={
+          page?.instances.length === 0 ? (
+            <EmptyState
+              icon={GitBranch}
+              title={t(query.filter === 'open' ? 'workflows.noneOpen' : 'workflows.noneMatching')}
+            />
+          ) : null
+        }
+      >
+        <RecordList label={t('workflows.running')}>
+          {page?.instances.map((item) => (
+            <RecordItem
+              key={item.id}
+              title={<bdi>{item.title}</bdi>}
+              detail={
+                <>
+                  <p dir="auto">{`${item.templateName} · v${item.versionNo} · ${item.stageName}`}</p>
+                  <p>
+                    {item.stageEnteredAt
+                      ? at('workflows.stageSince', item.stageEnteredAt)
+                      : at('workflows.startedOn', item.startedAt)}
                   </p>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {item.stageEnteredAt ? at('workflows.stageSince', item.stageEnteredAt) : at('workflows.startedOn', item.startedAt)}
-                  </p>
-                </div>
-                <div className="crm-row">
+                </>
+              }
+              status={
+                <>
                   {item.awaitingApproval && <StatusText tone="warning">{t('workflows.awaitingApproval')}</StatusText>}
                   {item.dueAt && item.status === 'active' && new Date(item.dueAt) < new Date() && (
                     <StatusText tone="error">{t('workflows.overdue')}</StatusText>
                   )}
                   <StatusText tone={workflowTone(item.status)}>{t(`workflows.statuses.${item.status}`)}</StatusText>
-                  <Button size="sm" variant="secondary" aria-label={`${t('workflows.open')}: ${item.title}`} onClick={() => onOpen(item.id)}>
-                    {t('workflows.open')}
-                  </Button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        {!error && page?.hasMore && query.limit < MAX && (
-          <Button variant="secondary" onClick={() => setQuery((held) => ({ ...held, limit: Math.min(held.limit + PAGE, MAX) }))}>
-            {t('workflows.showMore')}
-          </Button>
-        )}
-      </div>
-    </Card>
+                </>
+              }
+              actions={
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  aria-label={`${t('workflows.open')}: ${item.title}`}
+                  onClick={() => onOpen(item.id)}
+                >
+                  {t('workflows.open')}
+                </Button>
+              }
+            />
+          ))}
+        </RecordList>
+      </DataCard>
+      {!error && page?.hasMore && query.limit < MAX && (
+        <LoadMoreCard
+          shown={page.instances.length}
+          hasMore
+          label={t('workflows.showMore')}
+          onMore={() => setQuery((held) => ({ ...held, limit: Math.min(held.limit + PAGE, MAX) }))}
+        />
+      )}
+    </>
   );
 }
 
@@ -166,55 +195,68 @@ function OpenWorkflow({ id, onBack }: { id: string; onBack: () => void }) {
   );
   if (!instance) {
     return (
-      <Card className="crm-panel">
-        <div className="crm-stack">
-          <div className="crm-row">{back}</div>
-          {error ? (
-            <ErrorState message={error} onRetry={() => setReload((count) => count + 1)} retryLabel={t('common.retry')} />
-          ) : (
-            <LoadingState rows={3} />
-          )}
-        </div>
-      </Card>
+      <SectionCard title={t('workflows.running')} actions={back}>
+        {error ? (
+          <ErrorState message={error} onRetry={() => setReload((count) => count + 1)} retryLabel={t('common.retry')} />
+        ) : (
+          <LoadingState rows={3} />
+        )}
+      </SectionCard>
     );
   }
   const open = instance.status === 'active' || instance.status === 'paused';
   return (
-    <Card className="crm-panel">
-      <div className="crm-stack" data-space="loose">
-        <div className="crm-row">{back}</div>
-        <div className="crm-row" data-justify="between">
-          <div className="crm-row">
-            <h2 className="crm-foundation-title" dir="auto">{instance.title}</h2>
+    <>
+      {error && <Alert tone="error">{error}</Alert>}
+      <SplitLayout
+        main={
+          <SectionCard
+            title={<bdi>{instance.title}</bdi>}
+            actions={
+              <>
+                {back}
+                {open && (
+                  <>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={busy}
+                      onClick={() => void control(instance.status === 'paused' ? 'resume' : 'pause')}
+                    >
+                      {t(instance.status === 'paused' ? 'workflows.resume' : 'workflows.pause')}
+                    </Button>
+                    <Button size="sm" variant="ghost" disabled={busy} onClick={() => setCancelling(true)}>
+                      {t('workflows.cancel')}
+                    </Button>
+                  </>
+                )}
+              </>
+            }
+          >
             <StatusText tone={workflowTone(instance.status)}>{t(`workflows.statuses.${instance.status}`)}</StatusText>
-          </div>
-          {open && (
-            <div className="crm-row">
-              <Button size="sm" variant="secondary" disabled={busy} onClick={() => void control(instance.status === 'paused' ? 'resume' : 'pause')}>
-                {t(instance.status === 'paused' ? 'workflows.resume' : 'workflows.pause')}
-              </Button>
-              <Button size="sm" variant="ghost" disabled={busy} onClick={() => setCancelling(true)}>
-                {t('workflows.cancel')}
-              </Button>
-            </div>
-          )}
-        </div>
-        {error && <p role="alert" className="text-xs text-[var(--error-text)]">{error}</p>}
-        <WorkflowStageControls
-          key={instance.runs?.find((run) => run.status === 'active')?.id ?? instance.id}
-          instance={instance}
-          onChange={setInstance}
-        />
-        <h3 className="text-sm font-semibold">{t('workflows.stages')}</h3>
-        <ul className="crm-stack">
-          {(instance.runs ?? []).map((stage) => (
-            <li className="crm-row" data-justify="between" key={stage.id}>
-              <span className="crm-foundation-text" dir="auto">{stage.stageName}</span>
-              <StatusText tone={workflowTone(stage.status)}>{t(`workflows.statuses.${stage.status}`)}</StatusText>
-            </li>
-          ))}
-        </ul>
-      </div>
+            <WorkflowStageControls
+              key={instance.runs?.find((run) => run.status === 'active')?.id ?? instance.id}
+              instance={instance}
+              onChange={setInstance}
+            />
+          </SectionCard>
+        }
+        aside={
+          <DataCard title={t('workflows.stages')} count={instance.runs?.length ?? 0}>
+            <RecordList label={t('workflows.stages')}>
+              {(instance.runs ?? []).map((stage) => (
+                <RecordItem
+                  key={stage.id}
+                  title={<bdi>{stage.stageName}</bdi>}
+                  status={
+                    <StatusText tone={workflowTone(stage.status)}>{t(`workflows.statuses.${stage.status}`)}</StatusText>
+                  }
+                />
+              ))}
+            </RecordList>
+          </DataCard>
+        }
+      />
       <Dialog
         open={cancelling}
         onClose={() => setCancelling(false)}
@@ -222,13 +264,17 @@ function OpenWorkflow({ id, onBack }: { id: string; onBack: () => void }) {
         closeLabel={t('workflows.close')}
         footer={
           <div className="crm-row" data-justify="end">
-            <Button variant="ghost" onClick={() => setCancelling(false)}>{t('workflows.keep')}</Button>
-            <Button variant="danger" loading={busy} onClick={() => void control('cancel')}>{t('workflows.cancel')}</Button>
+            <Button variant="ghost" onClick={() => setCancelling(false)}>
+              {t('workflows.keep')}
+            </Button>
+            <Button variant="danger" loading={busy} onClick={() => void control('cancel')}>
+              {t('workflows.cancel')}
+            </Button>
           </div>
         }
       >
         <p className="text-sm">{t('workflows.cancelBody')}</p>
       </Dialog>
-    </Card>
+    </>
   );
 }

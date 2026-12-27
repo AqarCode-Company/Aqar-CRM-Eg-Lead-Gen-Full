@@ -6,6 +6,7 @@ import { useI18n } from '@aqar/i18n';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
+import { SetupNotice } from '@aqar/ui/workspace';
 import { TemplatesView } from '../../../features/templates/TemplatesView';
 import { fetchWorkflowTemplates, type WorkflowTemplate } from '../../../features/workflow/workflowService';
 
@@ -53,25 +54,16 @@ export function TemplatesGate() {
   const gate = resolveSessionGate({ authReady, user, authConfigured });
   if (gate.state === 'loading') return <LoadingState rows={6} />;
   if (gate.state === 'unconfigured') {
-    return (
-      <section className="crm-foundation">
-        <section className="crm-foundation-card">
-          <h1 className="crm-foundation-title">{t('authConfig.title')}</h1>
-          <p className="crm-foundation-text">{t('authConfig.body')}</p>
-        </section>
-      </section>
-    );
+    return <SetupNotice title={t('authConfig.title')} body={t('authConfig.body')} />;
   }
   if (gate.state === 'signed-out') redirect('/login');
   if (failure) {
     return (
-      <section className="crm-foundation">
-        <ErrorState
+      <ErrorState
           message={formatAppError(failure, locale)}
           onRetry={() => setReload((count) => count + 1)}
           retryLabel={t('common.retry')}
         />
-      </section>
     );
   }
   const loaded = templates && templates.uid === uid ? templates.data : null;

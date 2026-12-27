@@ -121,6 +121,7 @@ describe('the delivery projects route', () => {
     service.saveProject.mockResolvedValue(project);
 
     renderGate();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New project' }))[0]!);
 
     fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: 'Dahab onboarding' } });
     fireEvent.change(screen.getByLabelText(/^Client/), { target: { value: 'Dahab Hostel' } });
@@ -135,12 +136,13 @@ describe('the delivery projects route', () => {
 
   it('refuses an empty project name where the reader is, instead of doing nothing', async () => {
     renderGate();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New project' }))[0]!);
 
     const create = await screen.findByRole('button', { name: 'Create project' });
     fireEvent.click(create);
 
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(screen.getByRole('alert').textContent).toContain('A project name is required.');
+    expect(screen.getByRole('alert').textContent).toMatch(/required fields: Project name|الحقول المطلوبة: Project name/);
     expect(screen.getByLabelText(/Project name/).getAttribute('aria-invalid')).toBe('true');
     // Nothing was sent.
     expect(service.saveProject).not.toHaveBeenCalled();
@@ -165,7 +167,8 @@ describe('the delivery projects route', () => {
     await screen.findByText('1. Kickoff');
     fireEvent.change(screen.getByLabelText('Milestone this belongs to'), { target: { value: 'ms-1' } });
 
-    // Now open the second project: the picker must not still be pointing at the first one's milestone.
+    // Back to the list and into the second project: the picker must not still be pointing at the first one's milestone.
+    fireEvent.click(screen.getByRole('button', { name: 'All projects' }));
     const secondOpen = screen.getAllByRole('button', { name: 'Open' })[1];
     if (!secondOpen) throw new Error('the second project rendered no Open button');
     fireEvent.click(secondOpen);
@@ -264,6 +267,7 @@ describe('the delivery projects route', () => {
     service.fetchWonOpportunities.mockResolvedValue([{ id: 'opp-1', title: 'Hotel site', companyName: 'Dahab' }]);
     service.saveProject.mockRejectedValueOnce(Object.assign(new Error('exists'), { code: 'project_exists' })).mockResolvedValue(project);
     renderGate();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New project' }))[0]!);
 
     await choose('Won opportunity', 'Hotel site · Dahab');
     fireEvent.click(screen.getByRole('button', { name: 'Start delivery' }));
@@ -337,6 +341,7 @@ describe('the delivery projects route', () => {
   it('keeps the screen and the typed name when a create is refused', async () => {
     service.saveProject.mockRejectedValue(new Error('The database is unreachable.'));
     renderGate();
+    fireEvent.click((await screen.findAllByRole('button', { name: 'New project' }))[0]!);
     fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: 'Second project' } });
     fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
     expect((await screen.findByRole('alert')).textContent).toContain('unreachable');

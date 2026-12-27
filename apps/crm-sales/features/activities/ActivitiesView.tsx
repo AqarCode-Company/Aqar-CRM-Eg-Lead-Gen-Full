@@ -393,6 +393,7 @@ export function ActivitiesView({
           icon={CalendarClock}
           headingLevel={2}
           title={t('common.noData')}
+          description={mode === 'follow-ups' && activeFilterItems.length === 0 ? t('activities.followUpsEmpty') : undefined}
           action={
             activeFilterItems.length > 0 ? (
               <Button variant="secondary" size="sm" onClick={resetFilters}>
@@ -417,7 +418,7 @@ export function ActivitiesView({
                     </StatusText>
                   </div>
                   <div className="text-sm text-[var(--foreground)]">{act.summary}</div>
-                  <Row space="loose" className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <Row space="loose" className="text-xs tabular-nums text-[var(--muted-foreground)]">
                     <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
                     {act.dueAt && (
                       <span className="text-[var(--warning-text)]">

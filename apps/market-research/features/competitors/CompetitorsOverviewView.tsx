@@ -1,6 +1,15 @@
 'use client';
+import {
+  DataCard,
+  RecordItem,
+  RecordList,
+  SectionCard,
+  SummaryCard,
+  SummaryGrid,
+  SummaryLine,
+} from '@aqar/ui/workspace';
+import { Meter } from '@aqar/ui/layout';
 import { useEffect, useMemo, useState } from 'react';
-import type { CSSProperties } from 'react';
 import { Radar } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -8,7 +17,7 @@ import { formatAppError, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
 import { getCompetitorOverview } from './competitorService';
 import type { CompetitorOverview } from './types';
-import { Card, EmptyState, ErrorState, LoadingState } from '@aqar/ui/primitives';
+import { EmptyState, ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 
 /**
@@ -103,9 +112,10 @@ export function CompetitorsOverviewView({
     }
   };
 
-  const typeRows: Array<[string, number]> = Object.entries(data.totals.byType).map(
-    ([key, value]) => [typeLabel(key), value],
-  );
+  const typeRows: Array<[string, number]> = Object.entries(data.totals.byType).map(([key, value]) => [
+    typeLabel(key),
+    value,
+  ]);
   const maxStatus = Math.max(1, ...statusRows.map(([, value]) => value));
   const maxType = Math.max(1, ...typeRows.map(([, value]) => value));
 
@@ -132,135 +142,75 @@ export function CompetitorsOverviewView({
     },
   ];
 
+  const nothingYet = <p className="text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>;
+
   return (
     <div className="crm-page-stack">
       <PageHeader title={t('competitors.viewOverview')} />
 
-      <div className="crm-grid-5">
+      <SummaryGrid label={t('competitors.viewOverview')}>
         {tiles.map((tile) => (
-          <Card key={tile.label} className="crm-stat">
-            <p className="crm-stat-label">{tile.label}</p>
-            <p className="crm-stat-value font-mono-tech tabular-nums">
-              {formatNumber(tile.value)}
-            </p>
-          </Card>
+          <SummaryCard key={tile.label} label={tile.label} value={formatNumber(tile.value)} />
         ))}
-      </div>
+      </SummaryGrid>
 
       <div className="crm-grid-2">
-        <Card className="crm-panel">
-          <h3 className="text-sm font-semibold">{t('competitors.overviewByStatus')}</h3>
-          <ul className="crm-stack mt-3">
-            {statusRows.map(([label, value]) => (
-              <li key={label}>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[var(--muted-foreground)]">{label}</span>
-                  <span className="font-mono-tech tabular-nums">{formatNumber(value)}</span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                  <div
-                    className="crm-progress-fill h-full rounded-full bg-[var(--accent)]"
-                    style={{ '--meter-value': `${Math.round((value / maxStatus) * 100)}%` } as CSSProperties}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card className="crm-panel">
-          <h3 className="text-sm font-semibold">{t('competitors.overviewFreshness')}</h3>
-          <dl className="crm-stack mt-3 text-xs">
-            <div className="flex items-center justify-between">
-              <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewNever')}</dt>
-              <dd className="font-mono-tech tabular-nums">
-                {formatNumber(data.freshness.neverVerified)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewFresh30')}</dt>
-              <dd className="font-mono-tech tabular-nums text-[var(--success-text)]">
-                {formatNumber(data.freshness.verifiedLast30Days)}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between">
-              <dt className="text-[var(--muted-foreground)]">{t('competitors.overviewStale90')}</dt>
-              <dd
-                className={`font-mono-tech tabular-nums ${
-                  data.freshness.staleOver90Days > 0 ? 'text-[var(--warning-text)] font-semibold' : ''
-                }`}
-              >
-                {formatNumber(data.freshness.staleOver90Days)}
-              </dd>
-            </div>
-          </dl>
-        </Card>
-
-        <Card className="crm-panel">
-          <h3 className="text-sm font-semibold">{t('competitors.overviewByType')}</h3>
-          <ul className="crm-stack mt-3">
-            {typeRows.length === 0 && (
-              <li className="text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</li>
-            )}
-            {typeRows.map(([label, value]) => (
-              <li key={label}>
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-[var(--muted-foreground)]">{label}</span>
-                  <span className="font-mono-tech tabular-nums">{formatNumber(value)}</span>
-                </div>
-                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-[var(--surface-muted)]">
-                  <div
-                    className="crm-progress-fill h-full rounded-full bg-[var(--accent)]"
-                    style={{ '--meter-value': `${Math.round((value / maxType) * 100)}%` } as CSSProperties}
-                  />
-                </div>
-              </li>
-            ))}
-          </ul>
-        </Card>
-
-        <Card className="crm-panel">
-          <h3 className="text-sm font-semibold">{t('competitors.overviewFindings')}</h3>
-          <div className="mt-3 text-xs">
-            {Object.keys(data.findings.byStatus).length === 0 ? (
-              <p className="text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>
-            ) : (
-              <dl className="crm-stack">
-                {Object.entries(data.findings.byStatus).map(([key, value]) => (
-                  <div key={key} className="flex items-center justify-between">
-                    <dt className="text-[var(--muted-foreground)]">{findingLabel(key)}</dt>
-                    <dd className="font-mono-tech tabular-nums">{formatNumber(value)}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-          </div>
-        </Card>
+        <SectionCard title={t('competitors.overviewByStatus')}>
+          <Breakdown rows={statusRows} most={maxStatus} />
+        </SectionCard>
+        <SectionCard title={t('competitors.overviewByType')}>
+          {typeRows.length > 0 ? <Breakdown rows={typeRows} most={maxType} /> : nothingYet}
+        </SectionCard>
+        <SectionCard title={t('competitors.overviewFreshness')}>
+          <SummaryLine label={t('competitors.overviewNever')} value={formatNumber(data.freshness.neverVerified)} />
+          <SummaryLine
+            label={t('competitors.overviewFresh30')}
+            value={formatNumber(data.freshness.verifiedLast30Days)}
+          />
+          <SummaryLine label={t('competitors.overviewStale90')} value={formatNumber(data.freshness.staleOver90Days)} />
+        </SectionCard>
+        <SectionCard title={t('competitors.overviewFindings')}>
+          {Object.keys(data.findings.byStatus).length === 0
+            ? nothingYet
+            : Object.entries(data.findings.byStatus).map(([key, value]) => (
+                <SummaryLine key={key} label={findingLabel(key)} value={formatNumber(value)} />
+              ))}
+        </SectionCard>
       </div>
 
-      <Card className="crm-panel">
-        <h3 className="text-sm font-semibold">{t('competitors.overviewRecent')}</h3>
-        {data.recentlyUpdated.length === 0 ? (
-          <p className="mt-2 text-xs text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-[var(--border)]">
-            {data.recentlyUpdated.map((row) => (
-              <li key={row.id} className="flex items-center justify-between gap-3 py-2 text-xs">
-                <button
-                  type="button"
-                  onClick={() => onOpenCompetitor(row.id)}
-                  className="truncate text-start font-medium hover:text-[var(--accent-text)]"
-                >
-                  {row.displayName}
+      <DataCard title={t('competitors.overviewRecent')} empty={data.recentlyUpdated.length === 0 ? nothingYet : null}>
+        <RecordList label={t('competitors.overviewRecent')}>
+          {data.recentlyUpdated.map((row) => (
+            <RecordItem
+              key={row.id}
+              title={
+                <button type="button" onClick={() => onOpenCompetitor(row.id)} className="cursor-pointer text-start">
+                  <bdi>{row.displayName}</bdi>
                 </button>
-                <span className="shrink-0 font-mono-tech text-[var(--muted-foreground)]">
+              }
+              status={
+                <bdi className="text-xs tabular-nums text-[var(--muted-foreground)]">
                   {row.updatedAt ? dateFmt.format(new Date(row.updatedAt)) : '—'}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </Card>
+                </bdi>
+              }
+            />
+          ))}
+        </RecordList>
+      </DataCard>
     </div>
+  );
+}
+
+/** How a total splits: each part as a line with its share of the largest one drawn under it. */
+function Breakdown({ rows, most }: { rows: Array<[string, number]>; most: number }) {
+  return (
+    <>
+      {rows.map(([label, value]) => (
+        <div key={label} className="crm-stack" data-space="tight">
+          <SummaryLine label={label} value={formatNumber(value)} />
+          <Meter value={Math.round((value / most) * 100)} />
+        </div>
+      ))}
+    </>
   );
 }

@@ -1,6 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
 import type { Locale } from '@aqar/i18n';
+import { formatAppError } from '@aqar/shared-utils';
+import { Alert, Inset } from '@aqar/ui/layout';
 import { Button, FormField, Select } from '@aqar/ui/primitives';
 import { fetchWonOpportunities, type WonOpportunity } from './projectService';
 
@@ -15,13 +17,15 @@ export function WonOpportunities({
   onStart,
 }: {
   locale: Locale;
-  onStart: (opportunityId: string) => Promise<boolean>;
+  /** Rejects with the reason when the deal cannot start a project. */
+  onStart: (opportunityId: string) => Promise<void>;
 }) {
   const copy = COPY[locale];
   const [deals, setDeals] = useState<WonOpportunity[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [chosen, setChosen] = useState('');
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -31,22 +35,26 @@ export function WonOpportunities({
     return () => { live = false; };
   }, []);
 
-  if (failed) return <p className="crm-foundation-text">{copy.failed}</p>;
+  if (failed) return <p className="crm-card-heading-note">{copy.failed}</p>;
   if (!deals) return null;
-  if (!deals.length) return <p className="crm-foundation-text">{copy.none}</p>;
+  if (!deals.length) return <p className="crm-card-heading-note">{copy.none}</p>;
 
   const start = async () => {
     setBusy(true);
+    setError(null);
     try {
-      if (await onStart(chosen)) setChosen('');
+      await onStart(chosen);
+    } catch (failure) {
+      setError(formatAppError(failure, locale));
     } finally {
       setBusy(false);
     }
   };
 
   return (
-    <div className="crm-row">
-      <FormField label={copy.field}>
+    <Inset surface="muted">
+      <div className="crm-row" data-align="end" data-space="loose">
+      <FormField label={copy.field} className="min-w-0 flex-1">
         <Select value={chosen} onValueChange={setChosen}>
           <option value="">{copy.choose}</option>
           {deals.map((deal) => (
@@ -56,10 +64,12 @@ export function WonOpportunities({
           ))}
         </Select>
       </FormField>
-      <Button variant="secondary" size="sm" loading={busy} disabled={!chosen} onClick={() => void start()}>
+      <Button type="button" variant="secondary" size="sm" loading={busy} disabled={!chosen} onClick={() => void start()}>
         {copy.start}
       </Button>
-    </div>
+      </div>
+      {error && <Alert tone="error">{error}</Alert>}
+    </Inset>
   );
 }
 

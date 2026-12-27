@@ -29,6 +29,8 @@ export interface PageHeaderBack {
   onClick?: () => void;
   /** A back link, for a screen reached by address rather than by state. */
   href?: string;
+  /** The app's router link, so going back does not reload the whole application. */
+  linkComponent?: React.ElementType;
 }
 
 export interface PageHeaderProps {
@@ -66,7 +68,7 @@ const BACK_CLASS =
   'inline-flex items-center gap-1 rounded-sm text-xs text-[var(--muted-foreground)] transition-colors duration-150 hover:text-[var(--foreground)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)]';
 
 /** The back affordance: one shape, one label, and the arrow mirrors with the document. */
-function BackAffordance({ label, onClick, href }: PageHeaderBack) {
+function BackAffordance({ label, onClick, href, linkComponent: LinkComponent = 'a' }: PageHeaderBack) {
   const content = (
     <>
       <ChevronLeft className="h-3.5 w-3.5 shrink-0 rtl:rotate-180" aria-hidden="true" />
@@ -75,9 +77,9 @@ function BackAffordance({ label, onClick, href }: PageHeaderBack) {
   );
   if (href) {
     return (
-      <a href={href} className={BACK_CLASS}>
+      <LinkComponent href={href} className={BACK_CLASS}>
         {content}
-      </a>
+      </LinkComponent>
     );
   }
   return (
@@ -110,7 +112,7 @@ export function PageHeader({
   const hasLead = Boolean(back || breadcrumbs);
   const descriptionText = subtitle ?? description;
   return (
-    <header className={cn('crm-page-header', className)}>
+    <header className={cn('crm-card crm-page-header', className)}>
       <div className="crm-page-header-text">
         {hasLead && (
           <div className="flex min-w-0 flex-wrap items-center gap-[var(--space-2)]">
@@ -133,7 +135,7 @@ export function PageHeader({
           <h1 className="crm-page-title break-words">{title}</h1>
           {badge}
           {meta && (
-            <span className="min-w-0 text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+            <span className="min-w-0 text-xs tabular-nums text-[var(--muted-foreground)]">
               {meta}
             </span>
           )}

@@ -182,7 +182,7 @@ export function ShellNotifications({
                       </span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 font-mono-tech text-3xs text-[var(--muted-foreground)]">
+                  <span className="shrink-0 text-3xs tabular-nums text-[var(--muted-foreground)]">
                     {item.dueAt ? dateFormat.format(item.dueAt) : ''}
                   </span>
                 </button>

@@ -17,6 +17,7 @@ test.describe('growth-operations campaigns journey', () => {
 
   test('saves a draft, reopens it and approves it', async ({ page }) => {
     await openScreen(page, '/campaigns');
+    await page.getByRole('button', { name: 'حملة جديدة' }).click();
     const readiness = page.getByText('جاهزية الإرسال بتتحسب وقت التشغيل من الطابور الحقيقي');
     await expect(readiness).toBeVisible();
 
@@ -50,7 +51,9 @@ test.describe('growth-operations campaigns journey', () => {
 
     await page.getByRole('button', { name: 'اعتماد الحملة' }).click();
     await expect(page.getByText('تم اعتماد الحملة')).toBeVisible();
-    await expect(page.getByLabel('اسم الحملة')).toHaveValue('');
+    // The composer lets go of an approved campaign: the reader is back on the list, where it says so.
+    await expect(page.getByLabel('اسم الحملة')).toHaveCount(0);
+    await expect(page.getByRole('listitem').filter({ hasText: NAME })).toContainText('معتمدة');
     const saved = await sql('select status, name from crm.campaigns where workspace_id = $1', [WORKSPACE]);
     expect(saved).toEqual([{ status: 'approved', name: NAME }]);
   });
@@ -68,6 +71,7 @@ test.describe('growth-operations campaigns journey', () => {
       if (request.url().endsWith('/campaign-save')) saves += 1;
     });
     await openScreen(page, '/campaigns');
+    await page.getByRole('button', { name: 'حملة جديدة' }).click();
     await expect(page.getByText('الإجمالي: 1001')).toBeVisible();
     await page.getByLabel('نص الرسالة 1').fill(BODY);
     await page.getByRole('button', { name: 'حفظ كمسودة' }).click();

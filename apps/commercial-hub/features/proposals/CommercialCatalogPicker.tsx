@@ -2,13 +2,26 @@
 import { useCallback, useEffect, useState } from 'react';
 import { callApi } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
+import { Alert, FormGrid } from '@aqar/ui/layout';
+import { SectionCard } from '@aqar/ui/workspace';
 import { Button, FormField, Select } from '@aqar/ui/primitives';
 import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 
 type Kind = 'product' | 'service' | 'package';
-interface Entry { id: string; kind: Kind; sourceId: string; nameAr: string; nameEn: string; priceEgp: number | null }
+interface Entry {
+  id: string;
+  kind: Kind;
+  sourceId: string;
+  nameAr: string;
+  nameEn: string;
+  priceEgp: number | null;
+}
 
-export function CommercialCatalogPicker({ plans, addons, onPick }: {
+export function CommercialCatalogPicker({
+  plans,
+  addons,
+  onPick,
+}: {
   plans: WebsitePlan[];
   addons: WebsiteAddon[];
   onPick: (kind: Kind, sourceId: string) => void;
@@ -35,7 +48,9 @@ export function CommercialCatalogPicker({ plans, addons, onPick }: {
       setLoading(false);
     }
   }, []);
-  useEffect(() => { void load(); }, [load]);
+  useEffect(() => {
+    void load();
+  }, [load]);
   const save = async () => {
     if (!source) return;
     setBusy(true);
@@ -44,32 +59,68 @@ export function CommercialCatalogPicker({ plans, addons, onPick }: {
       await callApi('commercial-proposal-save', { catalogEntry: { kind, sourceId: source } });
       await load();
       setSource('');
-    } catch { setSaveError(true); } finally { setBusy(false); }
+    } catch {
+      setSaveError(true);
+    } finally {
+      setBusy(false);
+    }
   };
   const options = kind === 'package' ? plans : addons;
-  return <section className="crm-foundation-card crm-stack" aria-busy={loading}>
-    <h2 className="crm-foundation-title">{ar ? 'الكتالوج التجاري' : 'Commercial catalog'}</h2>
-    {loadError && <p role="alert">{ar ? 'تعذر تحميل الكتالوج.' : 'The catalog could not be loaded.'}</p>}
-    {saveError && <p role="alert">{ar ? 'تعذر حفظ عنصر الكتالوج.' : 'The catalog entry could not be saved.'}</p>}
-    <FormField label={ar ? 'النوع' : 'Type'}>
-      <Select value={kind} onValueChange={(value) => { setKind(value as Kind); setSource(''); }}>
-        <option value="package">{ar ? 'باقة' : 'Package'}</option>
-        <option value="product">{ar ? 'منتج' : 'Product'}</option>
-        <option value="service">{ar ? 'خدمة' : 'Service'}</option>
-      </Select>
-    </FormField>
-    <FormField label={ar ? 'عنصر من قائمة الأسعار المنشورة' : 'Published price item'}>
-      <Select value={source} onValueChange={setSource}>
-        <option value="">—</option>
-        {options.map((item) => <option key={item.id} value={item.id}>{ar ? item.nameAr : item.nameEn}</option>)}
-      </Select>
-    </FormField>
-    <Button disabled={busy || !source} onClick={() => void save()}>{ar ? 'إضافة للكتالوج' : 'Add to catalog'}</Button>
-    {!loading && !loadError && entries.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{ar ? 'لا توجد عناصر في الكتالوج بعد.' : 'No catalog entries yet.'}</p>}
-    <ul className="crm-stack">{entries.map((entry) => <li key={entry.id}>
-      <Button variant="secondary" disabled={entry.priceEgp === null} onClick={() => onPick(entry.kind, entry.sourceId)}>
-        {ar ? entry.nameAr : entry.nameEn} · {ar ? 'إضافة للعرض' : 'Use in proposal'}
-      </Button>
-    </li>)}</ul>
-  </section>;
+  return (
+    <SectionCard title={ar ? 'الكتالوج التجاري' : 'Commercial catalog'} aria-busy={loading}>
+      {loadError && <Alert tone="error">{ar ? 'تعذر تحميل الكتالوج.' : 'The catalog could not be loaded.'}</Alert>}
+      {saveError && (
+        <Alert tone="error">{ar ? 'تعذر حفظ عنصر الكتالوج.' : 'The catalog entry could not be saved.'}</Alert>
+      )}
+      {!loading && !loadError && entries.length === 0 && (
+        <p className="text-sm text-[var(--muted-foreground)]">
+          {ar ? 'لا توجد عناصر في الكتالوج بعد.' : 'No catalog entries yet.'}
+        </p>
+      )}
+      {entries.map((entry) => (
+        <div key={entry.id} className="crm-row" data-justify="between">
+          <span className="text-sm font-medium">{ar ? entry.nameAr : entry.nameEn}</span>
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={entry.priceEgp === null}
+            aria-label={`${ar ? 'إضافة للعرض' : 'Use in proposal'}: ${ar ? entry.nameAr : entry.nameEn}`}
+            onClick={() => onPick(entry.kind, entry.sourceId)}
+          >
+            {ar ? 'إضافة للعرض' : 'Use in proposal'}
+          </Button>
+        </div>
+      ))}
+      <FormGrid>
+        <FormField label={ar ? 'النوع' : 'Type'}>
+          <Select
+            value={kind}
+            onValueChange={(value) => {
+              setKind(value as Kind);
+              setSource('');
+            }}
+          >
+            <option value="package">{ar ? 'باقة' : 'Package'}</option>
+            <option value="product">{ar ? 'منتج' : 'Product'}</option>
+            <option value="service">{ar ? 'خدمة' : 'Service'}</option>
+          </Select>
+        </FormField>
+        <FormField label={ar ? 'عنصر من قائمة الأسعار المنشورة' : 'Published price item'}>
+          <Select value={source} onValueChange={setSource}>
+            <option value="">—</option>
+            {options.map((item) => (
+              <option key={item.id} value={item.id}>
+                {ar ? item.nameAr : item.nameEn}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+      </FormGrid>
+      <div>
+        <Button size="sm" variant="secondary" disabled={busy || !source} onClick={() => void save()}>
+          {ar ? 'إضافة للكتالوج' : 'Add to catalog'}
+        </Button>
+      </div>
+    </SectionCard>
+  );
 }

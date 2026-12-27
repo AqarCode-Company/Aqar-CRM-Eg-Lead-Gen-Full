@@ -38,16 +38,22 @@ export type PageProps = Omit<PageHeaderProps, 'title'> & {
   children?: React.ReactNode;
 };
 
-export function Page({ title, subtitle, description, actions, children }: PageProps) {
+/**
+ * A screen: its header card, then its regions, one page gap apart. `headerChildren` is the
+ * header's own extra content; everything between the tags is a region of the page.
+ */
+export function Page({
+  title,
+  headerChildren,
+  children,
+  ...header
+}: PageProps & { headerChildren?: React.ReactNode }) {
   return (
     <div className="crm-page-stack">
       {title && (
-        <PageHeader
-          title={title}
-          subtitle={subtitle}
-          description={description}
-          actions={actions}
-        />
+        <PageHeader {...header} title={title}>
+          {headerChildren}
+        </PageHeader>
       )}
       {children}
     </div>
@@ -297,16 +303,20 @@ const ALERT_ROLE: Record<Tone, 'status' | 'alert'> = {
 export function Alert({
   tone = 'neutral',
   title,
+  actions,
   children,
 }: {
   tone?: Tone;
   title?: React.ReactNode;
+  /** What the reader can do about it, such as a retry. */
+  actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="crm-alert" data-tone={tone === 'neutral' ? undefined : tone} role={ALERT_ROLE[tone]}>
       {title && <span className="crm-alert-title">{title}</span>}
       {children}
+      {actions && <div className="crm-row">{actions}</div>}
     </div>
   );
 }
@@ -334,17 +344,25 @@ export function Meter({ value, tone = 'accent' }: { value: number; tone?: Tone |
 export function Stat({
   label,
   value,
+  unit,
   share,
   hint,
+  note,
   tone,
+  icon: Icon,
   onClick,
   pressed,
 }: {
   label: React.ReactNode;
   value: React.ReactNode;
+  /** What the figure counts, set small beside it. */
+  unit?: React.ReactNode;
   share?: number;
   hint?: React.ReactNode;
+  /** One quiet line under the figure that says what it means. */
+  note?: React.ReactNode;
   tone?: Tone | 'accent';
+  icon?: React.ComponentType<{ className?: string }>;
   onClick?: () => void;
   pressed?: boolean;
 }) {
@@ -354,7 +372,22 @@ export function Stat({
         <span>{label}</span>
         {hint && <span>{hint}</span>}
       </span>
-      <span className="crm-stat-value">{value}</span>
+      <span
+        className="crm-stat-value"
+        data-tone={tone === 'accent' || tone === 'neutral' ? undefined : tone}
+        data-text={typeof value === 'string' && /\p{L}{2,}/u.test(value) ? 'true' : undefined}
+      >
+        <span>
+          {value}
+          {unit && <span className="crm-stat-unit"> {unit}</span>}
+        </span>
+        {Icon && (
+          <span className="crm-icon-tile" data-size="small" data-tone={tone === 'accent' ? undefined : (tone ?? 'muted')} aria-hidden="true">
+            <Icon />
+          </span>
+        )}
+      </span>
+      {note && <span className="crm-stat-note">{note}</span>}
       {typeof share === 'number' && <Meter value={share} tone={tone} />}
     </>
   );
@@ -403,6 +436,15 @@ export function MetaItem({ label, value }: { label: React.ReactNode; value: Reac
  */
 export function FormRows({ children, divided = false }: { children: React.ReactNode; divided?: boolean }) {
   return <div className="crm-form-rows" data-divider={divided ? 'top' : undefined}>{children}</div>;
+}
+
+/** Labelled fields side by side: two columns where there is room, one on a phone. */
+export function FormGrid({ columns = 2, children }: { columns?: 2 | 3; children: React.ReactNode }) {
+  return (
+    <div className="crm-form-grid" data-columns={columns}>
+      {children}
+    </div>
+  );
 }
 
 /** A label and its value, one per row, in the shared fact tracks. */

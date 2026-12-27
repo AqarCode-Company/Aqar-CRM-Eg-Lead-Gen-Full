@@ -2,11 +2,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { redirect, useParams } from 'next/navigation';
+import { FileQuestion } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
-import { ErrorState, LoadingState } from '@aqar/ui/primitives';
+import { EmptyState, ErrorState, LoadingState } from '@aqar/ui/primitives';
+import { SetupNotice } from '@aqar/ui/workspace';
 import { SolutionDetailView, type BriefFields } from '../../../../features/solutions/SolutionDetailView';
 import {
   addRequirement,
@@ -73,41 +75,43 @@ export function SolutionDetailGate() {
     };
   }, [uid, id, reload]);
 
-  const write = useCallback(
-    (work: () => Promise<unknown>) => {
+  // Runs one write and shows what the database then holds. It rejects when the write is refused, so
+  // the dialog that sent it can stay open with the reason beside its fields.
+  const save = useCallback(
+    async (work: () => Promise<unknown>) => {
       if (!uid || !id) return;
       const forUid = uid;
       setBusy(true);
       setWriteError(null);
-      void work()
-        .then(() => fetchSolution(id))
-        .then((next) => {
-          if (currentUid.current !== forUid) return;
-          setDetail({ uid: forUid, data: next });
-          setSavedAt(formatClock(new Date(), locale));
-        })
-        .catch((error: unknown) => {
-          if (currentUid.current !== forUid) return;
-          // A refused write belongs beside the form that sent it, not over the whole screen: the
-          // solution is still there, and the reader has to be able to correct what they typed.
-          setWriteError(formatAppError(error, locale));
-        })
-        .finally(() => setBusy(false));
+      try {
+        await work();
+        const next = await fetchSolution(id);
+        if (currentUid.current !== forUid) return;
+        setDetail({ uid: forUid, data: next });
+        setSavedAt(formatClock(new Date(), locale));
+      } finally {
+        setBusy(false);
+      }
     },
     [uid, id, locale],
+  );
+
+  // A write with no dialog of its own: a refusal is shown on the page, over a solution that is
+  // still there, so the reader can correct what they typed.
+  const write = useCallback(
+    (work: () => Promise<unknown>) => {
+      const forUid = uid;
+      void save(work).catch((error: unknown) => {
+        if (currentUid.current === forUid) setWriteError(formatAppError(error, locale));
+      });
+    },
+    [save, uid, locale],
   );
 
   const gate = resolveSessionGate({ authReady, user, authConfigured });
   if (gate.state === 'loading') return <LoadingState rows={6} />;
   if (gate.state === 'unconfigured') {
-    return (
-      <section className="crm-foundation">
-        <section className="crm-foundation-card">
-          <h1 className="crm-foundation-title">{t('authConfig.title')}</h1>
-          <p className="crm-foundation-text">{t('authConfig.body')}</p>
-        </section>
-      </section>
-    );
+    return <SetupNotice title={t('authConfig.title')} body={t('authConfig.body')} />;
   }
   if (gate.state === 'signed-out') redirect('/login');
   if (failure) {
@@ -115,26 +119,24 @@ export function SolutionDetailGate() {
     // offer the way back rather than a retry that can only fail again.
     if (isNotFound(failure)) {
       return (
-        <section className="crm-foundation">
-          <section className="crm-foundation-card">
-            <h1 className="crm-foundation-title">{COPY[locale].notFound}</h1>
-            <p className="crm-foundation-text">
-              <Link className="crm-foundation-accent" href="/solutions">
-                {COPY[locale].back}
-              </Link>
-            </p>
-          </section>
-        </section>
+        <EmptyState
+          icon={FileQuestion}
+          headingLevel={2}
+          title={COPY[locale].notFound}
+          action={
+            <Link className="text-sm font-medium text-[var(--accent-text)] hover:underline" href="/solutions">
+              {COPY[locale].back}
+            </Link>
+          }
+        />
       );
     }
     return (
-      <section className="crm-foundation">
-        <ErrorState
+      <ErrorState
           message={formatAppError(failure, locale)}
           onRetry={() => setReload((count) => count + 1)}
           retryLabel={t('common.retry')}
         />
-      </section>
     );
   }
   const loaded = detail && detail.uid === uid ? detail.data : null;
@@ -149,11 +151,11 @@ export function SolutionDetailGate() {
       writeError={writeError}
       onSaveBrief={(fields: BriefFields) => write(() => saveSolution({ id, ...fields }))}
       onMoveStatus={(status: string) => write(() => saveSolution({ id, status }))}
-      onAddRequirement={(input) => write(() => addRequirement({ briefId: id, ...input }))}
-      onUpdateRequirement={(input) => write(() => updateRequirement(input))}
+      onAddRequirement={(input) => save(() => addRequirement({ briefId: id, ...input }))}
+      onUpdateRequirement={(input) => save(() => updateRequirement(input))}
       onDeleteRequirement={(requirementId) => write(() => removeRequirement(requirementId))}
-      onAddRisk={(input) => write(() => addRisk({ briefId: id, ...input }))}
-      onUpdateRisk={(input) => write(() => updateRisk(input))}
+      onAddRisk={(input) => save(() => addRisk({ briefId: id, ...input }))}
+      onUpdateRisk={(input) => save(() => updateRisk(input))}
       onDeleteRisk={(riskId) => write(() => removeRisk(riskId))}
     />
   );

@@ -1,20 +1,25 @@
+import { ListChecks } from 'lucide-react';
+import { IconButton } from '@aqar/ui/controls';
+import { Alert } from '@aqar/ui/layout';
+import { DataPagination } from '@aqar/ui/data-workspace';
+import {
+  DataCard,
+  FactsGrid,
+  RecordItem,
+  RecordList,
+  SectionCard,
+  SplitLayout,
+  usePagedList,
+} from '@aqar/ui/workspace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { formatAppError } from '@aqar/shared-utils';
 import { Loader2, Play, RefreshCw, Square } from 'lucide-react';
-import { Button, Card, Select } from '@aqar/ui/primitives';
+import { Button, EmptyState, FormField, LoadingState, Progress, Select, StatusText } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { useI18n } from '@aqar/i18n';
 import { formatDateTime } from '@aqar/ui/formatting';
-import {
-  createExtractionJob,
-  fetchJob,
-  fetchJobs,
-  runJobStep,
-  stopJob,
-  type Job,
-  type JobItem,
-} from './jobsService';
+import { createExtractionJob, fetchJob, fetchJobs, runJobStep, stopJob, type Job, type JobItem } from './jobsService';
 
 const STATUS_KEY: Record<Job['status'], string> = {
   queued: 'jobs.statusQueued',
@@ -56,20 +61,23 @@ export function JobsView() {
     }
   }, [t, locale]);
 
-  const open = useCallback(async (id: string, select = true) => {
-    if (select) selectedJobId.current = id;
-    const request = ++selectionRequest.current;
-    try {
-      const detail = await fetchJob(id);
-      if (selectionRequest.current === request && selectedJobId.current === id) {
-        setSelected(detail);
+  const open = useCallback(
+    async (id: string, select = true) => {
+      if (select) selectedJobId.current = id;
+      const request = ++selectionRequest.current;
+      try {
+        const detail = await fetchJob(id);
+        if (selectionRequest.current === request && selectedJobId.current === id) {
+          setSelected(detail);
+        }
+      } catch (err) {
+        if (selectionRequest.current === request && selectedJobId.current === id) {
+          setError(formatAppError(err, locale, t('jobs.loadFailed')));
+        }
       }
-    } catch (err) {
-      if (selectionRequest.current === request && selectedJobId.current === id) {
-        setError(formatAppError(err, locale, t('jobs.loadFailed')));
-      }
-    }
-  }, [t, locale]);
+    },
+    [t, locale],
+  );
 
   useEffect(() => {
     void (async () => {
@@ -143,127 +151,148 @@ export function JobsView() {
     return job.total > 0 ? Math.min(100, Math.round((finished / job.total) * 100)) : 0;
   };
 
-  if (loading) return <Card className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('common.loading')}</Card>;
+  const { rows, pagination } = usePagedList(selected?.items ?? [], 15, selected?.job.id);
+
+  if (loading) {
+    return (
+      <div className="crm-page-stack">
+        <PageHeader title={t('jobs.title')} subtitle={t('jobs.subtitle')} />
+        <LoadingState rows={6} />
+      </div>
+    );
+  }
 
   return (
     <div className="crm-page-stack">
       <PageHeader title={t('jobs.title')} subtitle={t('jobs.subtitle')} />
 
-      <Card className="crm-panel">
-        <div className="flex flex-wrap items-end gap-[var(--space-2)]">
-          <label className="text-2xs text-[var(--muted-foreground)]">
-            {t('jobs.perDomainCap')}
-            <Select className="mt-[var(--space-1)] w-40" value={cap} onChange={(event) => setCap(Number(event.target.value))}>
+      <SectionCard title={t('jobs.create')} description={t('jobs.capHint')}>
+        <div className="crm-row" data-align="end">
+          <FormField label={t('jobs.perDomainCap')}>
+            <Select value={cap} onChange={(event) => setCap(Number(event.target.value))}>
               {[1, 2, 3, 4, 5].map((value) => (
                 <option key={value} value={value}>{`${value}`}</option>
               ))}
             </Select>
-          </label>
-          <Button size="sm" onClick={() => void create()} disabled={busy}>
+          </FormField>
+          <Button onClick={() => void create()} disabled={busy}>
             {t('jobs.create')}
           </Button>
-          <span className="text-2xs text-[var(--muted-foreground)]">{t('jobs.capHint')}</span>
         </div>
-        {error && <p className="text-xs text-[var(--error-text)]">{error}</p>}
-      </Card>
+      </SectionCard>
+      {error && <Alert tone="error">{error}</Alert>}
 
-      <div className="crm-grid-3">
-        <Card className="crm-panel lg:col-span-1">
-          <div className="flex items-center justify-between">
-            <h2 className="text-sm font-semibold">{t('jobs.list')}</h2>
-            <button
-              type="button"
-              aria-label={t('jobs.refresh')}
-              className="rounded-[var(--radius-xs)] p-[var(--space-1)] text-[var(--muted-foreground)] hover:text-[var(--accent-text)]"
-              onClick={() => void load()}
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          {jobs.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{t('jobs.none')}</p>}
-          {jobs.map((job) => (
-            <button
-              key={job.id}
-              type="button"
-              onClick={() => void open(job.id)}
-              className={`w-full rounded-[var(--radius)] border p-[var(--space-2)] text-start text-xs ${
-                selected?.job.id === job.id ? 'border-[var(--accent)]' : 'border-[var(--border)]'
-              }`}
-            >
-              <div className="crm-row" data-wrap="false" data-justify="between">
-                <span className="font-medium">{t(STATUS_KEY[job.status])}</span>
-                <span className="tabular-nums text-[var(--muted-foreground)]">{`${job.done}/${job.total}`}</span>
-              </div>
-              <div className="mt-[var(--space-1)] h-1.5 w-full rounded-[var(--radius-xs)] bg-[var(--muted)]">
-                <div className="crm-progress-fill h-1.5 rounded-[var(--radius-xs)] bg-[var(--accent)]" style={{ '--meter-value': `${progress(job)}%` } as React.CSSProperties} />
-              </div>
-              <div className="mt-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">
-                {`${job.proposals} ${t('jobs.proposals')} · ${formatDateTime(new Date(job.created_at), locale)}`}
-              </div>
-            </button>
-          ))}
-        </Card>
-
-        <Card className="crm-panel lg:col-span-2">
-          {!selected ? (
-            <p className="text-xs text-[var(--muted-foreground)]">{t('jobs.pick')}</p>
-          ) : (
+      <SplitLayout
+        main={
+          selected ? (
             <>
-              <div className="crm-row" data-justify="between">
-                <div>
-                  <h2 className="text-sm font-semibold">{t(STATUS_KEY[selected.job.status])}</h2>
-                  <p className="mt-[calc(var(--space-1)/2)] text-2xs text-[var(--muted-foreground)]">
-                    {`${selected.job.done} ${t('jobs.doneWord')} · ${selected.job.failed} ${t('jobs.failedWord')} · ${selected.job.skipped} ${t('jobs.skippedWord')} · ${selected.job.proposals} ${t('jobs.proposals')} · ${t('jobs.perDomainCap')}: ${selected.job.per_domain_cap}`}
-                  </p>
-                  {selected.job.proposals > 0 && (
-                    <Link href="/assistant" className="text-2xs text-[var(--accent-text)] underline">
-                      {locale === 'ar' ? 'راجع الاقتراحات في صفحة المساعد' : 'Review the proposals on the assistant page'}
-                    </Link>
-                  )}
-                </div>
-                <div className="crm-row" data-wrap="false">
-                  <Button
-                    size="sm"
-                    onClick={() => void work(selected.job.id)}
-                    disabled={busy || selected.job.status === 'done' || selected.job.status === 'stopped'}
-                  >
-                    {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
-                    <span>{t('jobs.run')}</span>
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => void stop(selected.job.id)}
-                    disabled={selected.job.status === 'done' || selected.job.status === 'stopped' || (busy && activeJobId.current !== selected.job.id)}
-                  >
-                    <Square className="h-3.5 w-3.5" />
-                    <span>{t('jobs.stop')}</span>
-                  </Button>
-                </div>
-              </div>
-              <div className="h-2 w-full rounded-[var(--radius-xs)] bg-[var(--muted)]">
-                <div className="crm-progress-fill h-2 rounded-[var(--radius-xs)] bg-[var(--accent)]" style={{ '--meter-value': `${progress(selected.job)}%` } as React.CSSProperties} />
-              </div>
-              <p className="text-2xs text-[var(--muted-foreground)]">{t('jobs.nothingWritten')}</p>
-              <div className="max-h-96 overflow-auto divide-y divide-[var(--border)]">
-                {selected.items.map((item) => (
-                  <div key={item.id} className="flex items-start justify-between gap-[var(--space-2)] py-[var(--space-2)] text-xs">
-                    <div className="min-w-0">
-                      <div className="truncate font-medium">{item.name_ar ?? item.company_id}</div>
-                      <div className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
-                        {`${item.domain ?? '—'}${item.error ? ` · ${item.error}` : ''}`}
-                      </div>
-                    </div>
-                    <span className="shrink-0 rounded-full bg-[var(--muted)] px-[var(--space-2)] py-[calc(var(--space-1)/2)] text-2xs">
-                      {t(`jobs.item.${item.status}`)}
-                    </span>
-                  </div>
-                ))}
-              </div>
+              <SectionCard
+                title={t(STATUS_KEY[selected.job.status])}
+                description={t('jobs.nothingWritten')}
+                actions={
+                  <>
+                    <Button
+                      size="sm"
+                      onClick={() => void work(selected.job.id)}
+                      disabled={busy || selected.job.status === 'done' || selected.job.status === 'stopped'}
+                    >
+                      {busy ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Play className="h-3.5 w-3.5" />}
+                      <span>{t('jobs.run')}</span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void stop(selected.job.id)}
+                      disabled={
+                        selected.job.status === 'done' ||
+                        selected.job.status === 'stopped' ||
+                        (busy && activeJobId.current !== selected.job.id)
+                      }
+                    >
+                      <Square className="h-3.5 w-3.5" />
+                      <span>{t('jobs.stop')}</span>
+                    </Button>
+                  </>
+                }
+              >
+                <Progress value={progress(selected.job)} label={`${selected.job.done}/${selected.job.total}`} />
+                <FactsGrid
+                  items={[
+                    { label: t('jobs.doneWord'), value: selected.job.done },
+                    { label: t('jobs.failedWord'), value: selected.job.failed },
+                    { label: t('jobs.skippedWord'), value: selected.job.skipped },
+                    { label: t('jobs.proposals'), value: selected.job.proposals },
+                    { label: t('jobs.perDomainCap'), value: selected.job.per_domain_cap },
+                  ]}
+                />
+                {selected.job.proposals > 0 && (
+                  <Link href="/assistant" className="text-xs text-[var(--accent-text)] underline">
+                    {locale === 'ar' ? 'راجع الاقتراحات في صفحة المساعد' : 'Review the proposals on the assistant page'}
+                  </Link>
+                )}
+              </SectionCard>
+              <DataCard
+                title={t('jobs.sites')}
+                count={selected.items.length}
+                empty={selected.items.length === 0 ? <EmptyState icon={ListChecks} title={t('common.noData')} /> : null}
+              >
+                <RecordList label={t('jobs.sites')}>
+                  {rows.map((item) => (
+                    <RecordItem
+                      key={item.id}
+                      title={<bdi>{item.name_ar ?? item.company_id}</bdi>}
+                      detail={<bdi>{`${item.domain ?? '—'}${item.error ? ` · ${item.error}` : ''}`}</bdi>}
+                      status={<StatusText tone="neutral">{t(`jobs.item.${item.status}`)}</StatusText>}
+                    />
+                  ))}
+                </RecordList>
+              </DataCard>
+              {selected.items.length > 0 && <DataPagination {...pagination} locale={locale} />}
             </>
-          )}
-        </Card>
-      </div>
+          ) : (
+            <EmptyState icon={ListChecks} headingLevel={2} title={t('jobs.pick')} />
+          )
+        }
+        aside={
+          <DataCard
+            title={t('jobs.list')}
+            count={jobs.length}
+            actions={
+              <IconButton label={t('jobs.refresh')} onClick={() => void load()}>
+                <RefreshCw aria-hidden="true" />
+              </IconButton>
+            }
+            empty={
+              jobs.length === 0 ? <p className="text-xs text-[var(--muted-foreground)]">{t('jobs.none')}</p> : null
+            }
+          >
+            <RecordList label={t('jobs.list')}>
+              {jobs.map((job) => (
+                <RecordItem
+                  key={job.id}
+                  selected={selected?.job.id === job.id}
+                  title={
+                    <button
+                      type="button"
+                      className="cursor-pointer text-start"
+                      aria-current={selected?.job.id === job.id ? 'true' : undefined}
+                      onClick={() => void open(job.id)}
+                    >
+                      {t(STATUS_KEY[job.status])}
+                    </button>
+                  }
+                  detail={`${job.proposals} ${t('jobs.proposals')} · ${formatDateTime(new Date(job.created_at), locale)}`}
+                  status={
+                    <bdi className="text-xs tabular-nums text-[var(--muted-foreground)]">{`${job.done}/${job.total}`}</bdi>
+                  }
+                >
+                  <Progress value={progress(job)} label={`${job.done}/${job.total}`} />
+                </RecordItem>
+              ))}
+            </RecordList>
+          </DataCard>
+        }
+      />
     </div>
   );
 }

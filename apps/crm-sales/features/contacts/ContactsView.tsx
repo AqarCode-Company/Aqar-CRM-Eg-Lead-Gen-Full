@@ -411,8 +411,8 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                             >
                               {ct.fullName}
                               {ct.isPrimary && (
-                                <span className="ms-[var(--space-2)] text-2xs font-normal text-[var(--accent-text)]">
-                                  · {t('contacts.isPrimary')}
+                                <span className="block text-2xs font-normal text-[var(--accent-text)]">
+                                  {t('contacts.isPrimary')}
                                 </span>
                               )}
                             </button>
@@ -423,11 +423,13 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                           <td className="py-[var(--space-3)]">
                             <ClientName companyId={ct.companyId} name={companyLabel || ct.companyId} load={fetchCompanyCard} onOpen={onSelectCompany} className="crm-cell-line max-w-40 text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer" />
                           </td>
-                          <td className="py-[var(--space-3)] font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
-                            {ct.phoneE164 || ct.phone || '—'}
+                          <td className="py-[var(--space-3)] whitespace-nowrap">
+                            <bdi dir="ltr" className="font-mono-tech tabular-nums">{ct.phoneE164 || ct.phone || '—'}</bdi>
                           </td>
-                          <td className="py-[var(--space-3)] font-mono-tech text-[var(--muted-foreground)]" dir="ltr">
-                            <span className="crm-cell-line max-w-44">{ct.email || '—'}</span>
+                          <td className="py-[var(--space-3)] text-[var(--muted-foreground)]">
+                            <span className="crm-cell-line max-w-60" title={ct.email || undefined}>
+                              <bdi dir="ltr">{ct.email || '—'}</bdi>
+                            </span>
                           </td>
                           <td className="py-[var(--space-3)] text-[var(--muted-foreground)]">
                             {ct.preferredLanguage === 'en' ? t('common.english') : t('common.arabic')}

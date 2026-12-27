@@ -1,21 +1,22 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
+import { Layers, Plus } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
-import { PageHeader } from '@aqar/ui/page-header';
-import { Button, FormField, Input, Textarea } from '@aqar/ui/primitives';
-import { briefStatusLabel } from './solutionLabels';
+import { matchesNormalizedQuery } from '@aqar/shared-utils';
+import { DataPagination } from '@aqar/ui/data-workspace';
+import { Page } from '@aqar/ui/layout';
+import { Button, EmptyState, FormField, Input, SearchInput, Select, StatusText, Textarea } from '@aqar/ui/primitives';
+import { DataCard, FilterCard, FormDialog, RecordItem, RecordList, SummaryCard, SummaryGrid, usePagedList } from '@aqar/ui/workspace';
+import { briefStatusLabel, briefStatusTone, briefStatusOptions } from './solutionLabels';
 import type { SolutionSummary } from './solutionService';
 
 /**
- * The workspace's solutions: what exists, and the form that starts a new one.
+ * The workspace's solutions: where they stand, the list, and the dialog that starts a new one.
  *
  * One solution is opened at `/solutions/[id]`, which is where its brief, its requirements and its
  * risks are edited. The link is a real URL rather than a state change, so a solution can be sent to
  * a colleague, bookmarked, and reloaded without the list having to be walked again.
- *
- * The screen owns no styling: the card, the stack and the row are the shared primitives' classes
- * and the fields are the shared controls.
  */
 export function SolutionsView({
   solutions,
@@ -24,124 +25,163 @@ export function SolutionsView({
 }: {
   solutions: SolutionSummary[];
   locale: Locale;
-  onCreate: (input: { title: string; problem: string }) => void;
+  onCreate: (input: { title: string; problem: string }) => Promise<void>;
+}) {
+  const copy = COPY[locale];
+  const [creating, setCreating] = useState(false);
+  const [search, setSearch] = useState('');
+  const [status, setStatus] = useState('');
+  const [sort, setSort] = useState<'recent' | 'title'>('recent');
+
+  const shown = solutions
+    .filter((solution) => !status || solution.status === status)
+    .filter((solution) => matchesNormalizedQuery([solution.title, solution.problem].join(' '), search))
+    .sort((a, b) =>
+      sort === 'title' ? a.title.localeCompare(b.title, locale) : (b.updatedAt ?? '').localeCompare(a.updatedAt ?? ''),
+    );
+  const { rows, pagination } = usePagedList(shown, 15, `${search}|${status}|${sort}`);
+  const newSolution = (
+    <Button type="button" size="sm" onClick={() => setCreating(true)}>
+      <Plus className="size-4" aria-hidden="true" />
+      {copy.newSolution}
+    </Button>
+  );
+
+  return (
+    <Page title={copy.title} subtitle={copy.subtitle} meta={copy.count(solutions.length)} actions={newSolution}>
+      {solutions.length > 0 && (
+        <SummaryGrid label={copy.summary}>
+          {briefStatusOptions(locale).map((option) => (
+            <SummaryCard
+              key={option.value}
+              label={option.label}
+              value={solutions.filter((solution) => solution.status === option.value).length}
+              pressed={status === option.value}
+              onClick={() => setStatus((held) => (held === option.value ? '' : option.value))}
+            />
+          ))}
+        </SummaryGrid>
+      )}
+
+      {solutions.length > 0 && (
+        <FilterCard search={<SearchInput value={search} onChange={setSearch} placeholder={copy.search} />}>
+          <Select value={status} onChange={(event) => setStatus(event.target.value)} aria-label={copy.statusFilter}>
+            <option value="">{copy.allStatuses}</option>
+            {briefStatusOptions(locale).map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </Select>
+          <Select value={sort} onChange={(event) => setSort(event.target.value as 'recent' | 'title')} aria-label={copy.sort}>
+            <option value="recent">{copy.sortRecent}</option>
+            <option value="title">{copy.sortTitle}</option>
+          </Select>
+        </FilterCard>
+      )}
+
+      <DataCard
+        empty={
+          solutions.length === 0 ? (
+            <EmptyState icon={Layers} headingLevel={2} title={copy.empty} action={newSolution} />
+          ) : shown.length === 0 ? (
+            <EmptyState icon={Layers} headingLevel={2} title={copy.noMatch} />
+          ) : null
+        }
+      >
+        <RecordList label={copy.heading}>
+          {rows.map((solution) => (
+            <RecordItem
+              key={solution.id}
+              title={
+                <Link href={`/solutions/${solution.id}`} dir="auto">
+                  {solution.title}
+                </Link>
+              }
+              detail={copy.counts(solution.requirementCount ?? 0, solution.riskCount ?? 0)}
+              status={<StatusText tone={briefStatusTone(solution.status)}>{briefStatusLabel(solution.status, locale)}</StatusText>}
+            />
+          ))}
+        </RecordList>
+      </DataCard>
+
+      {shown.length > 0 && <DataPagination {...pagination} locale={locale} />}
+
+      {creating && <NewSolutionDialog locale={locale} onClose={() => setCreating(false)} onCreate={onCreate} />}
+    </Page>
+  );
+}
+
+function NewSolutionDialog({
+  locale,
+  onClose,
+  onCreate,
+}: {
+  locale: Locale;
+  onClose: () => void;
+  onCreate: (input: { title: string; problem: string }) => Promise<void>;
 }) {
   const copy = COPY[locale];
   const [title, setTitle] = useState('');
   const [problem, setProblem] = useState('');
-  const [titleError, setTitleError] = useState<string | null>(null);
-  const titleRef = useRef<HTMLInputElement>(null);
-
   return (
-    <section className="crm-foundation">
-      <PageHeader
-        eyebrow={copy.eyebrow}
-        title={copy.title}
-        subtitle={copy.subtitle}
-        meta={copy.count(solutions.length)}
-      />
-
-      <section className="crm-foundation-card">
-        <h2 className="crm-foundation-title">{copy.newSolution}</h2>
-        <div className="crm-stack">
-          <FormField label={copy.titleField} required error={titleError}>
-            <Input
-              ref={titleRef}
-              maxLength={200}
-              aria-invalid={titleError ? true : undefined}
-              value={title}
-              onChange={(event) => {
-                setTitle(event.target.value);
-                if (titleError) setTitleError(null);
-              }}
-            />
-          </FormField>
-          <FormField label={copy.problemField}>
-            <Textarea
-              rows={2}
-              maxLength={4000}
-              value={problem}
-              onChange={(event) => setProblem(event.target.value)}
-            />
-          </FormField>
-          <div className="crm-row">
-            <Button
-              type="button"
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                // Say it where the reader is, and put the cursor where the fix is.
-                if (!title.trim()) {
-                  setTitleError(copy.titleRequired);
-                  titleRef.current?.focus();
-                  return;
-                }
-                onCreate({ title: title.trim(), problem: problem.trim() });
-                setTitle('');
-                setProblem('');
-                setTitleError(null);
-              }}
-            >
-              {copy.create}
-            </Button>
-          </div>
-        </div>
-      </section>
-
-      <section className="crm-foundation-card">
-        <h2 className="crm-foundation-title">{copy.heading}</h2>
-        {solutions.length === 0 ? (
-          <p className="crm-foundation-text">{copy.empty}</p>
-        ) : (
-          <ul className="crm-stack">
-            {solutions.map((solution) => (
-              <li className="crm-row" key={solution.id}>
-                <span className="crm-stack">
-                  <Link className="crm-foundation-accent" href={`/solutions/${solution.id}`} dir="auto">
-                    {solution.title}
-                  </Link>
-                  <span className="crm-foundation-text">
-                    {copy.counts(solution.requirementCount ?? 0, solution.riskCount ?? 0)}
-                  </span>
-                </span>
-                <span className="crm-foundation-text">{briefStatusLabel(solution.status, locale)}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    </section>
+    <FormDialog
+      open
+      onClose={onClose}
+      title={copy.newSolution}
+      submitLabel={copy.create}
+      onSubmit={() => onCreate({ title: title.trim(), problem: problem.trim() })}
+    >
+      <FormField label={copy.titleField} required>
+        <Input required autoFocus maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} />
+      </FormField>
+      <FormField label={copy.problemField}>
+        <Textarea rows={4} maxLength={4000} value={problem} onChange={(event) => setProblem(event.target.value)} />
+      </FormField>
+    </FormDialog>
   );
 }
 
 const COPY = {
   en: {
-    eyebrow: 'Solution Studio',
     title: 'Solutions',
     subtitle: 'Each solution carries its brief, its requirements and its risks.',
     count: (total: number) => `${total} solutions`,
     newSolution: 'New solution',
     titleField: 'Solution title',
-    titleRequired: 'A solution title is required.',
     problemField: 'The problem it answers',
     create: 'Create solution',
     heading: 'Solutions in this workspace',
-    empty: 'No solution yet. The first one starts above.',
+    empty: 'No solution yet.',
+    noMatch: 'No solution matches these filters.',
+    summary: 'Solutions by status',
+    search: 'Search by title or problem',
+    statusFilter: 'Status',
+    allStatuses: 'All statuses',
+    sort: 'Sort by',
+    sortRecent: 'Latest update',
+    sortTitle: 'Title',
     counts: (requirements: number, risks: number) =>
       `${requirements} ${requirements === 1 ? 'requirement' : 'requirements'} · ${risks} ${risks === 1 ? 'risk' : 'risks'}`,
   },
   ar: {
-    eyebrow: 'ستوديو الحلول',
     title: 'الحلول',
     subtitle: 'كل حل بموجزه ومتطلباته ومخاطره في شاشة واحدة.',
     count: (total: number) => `${total} حل`,
     newSolution: 'حل جديد',
     titleField: 'عنوان الحل',
-    titleRequired: 'عنوان الحل مطلوب.',
     problemField: 'المشكلة اللي بيحلها',
     create: 'أنشئ الحل',
     heading: 'الحلول في مساحة العمل',
-    empty: 'مفيش حل لسه. الأول بيبدأ من فوق.',
+    empty: 'مفيش حل لسه.',
+    noMatch: 'مفيش حل مطابق للفلاتر دي.',
+    summary: 'الحلول حسب الحالة',
+    search: 'ابحث بالعنوان أو المشكلة',
+    statusFilter: 'الحالة',
+    allStatuses: 'كل الحالات',
+    sort: 'ترتيب حسب',
+    sortRecent: 'آخر تحديث',
+    sortTitle: 'العنوان',
     counts: (requirements: number, risks: number) => `${requirements} متطلب · ${risks} خطر`,
   },
 } as const;

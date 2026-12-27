@@ -2,6 +2,12 @@
 
 Durable changes to the project skills, newest first, each with its evidence. Entries before 2026-12-23 are in [the earlier version](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/agents/skill-improvements.md).
 
+## 2026-12-27 (frontend-design: one page anatomy)
+
+- The owner asked for one order on every screen, with the header, the search and filters, the table and the pagination each in its own card. The skill said "compose the page from the page kit" and named classes, so every feature had laid out its own page and seven applications disagreed.
+- `frontend-design` now has "The page anatomy" in both languages: the five regions and their components, how to choose the shape of a list, a record, a home and a form, and what is rejected. `docs/engineering/spacing.md` points at it instead of describing an older kit.
+- `tests/page-anatomy.test.ts` holds the parts a script can see: no browser confirm box, no retired class, and no hand-made summary card in a feature.
+
 ## 2026-12-27 (market-research: a new skill)
 
 - The owner asked for a skill and focused guidance for studying a market, starting with hotels. `research` owns how one fact is proved and says nothing about which market, which place, which questions or where each answer is stored, so extending it would have put two subjects in one file.

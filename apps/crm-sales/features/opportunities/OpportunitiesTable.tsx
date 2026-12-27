@@ -185,7 +185,7 @@ export function OpportunitiesTable({
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
-                  <div className="flex h-11 items-center whitespace-nowrap font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <div className="flex h-11 items-center whitespace-nowrap tabular-nums text-[var(--muted-foreground)]">
                     {formatDateOnly(opp.updatedAt, locale, timezone)}
                   </div>
                 </td>

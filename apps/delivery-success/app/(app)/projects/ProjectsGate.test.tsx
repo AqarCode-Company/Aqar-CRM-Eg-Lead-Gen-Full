@@ -45,6 +45,10 @@ const nav = vi.hoisted(() => ({
 }));
 vi.mock('next/navigation', () => ({ redirect: nav.redirect }));
 vi.mock('../../../features/projects/projectService', () => service);
+// The open project lists its documents too. Left real, that read failed against no server at all, and
+// its alert landed in whichever assertion was running when the connection was refused.
+const documents = vi.hoisted(() => ({ listProjectDocuments: vi.fn(), uploadProjectDocument: vi.fn() }));
+vi.mock('../../../features/projects/projectDocumentService', () => documents);
 
 const { ProjectsGate } = await import('./ProjectsGate');
 
@@ -93,6 +97,8 @@ beforeEach(() => {
   service.updateDeliverable.mockReset().mockResolvedValue(undefined);
   service.fetchWonOpportunities.mockReset().mockResolvedValue([]);
   service.fetchChecklist.mockReset().mockResolvedValue([]);
+  documents.listProjectDocuments.mockReset().mockResolvedValue({ documents: [], maxBytes: 5 * 1024 * 1024 });
+  documents.uploadProjectDocument.mockReset();
 });
 
 afterEach(() => {
@@ -266,6 +272,14 @@ describe('the delivery projects route', () => {
     await screen.findByText('1. Kickoff');
     expect(service.saveProject).toHaveBeenLastCalledWith({ opportunityId: 'opp-1' });
     expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('says the documents could not be loaded, not that an upload failed', async () => {
+    documents.listProjectDocuments.mockRejectedValue(new Error('unreachable'));
+    renderGate();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+
+    expect((await screen.findByRole('alert')).textContent).toBe('The documents could not be loaded.');
   });
 
   it('sends only the project fields the reader changed', async () => {

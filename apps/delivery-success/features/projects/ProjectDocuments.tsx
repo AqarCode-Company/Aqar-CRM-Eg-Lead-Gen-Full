@@ -23,6 +23,7 @@ export function ProjectDocuments({
     upload: string;
     tooLarge: (limit: string) => string;
     failed: string;
+    loadFailed: string;
   };
   onError: (message: string | null) => void;
 }) {
@@ -39,11 +40,11 @@ export function ProjectDocuments({
       setMaxBytes(page.maxBytes);
       onError(null);
     } catch {
-      onError(copy.failed);
+      onError(copy.loadFailed);
     } finally {
       setLoading(false);
     }
-  }, [projectId, copy.failed, onError]);
+  }, [projectId, copy.loadFailed, onError]);
 
   useEffect(() => {
     void load();

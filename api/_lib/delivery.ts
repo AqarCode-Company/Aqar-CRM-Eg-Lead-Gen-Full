@@ -288,6 +288,16 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
   return { status: 200, body: { project: toProject(saved.rows[0]) } };
 }
 
+function projectExists(): DbApiResult {
+  return fail(409, 'This opportunity already has a delivery project.', 'project_exists');
+}
+
+/** Whether a write was refused by 0054's unique index on the workspace and opportunity. */
+function isDuplicateOpportunity(error: unknown): boolean {
+  const { code, constraint } = error as { code?: string; constraint?: string };
+  return code === '23505' && constraint === 'delivery_projects_ws_opportunity_uidx';
+}
+
 /**
  * Open the delivery project of a deal that was won.
  *
@@ -323,7 +333,7 @@ async function createFromOpportunity(
         'select id from crm.delivery_projects where workspace_id = $1 and opportunity_id = $2 limit 1',
         [user.uid, opportunityId],
       );
-      if (existing.rows[0]) refusal = fail(409, 'This opportunity already has a delivery project.', 'project_exists');
+      if (existing.rows[0]) refusal = projectExists();
     }
     if (refusal || !deal) {
       await client.query('rollback');
@@ -333,24 +343,45 @@ async function createFromOpportunity(
       name: text(deal.title, 200),
       clientName: text(deal.company_name, 200),
     };
+    // The project and its audit row go in one statement, the way the checklist paths in this file do:
+    // this is the write that turns a won deal into a project, and a project that appears with no
+    // record of who opened it, from which opportunity, is the case an audit trail exists to prevent.
+    // PROJECT_COLUMNS leaves the two links out, so the audit row adds them by name.
     const saved = await client.query<ProjectRow>(
-      `insert into crm.delivery_projects
-         (id, workspace_id, name, client_name, handover_notes, status, health, sla_target_days,
-          started_at, due_at, company_id, opportunity_id, created_by_uid)
-       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $2)
-       returning ${PROJECT_COLUMNS.replaceAll('p.', '')}`,
+      `with inserted as (
+         insert into crm.delivery_projects
+           (id, workspace_id, name, client_name, handover_notes, status, health, sla_target_days,
+            started_at, due_at, company_id, opportunity_id, created_by_uid)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $2)
+         returning ${PROJECT_COLUMNS.replaceAll('p.', '')}
+       ), audited as (
+         insert into crm.audit_logs
+           (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+            previous_values, new_values, changed_fields)
+         select $13, $2, 'user', $14, 'delivery_project_created', 'delivery_projects', inserted.id,
+                null,
+                to_jsonb(inserted) || jsonb_build_object('company_id', $11::text, 'opportunity_id', $12::text),
+                array['delivery_projects']::text[]
+           from inserted
+         returning id
+       )
+       select * from inserted`,
       [
         randomUUID(),
         user.uid,
         ...fields.map(([key, , value]) => (key in inherited && !text(payload[key]) ? inherited[key] : value)),
         deal.company_id,
         opportunityId,
+        randomUUID(),
+        user.email ?? user.uid,
       ],
     );
     await client.query('commit');
     return { status: 200, body: { project: toProject(saved.rows[0]) } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
+    // The lock above holds off another handover, not a manual link, which 0054's unique index refuses.
+    if (isDuplicateOpportunity(error)) return projectExists();
     throw error;
   } finally {
     client.release();
@@ -612,15 +643,23 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
     return fail(400, 'That opportunity is not in this workspace.', 'bad_opportunity');
   }
 
-  const updated = await pool.query<{ company_id: string | null; opportunity_id: string | null }>(
-    `update crm.delivery_projects
-        set company_id = case when $3 then $4::text else company_id end,
-            opportunity_id = case when $5 then $6::text else opportunity_id end,
-            updated_at = now()
-      where workspace_id = $1 and id = $2
-      returning company_id, opportunity_id`,
-    [user.uid, projectId, companySupplied, companyId ?? null, opportunitySupplied, opportunityId ?? null],
-  );
+  let updated: { rows: Array<{ company_id: string | null; opportunity_id: string | null }> };
+  try {
+    updated = await pool.query<{ company_id: string | null; opportunity_id: string | null }>(
+      `update crm.delivery_projects
+          set company_id = case when $3 then $4::text else company_id end,
+              opportunity_id = case when $5 then $6::text else opportunity_id end,
+              updated_at = now()
+        where workspace_id = $1 and id = $2
+        returning company_id, opportunity_id`,
+      [user.uid, projectId, companySupplied, companyId ?? null, opportunitySupplied, opportunityId ?? null],
+    );
+  } catch (error) {
+    // 0054's unique index is what makes this a race-free rule, so the refusal has to come back as a
+    // sentence rather than as a constraint name inside a 500.
+    if (isDuplicateOpportunity(error)) return projectExists();
+    throw error;
+  }
   const row = updated.rows[0];
   return {
     status: 200,

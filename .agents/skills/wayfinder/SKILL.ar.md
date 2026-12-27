@@ -20,8 +20,8 @@
 المستودع يحمل الدليل الذي تحتاجه الخطة. اقرأه قبل كتابتها.
 
 - `docs/README.md` خريطة التوثيق؛ ابدأ منه بدل البحث الأعمى.
-- `docs/architecture/current-state-assessment.md` لما هو صحيح الآن، و`architecture-gap-analysis.md` لما ينقص، و`conflict-duplication-register.md` لما تختلف فيه وثيقتان.
-- `docs/roadmap/universal-platform-evolution-plan.md` و`implementation-backlog.md` لما هو مقترح أصلًا، حتى لا تصبح خطتك backlog ثالثًا.
+- `docs/architecture/overview.md` لما هو صحيح الآن، و`execution-backlog.md` لما ينقص، و`conflict-duplication-register.md` لما تختلف فيه وثيقتان.
+- `docs/architecture/general-plan.md` و`docs/roadmap/universal-platform-evolution-plan.md` لما هو مقترح أصلًا، حتى لا تصبح خطتك backlog ثانيًا.
 - `docs/decisions/decision-log.md` لما حُسم، و`decision-records` لكيفية الإضافة إليه.
 - `docs/agents/issue-tracker.md` لأعراف المتتبع، والـissues والـPRs المفتوحة لما هو قيد التنفيذ.
 - الكود الفعلي للمنطقة، لأن خطة من المستندات وحدها تخطط لنظام قد لا يكون موجودًا.

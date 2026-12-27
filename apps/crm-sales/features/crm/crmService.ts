@@ -30,7 +30,7 @@ import type { CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, opportunitySchema, quickAddSchema } from './validation';
-import { normalizePhoneNumber } from './phone';
+import { normalizePhoneNumber } from '@aqar/shared-utils';
 import { inferLocationHierarchy, qualifierForCountry } from './location';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {

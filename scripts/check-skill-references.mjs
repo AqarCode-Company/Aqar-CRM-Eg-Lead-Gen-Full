@@ -39,10 +39,8 @@ const BASELINE_NAME = 'check-skill-refs-baseline.json';
  * Records that quote paths on purpose, so they are not scanned as instruction.
  *
  * `skill-improvements.md` is a history: it names the paths that were wrong before they were fixed.
- * `skill-reference-check.md` is the design note for this script: it quotes the stale references it
- * measured and the fixtures this file's test uses.
  */
-const NOT_INSTRUCTION = new Set(['skill-improvements.md', 'skill-reference-check.md']);
+const NOT_INSTRUCTION = new Set(['skill-improvements.md']);
 
 /**
  * Names a skill uses on purpose although nothing is there yet. Each entry carries the reason and

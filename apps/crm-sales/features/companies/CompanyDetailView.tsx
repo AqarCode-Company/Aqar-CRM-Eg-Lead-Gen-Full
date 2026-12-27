@@ -38,7 +38,7 @@ import { stageLabel } from '../crm/stageLabels';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatDateOnly, formatDateTime, formatNumber } from '@aqar/ui/formatting';
 import { resolveCompanyLocation } from '../crm/location';
-import { buildTelUrl, buildWhatsAppUrl } from '../crm/phone';
+import { buildTelUrl, buildWhatsAppUrl } from '@aqar/shared-utils';
 import {
   CompanyDetailBundle,
   createAttachmentMetadata,

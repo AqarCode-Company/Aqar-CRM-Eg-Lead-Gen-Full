@@ -15,11 +15,11 @@
 ## التحقيق المطلوب (الخطوة 0 قبل التخطيط)
 
 1. اقرأ `docs/database/architecture-map.md` للطبقات ومساحة الإجراءات وخريطة ملكية الجداول.
-2. اقرأ `docs/database/discovery.md` للملف التقني المتحقق: معرّفات نصية، `workspace_id` في كل جدول مملوك، pool بأربعة اتصالات، وrunner ترحيلات مخصص. وأعدادها (79 جدولًا وعرض واحد عند `0030`، و80 مع العرض بعد `0034`) لقطة من إعادة تشغيل، والملف يقول أين تتوقف: تعامل مع كل عدد فيه وفي هذه المهارة وفي `database-schema-design` كلقطة مرتبطة بإصدار، وأعد القياس بإعادة تشغيل قبل أن تنقل رقمًا كأنه الحالي.
+2. اقرأ `docs/database/architecture-map.md` و`docs/database/schema-inventory.md` للملف التقني المتحقق: معرّفات نصية، `workspace_id` في كل جدول مملوك، pool بأربعة اتصالات، وrunner ترحيلات مخصص. وأعدادها (79 جدولًا وعرض واحد عند `0030`، و80 مع العرض بعد `0034`) لقطة من إعادة تشغيل، والملف يقول أين تتوقف: تعامل مع كل عدد فيه وفي هذه المهارة وفي `database-schema-design` كلقطة مرتبطة بإصدار، وأعد القياس بإعادة تشغيل قبل أن تنقل رقمًا كأنه الحالي.
 3. أثبت المخطط من `db/migrations/**` فقط. لا من `db/schema.sql` فهو لقطة جزئية بـ34 جدولًا وليست المخطط.
 4. حدّد الوحدة المالكة للجدول من §4 في خريطة المعمارية. الجدول الذي تذكره عدة وحدات تغييره تغيير عابر للوحدات.
 5. تحقق مما يفرضه مسار الكتابة العام أصلًا: `WRITE_RELATIONSHIPS` و`validateWriteRelationships` في `api/_lib/db.ts`.
-6. راجع سجل التوثيق `docs/database/documentation-register.md` قبل الوثوق بأي مستند؛ عدة مستندات تحمل أرقامًا قديمة.
+6. صدّق المهاجرات والملف المولّد `docs/database/schema-inventory.md` قبل أي نص يذكر عددًا.
 
 ## مبادئ الهندسة
 
@@ -121,7 +121,7 @@
 
 ## المراجع الأساسية
 
-`docs/database/architecture-map.md` — `docs/database/discovery.md` — `docs/database/documentation-register.md` — `docs/architecture/domain-ownership-matrix.md` — `docs/database/relational-ownership-and-integrity-map.md` (أرقامه قديمة عند `0024`) — `docs/security/generic-write-relationship-integrity.md` — `docs/security/generic-delete-lifecycle-policy.md` — `docs/security/action-level-authorization-matrix.md` — `docs/architecture/migration-compatibility-strategy.md` — `scripts/apply-migrations.mjs` — `.github/workflows/db-migrations.yml` — `docs/database/backup-restore.md` — `docs/deployment/observability.md` — `docs/development/dev-rig.md`.
+`docs/database/architecture-map.md` — `docs/database/schema-inventory.md` — `docs/architecture/domain-ownership-matrix.md` — `docs/database/relational-ownership-and-integrity-map.md` (أرقامه قديمة عند `0024`) — `docs/security/generic-write-relationship-integrity.md` — `docs/security/generic-delete-lifecycle-policy.md` — `docs/security/action-level-authorization-matrix.md` — `docs/architecture/migration-compatibility-strategy.md` — `scripts/apply-migrations.mjs` — `.github/workflows/db-migrations.yml` — `docs/database/backup-restore.md` — `docs/deployment/observability.md` — `docs/development/dev-rig.md`.
 
 ## مهارات مرتبطة
 

@@ -1,7 +1,7 @@
 # Contributing
 
-AqarCode CRM is a bilingual CRM for real-estate businesses (Arabic RTL by default, English LTR): a
-React 19 + Vite client, an Express and Vercel API layer, and PostgreSQL reached only from the server.
+AqarCode CRM is a bilingual platform for real-estate businesses (Arabic RTL by default, English LTR):
+seven Next.js applications, one API, and PostgreSQL reached only from the server.
 
 Read [AGENTS.md](AGENTS.md) before your first change. It holds the invariants every change has to keep
 and the routing to this repository's agent skills, and it applies to people as much as to agents.
@@ -21,8 +21,14 @@ pnpm install --frozen-lockfile     # only supported clean install
 
 cp .env.example .env               # Firebase web config, DATABASE_URL, FIREBASE_API_KEY
 pnpm run db:migrate                # apply db/migrations to DATABASE_URL
-pnpm run dev                      # Express + Vite on http://127.0.0.1:3000
+pnpm run dev                       # the API and the legacy client on http://127.0.0.1:3000
+
+# one application, sending its API calls to the server above
+NEXT_E2E_API_ORIGIN=http://127.0.0.1:3000 pnpm --filter @aqar/crm-sales dev --port 3105
 ```
+
+An application reads its `NEXT_PUBLIC_FIREBASE_*` values from `apps/<name>/.env.local`; each has an
+`.env.example` beside it.
 
 `.env.example` documents every variable and says which are optional. Two rules: server-only values
 (`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`,
@@ -41,7 +47,7 @@ These are the scripts in `package.json`; run them with `pnpm run <name>`.
 
 | Script | What it does |
 |---|---|
-| `dev` | Express + Vite dev server on port 3000 |
+| `dev` | The API and the legacy client on port 3000 |
 | `build` | Style-layer check, Vite production build, generated SEO files, asset verification |
 | `start` | Express server in production mode |
 | `preview` | Vite preview of a built client |
@@ -122,8 +128,8 @@ Run the narrowest check that proves your change, then the set CI will run.
   also runs inside `pnpm run build`.
 - Database: `pnpm run check:db-schema` and `pnpm run audit:tenant-integrity` with `DATABASE_URL` set.
 - Browser: `pnpm run test:e2e` and `pnpm run audit:a11y` need `scripts/rig-up.sh` running, and the audit
-  needs Chrome. The audit rewrites `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` and the screenshots
-  under `docs/a11y/screens`; commit those only when you mean to.
+  needs Chrome. The audit rewrites `docs/a11y/a11y-audit.md` and `docs/a11y/a11y-audit.json`; commit those only
+  when you mean to. Its screenshots go to `docs/a11y/screens`, which Git ignores.
 - The API contract: after changing a handler's inputs or statuses, run `pnpm run contract:api` and
   commit the regenerated documents, then `pnpm run contract:verify` against the rig.
 

@@ -1,6 +1,6 @@
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import { websitePlanIds, type EditableWebsitePlan, type WebsitePlan, type WebsitePlanFields, type WebsitePricingChange } from '../../src/types/websitePricing.js';
+import { websitePlanIds, type EditableWebsitePlan, type WebsitePlan, type WebsitePlanFields, type WebsitePricingChange } from '../../packages/contracts/src/website-pricing.js';
 import type { AuthUser, DbApiResult } from './db.js';
 
 const selectFields = `id, name_en as "nameEn", name_ar as "nameAr", price_egp as "priceEgp",

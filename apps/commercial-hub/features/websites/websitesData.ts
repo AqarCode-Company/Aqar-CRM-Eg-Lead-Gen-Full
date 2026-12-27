@@ -174,7 +174,7 @@ export interface KitExport {
 export const KIT = kit as unknown as KitExport;
 
 /** The version the app is rendering. Shown quietly so a stale copy is obvious. */
-export { addonUnitSuffix, addonPriceRange } from './types';
+export { addonUnitSuffix, addonPriceRange } from '@aqar/contracts/website-pricing';
 
 export function kitStamp(): { version: string; checksum: string; generatedAt: string } {
   return {

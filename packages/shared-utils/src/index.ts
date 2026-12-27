@@ -8,6 +8,7 @@ export {
   normalizeArabicText,
   normalizeDigits,
 } from './normalization';
+export { buildTelUrl, buildWhatsAppUrl, extractPhoneCandidates, normalizePhoneNumber } from './phone';
 export {
   AppError,
   ConflictAppError,

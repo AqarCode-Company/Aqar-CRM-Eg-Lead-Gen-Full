@@ -3,7 +3,7 @@
 - **Purpose:** Define the Idea domain completely enough to review a migration: ownership, fields, lifecycle, invariants, relationships, API, authorization, migration plan, tests and acceptance criteria.
 - **Source baseline:** Repository snapshot verified 2026-12-20 (no `.git`).
 - **Status:** **Implemented** (backend, migration `0034`, screen) under the owner authorization recorded as D-008. The migration is verified by the branch CI replay; the remaining Gate 0 catalog comparison is still open. Names in this document are logical; the actual SQL is in `db/migrations/0033_ideas.sql`.
-- **Related:** [Context Map](context-map.md) (C10), [Canonical Entity Registry](canonical-entity-registry.md), [Target-State Logical ERD](../architecture/target-state-logical-erd.md), [Implementation Backlog](../roadmap/implementation-backlog.md).
+- **Related:** [Context Map](context-map.md) (C10), [Canonical Entity Registry](canonical-entity-registry.md), [Target-State Logical ERD](../architecture/target-state-logical-erd.md), [Execution Backlog](../architecture/execution-backlog.md).
 
 ## 1. Why a new aggregate is justified
 

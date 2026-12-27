@@ -1,10 +1,10 @@
-> **Scope note (Phase 4).** This analysis was performed against migrations `0000`-`0024` and its findings are preserved as written, because they explain why the write path and the foreign keys look the way they do. The counts have moved: the chain now ends at `0035`, the schema has 80 tables plus one view (not 78 tables), and migrations `0025`-`0030` added 21 composite workspace-qualified foreign keys and validated them, closing several gaps listed below. For current numbers use [`schema-inventory.md`](schema-inventory.md) and [`discovery.md`](discovery.md); for current enforcement use `api/_lib/db.ts` `WRITE_RELATIONSHIPS` and `scripts/audit-tenant-integrity.mjs`.
+> **Scope note (Phase 4).** This analysis was performed against migrations `0000`-`0024` and its findings are preserved as written, because they explain why the write path and the foreign keys look the way they do. The counts have moved: the chain now ends at `0035`, the schema has 80 tables plus one view (not 78 tables), and migrations `0025`-`0030` added 21 composite workspace-qualified foreign keys and validated them, closing several gaps listed below. For current numbers use [`schema-inventory.md`](schema-inventory.md); for current enforcement use `api/_lib/db.ts` `WRITE_RELATIONSHIPS` and `scripts/audit-tenant-integrity.mjs`.
 
 # Relational Ownership and Integrity Map
 
 **Audit ref:** cd3f4cb8fb33521c53630d8907e4ea467afff995  
 
-**Scope:** db/migrations/0000–0024 up migrations, rollback samples, db/schema.sql, migration scripts, CI and local rig setup. Later migrations `0025`–`0035` exist in the current snapshot (2026-12-20) and are inventoried in [Migration Object Inventory](migration-object-inventory.md); their workspace-qualified `NOT VALID` constraints address part of the integrity findings below and do not replace a catalog replay.  
+**Scope:** db/migrations/0000–0024 up migrations, rollback samples, db/schema.sql, migration scripts, CI and local rig setup. Later migrations `0025`–`0035` exist in the current snapshot (2026-12-20) and are inventoried in [Schema Inventory](schema-inventory.md); their workspace-qualified `NOT VALID` constraints address part of the integrity findings below and do not replace a catalog replay.  
 
 **Method:** Source-level DDL inspection. This is not a live production catalog dump; no customer data was accessed or changed.
 
@@ -15,7 +15,7 @@
 3. The competitor-intelligence migration is more explicit about relational links, but many foreign keys reference a globally unique id without also asserting that child and parent share the same workspace_id. A valid FK can therefore still permit a cross-workspace mismatch if a write path fails to validate ownership.
 4. The chatbot migrations introduce stronger composite-key patterns that bind workspace and channel/account identifiers together. This is a useful pattern to reuse.
 5. Evidence and conversion references contain polymorphic or array-based links that PostgreSQL cannot validate with ordinary single-table foreign keys.
-6. db/schema.sql is a partial/legacy snapshot (34 table definitions), while db/migrations/0000–0024 define the full current migration history (78 tables). npm run db:apply runs the snapshot; npm run db:migrate runs the versioned migrations. CI runs db:migrate. Do not treat the snapshot as a complete replacement for the migration chain.
+6. db/schema.sql is a partial/legacy snapshot (34 table definitions), while db/migrations/0000–0024 define the full current migration history (78 tables). pnpm run db:apply runs the snapshot; pnpm run db:migrate runs the versioned migrations. CI runs db:migrate. Do not treat the snapshot as a complete replacement for the migration chain.
 7. No persisted workspace-membership/role-assignment table is defined in these migrations. This does not prove there are no external/custom-claim checks, but the relational model itself does not represent a multi-member workspace authorization graph.
 
 ## 2. Ownership model
@@ -200,8 +200,8 @@ Do not copy this blindly onto every legacy table. Before introducing a composite
 
 | Entry point | Actual behavior | Current role / risk |
 |---|---|---|
-| npm run db:apply | Runs scripts/apply-schema.mjs against db/schema.sql | Snapshot-only path; not the full 0000–0024 history |
-| npm run db:migrate | Runs sorted up migrations, recording each in crm.schema_migrations | Full versioned migration path |
+| pnpm run db:apply | Runs scripts/apply-schema.mjs against db/schema.sql | Snapshot-only path; not the full 0000–0024 history |
+| pnpm run db:migrate | Runs sorted up migrations, recording each in crm.schema_migrations | Full versioned migration path |
 | CI .github/workflows/ci.yml | Applies db:migrate to disposable PostgreSQL 16 before tests | Current PR integration gate |
 | Local scripts/rig-up.sh | Runs apply-schema.mjs and then apply-migrations.mjs | Full local rig; snapshot is applied before migrations |
 | db/schema.sql | 34 table definitions, including original CRM/competitor baseline and API rate limits | Does not represent all 78 tables in the current migration chain |

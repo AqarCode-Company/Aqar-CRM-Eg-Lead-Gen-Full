@@ -18,8 +18,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import pg from 'pg';
 import { pgConnectionOptions } from '../api/_lib/pgConnectionOptions.js';
-import { normalizeArabicText, buildSearchText, buildSearchTokens } from '../src/lib/normalization';
-import { normalizePhoneNumber } from '../src/lib/phone';
+import { buildSearchText, buildSearchTokens, normalizeArabicText, normalizePhoneNumber } from '@aqar/shared-utils';
 import { assertSeedIdsResolve, qualifiedSeedId, readSeedState } from './seedIds.js';
 
 const [EG_DIR, SA_DIR, WORKSPACE] = [process.argv[2], process.argv[3], process.argv[4]];

@@ -88,6 +88,18 @@ The [integration inventory](./integration-inventory.md) has one row per provider
 | `src/services/companyWritePlan.test.ts` | `apps/crm-sales/features/crm/companyWritePlan.test.ts` |
 | `src/services/competitorAudit.test.ts` | `apps/market-research/features/competitors/competitorAudit.test.ts` |
 | `src/services/pgClient.test.ts` | `packages/api-client/src/callApi.test.ts` |
-| `src/types/websitePricing.test.ts` | `apps/commercial-hub/features/websites/WebsitePricing.test.tsx` |
+| `src/types/websitePricing.test.ts` | `apps/commercial-hub/features/websites/publishedPrices.test.ts` |
 
 Three files have no counterpart because what they test has none. Everything else can go with `src/`.
+
+## 4. Removing `src/`
+
+Not yet. Measured on 2026-12-27, three things still depend on it:
+
+| Dependency | Evidence | What has to happen |
+|---|---|---|
+| People use it, and a rollback returns to it | `NEXT_PUBLIC_APP_URL_*` in `packages/ui/src/shell/apps.ts`; [cutover plan](../../migration/cutover-plan.md) | The owner tries the applications with a real account and sets a date; a rollback is rehearsed |
+| It is what the root build produces | `index.html`, `vite.config.ts`, `pnpm run build`, `vercel.json` (`outputDirectory: dist`), and the Cloudflare mirror | `aqar-api` keeps only `api/`; the mirror and the public legal pages get another home |
+| Scripts and tests import it | `scripts/check-schema.mjs` (`src/types/crm.ts`), `scripts/seed-competitors.mjs`, `tests/crm-core.test.ts` and three more | The schema check moves to the types an application owns; the rest cover the old code and go with it |
+
+The API and the import scripts no longer read `src/`: website pricing lives in `@aqar/contracts` and phone and search helpers in `@aqar/shared-utils`. What is left is the date, then one pull request that removes `src/`, `index.html`, `vite.config.ts` and the frontend maps in `docs/architecture/frontend-*.md`, which describe its screens.

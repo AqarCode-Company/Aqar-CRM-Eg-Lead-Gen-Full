@@ -1,66 +1,47 @@
-# Architecture Overview
+# Architecture overview
 
-- **Status:** Implemented
-- **Audience:** Engineers, Architects, Contributors
+- **Status:** Current on 2026-12-27
+- **Audience:** Engineers and contributors
 
-## High-Level Architecture
-
-AqarCode CRM is a bilingual (Arabic RTL / English LTR) React 19 + TypeScript application backed by an authenticated server-side PostgreSQL API.
+AqarCode CRM is a modular monolith with seven front ends. Seven Next.js applications share one set of packages, call one API, and that API owns one PostgreSQL schema. The earlier Vite application in `src/` still runs beside them until it is removed.
 
 ```mermaid
 flowchart LR
-  UI[React 19 + Vite] -->|Firebase ID Token| Adapter{Runtime Adapter}
-  Adapter -->|Express| ExpressSrv[server.ts]
-  Adapter -->|Vercel| VercelFn[api/*.ts]
-  ExpressSrv --> Lib[api/_lib/*]
-  VercelFn --> Lib
-  Lib --> PG[(PostgreSQL / Neon)]
-  Lib --> Ext[Gemini / Resend / Meta / Sheets]
+  Apps["apps/* (Next.js App Router)"] --> Pkg["packages/*"]
+  Legacy["src/ (Vite, legacy)"] --> Pkg
+  Apps -->|"Bearer ID token"| Adapter{Adapter}
+  Legacy -->|"Bearer ID token"| Adapter
+  Adapter -->|"Vercel functions"| Fn["api/**"]
+  Adapter -->|"Express"| Srv["server.ts"]
+  Fn --> Lib["api/_lib"]
+  Srv --> Lib
+  Lib --> PG[("PostgreSQL, schema crm")]
+  Lib --> Ext["Gemini, Resend, Meta, Google Sheets"]
 ```
 
-## Key Architectural Boundaries
+## The parts
 
-1. **Frontend (`src/`):**
-   - React 19 SPA with lazy-loaded route screens, Arabic-aware search normalization, and shared UI primitives (`src/styles/tokens.css`, `src/styles/primitives.css`).
-   - `src/services/pgClient.ts` provides a Firestore-compatible query adapter that translates reads and writes into authenticated HTTP calls to `/api/*`.
-2. **Runtime Adapters (`server.ts` & `api/`):**
-   - `server.ts` runs Express + Vite in development/production on port 3000.
-   - `api/` exposes Vercel serverless functions (`channels`, `cron`, `db`, `email`, `sheets`, `social`, `v1`, `webhooks`, `health.ts`).
-   - Both adapters delegate to shared handlers in `api/_lib/`.
-3. **Persistence (`db/migrations/`):**
-   - PostgreSQL (Neon) accessed exclusively server-side via `pg` with parameterized queries and server-side allow-lists for table/column names.
-   - Workspace isolation is enforced on every query using the verified Firebase `uid`.
+| Part | Owns | Must not |
+| --- | --- | --- |
+| `apps/<name>` | Its routes, screens and the copy on them. Which app owns which domain is in the [ownership matrix](./domain-ownership-matrix.md) | Import another application, or hold a design value |
+| `packages/*` | What more than one application needs: UI, tokens, sign-in, the API client, contracts, language, permissions | Import from `apps/`. `pnpm run check:boundaries` holds this |
+| `api/_lib` | Every business rule, SQL statement and provider call | Trust a workspace or owner sent by the client |
+| `api/**`, `server.ts` | Turning an HTTP request into a call to a handler | Contain a rule of their own |
+| `db/migrations` | The schema. `db/schema.sql` is a partial snapshot | Change after being applied |
 
-## Platform Evolution
+## How a request works
 
-- [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md)
-- [AI Agent Audit & Foundation Prompt](../agent-prompts/universal-platform-audit-and-foundation.md)
+1. The browser holds a Firebase session and sends its ID token. The API verifies the token; the verified user id is the workspace id.
+2. `POST /api/db/<action>` reaches `handleDbAction`, which checks the action, the rate limit and, for an API token, its scope.
+3. The handler runs parameterised SQL scoped to that workspace. A related record is checked in the same workspace before it is saved.
+4. A change of state writes its audit row in the same transaction.
 
-The evolution plan is a proposed target-state roadmap. Existing architecture remains authoritative until each phase is audited, approved, implemented, and validated.
+Two actions have no session: a client opens and decides a proposal through a private link. They are described in the [action catalogue](./api-action-catalogue-and-authorization.md).
 
-## Phase 0 Evidence and Engineering Workflow
+## Where to read next
 
-- [Current-state assessment](./current-state-assessment.md)
-- [Domain ownership matrix](./domain-ownership-matrix.md)
-- [Frontend-to-backend dependency map](./frontend-to-backend-dependency-map.md)
-- [Next.js and seven-app migration roadmap](./migration/migration-roadmap.md) — Issue #201 inventory and migration gates; current Vite behavior remains authoritative until approved route slices pass acceptance.
-- [Feature-to-app ownership inventory](./migration/feature-inventory.md) — maps each current feature module and public surface to one business app or shared Platform capability.
-- [Domain dependencies](./migration/domain-dependencies.md) — records domain ownership, integrations, shared contracts, and cross-app boundaries.
-- [Route acceptance matrix](./migration/acceptance-matrix.md) — lists route-by-route parity evidence required before migration.
-- [API boundaries](./api-boundaries.md)
-- [API action catalogue and authorization](./api-action-catalogue-and-authorization.md)
-- [Target-state logical ERD](./target-state-logical-erd.md)
-- [Existing workflows and diagrams](./workflows-catalog-and-diagrams.md)
-- [Relational ownership and integrity map](../database/relational-ownership-and-integrity-map.md)
-- [Backend referential-integrity audit](../security/backend-referential-integrity-audit.md)
-- [Action-level authorization matrix](../security/action-level-authorization-matrix.md)
-- [Implementation backlog](../roadmap/implementation-backlog.md)
-- [Matt Pocock skills setup](../agents/matt-pocock-skills-setup.md)
-
-These documents are evidence and execution guidance, not permission to introduce new schema. The current database/API remains authoritative until the relevant domain decisions, security invariants, migration plan, and tests are approved.
-
-## Related Documentation
-
-- [API Contract](./api-contract.md) & [API Conventions](./api-contract-conventions.md)
-- [Database Overview](../database/overview.md)
-- [Security Overview](../security/overview.md)
+- The API: [contract](./api-contract.md) (generated), [conventions](./api-contract-conventions.md), [authorization per action](../security/action-level-authorization-matrix.md)
+- The database: [overview](../database/overview.md), [architecture map](../database/architecture-map.md), [tables](../database/schema-inventory.md) (generated)
+- Domains: [context map](../domain/context-map.md), [entities](../domain/canonical-entity-registry.md), [workflows](./workflows-catalog-and-diagrams.md)
+- The plan: [general plan](./general-plan.md), [execution backlog](./execution-backlog.md), [decisions](../decisions/decision-log.md)
+- What runs where: [deployment](../deployment/overview.md)

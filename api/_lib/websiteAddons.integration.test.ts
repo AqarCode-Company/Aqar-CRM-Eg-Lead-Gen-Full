@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { handleDbAction, handlePublicWebsitePricing, getDbPool, closeDbPool } from './db.js';
-import type { EditableWebsiteAddon, WebsiteAddon } from '../../src/types/websitePricing.js';
-import { KIT } from '../../src/features/websites/websitesData.js';
+import type { EditableWebsiteAddon, WebsiteAddon } from '../../packages/contracts/src/website-pricing.js';
+import { KIT } from '../../apps/commercial-hub/features/websites/websitesData.js';
 
 const testUrl = process.env.TEST_DATABASE_URL;
 describe.skipIf(!testUrl)('published website add-ons', () => {

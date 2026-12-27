@@ -19,8 +19,8 @@ Owns how a fact is established: where to look first, what counts as a source, ho
 
 Search the repository first, and use the registers rather than searching blind.
 
-- `docs/README.md` maps the documentation; `docs/database/documentation-register.md` says which database document is current.
-- `docs/architecture/current-state-assessment.md` for verified current state, `architecture-gap-analysis.md` for known gaps, `conflict-duplication-register.md` for documents that disagree.
+- `docs/README.md` maps the documentation; `docs/database/schema-inventory.md` is generated from a replay of the migrations.
+- `docs/architecture/overview.md` for verified current state, `execution-backlog.md` for known gaps, `conflict-duplication-register.md` for documents that disagree.
 - `docs/decisions/decision-log.md` for what was already decided, so the same question is not reopened.
 - `docs/architecture/api-contract.md` and `docs/architecture/api-contract.json` are generated from `api/_lib/db.ts`; the generator is the authority, not the prose beside it.
 - `docs/agents/skills-catalog.md` for whether a skill already answers the question.

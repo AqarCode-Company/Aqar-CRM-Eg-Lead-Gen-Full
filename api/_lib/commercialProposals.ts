@@ -20,7 +20,7 @@ import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
-import { publishedTierFloors, publishedVat } from '../../src/types/websitePricing.js';
+import { publishedTierFloors, publishedVat } from '../../packages/contracts/src/website-pricing.js';
 import { vatSnapshotFrom } from './proposalTax.js';
 import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
 import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave } from './commercialTemplates.js';
@@ -153,7 +153,7 @@ function fail(status: number, error: string, code?: string): DbApiResult {
 /** What the published price list says, for the two checks the save makes against it. */
 type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null> };
 
-/** The published floor for a tier, from the kit's own values in src/types/websitePricing.ts. */
+/** The published floor for a tier, from the kit's own values in packages/contracts/src/website-pricing.ts. */
 function publishedTierFloor(tierId: string): number | null {
   const match = publishedTierFloors.find((floor) => `tier:${floor.tier}` === tierId || floor.tier === tierId);
   return match ? Number(match.price) : null;

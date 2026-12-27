@@ -1,7 +1,7 @@
 import type { Pool } from 'pg';
 import { z } from 'zod';
-import type { EditableWebsiteAddon, WebsiteAddon, WebsiteAddonFields } from '../../src/types/websitePricing.js';
-import { addonUnitSuffix } from '../../src/types/websitePricing.js';
+import type { EditableWebsiteAddon, WebsiteAddon, WebsiteAddonFields } from '../../packages/contracts/src/website-pricing.js';
+import { addonUnitSuffix } from '../../packages/contracts/src/website-pricing.js';
 import type { AuthUser, DbApiResult } from './db.js';
 import { canManageWebsitePricing } from './websitePricing.js';
 

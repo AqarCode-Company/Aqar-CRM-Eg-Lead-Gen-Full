@@ -3,7 +3,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Sel
 import { Checkbox } from '@aqar/ui/choice';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
-import type { WebsiteAddon, WebsitePlan } from './types';
+import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 import { lineLabel } from './proposal';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PricingError, bareAddonId, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo, MAX_EXTRA_PAGES } from './pricing';

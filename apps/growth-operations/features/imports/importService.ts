@@ -23,7 +23,7 @@ const db: DbHandle = { kind: 'postgres-api' };
 import { handleFirestoreError, OperationType } from '../crm/firestoreErrors';
 import { inferLocationHierarchy } from '../crm/location';
 import { buildSearchText, buildSearchTokens, normalizeArabicText } from '@aqar/shared-utils';
-import { extractPhoneCandidates } from '../crm/phone';
+import { extractPhoneCandidates } from '@aqar/shared-utils';
 import type {
   ImportBatch,
   ImportRow,

@@ -1,189 +1,82 @@
-# Documentation Index
+# Documentation
 
-The repository's documentation, grouped by subject rather than by folder, because several subjects
-span two folders (the design system lives in `engineering/` and `migration/`). Every link carries the
-folder it lives in. The tables at the top name the documents most changes touch; the lists after them
-cover every Markdown file under `docs/`, so nothing is reachable only by browsing the tree.
-
-`pnpm run check:docs` keeps this honest in one direction: every relative link here has to resolve. A new
-document gets a line in the list below it belongs to, and a document that is superseded is marked as
-historical rather than deleted.
+What is true now, or still open. Finished reports and replaced documents are removed, and Git keeps them. A few files are generated; they are marked, and the command that writes each is at its top.
 
 ## Start here
 
-| Area | Document | What it answers |
-|---|---|---|
+| Question | Document |
+| --- | --- |
+| How do I set up, test and open a pull request? | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| How do the parts fit together? | [architecture/overview.md](architecture/overview.md) |
+| What is planned, and what is left? | [general-plan.md](architecture/general-plan.md), [execution-backlog.md](architecture/execution-backlog.md) |
+| What was decided, and why? | [decision-log.md](decisions/decision-log.md) |
+| What runs where, and how do I roll back? | [deployment/overview.md](deployment/overview.md) |
+| Which rules does an agent follow? | [AGENTS.md](../AGENTS.md) |
 
-| **Contributing** | [CONTRIBUTING.md](../CONTRIBUTING.md) | Setup, commands, migration rules, tenant invariants, what a pull request carries |
-| **Accessibility** | [ACCESSIBILITY.md](../ACCESSIBILITY.md) | What is checked, what a change has to keep, how to report a barrier |
-| **Security policy** | [SECURITY.md](../SECURITY.md) | Scope, how to report a vulnerability privately, what happens next |
-| **Agents** | [AGENTS.md](../AGENTS.md) | The invariants and the skill routing every change follows |
-| **Architecture** | [architecture/overview.md](architecture/overview.md) | The client, the Express and Vercel adapters, the shared handlers, PostgreSQL |
-| **Database** | [database/overview.md](database/overview.md) | PostgreSQL/Neon setup, 56 paired migrations (`0000` to `0055`), isolation |
-| **Database map** | [database/documentation-register.md](database/documentation-register.md) | Which database document is canonical, and which is historical |
-| **Security** | [security/overview.md](security/overview.md) | Auth, workspace isolation, rate limiting, secret handling |
-| **Development** | [development/setup.md](development/setup.md) | Prerequisites, installation, the dev server, verification commands |
-| **Deployment** | [deployment/overview.md](deployment/overview.md) | Runtime adapters, CI workflows, health checks |
-| **API** | [api-contract-conventions.md](./architecture/api-contract-conventions.md) | Envelope, errors, pagination, concurrency, rate limits, versioning |
+## Architecture
 
-## Roadmap and phase evidence
+- [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept
+- [Workflows and diagrams](architecture/workflows-catalog-and-diagrams.md)
+- [Target-state logical ERD](architecture/target-state-logical-erd.md): proposed entities, apart from existing ones
+- [Conflict and duplication register](architecture/conflict-duplication-register.md): known duplicate logic, still open
+- [Universal platform evolution plan](roadmap/universal-platform-evolution-plan.md): a proposal, not current behaviour
 
-| Document | Purpose |
-|---|---|
-| [roadmap/universal-platform-evolution-plan.md](roadmap/universal-platform-evolution-plan.md) | The universal-platform target direction |
-| [roadmap/implementation-backlog.md](roadmap/implementation-backlog.md) | The ordered implementation backlog and Gate 0 items |
-| [reports/phase-0-acceptance-report.md](reports/phase-0-acceptance-report.md) | Dated Phase 0 evidence, fixes, findings and blockers |
-| [migration/bun-to-pnpm-sweep.md](migration/bun-to-pnpm-sweep.md) | Every Bun reference classified, and what it becomes under pnpm |
-| [migration/nextjs-foundation.md](migration/nextjs-foundation.md) | Next.js foundation, shared packages and boundary rules |
-| [migration/app-shell-audit.md](migration/app-shell-audit.md) | The header, sidebar, footer and shared components: what the legacy app had, and where each one lives now |
-| [domain/canonical-entity-registry.md](domain/canonical-entity-registry.md) | One owner and tenant scope per persisted concept (80 tables) |
-| [domain/context-map.md](domain/context-map.md) | Bounded contexts, their relationships and ownership rules |
-| [domain/business-rules-catalogue.md](domain/business-rules-catalogue.md) | Enforced invariants, their enforcement layer, and open rules |
-| [domain/domain-event-catalogue.md](domain/domain-event-catalogue.md) | State machines, business facts and proposed event contracts |
-| [domain/requirements-traceability.md](domain/requirements-traceability.md) | Each target capability traced to implementation evidence and status |
-| [domain/sales-customer-lifecycle.md](domain/sales-customer-lifecycle.md) | Lead-to-customer lifecycle on existing entities, gaps and ownership |
-| [domain/idea-aggregate.md](domain/idea-aggregate.md) | Idea ownership, fields, lifecycle, API, migration plan and acceptance criteria |
-| [domain/workflow-engine.md](domain/workflow-engine.md) | Versioned workflow definitions, runtime invariants, API and migration sequence |
-| [architecture/migration/feature-inventory.md](architecture/migration/feature-inventory.md) | Current features mapped to one of seven business apps or shared Platform |
-| [architecture/migration/domain-dependencies.md](architecture/migration/domain-dependencies.md) | Domain ownership, integrations, and cross-app contracts |
-| [architecture/migration/migration-roadmap.md](architecture/migration/migration-roadmap.md) | Migration phases, gates, and rollback requirements |
-| [architecture/migration/acceptance-matrix.md](architecture/migration/acceptance-matrix.md) | Route-by-route parity evidence required before cutover |
-| [decisions/decision-log.md](decisions/decision-log.md) | Approved and proposed decisions with evidence |
+### API
 
+- [Contract](architecture/api-contract.md) (generated) and its [conventions](architecture/api-contract-conventions.md)
+- [Action catalogue and authorization](architecture/api-action-catalogue-and-authorization.md)
+- [Service boundaries](architecture/api-boundaries.md)
 
-## API and contracts
+### Moving off the legacy application
 
+- [Reconciliation](architecture/migration/reconciliation.md): where each workflow and test went, and the steps to remove `src/`
+- [Cutover plan](migration/cutover-plan.md) and [risk register](migration/risk-register.md)
+- [Route acceptance matrix](architecture/migration/acceptance-matrix.md), [feature inventory](architecture/migration/feature-inventory.md), [domain dependencies](architecture/migration/domain-dependencies.md), [integrations](architecture/migration/integration-inventory.md)
+- Maps of the legacy screens, removed together with `src/`: [dependencies](architecture/frontend-to-backend-dependency-map.md), [journey baseline](architecture/frontend-business-journey-baseline.md), [journey map](architecture/frontend-business-journey-map.md), [navigation](architecture/frontend-navigation-architecture.md), [screen responsibilities](architecture/frontend-screen-responsibility-matrix.md), [screen consolidation](architecture/frontend-screen-consolidation-register.md), [component reuse](architecture/frontend-component-reuse-inventory.md), [interaction states](architecture/frontend-interaction-state-matrix.md), [presentation decisions](architecture/ui-presentation-decision-matrix.md)
 
-| Document | What it is |
-|---|---|
-| [api-contract.md](./architecture/api-contract.md) | The generated surface: every action, its inputs and its statuses. Regenerate with `pnpm run contract:api` |
-| [api-contract-conventions.md](./architecture/api-contract-conventions.md) | The conventions the generator does not derive from code |
-| [architecture/api-action-catalogue-and-authorization.md](architecture/api-action-catalogue-and-authorization.md) | Action-to-authorization map |
-| [architecture/api-boundaries.md](architecture/api-boundaries.md) | Service boundaries and what remains unaudited |
+## Domains and features
 
-## Testing and quality
+- [Context map](domain/context-map.md), [entity registry](domain/canonical-entity-registry.md), [business rules](domain/business-rules-catalogue.md), [events](domain/domain-event-catalogue.md), [requirements traceability](domain/requirements-traceability.md)
+- Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md)
+- Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md)
+- Operations: [workflow engine](domain/workflow-engine.md), [AI assistant](modules/ai-assistant.md), [channel sync](modules/channel-sync.md), [chatbot](modules/chatbot-service.md), [social media](modules/social-media-service.md)
 
-| Document | What it covers |
-|---|---|
-| [e2e.md](./development/e2e.md) | The one end-to-end journey (`e2e/journey.mjs`) and why it reads the row back from PostgreSQL |
-| [a11y-audit.md](./a11y/a11y-audit.md) | The latest accessibility and responsive audit. Generated by `pnpm run audit:a11y` |
-| [dev-rig.md](./development/dev-rig.md) | The disposable local rig: database, auth emulator, seeded workspace, app |
-| [open-defects.md](./reports/open-defects.md) | The defect list, each entry with its symptom, root cause and the commit that fixed it |
-| [engineering/layout-audit-matrix.md](engineering/layout-audit-matrix.md) | Layout audit for PR #93 |
-| [engineering/layout-grid-responsive-consistency.md](engineering/layout-grid-responsive-consistency.md) | Repository-wide layout, grid, spacing and responsive consistency |
+## Database
 
-## Design system and UI
+- [Overview](database/overview.md): access and the 56 paired migrations (`0000` to `0055`)
+- [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
+- [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
+- [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)
+- [Migration and compatibility strategy](architecture/migration-compatibility-strategy.md)
+- [Backup and restore](database/backup-restore.md), [worked failures](database/worked-failures.md)
 
-| Document | What it covers |
-|---|---|
-| [spacing.md](./engineering/spacing.md) | The spacing scale and the primitives that apply it |
-| [motion-system.md](./engineering/motion-system.md) | Motion tokens, durations and reduced-motion behaviour |
-| [versioning.md](./engineering/versioning.md) | How the workspace packages are versioned and consumed, how the repository is released, and the guard |
-| [releases/v2.0.0.md](./releases/v2.0.0.md) | Release notes for v2.0.0 |
-| [design-migration.md](./migration/design-migration.md) | The design system migration, component by component |
-| [design-migration-final-report.md](./migration/design-migration-final-report.md) | What the migration delivered and what it did not |
+## Security
 
-## Product modules
+- [Overview](security/overview.md) and the [reporting policy](../SECURITY.md)
+- [Authorization per action](security/action-level-authorization-matrix.md), [endpoints outside the database API](security/non-db-api-endpoints-and-trust-boundaries.md)
+- [Referential integrity audit](security/backend-referential-integrity-audit.md), [historical data audit](security/historical-data-integrity-audit.md)
+- [Generic writes](security/generic-write-relationship-integrity.md), [generic deletes](security/generic-delete-lifecycle-policy.md)
+- [Social sign-in and publishing](security/social-oauth-and-publishing-reliability-review.md), [publishing claim](security/social-publishing-atomic-claim.md)
+- [Personal data and retention](security/data-lifecycle-register.md)
 
-| Module | Documents |
-|---|---|
-| **AI assistant** | [ai-assistant.md](modules/ai-assistant.md) |
-| **Channel sync** | [channel-sync.md](modules/channel-sync.md) |
-| **Chatbot** | [chatbot-service.md](modules/chatbot-service.md), [chatbot-staging-runbook.md](./deployment/chatbot-staging-runbook.md) |
-| **Social media** | [social-media-service.md](modules/social-media-service.md) |
-| **Website delivery** | [website-delivery-kit.md](./domain/website-delivery-kit.md), [website-pricing.md](./domain/website-pricing.md) |
-| **Competitor intelligence** | [competitor-intelligence.md](./domain/competitor-intelligence.md), [competitor-acceptance.md](./reports/competitor-acceptance.md), [competitor-brief-audit.md](./reports/competitor-brief-audit.md), [competitor-pre-implementation-audit.md](./reports/competitor-pre-implementation-audit.md), [competitor-final-report.md](./reports/competitor-final-report.md) |
-| **Observability** | [observability.md](./deployment/observability.md) |
-| **Performance** | [performance-lcp-remediation.md](./reports/performance-lcp-remediation.md) |
-| **SEO** | [seo/technical-seo-audit.md](seo/technical-seo-audit.md) |
-| **Backup and restore** | [backup-restore.md](./database/backup-restore.md) |
+## Running it
 
-## Agent guidance (`docs/agents/`)
+- Local: [the rig](development/dev-rig.md), [browser journeys](development/e2e.md) and [the harness for the applications](../e2e/next/README.md)
+- CI: [concurrency](development/ci-concurrency.md), [gates that look green](engineering/gates-that-look-green.md)
+- Hosting: [Cloudflare Workers](deployment/cloudflare-workers.md), [the fallback deployment](deployment/deploy-fallback.md), [chatbot staging](deployment/chatbot-staging-runbook.md)
+- Health: [observability](deployment/observability.md), [performance budgets](engineering/performance-budgets.md), [capacity model](engineering/capacity-model.md), [load testing](engineering/load-testing.md)
 
-- [Aqar CRM Agent Skills](agents/skills-catalog.md): the hand-written table the generated index is built from
-- [Generated skills index](agents/skills-index.md): written by `scripts/generate-skills-index.mjs`; do not edit by hand
-- [Issue Tracker: GitHub Issues](agents/issue-tracker.md)
-- [Label taxonomy](agents/pr-labels.md): the names themselves live in [`.github/labels.json`](../.github/labels.json)
-- [Domain Docs](agents/domain.md)
-- [Project-local agent skills](agents/matt-pocock-skills-setup.md)
-- [Skill Improvement Log](agents/skill-improvements.md)
-- [DevOps automation inventory](agents/devops-automation-status.md)
-- [Principal DevOps / Platform Engineering Task](agents/prompts/devops-automation-platform-audit.md): the prompt that produced that inventory
+## Interface and quality
 
-## Architecture (`docs/architecture/`)
+- [Spacing](engineering/spacing.md), [motion](engineering/motion-system.md), [layout and grid](engineering/layout-grid-responsive-consistency.md)
+- [Accessibility statement](../ACCESSIBILITY.md), [latest audit](a11y/a11y-audit.md) (generated), [technical SEO](seo/technical-seo-audit.md)
+- [Post-migration review](reports/post-migration-review.md), [open defects](reports/open-defects.md), [loading performance](reports/performance-lcp-remediation.md)
 
-- [Architecture Overview](architecture/overview.md)
-- [Current-State Architecture Assessment](architecture/current-state-assessment.md): a dated Phase 0 baseline, not a claim about today
-- [Architecture Gap Analysis](architecture/architecture-gap-analysis.md)
-- [General plan](architecture/general-plan.md) and its [execution backlog](architecture/execution-backlog.md): what was asked, and the state of each row
-- [Migration reconciliation](architecture/migration/reconciliation.md): where each legacy workflow, integration and test went
-- [Conflict & Duplication Register](architecture/conflict-duplication-register.md)
-- [Domain Ownership Matrix](architecture/domain-ownership-matrix.md)
-- [API and Service Boundaries](architecture/api-boundaries.md)
-- [API Action Catalogue and Authorization Boundaries](architecture/api-action-catalogue-and-authorization.md)
-- [Target-State Logical ERD](architecture/target-state-logical-erd.md)
-- [Repository Workflow Catalogue & End-to-End Diagrams](architecture/workflows-catalog-and-diagrams.md)
-- [Migration and Compatibility Strategy](architecture/migration-compatibility-strategy.md)
-- [Frontend-to-Backend Dependency Map](architecture/frontend-to-backend-dependency-map.md)
-- [Frontend Business-Journey Baseline](architecture/frontend-business-journey-baseline.md)
-- [Frontend Business Journey Map](architecture/frontend-business-journey-map.md)
-- [Frontend Navigation Architecture](architecture/frontend-navigation-architecture.md)
-- [Frontend Screen Responsibility Matrix](architecture/frontend-screen-responsibility-matrix.md)
-- [Screen Consolidation Register](architecture/frontend-screen-consolidation-register.md)
-- [Frontend Component Reuse Inventory](architecture/frontend-component-reuse-inventory.md)
-- [Frontend Interaction and State Matrix](architecture/frontend-interaction-state-matrix.md)
-- [UI Presentation Decision Matrix](architecture/ui-presentation-decision-matrix.md)
+## Working on the repository
 
-## Database programme (`docs/database/`)
+- [Code review checklist](contributing/code-review-checklist.md), [versions and releases](engineering/versioning.md), [v2.0.0 notes](releases/v2.0.0.md)
+- Agents: [skills catalog](agents/skills-catalog.md), [skills index](agents/skills-index.md) (generated), [improvement log](agents/skill-improvements.md), [domain terms](agents/domain.md), [issue tracker](agents/issue-tracker.md), [labels](agents/pr-labels.md)
 
-- [Database Overview](database/overview.md)
-- [Database Documentation Register](database/documentation-register.md): read this before trusting any other database document
-- [Database Architecture Map (Verified)](database/architecture-map.md)
-- [Schema Inventory (Generated From a Replay)](database/schema-inventory.md): the canonical table inventory
-- [Relational Ownership and Integrity Map](database/relational-ownership-and-integrity-map.md)
-- [Database Discovery: Verified Technology Profile and File Inventory](database/discovery.md)
-- [Database Migration Inventory (DDL Object-Level)](database/migration-object-inventory.md): historical; the schema inventory supersedes it
-- [Database Documentation Consolidation](database/consolidation-report.md)
-- [Independent Review of the Database Skills System](database/independent-review.md)
-- [Database Skills: Existing Inventory and Capability Matrix](database/skills-coverage.md)
-- [Database Skills: Coverage Decisions and Improvement Plan](database/skill-plan.md)
-- [Database Skills: Validation and Agent Integration](database/skill-validation.md)
-- [Database Engineering Skills Programme: Progress Report](database/progress-report.md)
+## Keeping it clean
 
-## Security (`docs/security/`)
-
-- [Security Overview](security/overview.md)
-- [Post-migration review](reports/post-migration-review.md): security, accessibility, loading and language in the seven applications
-- [Action-Level Authentication and Workspace Authorization Matrix](security/action-level-authorization-matrix.md)
-- [Backend Referential Integrity and Authorization Audit](security/backend-referential-integrity-audit.md)
-- [Non-DB API Endpoint Inventory and Trust Boundaries](security/non-db-api-endpoints-and-trust-boundaries.md)
-- [Generic write relationship integrity (BE-05)](security/generic-write-relationship-integrity.md)
-- [Historical Data Integrity Audit (BE-06)](security/historical-data-integrity-audit.md)
-- [Generic delete lifecycle policy (BE-08)](security/generic-delete-lifecycle-policy.md)
-- [Generic write tenant-boundary remediation](security/backend-tenant-write-remediation.md)
-- [Campaign target tenant-boundary remediation](security/campaign-target-tenant-remediation.md)
-- [Social OAuth and Publishing Reliability Review](security/social-oauth-and-publishing-reliability-review.md)
-- [Social Publishing: Atomic Claim Protocol](security/social-publishing-atomic-claim.md)
-
-## Roadmap (`docs/roadmap/`)
-
-- [Universal Platform Implementation Backlog](roadmap/implementation-backlog.md)
-- [Universal Business Platform Evolution Plan](roadmap/universal-platform-evolution-plan.md): a proposed target state, not current behaviour
-- [Workflow Engine Phase 2 Implementation Contract](architecture/workflow-engine-phase-2-implementation.md): ownership, persistence, runtime rules, API boundaries and acceptance evidence
-- [Phase 2 tracking issue #185](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues/185)
-
-## Historical notes
-
-- [docs/pr/](pr/): archived pull request bodies and issue closing comments for issues 12, 17, 19, 20 and 21
-- [Firestore Security Specification (Phase 0)](archive/firestore-security-spec-phase-0.md): the pre-PostgreSQL rules specification, kept for history
-- [AI Agent Execution Prompt: Universal Platform Audit & Foundation](agent-prompts/universal-platform-audit-and-foundation.md): the prompt that produced the Phase 0 architecture evidence
-
-## Keeping this index current
-
-- `pnpm run check:docs` fails on an empty Markdown file and on a relative link that does not resolve. It
-  does not know whether a document is still true, which is why the register in
-  [database/documentation-register.md](database/documentation-register.md) and the status line at the
-  top of most documents matter.
-- Add a document to the list it belongs to in the same pull request that adds the file.
-- When a document is superseded, mark it historical and point at the replacement. Do not delete it to
-  make a count go down.
+One document per subject, listed here. Change the document in the pull request that makes it false. When a document is finished or replaced, delete it, move what is still open to the backlog, and repair the links. `pnpm run check:docs` fails on a broken link, an empty file, and a document under `docs/` that this page does not list.

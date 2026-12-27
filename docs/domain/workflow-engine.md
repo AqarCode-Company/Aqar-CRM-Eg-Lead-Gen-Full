@@ -1,8 +1,7 @@
 # Workflow Engine Design
 
 - **Purpose:** Define a reusable, versioned workflow and automation foundation that coordinates domain records without becoming a second database for them.
-- **Source baseline:** `main` plus implementation branch `Feat/platform-workflow-foundation`, verified 2026-12-20.
-- **Status:** Backend foundation implemented in draft PR #190; runtime remains unavailable on `main` until review and merge.
+- **Status:** Implemented on `main`: migration `0036`, `api/_lib/workflows.ts` and `/workflows` in growth-operations. A designer screen, team assignment and subject bindings are not built.
 - **Related:** [Context Map](context-map.md) (C12), [Domain Event Catalogue](domain-event-catalogue.md), [Target-State Logical ERD](../architecture/target-state-logical-erd.md), [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md).
 
 ## 1. What already exists (the workflow registry)
@@ -78,7 +77,7 @@ Approval:   pending ──decide──► approved | rejected
 7. **Append-only history.** Application APIs append events and expose no event update/delete action; correcting a mistake produces a compensating event.
 8. **No arbitrary writes.** Stage actions map to a declared domain command allow-list, not to generic CRUD.
 
-## 6. API contract (proposed)
+## 6. API contract
 
 | Action | Purpose | Auth |
 |---|---|---|

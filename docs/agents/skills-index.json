@@ -4,7 +4,7 @@
   "skill_count": 44,
   "catalogued_count": 44,
   "totals": {
-    "english_lines": 7885,
+    "english_lines": 7884,
     "arabic_lines": 6798,
     "without_arabic": 0
   },
@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/application-architecture/SKILL.md",
         "lines": 126,
-        "bytes": 11156
+        "bytes": 11113
       },
       "arabic": {
         "path": ".agents/skills/application-architecture/SKILL.ar.md",
         "lines": 124,
-        "bytes": 13962
+        "bytes": 13892
       },
       "catalogued": true,
       "catalog_use": "Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app"
@@ -169,12 +169,12 @@
       "english": {
         "path": ".agents/skills/database-migrations/SKILL.md",
         "lines": 203,
-        "bytes": 21901
+        "bytes": 21854
       },
       "arabic": {
         "path": ".agents/skills/database-migrations/SKILL.ar.md",
         "lines": 193,
-        "bytes": 27618
+        "bytes": 27571
       },
       "catalogued": true,
       "catalog_use": "Author, number, replay and apply `db/migrations`: ledger numbering, staged constraints, backfills, production safety"
@@ -186,12 +186,12 @@
       "english": {
         "path": ".agents/skills/database-operations/SKILL.md",
         "lines": 201,
-        "bytes": 17904
+        "bytes": 17883
       },
       "arabic": {
         "path": ".agents/skills/database-operations/SKILL.ar.md",
         "lines": 194,
-        "bytes": 22183
+        "bytes": 22186
       },
       "catalogued": true,
       "catalog_use": "Operate the database: restore proof, pool failures, audit rows, rate limiting, monitoring, retention, deletion and incident steps"
@@ -220,12 +220,12 @@
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
         "lines": 206,
-        "bytes": 23314
+        "bytes": 23304
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
         "lines": 187,
-        "bytes": 27608
+        "bytes": 27596
       },
       "catalogued": true,
       "catalog_use": "Table shape in the `crm` schema: tenant column, composite keys, naming, the new-table gate, seeds and upsert ownership"
@@ -284,16 +284,16 @@
     {
       "name": "documentation-standards",
       "dir": "documentation-standards",
-      "description": "Write, move or correct documentation in Aqar CRM - the index every document is listed in, which register says a document is canonical or historical, how a claim is dated, and the generated files nobody edits by hand.",
+      "description": "Write, move or correct documentation in Aqar CRM - the index every document is listed in, which document is canonical for a subject, how a claim is dated, and the generated files nobody edits by hand.",
       "english": {
         "path": ".agents/skills/documentation-standards/SKILL.md",
         "lines": 133,
-        "bytes": 11918
+        "bytes": 11609
       },
       "arabic": {
         "path": ".agents/skills/documentation-standards/SKILL.ar.md",
         "lines": 131,
-        "bytes": 14915
+        "bytes": 14737
       },
       "catalogued": true,
       "catalog_use": "The docs index, which register is canonical, dating a claim, and the generated files nobody edits by hand"
@@ -339,12 +339,12 @@
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
         "lines": 251,
-        "bytes": 20946
+        "bytes": 20882
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
         "lines": 238,
-        "bytes": 27033
+        "bytes": 26969
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"
@@ -356,12 +356,12 @@
       "english": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.md",
         "lines": 223,
-        "bytes": 19958
+        "bytes": 19934
       },
       "arabic": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.ar.md",
         "lines": 224,
-        "bytes": 26671
+        "bytes": 26660
       },
       "catalogued": true,
       "catalog_use": "Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim"
@@ -457,13 +457,13 @@
       "description": "Entry point for every Aqar CRM database task - schema, SQL, migrations, queries, constraints, indexes, transactions, data access, integrity, database tests, performance and recovery - routing to the specialist that owns the procedure.",
       "english": {
         "path": ".agents/skills/neon-postgres/SKILL.md",
-        "lines": 167,
-        "bytes": 15368
+        "lines": 166,
+        "bytes": 15334
       },
       "arabic": {
         "path": ".agents/skills/neon-postgres/SKILL.ar.md",
         "lines": 147,
-        "bytes": 18959
+        "bytes": 18924
       },
       "catalogued": true,
       "catalog_use": "**Entry point for every database task**: routing matrix, invariants, validation, review gate"
@@ -594,12 +594,12 @@
       "english": {
         "path": ".agents/skills/research/SKILL.md",
         "lines": 140,
-        "bytes": 10099
+        "bytes": 10074
       },
       "arabic": {
         "path": ".agents/skills/research/SKILL.ar.md",
         "lines": 138,
-        "bytes": 12643
+        "bytes": 12592
       },
       "catalogued": true,
       "catalog_use": "Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven"
@@ -713,12 +713,12 @@
       "english": {
         "path": ".agents/skills/wayfinder/SKILL.md",
         "lines": 143,
-        "bytes": 11326
+        "bytes": 11311
       },
       "arabic": {
         "path": ".agents/skills/wayfinder/SKILL.ar.md",
         "lines": 141,
-        "bytes": 14137
+        "bytes": 14121
       },
       "catalogued": true,
       "catalog_use": "Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions"

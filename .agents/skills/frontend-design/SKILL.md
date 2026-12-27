@@ -52,7 +52,7 @@ The design system is enforced, not suggested. These are the paths that exist tod
   `ShellLocaleSwitch`, and `nav.ts`, the single navigation table: three groups in
   legacy order, where each item names the application that owns its screen
   (`docs/architecture/migration/feature-inventory.md`) and `SERVED` decides which host answers it
-  today. `docs/migration/app-shell-audit.md` is the inventory behind it.
+  today.
 - **The boundary.** Each app keeps providers in its root `layout.tsx`; the authenticated workspace
   shell is added by the `(app)` route-group layout. Sign-in and bootstrap routes stay outside it.
   Public legal routes also stay outside `(app)`, but they are not bare: they use `LegalShell` /

@@ -8,7 +8,9 @@ the types that travel with them. The generated part says so in its own header.
 ## Public exports
 
 `.` re-exports `./db-actions`: `DB_ACTIONS` (the action list) and the `DbAction` union derived from
-it.
+it. `./website-pricing` holds the website plan and add-on types, the unit wording, the published
+tier floors and the VAT block. The API imports that file by relative path, because Vercel builds the
+functions from source and a workspace-package import there has not been verified.
 
 ## How an app consumes it
 
@@ -18,13 +20,15 @@ imports the union from here rather than restating the strings. `pnpm run contrac
 
 ## What it deliberately does not do
 
-- **Hold a runtime.** It is types and constants, so any consumer can import it without pulling in a
+- **Hold a runtime.** It is types, constants and two pure helpers, so any consumer can import it without pulling in a
   client, a framework or a database driver.
 - **Describe the response bodies.** Those live with the handler; the contract names the action.
 
 ## Tests
 
-`tests/contracts.test.ts` fails when the generated file drifts from the server's action list.
+`tests/contracts.test.ts` fails when the generated file drifts from the server's action list, and
+`apps/commercial-hub/features/websites/publishedPrices.test.ts` when the published prices drift from the
+delivery kit.
 
 ## Version
 

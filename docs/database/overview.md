@@ -50,10 +50,10 @@ The repository uses versioned SQL migrations (`0000` through `0055`), each paire
 ### Migration Commands
 
 ```bash
-npm run db:migrate:dry   # Preview pending migrations
-npm run db:migrate       # Apply pending migrations
-npm run db:apply         # Apply base schema
-npm run db:drill         # Run backup/restore verification drill
+pnpm run db:migrate:dry   # Preview pending migrations
+pnpm run db:migrate       # Apply pending migrations
+pnpm run db:apply         # Apply base schema
+pnpm run db:drill         # Run backup/restore verification drill
 ```
 
 ## Related Documentation

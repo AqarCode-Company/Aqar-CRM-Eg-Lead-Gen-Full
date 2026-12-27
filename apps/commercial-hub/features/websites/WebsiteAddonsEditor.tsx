@@ -5,7 +5,7 @@ import { useI18n } from '@aqar/i18n';
 import { formatDateTime, formatNumber } from '@aqar/ui/formatting';
 import { callApi } from '@aqar/api-client';
 import { useAuth } from '@aqar/auth';
-import type { EditableWebsiteAddon, WebsiteAddonChange, WebsiteAddonFields } from './types';
+import type { EditableWebsiteAddon, WebsiteAddonChange, WebsiteAddonFields } from '@aqar/contracts/website-pricing';
 import { addonPriceRange, addonUnitSuffix } from './websitesData';
 
 const copyFor = {

@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { handleDbAction, handlePublicWebsitePricing, getDbPool, closeDbPool } from './db.js';
-import type { EditableWebsitePlan, WebsitePlan, WebsitePricingChange } from '../../src/types/websitePricing';
+import type { EditableWebsitePlan, WebsitePlan, WebsitePricingChange } from '../../packages/contracts/src/website-pricing.js';
 
 const testUrl = process.env.TEST_DATABASE_URL;
 

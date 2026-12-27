@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { callApi } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
 import { Button, FormField, Select } from '@aqar/ui/primitives';
-import type { WebsiteAddon, WebsitePlan } from '../websites/types';
+import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 
 type Kind = 'product' | 'service' | 'package';
 interface Entry { id: string; kind: Kind; sourceId: string; nameAr: string; nameEn: string; priceEgp: number | null }

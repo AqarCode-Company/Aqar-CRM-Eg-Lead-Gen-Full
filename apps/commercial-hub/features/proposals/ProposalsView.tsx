@@ -9,7 +9,7 @@ import { ProposalTemplates } from './ProposalTemplates';
 import { useI18n } from '@aqar/i18n';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/layout';
-import type { WebsiteAddon, WebsitePlan } from '../websites/types';
+import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 import { buildQuote, PricingError } from '../websites/pricing';
 import { pricingCatalogueUrl } from '../websites/pricingCatalogue';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';

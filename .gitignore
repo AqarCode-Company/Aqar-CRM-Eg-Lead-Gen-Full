@@ -31,3 +31,6 @@ loadtest/results/
 
 # wrangler dev / deploy local state
 .wrangler/
+
+# Screenshots of the accessibility audit. CI uploads them as an artifact.
+docs/a11y/screens/

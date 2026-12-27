@@ -62,6 +62,21 @@ export function checkDocs(root = ROOT) {
     }
   }
 
+  // A document the index does not list is one nobody finds, and one nobody deletes when it is done.
+  const index = path.join(root, 'docs', 'README.md');
+  if (fs.existsSync(index)) {
+    const listed = new Set(
+      [...fs.readFileSync(index, 'utf8').matchAll(linkRegex)].map((link) =>
+        path.resolve(path.dirname(index), link[1].trim().split('#')[0]),
+      ),
+    );
+    for (const file of mdFiles) {
+      if (file.startsWith(path.join(root, 'docs') + path.sep) && file !== index && !listed.has(path.resolve(file))) {
+        errors.push(`${path.relative(root, file).split(path.sep).join('/')}: not listed in docs/README.md`);
+      }
+    }
+  }
+
   return { mdFiles, errors };
 }
 

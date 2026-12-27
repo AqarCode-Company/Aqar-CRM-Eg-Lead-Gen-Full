@@ -2,7 +2,7 @@
 
 - **Status:** Phase 1 deliverable, verified against `main` at `f2ceb19`.
 - **Purpose:** the map an agent needs before touching the database. Every claim names the file that proves it. Where a claim is inferred rather than read, it says so.
-- **Companion documents:** `discovery.md` (profile and inventory), `documentation-register.md` (which document to trust), `skills-coverage.md` (what guidance exists).
+- **Companion document:** [schema-inventory.md](schema-inventory.md), generated from a replay of every migration.
 
 ## 1. Layers
 
@@ -39,7 +39,7 @@ The browser never holds a database connection (`README.md` line 12). Both adapte
 
 ## 3. Action surface
 
-124 actions in `api/_lib/dbActions.ts`, dispatched by the switch in `api/_lib/db.ts`, and kept honest by `dbActions.test.ts` (it fails when the list and the switch disagree). Groups:
+The actions are listed in `api/_lib/dbActions.ts`, dispatched by the switch in `api/_lib/db.ts`, and kept honest by `dbActions.test.ts` (it fails when the list and the switch disagree). Groups:
 
 | Group | Examples | Where the SQL lives |
 | --- | --- | --- |
@@ -94,11 +94,20 @@ Measured by scanning every non-test file in `api/_lib/` for `crm.<table>` refere
 
 The generic path is the most-reviewed and most-constrained; a specialized handler that duplicates generic behaviour is a defect, not a convenience.
 
+Rules the generic path holds, which a new write path has to match:
+
+- Table names come from the `COLLECTIONS` allow-list and columns from the live catalog. An unknown field is a 400, not a silent drop. Values are always bound.
+- `workspace_id`, `owner_id` and `ownerId` are refused unless they equal the signed-in user, and are never persisted from the request.
+- An upsert carries `where <table>.workspace_id = excluded.workspace_id`. No row returned is a 409, so another tenant's row cannot be adopted.
+- Referenced ids are resolved inside the workspace with `FOR SHARE` before the write.
+- Tables with `is_deleted` are soft-deleted; only `saved_views` is hard-deleted; the rest answer `LIFECYCLE_DELETE_REQUIRES_HANDLER`. Each path writes an audit row.
+- The demo workspace is refused at the executor. Paging is by keyset with `id DESC` as the tie-breaker. Rate limiting fails closed when its table is missing.
+
 ## 6. Migration topology
 
 | Fact | Value |
 | --- | --- |
-| Files | 31 up (`0000`–`0030`), 31 down, four-digit prefix, snake_case description |
+| Files | One up and one down file per version, four-digit prefix, snake_case description. The range is in [overview.md](overview.md) |
 | Ledger | `crm.schema_migrations(version, applied_at, note)` |
 | Runner | One transaction per file, ledger insert in the same transaction, `pg_advisory_xact_lock(811194, 1)`, version re-check after the lock |
 | Base | `0000` is a `pg_dump` reconstruction wrapped in a no-op guard when `crm.companies` exists; its down file refuses while rows exist, then drops `crm` |
@@ -139,7 +148,7 @@ A suite that skips itself because the database variables are missing is the fail
 | --- | --- |
 | What tables and columns exist? | `db/migrations/**` (and a replay, not `db/schema.sql`) |
 | Who owns a concept? | `docs/architecture/domain-ownership-matrix.md` |
-| Is this relationship enforced by the database? | live catalog; `docs/database/relational-ownership-and-integrity-map.md` (needs refresh to `0030`) |
+| Is this relationship enforced by the database? | live catalog; `docs/database/relational-ownership-and-integrity-map.md` |
 | Which relationships does the generic write path validate? | `api/_lib/db.ts` `WRITE_RELATIONSHIPS`; `docs/security/generic-write-relationship-integrity.md` |
 | What may the generic write path delete? | `docs/security/generic-delete-lifecycle-policy.md`; `GENERIC_HARD_DELETE_TABLES` |
 | Which action needs which authorization? | `docs/security/action-level-authorization-matrix.md`; `api/_lib/tokenAuth.ts` |

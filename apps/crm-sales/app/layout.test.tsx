@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 const cookieValue = vi.hoisted(() => ({
@@ -41,6 +41,9 @@ function getProvidersInitialLocale(element: ReactElement<{ children: ReactNode }
 
 const { default: RootLayout } = await import('./layout');
 const { default: CrmSalesHomePage } = await import('./(app)/page');
+
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
 
 describe('the app shell', () => {
   beforeEach(() => {

@@ -1,5 +1,5 @@
-import { render } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@aqar/i18n';
 
@@ -27,6 +27,9 @@ vi.mock('next/link', () => ({
 }));
 
 const { AppShellHost } = await import('../shell');
+
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
 
 describe('the shell around a protected route', () => {
   it('is not rendered for a signed-out visitor', () => {

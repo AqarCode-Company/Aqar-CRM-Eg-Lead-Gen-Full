@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { existsSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@aqar/i18n';
 
@@ -31,6 +31,9 @@ vi.mock('next/link', () => ({
 }));
 
 const { default: AppLayout } = await import('./layout');
+
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
 
 describe('the home route renders inside the shell', () => {
   it('is inside the (app) group, not at the root of app/', () => {

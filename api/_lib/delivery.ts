@@ -13,6 +13,7 @@
 import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
+import { scopeClauses } from './scope.js';
 
 export const PROJECT_STATUSES = ['planned', 'in_progress', 'blocked', 'delivered', 'closed'] as const;
 export const PROJECT_HEALTH = ['unknown', 'green', 'amber', 'red'] as const;
@@ -134,6 +135,13 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
     }
     params.push(status);
     clauses.push(`p.status = $${params.length}`);
+  }
+  // The market and the place in the header are the client's. A project with no client has none, so
+  // it is listed only when the whole workspace is read.
+  const inScope = scopeClauses(payload, 'c', (value) => '$' + params.push(value));
+  if (inScope.length) {
+    clauses.push(`exists (select 1 from crm.companies c
+       where c.workspace_id = $1 and c.id = p.company_id and ${inScope.join(' and ')})`);
   }
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 100);
   params.push(limit);

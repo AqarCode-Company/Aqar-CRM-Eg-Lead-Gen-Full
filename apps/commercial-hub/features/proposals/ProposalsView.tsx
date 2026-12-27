@@ -5,6 +5,7 @@ import { fetchCompanyCard } from '@aqar/api-client';
 import { ClientName } from '@aqar/ui/shell';
 import { callApi } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { formatNumber } from '@aqar/ui/formatting';
 import { Alert, Page } from '@aqar/ui/layout';
@@ -82,13 +83,14 @@ export function ProposalsView({
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
 
+  const scope = useScope();
   const refresh = useCallback(() => {
     setLoadError(false);
     client
-      .list({ limit: 100 })
+      .list({ limit: 100, ...(scope.market ? { market: scope.market } : {}), ...(scope.place ? { place: scope.place } : {}) })
       .then((page) => setProposals(page.proposals))
       .catch(() => setLoadError(true));
-  }, [client]);
+  }, [client, scope.market, scope.place]);
 
   useEffect(() => {
     refresh();
@@ -207,7 +209,22 @@ export function ProposalsView({
         error={loadError ? (ar ? 'مش قادر أقرأ العروض.' : 'Proposals could not be read.') : null}
         onRetry={refresh}
         empty={
-          all.length === 0 ? (
+          all.length === 0 && (scope.market || scope.place) ? (
+            <EmptyState
+              icon={FileText}
+              headingLevel={2}
+              title={
+                ar
+                  ? 'مفيش عرض لعميل في السوق أو المكان ده.'
+                  : 'No proposal for a client in this market or place.'
+              }
+              action={
+                <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
+                  {ar ? 'عرض كل الأسواق والأماكن' : 'Show all markets and places'}
+                </Button>
+              }
+            />
+          ) : all.length === 0 ? (
             <EmptyState
               icon={FileText}
               headingLevel={2}

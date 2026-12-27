@@ -4,6 +4,7 @@ import { FolderKanban, Plus } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
 import { fetchCompanyCard } from '@aqar/api-client';
 import { ClientName } from '@aqar/ui/shell';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { matchesNormalizedQuery } from '@aqar/shared-utils';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { Page } from '@aqar/ui/layout';
@@ -47,6 +48,7 @@ export function ProjectsView({
   onCreateProject: (input: { name: string; clientName: string } | { opportunityId: string }) => Promise<void>;
 }) {
   const copy = PROJECT_COPY[locale];
+  const scope = useScope();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
@@ -115,7 +117,18 @@ export function ProjectsView({
 
       <DataCard
         empty={
-          projects.length === 0 ? (
+          projects.length === 0 && (scope.market || scope.place) ? (
+            <EmptyState
+              icon={FolderKanban}
+              headingLevel={2}
+              title={copy.noProjectsHere}
+              action={
+                <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
+                  {copy.showEverywhere}
+                </Button>
+              }
+            />
+          ) : projects.length === 0 ? (
             <EmptyState icon={FolderKanban} headingLevel={2} title={copy.noProjects} action={newProject} />
           ) : shown.length === 0 ? (
             <EmptyState icon={FolderKanban} headingLevel={2} title={copy.noMatch} />

@@ -64,8 +64,12 @@ export interface ProjectDetail {
   deliverables: DeliveryDeliverable[];
 }
 
-export async function fetchProjects(): Promise<DeliveryProject[]> {
-  const result = await callApi<{ projects?: unknown }>('delivery-projects-page', {});
+/** The projects, of the clients in the market and the place chosen in the header when one is. */
+export async function fetchProjects(scope: { market?: string; place?: string } = {}): Promise<DeliveryProject[]> {
+  const result = await callApi<{ projects?: unknown }>('delivery-projects-page', {
+    ...(scope.market ? { market: scope.market } : {}),
+    ...(scope.place ? { place: scope.place } : {}),
+  });
   return Array.isArray(result.projects) ? (result.projects as DeliveryProject[]) : [];
 }
 

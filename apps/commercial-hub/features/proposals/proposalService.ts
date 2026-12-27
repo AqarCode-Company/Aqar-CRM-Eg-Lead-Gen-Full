@@ -88,7 +88,7 @@ export type ProposalDraft = {
 
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
-  list(input?: { status?: string; search?: string; limit?: number }): Promise<ProposalPage>;
+  list(input?: { status?: string; search?: string; limit?: number; market?: string; place?: string }): Promise<ProposalPage>;
   /** One proposal, by id. The reprint route reads the stored row and nothing else. */
   get(id: string): Promise<Proposal>;
   save(draft: ProposalDraft & { id?: string }): Promise<Proposal>;

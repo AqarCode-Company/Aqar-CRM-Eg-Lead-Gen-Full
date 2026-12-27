@@ -21,6 +21,7 @@ import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
 import { proposalOfferDiscount } from './proposalOffer.js';
+import { scopeClauses } from './scope.js';
 import { publishedTierFloors, publishedVat } from '../../packages/contracts/src/website-pricing.js';
 import { vatSnapshotFrom } from './proposalTax.js';
 import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
@@ -375,6 +376,13 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   if (search) {
     params.push(`%${search}%`);
     clauses.push(`(client_name ilike $${params.length} or coalesce(reference, '') ilike $${params.length})`);
+  }
+  // The market and the place in the header are the client's: a proposal tied to no client has no
+  // market, so it is listed only when the whole workspace is read.
+  const inScope = scopeClauses(payload, 'c', (value) => '$' + params.push(value));
+  if (inScope.length) {
+    clauses.push(`exists (select 1 from crm.companies c
+       where c.workspace_id = $1 and c.id = commercial_proposals.company_id and ${inScope.join(' and ')})`);
   }
   const cursor = asRecord(payload.cursor);
   const cursorId = text(cursor.id, 80);

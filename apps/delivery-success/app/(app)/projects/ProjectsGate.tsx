@@ -6,6 +6,7 @@ import { useI18n, type Locale } from '@aqar/i18n';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
+import { useScope } from '@aqar/ui/shell/scope';
 import { SetupNotice } from '@aqar/ui/workspace';
 import { ProjectDetailView } from '../../../features/projects/ProjectDetailView';
 import { ProjectsView } from '../../../features/projects/ProjectsView';
@@ -55,6 +56,7 @@ export function ProjectsGate() {
   const [failure, setFailure] = useState<unknown>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const scope = useScope();
   // The identity the screen is showing right now, readable from inside a promise that resolves
   // later. A ref rather than state, because the check has to see the current value immediately.
   const currentUid = useRef<string | null>(uid);
@@ -73,7 +75,7 @@ export function ProjectsGate() {
     setFailure(null);
     if (!uid) return;
     let cancelled = false;
-    void fetchProjects()
+    void fetchProjects({ market: scope.market, place: scope.place })
       .then((next) => {
         if (!cancelled && currentUid.current === uid) setProjects({ uid, data: next });
       })
@@ -83,7 +85,7 @@ export function ProjectsGate() {
     return () => {
       cancelled = true;
     };
-  }, [uid, reload]);
+  }, [uid, reload, scope.market, scope.place]);
 
   const open = useCallback(async (id: string, forUid: string) => {
     const next = await fetchProject(id);

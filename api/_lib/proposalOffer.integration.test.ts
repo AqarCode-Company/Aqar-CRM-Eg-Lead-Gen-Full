@@ -153,4 +153,30 @@ integration('proposals priced from a package and an offer (PostgreSQL)', () => {
       body: { code: 'below_package_floor' },
     });
   });
+
+  it('lists only the proposals of clients in the market chosen in the header', async () => {
+    const company = `${wsA}_c_hotel`;
+    await pool.query(
+      "insert into crm.countries (id, workspace_id, code, name_ar, name_en, currency) values ($1, $2, 'EG', 'مصر', 'Egypt', 'EGP')",
+      [`${wsA}_eg`, wsA],
+    );
+    await pool.query(
+      "insert into crm.companies (id, workspace_id, sector_id, country_id, name_ar, normalized_name) values ($1, $2, $3, $4, 'فندق', 'فندق')",
+      [company, wsA, sector, `${wsA}_eg`],
+    );
+    const saved = await proposals.commercialProposalSave(userA, draft({ companyId: company, quote: quote(null) }));
+    expect(saved.status).toBe(200);
+    const id = (saved.body as { proposal: { id: string } }).proposal.id;
+    const ids = async (scope: Record<string, string>) =>
+      ((await proposals.commercialProposalsPage(userA, { limit: 100, ...scope })).body as { proposals: { id: string }[] }).proposals.map(
+        (row) => row.id,
+      );
+
+    const all = await ids({});
+    expect(all).toContain(id);
+    expect(all.length).toBeGreaterThan(1);
+    // Under the market, only the proposal tied to a client of that market; one with no client drops out.
+    expect(await ids({ market: sector })).toEqual([id]);
+    expect(await ids({ market: `${wsB}_sec_other` })).toEqual([]);
+  });
 });

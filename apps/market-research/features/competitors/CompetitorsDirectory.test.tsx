@@ -1,17 +1,19 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 import { ToastProvider } from '@aqar/ui/toast';
 import type { Competitor } from './types';
 
 const listCompetitorsPage = vi.hoisted(() => vi.fn());
+const createCompetitor = vi.hoisted(() => vi.fn());
+const archiveCompetitor = vi.hoisted(() => vi.fn());
 vi.mock('@aqar/auth', () => ({
   useAuth: () => ({ user: { uid: 'ws-1', email: 'owner@example.com' } }),
 }));
 vi.mock('./competitorService', () => ({
   listCompetitorsPage: (...args: unknown[]) => listCompetitorsPage(...args),
-  createCompetitor: vi.fn(),
-  archiveCompetitor: vi.fn(),
+  createCompetitor: (...args: unknown[]) => createCompetitor(...args),
+  archiveCompetitor: (...args: unknown[]) => archiveCompetitor(...args),
 }));
 
 const { CompetitorsView } = await import('./CompetitorsView');
@@ -132,5 +134,46 @@ describe('the competitor directory after a failed read', () => {
 
     await waitFor(() => expect(listCompetitorsPage).toHaveBeenCalledTimes(2));
     expect(await screen.findByText('وكالة النيل')).toBeTruthy();
+  });
+});
+
+describe('writing from the competitor directory', () => {
+  beforeEach(() => {
+    createCompetitor.mockReset();
+    archiveCompetitor.mockReset();
+    listCompetitorsPage.mockReset().mockResolvedValue({
+      items: [row('cmp-1', 'وكالة النيل')],
+      totalCount: 1,
+      page: 1,
+      pageSize: 25,
+      hasMore: false,
+    });
+  });
+
+  afterEach(cleanup);
+
+  it('reads the list again once a competitor is archived', async () => {
+    archiveCompetitor.mockResolvedValue(undefined);
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'أرشفة' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'أرشفة' }));
+    await waitFor(() => expect(archiveCompetitor).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(listCompetitorsPage).toHaveBeenCalledTimes(2));
+  });
+
+  it('keeps the dialog and what was typed when the save is refused, and asks for a name first', async () => {
+    createCompetitor.mockRejectedValue(new Error('refused'));
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'إضافة منافس' }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'حفظ' });
+    expect((save as HTMLButtonElement).disabled).toBe(true);
+    const name = dialog.querySelector('input') as HTMLInputElement;
+    fireEvent.change(name, { target: { value: 'وكالة جديدة' } });
+    fireEvent.click(save);
+    await waitFor(() => expect(createCompetitor).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText('refused')).toBeTruthy();
+    expect((screen.getByRole('dialog').querySelector('input') as HTMLInputElement).value).toBe('وكالة جديدة');
   });
 });

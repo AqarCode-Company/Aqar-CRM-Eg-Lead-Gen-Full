@@ -1441,6 +1441,7 @@ export function CompaniesView({
         open={formOpen}
         onClose={() => setFormOpen(false)}
         refs={refs}
+        timezone={timezone}
         onSaved={(id) => {
           onDataChanged();
           onSelectCompany(id);

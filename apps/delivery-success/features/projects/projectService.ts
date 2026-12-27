@@ -79,15 +79,24 @@ export async function fetchProject(id: string): Promise<ProjectDetail> {
   };
 }
 
-export async function saveProject(input: {
-  id?: string;
-  name: string;
-  clientName?: string;
-  handoverNotes?: string;
+/** The project fields a form may change. An empty string clears a date or the SLA target. */
+export interface ProjectPatch {
   status?: string;
   health?: string;
-  slaTargetDays?: number | null;
-}): Promise<DeliveryProject> {
+  dueAt?: string;
+  slaTargetDays?: string;
+  handoverNotes?: string;
+}
+
+/**
+ * Create a project, or update the one `id` names with the fields given.
+ *
+ * With `opportunityId` the project is created from a won deal: the API takes the name, the client and
+ * both links from it, and refuses a deal that is not won or already has a project.
+ */
+export async function saveProject(
+  input: ProjectPatch & { id?: string; name?: string; clientName?: string; opportunityId?: string },
+): Promise<DeliveryProject> {
   const result = await callApi<{ project: DeliveryProject }>('delivery-project-save', input);
   return result.project;
 }
@@ -105,6 +114,38 @@ export async function addDeliverable(input: {
 }): Promise<DeliveryDeliverable> {
   const result = await callApi<{ deliverable: DeliveryDeliverable }>('delivery-deliverable-save', input);
   return result.deliverable;
+}
+
+export async function updateMilestone(input: { projectId: string; id: string; status: string }): Promise<void> {
+  await callApi('delivery-milestone-save', input);
+}
+
+export async function updateDeliverable(input: { projectId: string; id: string; status: string }): Promise<void> {
+  await callApi('delivery-deliverable-save', input);
+}
+
+export interface WonOpportunity {
+  id: string;
+  title: string;
+  companyName: string;
+}
+
+/** The deals this workspace has won, newest first, read through the shared collection query. */
+export async function fetchWonOpportunities(): Promise<WonOpportunity[]> {
+  const result = await callApi<{ docs?: Array<{ id: string; data: Record<string, unknown> }> }>('query', {
+    collection: 'opportunities',
+    where: [
+      { field: 'status', op: '==', value: 'won' },
+      { field: 'isDeleted', op: '==', value: false },
+    ],
+    orderBy: [{ field: 'updatedAt', direction: 'desc' }],
+    limit: 100,
+  });
+  return (result.docs ?? []).map((doc) => ({
+    id: doc.id,
+    title: typeof doc.data.title === 'string' ? doc.data.title : '',
+    companyName: typeof doc.data.companyName === 'string' ? doc.data.companyName : '',
+  }));
 }
 
 /**

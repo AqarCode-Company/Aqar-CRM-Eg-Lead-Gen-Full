@@ -6,12 +6,14 @@ import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
 import {
   deliverableKindLabel,
   deliverableKindOptions,
-  deliverableStatusLabel,
-  milestoneStatusLabel,
+  deliverableStatusOptions,
+  milestoneStatusOptions,
   projectHealthLabel,
   projectStatusLabel,
 } from './projectLabels';
-import type { DeliveryProject, ProjectDetail } from './projectService';
+import type { DeliveryProject, ProjectDetail, ProjectPatch } from './projectService';
+import { ProjectRecord, dayOf } from './ProjectRecord';
+import { WonOpportunities } from './WonOpportunities';
 import { ProjectLinks } from './ProjectLinks';
 import { ProjectChecklist } from './ProjectChecklist';
 import { ProjectDocuments } from './ProjectDocuments';
@@ -32,15 +34,26 @@ export function ProjectsView({
   onAddMilestone,
   onAddDeliverable,
   onLinkProject,
+  onStartFromOpportunity,
+  onSaveProject,
+  onMilestoneStatus,
+  onDeliverableStatus,
+  actionError,
 }: {
   projects: DeliveryProject[];
   detail: ProjectDetail | null;
   locale: Locale;
   onOpenProject: (id: string) => void;
-  onCreateProject: (input: { name: string; clientName: string }) => void;
-  onAddMilestone: (input: { name: string }) => void;
+  /** Each write answers whether it was saved, so a form keeps what was typed when it was not. */
+  onCreateProject: (input: { name: string; clientName: string }) => Promise<boolean>;
+  onStartFromOpportunity: (opportunityId: string) => Promise<boolean>;
+  onSaveProject: (patch: ProjectPatch) => Promise<boolean>;
+  onMilestoneStatus: (id: string, status: string) => Promise<boolean>;
+  onDeliverableStatus: (id: string, status: string) => Promise<boolean>;
+  actionError: string | null;
+  onAddMilestone: (input: { name: string }) => Promise<boolean>;
   onLinkProject: (links: { companyId?: string; opportunityId?: string }) => Promise<void>;
-  onAddDeliverable: (input: { name: string; kind: string; milestoneId: string | null }) => void;
+  onAddDeliverable: (input: { name: string; kind: string; milestoneId: string | null }) => Promise<boolean>;
 }) {
   const copy = COPY[locale];
   const [name, setName] = useState('');
@@ -61,9 +74,16 @@ export function ProjectsView({
     <section className="crm-foundation">
       <PageHeader eyebrow={copy.eyebrow} title={copy.title} subtitle={copy.subtitle} meta={copy.count(projects.length)} />
 
+      {actionError && (
+        <p className="crm-foundation-text crm-foundation-accent" role="alert">
+          {actionError}
+        </p>
+      )}
+
       <section className="crm-foundation-card">
         <h2 className="crm-foundation-title">{copy.newProject}</h2>
         <div className="crm-stack">
+          <WonOpportunities locale={locale} onStart={onStartFromOpportunity} />
           <FormField label={copy.nameField} required error={nameError}>
             <Input
               ref={nameRef}
@@ -90,10 +110,12 @@ export function ProjectsView({
                   nameRef.current?.focus();
                   return;
                 }
-                onCreateProject({ name: name.trim(), clientName: clientName.trim() });
-                setName('');
-                setClientName('');
                 setNameError(null);
+                void onCreateProject({ name: name.trim(), clientName: clientName.trim() }).then((saved) => {
+                  if (!saved) return;
+                  setName('');
+                  setClientName('');
+                });
               }}
             >
               {copy.create}
@@ -122,6 +144,7 @@ export function ProjectsView({
                 <span className="crm-row">
                   <span className="crm-foundation-text">
                     {projectStatusLabel(project.status, locale)} · {projectHealthLabel(project.health, locale)}
+                    {project.dueAt ? ` · ${copy.dueOn} ${dayOf(project.dueAt)}` : ''}
                   </span>
                   <Button type="button" variant="secondary" size="sm" onClick={() => onOpenProject(project.id)}>
                     {copy.open}
@@ -157,18 +180,9 @@ export function ProjectsView({
                 {detail.project.opportunityName || copy.notLinked}
               </dd>
             </div>
-            <div className="crm-row">
-              <dt className="crm-foundation-text">{copy.sla}</dt>
-              <dd className="crm-foundation-text">{detail.project.slaTargetDays ?? copy.notRecorded}</dd>
-            </div>
-            <div className="crm-row">
-              <dt className="crm-foundation-text">{copy.handover}</dt>
-              <dd className="crm-foundation-text" dir="auto">
-                {detail.project.handoverNotes || copy.notRecorded}
-              </dd>
-            </div>
           </dl>
 
+          <ProjectRecord key={`record-${detail.project.id}`} project={detail.project} locale={locale} onSave={onSaveProject} />
           <ProjectLinks key={detail.project.id} project={detail.project} locale={locale} onSave={onLinkProject} />
           <ProjectChecklist
             projectId={detail.project.id}
@@ -210,7 +224,15 @@ export function ProjectsView({
                   <span className="crm-foundation-text" dir="auto">
                     {milestone.position + 1}. {milestone.name}
                   </span>
-                  <span className="crm-foundation-text">{milestoneStatusLabel(milestone.status, locale)}</span>
+                  <Select
+                    aria-label={`${copy.milestoneStatus}: ${milestone.name}`}
+                    value={milestone.status}
+                    onValueChange={(status) => void onMilestoneStatus(milestone.id, status)}
+                  >
+                    {milestoneStatusOptions(locale).map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </Select>
                 </li>
               ))}
             </ul>
@@ -225,8 +247,9 @@ export function ProjectsView({
               size="sm"
               onClick={() => {
                 if (!milestoneName.trim()) return;
-                onAddMilestone({ name: milestoneName.trim() });
-                setMilestoneName('');
+                void onAddMilestone({ name: milestoneName.trim() }).then((saved) => {
+                  if (saved) setMilestoneName('');
+                });
               }}
             >
               {copy.addMilestone}
@@ -241,11 +264,17 @@ export function ProjectsView({
               {detail.deliverables.map((deliverable) => (
                 <li className="crm-row" key={deliverable.id}>
                   <span className="crm-foundation-text" dir="auto">
-                    {deliverable.name}
+                    {deliverable.name} · {deliverableKindLabel(deliverable.kind, locale)}
                   </span>
-                  <span className="crm-foundation-text">
-                    {deliverableKindLabel(deliverable.kind, locale)} · {deliverableStatusLabel(deliverable.status, locale)}
-                  </span>
+                  <Select
+                    aria-label={`${copy.deliverableStatus}: ${deliverable.name}`}
+                    value={deliverable.status}
+                    onValueChange={(status) => void onDeliverableStatus(deliverable.id, status)}
+                  >
+                    {deliverableStatusOptions(locale).map((option) => (
+                      <option key={option.value} value={option.value}>{option.label}</option>
+                    ))}
+                  </Select>
                 </li>
               ))}
             </ul>
@@ -280,12 +309,13 @@ export function ProjectsView({
                 size="sm"
                 onClick={() => {
                   if (!deliverableName.trim()) return;
-                  onAddDeliverable({
+                  void onAddDeliverable({
                     name: deliverableName.trim(),
                     kind: deliverableKind,
                     milestoneId: activeMilestoneId || null,
+                  }).then((saved) => {
+                    if (saved) setDeliverableName('');
                   });
-                  setDeliverableName('');
                 }}
               >
                 {copy.addDeliverable}
@@ -330,8 +360,9 @@ const COPY = {
     markMet: 'Met',
     markWaived: 'Waived',
     markPending: 'Pending',
-    sla: 'SLA target (days)',
-    handover: 'Handover notes',
+    dueOn: 'due',
+    milestoneStatus: 'Milestone status',
+    deliverableStatus: 'Deliverable status',
     notRecorded: 'Not recorded yet',
     milestones: 'Milestones',
     noMilestones: 'No milestone recorded.',
@@ -376,8 +407,9 @@ const COPY = {
     markMet: 'متحقق',
     markWaived: 'تنازل',
     markPending: 'انتظار',
-    sla: 'هدف الـSLA (أيام)',
-    handover: 'ملاحظات التسليم',
+    dueOn: 'التسليم',
+    milestoneStatus: 'حالة المرحلة',
+    deliverableStatus: 'حالة المخرج',
     notRecorded: 'لسه مش مسجّل',
     milestones: 'المراحل',
     noMilestones: 'مفيش مرحلة مسجّلة.',

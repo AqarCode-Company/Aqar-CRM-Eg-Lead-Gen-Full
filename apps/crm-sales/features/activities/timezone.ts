@@ -92,3 +92,16 @@ export function dateTimeInTimezoneToUtc(date: string, time: string, timezone: st
   }
   return new Date(instant);
 }
+
+/** The workspace-local calendar day of an instant, as the `YYYY-MM-DD` a date input holds. */
+export function dateInputInTimezone(date: Date | null | undefined, timezone: string): string {
+  if (!date || Number.isNaN(date.getTime())) return '';
+  const parts = new Intl.DateTimeFormat('en', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}

@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
+import { useOptionalI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../features/crm/crmService';
@@ -26,10 +27,11 @@ export function DashboardGate() {
 
 function DashboardSession() {
   const { authReady, user } = useAuth();
+  const { locale } = useOptionalI18n();
   const router = useRouter();
   const quickAdd = useQuickAdd();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<unknown>(null);
   const workspaceTimezone = useWorkspaceTimezone(user?.uid);
   const [reload, setReload] = useState(0);
 
@@ -42,7 +44,7 @@ function DashboardSession() {
         if (!cancelled) setRefs(next);
       })
       .catch((err) => {
-        if (!cancelled) setError(formatAppError(err, 'ar'));
+        if (!cancelled) setError(err);
       });
     return () => {
       cancelled = true;
@@ -55,7 +57,7 @@ function DashboardSession() {
   // renders nothing of its own. `!== 'ready'` is what narrows the union, so the code below
   // can read the signed-in principal without a cast.
   if (gate.state !== 'ready') return <LoginScreen />;
-  if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;
+  if (error) return <ErrorState message={formatAppError(error, locale)} onRetry={() => setReload((n) => n + 1)} />;
   if (workspaceTimezone.error) {
     return <ErrorState message={workspaceTimezone.error} onRetry={workspaceTimezone.retry} />;
   }

@@ -4,6 +4,7 @@ import { ChevronDown, ExternalLink, FileText, Mail, Send } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
+import { dateTimeInTimezoneToUtc } from '../activities/timezone';
 import { createActivity } from '../crm/crmService';
 import type { Company, Contact } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
@@ -29,6 +30,7 @@ interface EmailComposerDialogProps {
   onClose: () => void;
   company: Company;
   contacts: Contact[];
+  timezone: string;
   initialRecipientEmail?: string | null;
   onLogged: () => void;
 }
@@ -122,6 +124,7 @@ export function EmailComposerDialog({
   onClose,
   company,
   contacts,
+  timezone,
   initialRecipientEmail,
   onLogged,
 }: EmailComposerDialogProps) {
@@ -226,7 +229,7 @@ export function EmailComposerDialog({
       outcome: outcomeText.slice(0, 950),
       nextStep: scheduleFollowUp && nextStep.trim() ? nextStep.trim() : null,
       occurredAt: new Date(),
-      dueAt: scheduleFollowUp && dueAt ? new Date(`${dueAt}T10:00:00`) : null,
+      dueAt: scheduleFollowUp && dueAt ? dateTimeInTimezoneToUtc(dueAt, '10:00', timezone) : null,
       isCompleted: !(scheduleFollowUp && Boolean(dueAt)),
     });
   };

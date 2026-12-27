@@ -50,6 +50,12 @@ export async function getResearchReferences(ownerId: string): Promise<ResearchRe
   };
 }
 
+/** What the workspace calls a pipeline stage. A code with no stage behind it is shown as it is stored. */
+export function stageName(refs: ResearchReferences | null, code: string, locale: 'ar' | 'en'): string {
+  const stage = refs?.pipelineStages.find((entry) => entry.code === code);
+  return (locale === 'ar' ? stage?.nameAr : stage?.nameEn) || code;
+}
+
 export async function searchResearchCompanies(search: string): Promise<ResearchCompany[]> {
   const result = await callApi<{ items: Array<{ id: string; data: Record<string, unknown> }> }>(
     'companies-page', {

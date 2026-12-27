@@ -11,6 +11,7 @@ import {
 } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
 import { listCompaniesByIds } from './companies';
+import { getResearchReferences, stageName } from './researchCrm';
 import {
   getCompetitorDetail,
   removeCompanyWebsiteBuilder,
@@ -80,12 +81,15 @@ export function CompetitorDetailView({
   useEffect(() => {
     if (!user || !detail || detail.companyLinks.length === 0) return;
     let cancelled = false;
-    void listCompaniesByIds(detail.companyLinks.map((link) => link.companyId))
-      .then((companies) => {
+    void Promise.all([
+      listCompaniesByIds(detail.companyLinks.map((link) => link.companyId)),
+      getResearchReferences(user.uid),
+    ])
+      .then(([companies, refs]) => {
         if (cancelled) return;
         const next: Record<string, string | null> = {};
         companies.forEach((company) => {
-          next[company.id] = company.currentStageCode ?? null;
+          next[company.id] = company.currentStageCode ? stageName(refs, company.currentStageCode, locale) : null;
         });
         setStages(next);
       })
@@ -95,7 +99,7 @@ export function CompetitorDetailView({
     return () => {
       cancelled = true;
     };
-  }, [user, detail]);
+  }, [user, detail, locale]);
 
   const dateFmt = useMemo(
     () => new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn', { dateStyle: 'medium' }),
@@ -174,9 +178,13 @@ export function CompetitorDetailView({
                 size="sm"
                 onClick={async () => {
                   if (!user) return;
-                  await setCompetitorLastVerified(user.uid, competitor.id, new Date());
-                  showToast(t('competitors.verifiedToast'), 'success');
-                  setReload((n) => n + 1);
+                  try {
+                    await setCompetitorLastVerified(user.uid, competitor.id, new Date());
+                    showToast(t('competitors.verifiedToast'), 'success');
+                    setReload((n) => n + 1);
+                  } catch (err) {
+                    showToast(formatAppError(err, locale), 'error');
+                  }
                 }}
               >
                 {t('competitors.markVerified')}
@@ -511,13 +519,17 @@ export function CompetitorDetailView({
                         title={t('competitors.builderRemove')}
                         onClick={async () => {
                           if (!user) return;
-                          await removeCompanyWebsiteBuilder(
-                            user.uid,
-                            link.id,
-                            user.email ?? user.uid,
-                          );
-                          showToast(t('competitors.builderRemoved'), 'success');
-                          setReload((n) => n + 1);
+                          try {
+                            await removeCompanyWebsiteBuilder(
+                              user.uid,
+                              link.id,
+                              user.email ?? user.uid,
+                            );
+                            showToast(t('competitors.builderRemoved'), 'success');
+                            setReload((n) => n + 1);
+                          } catch (err) {
+                            showToast(formatAppError(err, locale), 'error');
+                          }
                         }}
                       >
                         {t('competitors.builderRemove')}

@@ -274,6 +274,8 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
     if (!saved.rows[0]) return fail(404, 'No such project.', 'not_found');
     return { status: 200, body: { project: toProject(saved.rows[0]) } };
   }
+  const opportunityId = text(payload.opportunityId, 80);
+  if (opportunityId) return createFromOpportunity(user, payload, fields, opportunityId);
   if (!text(payload.name, 200)) return fail(400, 'A project name is required.', 'name_required');
   const saved = await pool.query<ProjectRow>(
     `insert into crm.delivery_projects
@@ -286,24 +288,152 @@ export async function deliveryProjectSave(user: AuthUser, body: unknown): Promis
   return { status: 200, body: { project: toProject(saved.rows[0]) } };
 }
 
+/**
+ * Open the delivery project of a deal that was won.
+ *
+ * The deal already names the client and the work, so the project takes the opportunity's title, its
+ * company and the company's name, and a value the request supplies wins over them. The opportunity is
+ * locked while the check and the insert run, so two people handing over the same deal at once end
+ * with one project: the second is told it exists rather than given a duplicate to clean up.
+ */
+async function createFromOpportunity(
+  user: AuthUser,
+  payload: Record<string, unknown>,
+  fields: ReadonlyArray<readonly [key: string, column: string, value: unknown]>,
+  opportunityId: string,
+): Promise<DbApiResult> {
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const found = await client.query<{ title: string; status: string; company_id: string | null; company_name: string }>(
+      `select o.title, o.status, c.id as company_id,
+              coalesce(nullif(c.name_ar, ''), nullif(c.name_en, ''), o.company_name) as company_name
+         from crm.opportunities o
+         left join crm.companies c on c.workspace_id = o.workspace_id and c.id = o.company_id
+        where o.workspace_id = $1 and o.id = $2 and not o.is_deleted
+          for update of o`,
+      [user.uid, opportunityId],
+    );
+    const deal = found.rows[0];
+    let refusal: DbApiResult | null = null;
+    if (!deal) refusal = fail(400, 'That opportunity is not in this workspace.', 'bad_opportunity');
+    else if (deal.status !== 'won') refusal = fail(409, 'Only a won opportunity can be handed over.', 'opportunity_not_won');
+    else {
+      const existing = await client.query<{ id: string }>(
+        'select id from crm.delivery_projects where workspace_id = $1 and opportunity_id = $2 limit 1',
+        [user.uid, opportunityId],
+      );
+      if (existing.rows[0]) refusal = fail(409, 'This opportunity already has a delivery project.', 'project_exists');
+    }
+    if (refusal || !deal) {
+      await client.query('rollback');
+      return refusal ?? fail(400, 'That opportunity is not in this workspace.', 'bad_opportunity');
+    }
+    const inherited: Record<string, string> = {
+      name: text(deal.title, 200),
+      clientName: text(deal.company_name, 200),
+    };
+    const saved = await client.query<ProjectRow>(
+      `insert into crm.delivery_projects
+         (id, workspace_id, name, client_name, handover_notes, status, health, sla_target_days,
+          started_at, due_at, company_id, opportunity_id, created_by_uid)
+       values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $2)
+       returning ${PROJECT_COLUMNS.replaceAll('p.', '')}`,
+      [
+        randomUUID(),
+        user.uid,
+        ...fields.map(([key, , value]) => (key in inherited && !text(payload[key]) ? inherited[key] : value)),
+        deal.company_id,
+        opportunityId,
+      ],
+    );
+    await client.query('commit');
+    return { status: 200, body: { project: toProject(saved.rows[0]) } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** The fields a save names whose value the schema would not accept. An absent field is never here. */
+function invalidChoices(payload: Record<string, unknown>, choices: Record<string, readonly string[]>): string[] {
+  return Object.entries(choices)
+    .filter(([key, allowed]) => key in payload && !allowed.includes(text(payload[key], 40)))
+    .map(([key]) => key);
+}
+
+interface MilestoneRow {
+  id: string;
+  name: string;
+  position: number;
+  status: string;
+  due_at: Date | null;
+  reached_at: Date | null;
+}
+
+function toMilestone(row: MilestoneRow) {
+  return {
+    id: row.id,
+    name: row.name,
+    position: row.position,
+    status: row.status,
+    dueAt: row.due_at,
+    reachedAt: row.reached_at,
+  };
+}
+
 export async function deliveryMilestoneSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const projectId = text(payload.projectId, 80);
   if (!projectId) return fail(400, 'Which project?', 'no_project');
+  const id = text(payload.id, 80);
   const name = text(payload.name, 200);
-  if (!name) return fail(400, 'A milestone name is required.', 'name_required');
+  if (!name && (!id || 'name' in payload)) return fail(400, 'A milestone name is required.', 'name_required');
   const tooLong = tooLongFailure(payload, NAME_TEXT_FIELDS);
   if (tooLong) return tooLong;
+  const invalid = invalidChoices(payload, { status: MILESTONE_STATUSES });
+  if ('dueAt' in payload && text(payload.dueAt, 40) && !isoOrNull(payload.dueAt)) invalid.push('dueAt');
+  if (invalid.length) return fail(400, `Invalid value for ${invalid.join(', ')}.`, 'invalid_field');
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
   const pool = getDbPool();
+  if (id) {
+    // `reached_at` is the server's record of when the status became "reached": repeating the status
+    // keeps the first date, and moving away from it clears a date that is no longer true.
+    const updated = await pool.query<MilestoneRow>(
+      `update crm.delivery_milestones
+          set name = case when $4 then $5 else name end,
+              status = case when $6 then $7 else status end,
+              due_at = case when $8 then $9::timestamptz else due_at end,
+              reached_at = case when not $6 then reached_at
+                                when $7 = 'reached' then coalesce(reached_at, now())
+                                else null end
+        where workspace_id = $1 and project_id = $2 and id = $3
+        returning id, name, position, status, due_at, reached_at`,
+      [
+        user.uid,
+        projectId,
+        id,
+        'name' in payload,
+        name,
+        'status' in payload,
+        oneOf(payload.status, MILESTONE_STATUSES, 'pending'),
+        'dueAt' in payload,
+        isoOrNull(payload.dueAt),
+      ],
+    );
+    if (!updated.rows[0]) return fail(404, 'No such milestone.', 'not_found');
+    return { status: 200, body: { milestone: toMilestone(updated.rows[0]) } };
+  }
   // The position is allocated under a lock on the project row. Reading max(position) and inserting
   // in two separate statements lets two concurrent adds read the same number and collide; the lock
   // serialises them per project, which is the shape this repository already uses for allocations
   // (see reviseTemplate in api/_lib/workflows.ts). The unique index in the migration is the guard
   // that turns any future mistake into a failed write instead of two milestones sharing a number.
   const client = await pool.connect();
-  let row: { id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null };
+  let row: MilestoneRow;
   try {
     await client.query('begin');
     const project = await client.query(
@@ -318,9 +448,9 @@ export async function deliveryMilestoneSave(user: AuthUser, body: unknown): Prom
       'select coalesce(max(position), -1) + 1 as position from crm.delivery_milestones where workspace_id = $1 and project_id = $2',
       [user.uid, projectId],
     );
-    const inserted = await client.query<{ id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null }>(
-      `insert into crm.delivery_milestones (id, workspace_id, project_id, name, position, status, due_at, created_by_uid)
-       values ($1, $2, $3, $4, $5, $6, $7, $2)
+    const inserted = await client.query<MilestoneRow>(
+      `insert into crm.delivery_milestones (id, workspace_id, project_id, name, position, status, due_at, reached_at, created_by_uid)
+       values ($1, $2, $3, $4, $5, $6, $7, case when $6 = 'reached' then now() end, $2)
        returning id, name, position, status, due_at, reached_at`,
       [
         randomUUID(),
@@ -340,18 +470,26 @@ export async function deliveryMilestoneSave(user: AuthUser, body: unknown): Prom
   } finally {
     client.release();
   }
+  return { status: 200, body: { milestone: toMilestone(row) } };
+}
+
+interface DeliverableRow {
+  id: string;
+  name: string;
+  kind: string;
+  status: string;
+  milestone_id: string | null;
+  created_at: Date;
+}
+
+function toDeliverable(row: DeliverableRow) {
   return {
-    status: 200,
-    body: {
-      milestone: {
-        id: row.id,
-        name: row.name,
-        position: row.position,
-        status: row.status,
-        dueAt: row.due_at,
-        reachedAt: row.reached_at,
-      },
-    },
+    id: row.id,
+    name: row.name,
+    kind: row.kind,
+    status: row.status,
+    milestoneId: row.milestone_id,
+    createdAt: row.created_at,
   };
 }
 
@@ -359,10 +497,13 @@ export async function deliveryDeliverableSave(user: AuthUser, body: unknown): Pr
   const payload = asRecord(body);
   const projectId = text(payload.projectId, 80);
   if (!projectId) return fail(400, 'Which project?', 'no_project');
+  const id = text(payload.id, 80);
   const name = text(payload.name, 200);
-  if (!name) return fail(400, 'A deliverable name is required.', 'name_required');
+  if (!name && (!id || 'name' in payload)) return fail(400, 'A deliverable name is required.', 'name_required');
   const tooLong = tooLongFailure(payload, NAME_TEXT_FIELDS);
   if (tooLong) return tooLong;
+  const invalid = invalidChoices(payload, { kind: DELIVERABLE_KINDS, status: DELIVERABLE_STATUSES });
+  if (invalid.length) return fail(400, `Invalid value for ${invalid.join(', ')}.`, 'invalid_field');
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
   const pool = getDbPool();
@@ -377,9 +518,40 @@ export async function deliveryDeliverableSave(user: AuthUser, body: unknown): Pr
     );
     if (!milestone.rowCount) return fail(400, 'Unknown milestone for this project.', 'bad_milestone');
   }
-  const inserted = await pool.query<{ id: string; name: string; kind: string; status: string; milestone_id: string | null; created_at: Date }>(
-    `insert into crm.delivery_deliverables (id, workspace_id, project_id, milestone_id, name, kind, status, created_by_uid)
-     values ($1, $2, $3, $4, $5, $6, $7, $2)
+  if (id) {
+    // `shared_at` follows the status the way a milestone's `reached_at` does: it is set the first time
+    // the client was given the item, kept through their decision, and cleared if it goes back.
+    const updated = await pool.query<DeliverableRow>(
+      `update crm.delivery_deliverables
+          set name = case when $4 then $5 else name end,
+              kind = case when $6 then $7 else kind end,
+              status = case when $8 then $9 else status end,
+              milestone_id = case when $10 then $11::text else milestone_id end,
+              shared_at = case when not $8 then shared_at
+                               when $9 = 'pending' then null
+                               else coalesce(shared_at, now()) end
+        where workspace_id = $1 and project_id = $2 and id = $3
+        returning id, name, kind, status, milestone_id, created_at`,
+      [
+        user.uid,
+        projectId,
+        id,
+        'name' in payload,
+        name,
+        'kind' in payload,
+        oneOf(payload.kind, DELIVERABLE_KINDS, 'document'),
+        'status' in payload,
+        oneOf(payload.status, DELIVERABLE_STATUSES, 'pending'),
+        'milestoneId' in payload,
+        milestoneId,
+      ],
+    );
+    if (!updated.rows[0]) return fail(404, 'No such deliverable.', 'not_found');
+    return { status: 200, body: { deliverable: toDeliverable(updated.rows[0]) } };
+  }
+  const inserted = await pool.query<DeliverableRow>(
+    `insert into crm.delivery_deliverables (id, workspace_id, project_id, milestone_id, name, kind, status, shared_at, created_by_uid)
+     values ($1, $2, $3, $4, $5, $6, $7, case when $7 <> 'pending' then now() end, $2)
      returning id, name, kind, status, milestone_id, created_at`,
     [
       randomUUID(),
@@ -391,20 +563,7 @@ export async function deliveryDeliverableSave(user: AuthUser, body: unknown): Pr
       oneOf(payload.status, DELIVERABLE_STATUSES, 'pending'),
     ],
   );
-  const row = inserted.rows[0];
-  return {
-    status: 200,
-    body: {
-      deliverable: {
-        id: row.id,
-        name: row.name,
-        kind: row.kind,
-        status: row.status,
-        milestoneId: row.milestone_id,
-        createdAt: row.created_at,
-      },
-    },
-  };
+  return { status: 200, body: { deliverable: toDeliverable(inserted.rows[0]) } };
 }
 
 /**
@@ -523,6 +682,9 @@ export async function deliveryChecklistSave(user: AuthUser, body: unknown): Prom
   if (!id && !label) return fail(400, 'A criterion needs a label.', 'label_required');
   if (overlong(payload.label, 200)) return fail(400, 'Too long: label.', 'too_long');
   if (overlong(payload.note, 2000)) return fail(400, 'Too long: note.', 'too_long');
+  if (invalidChoices(payload, { state: CHECKLIST_STATES }).length) {
+    return fail(400, 'Invalid value for state.', 'invalid_field');
+  }
   const state = oneOf(payload.state, CHECKLIST_STATES, 'pending');
   const note = text(payload.note, 2000);
 
@@ -549,8 +711,8 @@ export async function deliveryChecklistSave(user: AuthUser, body: unknown): Prom
          ), changed as (
            update crm.delivery_checklist_items
               set label = coalesce(nullif($4::text, ''), label),
-                  state = $5,
-                  note = $6,
+                  state = case when $9 then $5 else state end,
+                  note = case when $10 then $6 else note end,
                   updated_at = now()
             where workspace_id = $1 and project_id = $2 and id = $3
             returning id, label, state, note, position
@@ -564,7 +726,7 @@ export async function deliveryChecklistSave(user: AuthUser, body: unknown): Prom
            returning id
          )
          select changed.* from changed`,
-        [user.uid, projectId, id, label, state, note, actor, randomUUID()],
+        [user.uid, projectId, id, label, state, note, actor, randomUUID(), 'state' in payload, 'note' in payload],
       );
       row = updated.rows[0];
       if (!row) {

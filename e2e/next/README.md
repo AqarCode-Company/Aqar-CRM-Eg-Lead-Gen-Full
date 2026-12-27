@@ -37,6 +37,8 @@ All seven apps have a journey; adding another surface is a spec and, for a visua
 | `specs/competitors.journey.e2e.mjs` | Signed out, `/competitors` shows the sign-in form. Signing in lands on the seeded directory. Adding a competitor through the dialog commits, opens the record's own route, and the row is read back out of PostgreSQL under the id the browser navigated to. The directory the user returns to shows that row. |
 | `specs/competitors.visual.e2e.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900. |
 | `specs/competitors.surfaces.e2e.mjs` | Settings, insights, intelligence and compare each render what PostgreSQL holds for the seeded workspace: the directory count, the never-verified count, the open needs and recorded pains, and the two competitors the compare table was asked for. |
+| `specs/competitors-import.journey.e2e.mjs` | A table is pasted into `/competitors/import` and committed. The two named rows are in PostgreSQL, the row without a name is not, and nothing is written before the confirmation. |
+| `specs/website-pricing.journey.e2e.mjs` | A pricing admin changes one plan's price at `/websites/pricing`. The plan and its history row are read back from PostgreSQL, then the plan is restored: it is platform data that no seed resets. |
 | `specs/ideas.journey.e2e.mjs` | Signed out, `/ideas` shows the sign-in form. Signing in lands on the seeded ideas. Creating an idea through the dialog writes a draft row; submitting it with the screen's own button moves that row to `submitted` in PostgreSQL, and a reload shows what the row holds. |
 | `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844, and one seeded idea at 1440x900. |
 | `specs/shell-sidebar.visual.e2e.mjs` | The shell sidebar's seven sections as they first render, and with a collapsed section opened. |
@@ -149,8 +151,8 @@ that some `<main>` somewhere is visible.
 ## What this does not cover yet
 
 * Most surfaces outside those journeys. In `crm-sales`, `/prospects`, `/contacts`, `/opportunities`,
-  `/activities` and `/follow-ups` have none; nor do the pricing editor and the quote builder in
-  `commercial-hub`, or the import flow.
+  `/activities` and `/follow-ups` have none; nor does the quote builder in
+  `commercial-hub`.
 * Visual baselines for the apps other than `market-research` and `venture-studio`, beyond the shell
   sidebar.
 * English LTR baselines. Issue #262 asks for both directions; every baseline here is Arabic RTL.

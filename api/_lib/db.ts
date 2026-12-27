@@ -2797,7 +2797,12 @@ export async function handleDbAction(
       await ensureWorkspaceFor(auth);
       allowed = await consumeApiRateLimit(auth.uid, action as RateLimitAction, rateLimit.max, rateLimit.windowSeconds);
     } catch (err) {
-      console.error('API rate-limit store unavailable.', err instanceof Error ? err.name : 'unknown');
+      // This logged `err.name` and nothing else, so a check constraint refusing the action name
+      // (23514 on api_rate_limits_action_check) read exactly like a store that was down - and the
+      // screen answered 503 for every upload until someone read the constraint by hand. The code and
+      // the constraint are the two fields that tell those apart, so the line goes through the same
+      // redacted formatter as every other database error.
+      logDbError(`rate-limit ${action}`, err);
       return { status: 503, body: { code: 'unavailable', error: 'The service is temporarily unavailable. Please try again later.' } };
     }
     if (!allowed) {

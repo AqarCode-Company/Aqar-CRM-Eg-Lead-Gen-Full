@@ -1,11 +1,12 @@
 'use client';
-import { FilterCard, FormDialog } from '@aqar/ui/workspace';
+import { FilterCard } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { Archive, Building2, Plus, SquareArrowOutUpRight } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { archiveCompetitor, createCompetitor, listCompetitorsPage } from './competitorService';
+import { CompetitorFormDialog } from './CompetitorFormDialog';
 import type { Competitor, CompetitorStatus, CompetitorType } from './types';
 import { useToast } from '@aqar/ui/toast';
 import { Table } from '@aqar/ui/controls';
@@ -15,13 +16,10 @@ import {
   Dialog,
   EmptyState,
   ErrorState,
-  FormField,
-  Input,
   LoadingState,
   SearchInput,
   Select,
   StatusText,
-  Textarea,
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { setScope, useScope } from '@aqar/ui/shell/scope';
@@ -384,7 +382,7 @@ export function CompetitorsView({
         </div>
       )}
 
-      <CreateCompetitorDialog
+      <CompetitorFormDialog
         open={createOpen}
         onClose={() => setCreateOpen(false)}
         onSubmit={async (input) => {
@@ -433,76 +431,5 @@ export function CompetitorsView({
         <p className="text-sm text-[var(--muted-foreground)]">{t('competitors.archiveBody')}</p>
       </Dialog>
     </div>
-  );
-}
-
-function CreateCompetitorDialog({
-  open,
-  onClose,
-  onSubmit,
-}: {
-  open: boolean;
-  onClose: () => void;
-  onSubmit: (input: {
-    nameAr: string | null;
-    nameEn: string | null;
-    competitorType: CompetitorType;
-    city: string | null;
-    website: string | null;
-    notes: string | null;
-  }) => Promise<void>;
-}) {
-  const { t } = useI18n();
-  const [nameAr, setNameAr] = useState('');
-  const [nameEn, setNameEn] = useState('');
-  const [competitorType, setCompetitorType] = useState<CompetitorType>('agency');
-  const [city, setCity] = useState('');
-  const [website, setWebsite] = useState('');
-  const [notes, setNotes] = useState('');
-
-  return (
-    <FormDialog
-      open={open}
-      onClose={onClose}
-      title={t('competitors.addCompetitor')}
-      submitLabel={t('common.save')}
-      submitDisabled={!nameAr.trim() && !nameEn.trim()}
-      onSubmit={() =>
-        onSubmit({
-          nameAr: nameAr.trim() || null,
-          nameEn: nameEn.trim() || null,
-          competitorType,
-          city: city.trim() || null,
-          website: website.trim() || null,
-          notes: notes.trim() || null,
-        })
-      }
-    >
-      <FormField label={t('competitors.fieldNameAr')} required>
-        <Input value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
-      </FormField>
-      <FormField label={t('competitors.fieldNameEn')}>
-        <Input dir="ltr" value={nameEn} onChange={(event) => setNameEn(event.target.value)} />
-      </FormField>
-      <FormField label={t('competitors.fieldType')}>
-        <Select value={competitorType} onChange={(event) => setCompetitorType(event.target.value as CompetitorType)}>
-          <option value="agency">{t('competitors.typeAgency')}</option>
-          <option value="saas_local">{t('competitors.typeSaasLocal')}</option>
-          <option value="saas_foreign">{t('competitors.typeSaasForeign')}</option>
-          <option value="freelancer">{t('competitors.typeFreelancer')}</option>
-          <option value="reseller">{t('competitors.typeReseller')}</option>
-          <option value="other">{t('competitors.typeOther')}</option>
-        </Select>
-      </FormField>
-      <FormField label={t('competitors.fieldCity')}>
-        <Input value={city} onChange={(event) => setCity(event.target.value)} />
-      </FormField>
-      <FormField label={t('competitors.fieldWebsite')}>
-        <Input dir="ltr" value={website} onChange={(event) => setWebsite(event.target.value)} />
-      </FormField>
-      <FormField label={t('competitors.fieldNotes')}>
-        <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />
-      </FormField>
-    </FormDialog>
   );
 }

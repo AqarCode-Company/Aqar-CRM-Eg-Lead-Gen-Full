@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react';
 import { fireEvent } from '@testing-library/dom';
 import { I18nProvider } from '@aqar/i18n';
 import { ToastProvider } from '@aqar/ui/toast';
@@ -9,12 +9,14 @@ import { ToastProvider } from '@aqar/ui/toast';
 const user = vi.hoisted(() => ({ uid: 'ws-1', email: 'owner@example.com' }));
 const getCompetitorDetail = vi.fn();
 const addPricingObservation = vi.fn();
+const updateCompetitor = vi.fn();
 vi.mock('@aqar/auth', () => ({
   useAuth: () => ({ user }),
 }));
 vi.mock('./competitorService', () => ({
   getCompetitorDetail: (...args: unknown[]) => getCompetitorDetail(...args),
   addPricingObservation: (...args: unknown[]) => addPricingObservation(...args),
+  updateCompetitor: (...args: unknown[]) => updateCompetitor(...args),
   setCompetitorLastVerified: vi.fn(),
   removeCompanyWebsiteBuilder: vi.fn(),
 }));
@@ -82,6 +84,9 @@ const detail = {
 afterEach(() => {
   cleanup();
   getCompetitorDetail.mockReset();
+  updateCompetitor.mockReset();
+  // The provider keeps the chosen language, and the next test reads the screen in Arabic.
+  localStorage.clear();
 });
 
 describe('competitor record', () => {
@@ -160,6 +165,57 @@ describe('competitor record', () => {
       ),
     );
     localStorage.clear();
+  });
+
+  it('corrects a competitor and saves only what changed, with its values before', async () => {
+    getCompetitorDetail.mockResolvedValue(detail);
+    updateCompetitor.mockResolvedValue(undefined);
+    render(
+      <I18nProvider initialLocale="en">
+        <ToastProvider>
+          <CompetitorDetailView competitorId="cmp-1" onBack={() => {}} refreshTick={0} />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    const save = within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    // Nothing changed yet, so there is nothing to save.
+    expect(save.disabled).toBe(true);
+    expect((within(dialog).getByRole('textbox', { name: 'City' }) as HTMLInputElement).value).toBe('الإسكندرية');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'City' }), { target: { value: 'القاهرة' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Website' }), { target: { value: ' https://nile.example ' } });
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(updateCompetitor).toHaveBeenCalledWith(
+        'ws-1',
+        'cmp-1',
+        { city: 'القاهرة', website: 'https://nile.example' },
+        'owner@example.com',
+        { city: 'الإسكندرية', website: null },
+      ),
+    );
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(getCompetitorDetail).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the edit open with its reason when the save is refused', async () => {
+    getCompetitorDetail.mockResolvedValue(detail);
+    updateCompetitor.mockRejectedValue(new Error('Refused by the server'));
+    render(
+      <I18nProvider initialLocale="en">
+        <ToastProvider>
+          <CompetitorDetailView competitorId="cmp-1" onBack={() => {}} refreshTick={0} />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Notes' }), { target: { value: 'Raised prices' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(updateCompetitor).toHaveBeenCalled());
+    expect(await within(dialog).findByRole('alert')).toBeTruthy();
+    expect((within(dialog).getByRole('textbox', { name: 'Notes' }) as HTMLTextAreaElement).value).toBe('Raised prices');
   });
 
   it('says a section is empty rather than drawing it', async () => {

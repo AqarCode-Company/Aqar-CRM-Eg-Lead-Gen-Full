@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T14:23:11.090Z",
+  "generatedAt": "2026-12-27T18:18:01.526Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -499,7 +499,7 @@
           {
             "name": "whatsappOnly",
             "required": false,
-            "type": "unknown; primaryOnly?: unknown; sortBy?: unknown; sortDir?: unknown"
+            "type": "unknown; primaryOnly?: unknown; market?: unknown; place?: unknown; sortBy?: unknown; sortDir?: unknown"
           },
           {
             "name": "cursor",
@@ -716,7 +716,7 @@
           {
             "name": "filters",
             "required": false,
-            "type": "{ search?: unknown; status?: unknown; competitorType?: unknown; city?: unknown }"
+            "type": "{ search?: unknown; status?: unknown; competitorType?: unknown; city?: unknown; place?: unknown }"
           },
           {
             "name": "page",

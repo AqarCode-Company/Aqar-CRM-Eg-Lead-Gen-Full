@@ -46,6 +46,7 @@ import { IconButton } from '@aqar/ui/controls';
 
 import { Form } from '@aqar/ui/form';
 import { PageHeader } from '@aqar/ui/page-header';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 interface OpportunitiesViewProps {
@@ -66,6 +67,7 @@ export function OpportunitiesView({
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const scope = useScope();
 
   const [opportunities, setOpportunities] = useState<Opportunity[]>([]);
   const [loading, setLoading] = useState(true);
@@ -131,7 +133,7 @@ export function OpportunitiesView({
       // One request: every opportunity, the company fields the board groups by,
       // and the counts. Rendering is windowed per column, so a large pipeline
       // costs one query, not one DOM node per card.
-      const bundle = await fetchBoardData(user.uid, signal);
+      const bundle = await fetchBoardData(user.uid, scope, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setOpportunities(bundle.opportunities);
       setCompanyGovernorate(
@@ -151,7 +153,7 @@ export function OpportunitiesView({
       requestAbort.abort();
       requestGuard.invalidate();
     };
-  }, [user?.uid, refreshTick]);
+  }, [user?.uid, refreshTick, scope]);
 
   const activeStages = useMemo(() => {
     const relevant = refs.pipelineStages.filter(
@@ -239,7 +241,7 @@ export function OpportunitiesView({
 
   useEffect(() => {
     setPage(1);
-  }, [search, sectorFilter, statusFilter, stageFilter, sortBy, sortDir, pageSize]);
+  }, [search, sectorFilter, statusFilter, stageFilter, scope, sortBy, sortDir, pageSize]);
 
   const totalPages = Math.max(1, Math.ceil(filteredSortedOpps.length / pageSize));
   const currentPage = Math.min(page, totalPages);
@@ -525,6 +527,10 @@ export function OpportunitiesView({
             activeFilterItems.length > 0 ? (
               <Button variant="secondary" size="sm" onClick={resetAllFilters}>
                 {t('common.resetFilters')}
+              </Button>
+            ) : scope.market || scope.place ? (
+              <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
+                {t('common.showEverywhere')}
               </Button>
             ) : undefined
           }

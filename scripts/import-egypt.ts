@@ -6,7 +6,7 @@
  * governorate, and an import batch that records every row.
  *
  * Ids are derived from the row (name + area), so re-running updates instead of
- * duplicating. Governorate ids match the app's own seed (eg_gov_*).
+ * duplicating. A deal keeps the stage it has reached. Governorate ids match the app's own seed (eg_gov_*).
  *
  * Usage: npx tsx scripts/import-egypt.ts <dir-with-tab-json> <workspace-id>
  */
@@ -208,7 +208,12 @@ let contacts = 0;
 
 for (const row of rows) {
   const norm = normalizeArabicText(row.nameAr);
-  const dedupeKey = `${norm}|ctr_eg`;
+  // The same name in another governorate is another property. The first one read keeps the key every
+  // earlier import used, so its ids do not change; a later one adds its governorate.
+  const nameKey = `${norm}|ctr_eg`;
+  const firstGovernorate = seen.get(nameKey);
+  const dedupeKey =
+    firstGovernorate && firstGovernorate !== row.governorateId ? `${nameKey}|${row.governorateId}` : nameKey;
   if (seen.has(dedupeKey)) {
     duplicates += 1;
     duplicateNames.push(`${row.nameAr} (${row.areaName})`);
@@ -220,7 +225,7 @@ for (const row of rows) {
     );
     continue;
   }
-  seen.set(dedupeKey, row.nameAr);
+  seen.set(dedupeKey, row.governorateId);
 
   const areaId = areaIdByKey.get(`${row.governorateId}|${normalizeArabicText(row.areaName)}`) ?? null;
   const companyId = stableId(`company:eg:${dedupeKey}|${row.areaName}`);
@@ -286,7 +291,7 @@ for (const row of rows) {
      values ($1,$2,$3,$4,'${SECTOR_ID}',$5,'new',null,null,'EGP',10,null,null,null,null,null,'open',$6,false,$7,$7)
      on conflict (id) do update set
        company_name = excluded.company_name, title = excluded.title,
-       stage_code = excluded.stage_code, import_batch_id = excluded.import_batch_id,
+       import_batch_id = excluded.import_batch_id,
        updated_at = excluded.updated_at`,
     [oppId, WORKSPACE, companyId, row.nameAr, `${row.nameAr} — Opportunity`.slice(0, 200), BATCH_ID, now],
   );

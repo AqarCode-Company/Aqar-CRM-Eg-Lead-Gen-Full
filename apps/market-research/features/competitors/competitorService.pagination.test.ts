@@ -77,7 +77,7 @@ describe('listCompetitors compatibility pagination', () => {
     expect(callApi).toHaveBeenCalledTimes(2);
     expect(callApi).toHaveBeenNthCalledWith(1, 'competitors-page', expect.objectContaining({
       ownerId: 'workspace-1',
-      filters: { search: 'match after 500', status: 'active', competitorType: 'agency', city: '' },
+      filters: { search: 'match after 500', status: 'active', competitorType: 'agency', city: '', place: '' },
       page: 1,
       pageSize: 100,
     }));

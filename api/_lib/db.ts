@@ -70,7 +70,7 @@ import {
 import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview } from './prospects.js';
 import { companyCard } from './companyCard.js';
 import { followupRestart, followupsList } from './followups.js';
-import { scopeClauses } from './scope.js';
+import { competitorScopeClauses, scopeClauses } from './scope.js';
 import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { auditHistoryPage } from './auditHistory.js';
 import { attachmentUpload, attachmentsPage } from './attachments.js';
@@ -1673,37 +1673,46 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
   }};
 }
 
-async function runBoard(user: AuthUser): Promise<DbApiResult> {
+export async function runBoard(
+  user: AuthUser,
+  scope: { market?: unknown; place?: unknown } = {},
+): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
+  // A deal is in the market and the place of its company.
+  const params: unknown[] = [user.uid];
+  const inScope = ['', ...scopeClauses(scope, 'c', (value) => '$' + params.push(value))].join(' and ');
+  const companyInScope = inScope
+    ? `t.company_id in (select c.id from crm.companies c where c.workspace_id = $1${inScope})`
+    : 'true';
 
   const [opportunities, companies, counts] = await Promise.all([
     client.query<{ doc: Record<string, unknown> }>(
       `select to_jsonb(t) as doc from crm.opportunities t
-        where t.workspace_id = $1 and t.is_deleted = false
+        where t.workspace_id = $1 and t.is_deleted = false and ${companyInScope}
         order by t.updated_at desc, t.id desc`,
-      [user.uid],
+      params,
     ),
     client.query<{ doc: Record<string, unknown> }>(
       `select jsonb_build_object(
-                'id', t.id,
-                'ownerId', t.workspace_id,
-                'nameAr', t.name_ar,
-                'nameEn', t.name_en,
-                'governorateId', t.governorate_id,
-                'countryId', t.country_id,
-                'cityId', t.city_id,
-                'areaId', t.area_id,
-                'regionLabel', t.region_label,
-                'propertyType', t.property_type,
-                'websiteStatus', t.website_status,
-                'currentStageCode', t.current_stage_code,
-                'updatedAt', t.updated_at
+                'id', c.id,
+                'ownerId', c.workspace_id,
+                'nameAr', c.name_ar,
+                'nameEn', c.name_en,
+                'governorateId', c.governorate_id,
+                'countryId', c.country_id,
+                'cityId', c.city_id,
+                'areaId', c.area_id,
+                'regionLabel', c.region_label,
+                'propertyType', c.property_type,
+                'websiteStatus', c.website_status,
+                'currentStageCode', c.current_stage_code,
+                'updatedAt', c.updated_at
               ) as doc
-         from crm.companies t
-        where t.workspace_id = $1 and t.is_deleted = false
-        order by t.updated_at desc, t.id desc`,
-      [user.uid],
+         from crm.companies c
+        where c.workspace_id = $1 and c.is_deleted = false${inScope}
+        order by c.updated_at desc, c.id desc`,
+      params,
     ),
     client.query<{
       companies: string;
@@ -2054,7 +2063,7 @@ async function runNotifications(user: AuthUser, body: NotificationsBody): Promis
 
 interface ContactsPageBody {
   page?: unknown; pageSize?: unknown; search?: unknown; langFilter?: unknown;
-  whatsappOnly?: unknown; primaryOnly?: unknown; sortBy?: unknown; sortDir?: unknown;
+  whatsappOnly?: unknown; primaryOnly?: unknown; market?: unknown; place?: unknown; sortBy?: unknown; sortDir?: unknown;
   cursor?: { sortValue?: unknown; id?: unknown } | null;
 }
 const CONTACT_SORT_COLUMNS: Record<string, string> = {
@@ -2091,7 +2100,7 @@ export function buildContactsCursorPredicate(
     ' and c.id ' + comparison + ' $' + idParam + '))';
 }
 
-async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<DbApiResult> {
+export async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
   const pageSize = Math.min(Math.max(Number(body.pageSize) || 25, 1), 100);
@@ -2107,6 +2116,8 @@ async function runContactsPage(user: AuthUser, body: ContactsPageBody): Promise<
   }
   if (body.whatsappOnly === true) filters.push('c.has_whatsapp = true');
   if (body.primaryOnly === true) filters.push('c.is_primary = true');
+  // A contact is in the market and the place of its company.
+  filters.push(...scopeClauses(body, 'company', (value) => '$' + params.push(value)));
   const search = typeof body.search === 'string'
     ? body.search.normalize('NFKC').trim().toLowerCase().replace(/\\s+/g, ' ').slice(0, 120)
     : '';
@@ -2477,7 +2488,7 @@ function competitorNormalizeSql(expression: string): string {
 }
 
 export interface CompetitorPageBody {
-  filters?: { search?: unknown; status?: unknown; competitorType?: unknown; city?: unknown };
+  filters?: { search?: unknown; status?: unknown; competitorType?: unknown; city?: unknown; place?: unknown };
   page?: unknown;
   pageSize?: unknown;
 }
@@ -2489,7 +2500,7 @@ export interface CompetitorPageBody {
  * and tatweel dropped), applied in SQL, so a query never pulls the workspace's competitors into the
  * browser to filter them there.
  */
-async function runCompetitorsPage(user: AuthUser, body: CompetitorPageBody): Promise<DbApiResult> {
+export async function runCompetitorsPage(user: AuthUser, body: CompetitorPageBody): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
   const filters = body.filters && typeof body.filters === 'object' ? body.filters : {};
@@ -2502,6 +2513,7 @@ async function runCompetitorsPage(user: AuthUser, body: CompetitorPageBody): Pro
     return '$' + params.length;
   };
 
+  clauses.push(...competitorScopeClauses(filters, 't', add));
   const search = typeof filters.search === 'string' ? filters.search.trim() : '';
   if (search) {
     const needle = add(
@@ -2949,7 +2961,7 @@ export async function handleDbAction(
       case 'write':
         return await runWrite(auth, payload as { ops?: WriteOp[] });
       case 'board':
-        return await runBoard(auth);
+        return await runBoard(auth, payload as { market?: unknown; place?: unknown });
       case 'dashboard':
         return await runDashboard(auth, payload as DashboardBody);
       case 'reference-data':

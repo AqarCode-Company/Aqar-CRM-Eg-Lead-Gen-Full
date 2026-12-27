@@ -4,7 +4,7 @@ import type { AppShellProps } from './AppShell';
 import type { ShellNotificationSnapshot } from './ShellNotifications';
 import { DEFAULT_APP_URLS } from './apps';
 import { syncScope } from './scope';
-import type { ScopeOptions } from './ShellScope';
+import type { ScopeOptions } from './ScopeFields';
 import { useShellRecordSearch, type ShellSearch } from './useShellRecordSearch';
 
 /** A screen that changed a follow-up fires this, and the bell counts again. */

@@ -44,8 +44,14 @@ test('takes a research project from a question to a report', async ({ page }) =>
 
   await page.getByRole('button', { name: 'مشروع جديد' }).click();
   await field('العنوان').getByRole('textbox').fill(TITLE);
+  await pick('السوق', 'الفنادق والضيافة');
+  await pick('الدولة', 'مصر');
+  await pick('الاتجاه', 'الشمال');
   await dialog.getByRole('button', { name: 'حفظ' }).click();
   await expect(page.getByRole('heading', { name: TITLE })).toBeVisible();
+  // The market and place are read back from the server, not kept by the form.
+  await expect(page.getByRole('definition').filter({ hasText: 'الفنادق والضيافة' })).toBeVisible();
+  await expect(page.getByRole('definition').filter({ hasText: 'الشمال · مصر' })).toBeVisible();
 
   // The server, not the screen, refuses to start a project that asks nothing.
   await page.getByRole('button', { name: 'ابدأ البحث' }).click();

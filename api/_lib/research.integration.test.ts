@@ -58,6 +58,55 @@ describe.skipIf(!databaseUrl)('research projects (PostgreSQL)', () => {
     }
   });
 
+  it('stores the market and the place, and lists a study under everything that contains it', async () => {
+    const key = (name: string) => `${wsA}-${name}`;
+    for (const owner of [wsA, wsB]) {
+      const own = (name: string) => `${owner}-${name}`;
+      await pool.query(
+        `insert into crm.sectors (id, workspace_id, code, name_ar, name_en, level, parent_id) values
+           ($2, $1, 'stays', 'إقامة', 'Stays', 'business', null), ($3, $1, 'small', 'صغيرة', 'Small', 'niche', $2),
+           ($4, $1, 'hotels', 'فنادق', 'Hotels', 'type', $3)`,
+        [owner, own('stays'), own('small'), own('hotels')],
+      );
+      await pool.query(
+        "insert into crm.countries (id, workspace_id, code, name_ar, name_en, currency) values ($1, $2, 'EG', 'مصر', 'Egypt', 'EGP')",
+        [own('eg'), owner],
+      );
+      await pool.query(
+        `insert into crm.regions (id, workspace_id, country_id, name_ar, name_en, level, parent_id, direction) values
+           ($2, $1, $4, 'جنوب سيناء', 'South Sinai', 'governorate', null, 'east'), ($3, $1, $4, 'دهب', 'Dahab', 'city', $2, null)`,
+        [owner, own('sinai'), own('dahab'), own('eg')],
+      );
+    }
+    const save = (input: Record<string, unknown>) => research.researchProjectSave(userA, { title: 'Scoped', ...input });
+    const dahab = idOf(await save({ market: key('hotels'), place: key('dahab') }));
+    const east = idOf(await save({ market: key('small'), place: `${key('eg')}:east` }));
+    const listed = async (scope: Record<string, string>) => {
+      const answer = await research.researchProjectsPage(userA, scope);
+      return (answer.body as { projects: { id: string }[] }).projects.map((row) => row.id).sort();
+    };
+
+    expect((await read(dahab)).project).toMatchObject({ market: key('hotels'), place: key('dahab'), placeEn: 'Dahab', marketEn: 'Hotels' });
+    expect((await read(east)).project).toMatchObject({ place: `${key('eg')}:east`, direction: 'east', placeEn: 'Egypt' });
+    expect(await listed({ market: key('stays'), place: `${key('eg')}:east` })).toEqual([dahab, east].sort());
+    expect(await listed({ place: key('eg') })).toEqual([dahab, east].sort());
+    expect(await listed({ place: key('sinai') })).toEqual([dahab]);
+    expect(await listed({ market: key('hotels') })).toEqual([dahab]);
+    expect(await listed({ place: `${key('eg')}:west` })).toEqual([]);
+
+    // A request that does not name the place leaves it, and an empty one clears it.
+    idOf(await research.researchProjectSave(userA, { id: dahab, title: 'Renamed' }));
+    expect((await read(dahab)).project).toMatchObject({ place: key('dahab') });
+    idOf(await research.researchProjectSave(userA, { id: dahab, place: `${key('eg')}:east` }));
+    expect((await read(dahab)).project).toMatchObject({ place: `${key('eg')}:east`, market: key('hotels') });
+    idOf(await research.researchProjectSave(userA, { id: dahab, market: '', place: '' }));
+    expect((await read(dahab)).project).toMatchObject({ place: null, market: null });
+
+    expect(refusal(await save({ market: `${wsB}-hotels` }))).toEqual([400, 'bad_market']);
+    expect(refusal(await save({ place: `${wsB}-dahab` }))).toEqual([400, 'bad_place']);
+    expect(refusal(await save({ place: `${key('sinai')}:east` }))).toEqual([400, 'bad_place']);
+  });
+
   it('runs from a question to a conclusion, and keeps every test of a hypothesis', async () => {
     const id = await newProject();
     expect(refusal(await research.researchProjectTransition(userA, { id, transition: 'start' }))).toEqual([409, 'question_required']);

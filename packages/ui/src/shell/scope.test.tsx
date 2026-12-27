@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
 import { setScope, syncScope, useScope } from './scope';
-import { placeParts, treePaths, type ScopeOptions } from './ShellScope';
+import { placeParts, treePaths, type ScopeOptions } from './ScopeFields';
 
 const go = (url: string) => window.history.pushState(null, '', url);
 

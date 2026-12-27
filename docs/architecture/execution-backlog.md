@@ -144,7 +144,7 @@ Moves Phase 6 (8 criteria). In this order: handover and onboarding attach to a d
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
 | B-45 | "Sales Handover" | Not met | None; `docs/domain/sales-customer-lifecycle.md` describes the lifecycle but nothing implements the handover | One action that creates a delivery project from a won opportunity, keeping the canonical `company_id` | DEC-01 | one action, one route |
-| B-46 | "Client Onboarding" | Not met | None | An onboarding checklist on the delivery project, not a second entity | DEC-01 | one migration column set, one route section |
+| B-46 | "Client Onboarding" | Built | `0052`, `delivery-onboarding-start`, the onboarding list on `/projects` | An onboarding checklist on the delivery project, not a second entity | DEC-01 | one migration column set, one route section |
 | B-50 | "Client Documents" | Not met | None | Reuse the attachments pattern already in `apps/crm-sales` (the company detail tab) against the project | DEC-01 | one route section, one upload path |
 | B-51 | "Support Cases" | Not met | None | Out of scope unless DEC-10 says otherwise; if in scope, one migration plus one route | DEC-10 | one migration, one route |
 | B-52 | "SLA Management" | Not met | None | Same as B-51 | DEC-10 | one migration |

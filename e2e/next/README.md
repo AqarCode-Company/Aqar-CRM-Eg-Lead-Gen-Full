@@ -44,6 +44,7 @@ All seven apps have a journey; adding another surface is a spec and, for a visua
 | `specs/ideas.journey.e2e.mjs` | Signed out, `/ideas` shows the sign-in form. Signing in lands on the seeded ideas. Creating an idea through the dialog writes a draft row; submitting it with the screen's own button moves that row to `submitted` in PostgreSQL, and a reload shows what the row holds. Scoring it from its record then shows both changes on the history tab. |
 | `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844, and one seeded idea at 1440x900. |
 | `specs/shell-sidebar.visual.e2e.mjs` | The shell sidebar's seven sections as they first render, and with a collapsed section opened. |
+| `specs/delivery-success.onboarding.journey.e2e.mjs` | A project's onboarding starts from the usual steps, steps are settled and added, and the rows are read back from PostgreSQL apart from the qualification criteria. |
 | `specs/{crm-sales,commercial-hub,delivery-success,solution-studio,growth-operations}.journey.e2e.mjs` | One journey per app, described in the table above. |
 | `specs/growth-operations.imports.journey.e2e.mjs` | A small CSV is checked, imported and undone: the new company and its contact go, and the updated company is back as it was. An import refused half way is recorded as failed and can be undone. |
 | `specs/growth-operations.campaigns.journey.e2e.mjs` | A draft is saved with its targets, reopened and approved. An audience over the limit is refused, not cut. |

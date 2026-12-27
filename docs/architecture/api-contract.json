@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T01:36:21.858Z",
+  "generatedAt": "2026-12-27T01:44:35.477Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1779,6 +1779,14 @@
     {
       "action": "delivery-checklist-save",
       "handler": "deliveryChecklistSave",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-onboarding-start",
+      "handler": "deliveryOnboardingStart",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

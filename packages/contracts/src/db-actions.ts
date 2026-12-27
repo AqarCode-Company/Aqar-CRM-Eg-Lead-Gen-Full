@@ -183,6 +183,7 @@ export const DB_ACTIONS = [
   "delivery-project-link",
   "delivery-checklist-page",
   "delivery-checklist-save",
+  "delivery-onboarding-start",
   "commercial-proposals",
   "commercial-proposal-get",
   "commercial-proposal-save",

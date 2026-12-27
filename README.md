@@ -84,7 +84,7 @@ apps/          the seven Next.js applications
 packages/      ui, design-tokens, auth, api-client, contracts, i18n, permissions and more
 api/           the API: Vercel functions, and the shared handlers in api/_lib
 server.ts      the same API under Express, for local work
-db/            versioned SQL migrations (0000–0061), each with a rollback
+db/            versioned SQL migrations (0000–0062), each with a rollback
 e2e/ tests/    browser journeys, and unit and contract tests
 scripts/       checks, generators, seeds and the local rig
 docs/          documentation, indexed in docs/README.md

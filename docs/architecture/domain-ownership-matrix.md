@@ -23,6 +23,8 @@
 | Market need / pain | `crm.market_needs`, `crm.market_pains`; the pain found at one client in `crm.company_pains` | Migration 0001; market, system and size in 0061 | Market intelligence | Reuse for problem validation if semantics fit |
 | Market system | `crm.market_systems` | Migration 0061; the API and the screen follow in their own change | None yet | One row joins a market to its pains, needs, dated changes and the service of ours that solves them; competitor coverage is counted from `competitor_services`, never stored |
 | Market update | `crm.market_updates` | Migration 0061 | None yet | A dated change in a market, cited to `crm.evidence_sources` |
+| Market price package | `crm.price_packages` | Migration 0062; the API and the screens follow in their own change | Commercial Hub | A bundle of a published plan and add-ons sold in one market for one price, with a floor it is never sold below |
+| Market price offer | `crm.price_promotions` | Migration 0062; the API and the screens follow in their own change | Commercial Hub | A dated offer, a percentage or an amount, for a market or a package; a proposal records the package and the offer it was priced with |
 | Competitor finding | `crm.competitor_findings` | Migration 0001 | Competitor insights | Keep as findings; do not overload as generic research project |
 | Campaign / ICP | Migration 0007 / 0009 | `api/_lib/campaigns.ts`, feature routes | Campaigns | Reuse; verify schema and relations before expanding |
 | Communications / templates | Migration 0008 and later channel migrations | `api/_lib/comms.ts`, `messageTemplates.ts`, channel modules | Channels / social / comms | Reuse; keep outbound consent and audit rules |

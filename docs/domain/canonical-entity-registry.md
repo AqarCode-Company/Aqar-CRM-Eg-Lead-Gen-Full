@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **112 distinct tables** in schema `crm` across migrations `0000`–`0061` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, and proposal templates and client links in `0055`).
+- **114 distinct tables** in schema `crm` across migrations `0000`–`0062` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, and proposal templates and client links in `0055`).
 - **72 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -71,7 +71,7 @@ All entries are **current canonical storage** unless marked otherwise.
 | Competitor market presence | `crm.competitor_market_presence` | 0001 | Workspace | Region IDs are plain text, not FKs. |
 | Competitor digital presence | `crm.competitor_digital_presence` | 0001 | Workspace | |
 | Competitor tech claim | `crm.competitor_tech_claims` | 0001 | Workspace | |
-| Competitor pricing observation | `crm.competitor_pricing_observations` | 0001 | Workspace | Optional link to a service. |
+| Competitor pricing observation | `crm.competitor_pricing_observations` | 0001, 0062 | Workspace | Optional link to a service and to the market system it prices; one row is one package, with its unit, the regular price an offer is cut from and the offer's last day. |
 | Competitor review | `crm.competitor_reviews` | 0001 | Workspace | |
 | Evidence source | `crm.evidence_sources` | 0001 | Workspace | Canonical provenance owner. |
 | Competitor evidence link | `crm.competitor_evidence_links` | 0001 | Workspace | Polymorphic `entity_type` + `entity_id`; not referentially enforceable. |
@@ -80,6 +80,8 @@ All entries are **current canonical storage** unless marked otherwise.
 | Market pain | `crm.market_pains` | 0001, 0061 | Workspace | May reference an evidence source, a market and the main system that answers it. |
 | Market system | `crm.market_systems` | 0061 | Workspace | A system a market runs on; may name one published plan or add-on that delivers it. |
 | Market update | `crm.market_updates` | 0061 | Workspace | A dated change in a market; may reference a system and an evidence source. |
+| Price package | `crm.price_packages` | 0062 | Workspace | A bundle of one published plan and add-ons for one market, priced below its parts and never below its floor. |
+| Price offer | `crm.price_promotions` | 0062 | Workspace | A dated offer for a market or a package; a proposal may name the package and the offer it was priced with. |
 | Client pain | `crm.company_pains` | 0061 | Workspace | A market pain suspected, confirmed or denied at one company. |
 | Competitor finding | `crm.competitor_findings` | 0001 | Workspace | Interpreted conclusion; may convert to an opportunity. |
 | Company field source | `crm.company_field_sources` | 0006 | Workspace | Provenance for assistant-enriched company fields. |

@@ -2,11 +2,11 @@
 --
 -- Destroys the businesses and niches somebody created and the direction of every governorate. It
 -- refuses while a business or a niche exists, because without its level such a row would come back as
--- one more flat sector in every list. The refusal is inside the transaction, so nothing after it runs
--- even from a client that carries on past an error. Types stay, and every record that points at one is
--- unaffected.
+-- one more flat sector in every list. The refusal aborts the transaction `scripts/apply-migrations.mjs`
+-- wraps every file in, so nothing after it runs; a hand-run rollback must use `psql -1` (or a client
+-- with ON_ERROR_STOP) for the same guarantee, because this file does not open its own. Types stay, and
+-- every record that points at one is unaffected.
 
-begin;
 
 do $$
 begin
@@ -24,4 +24,3 @@ alter table crm.sectors drop constraint if exists sectors_level_check;
 alter table crm.sectors drop column if exists parent_id;
 alter table crm.sectors drop column if exists level;
 
-commit;

@@ -14,7 +14,6 @@
 --   create table crm.competitor_findings_backup as select * from crm.competitor_findings;
 --   create table crm.import_batches_backup as select * from crm.import_batches where entity_type <> 'company';
 
-begin;
 
 drop table if exists crm.competitor_findings;
 drop table if exists crm.market_pains;
@@ -36,4 +35,3 @@ alter table crm.import_batches drop column if exists entity_type;
 
 delete from crm.schema_migrations where version = '0001_competitor_intelligence';
 
-commit;

@@ -9,7 +9,8 @@
 | Domain / concept | Verified canonical storage | Existing API/service evidence | Frontend surface | Direction |
 |---|---|---|---|---|
 | Workspace / tenancy | `crm.workspaces` | `api/_lib/db.ts`, token auth and DB handlers | Authenticated app shell | Reuse; enforce in every new domain |
-| Sector taxonomy | `crm.sectors` | Reference data and `createSector` in `crmService.ts` | Settings/reference data; used by companies and opportunities | Reuse; no second industry taxonomy |
+| Market tree (business, niche, type) | `crm.sectors`, `level` and `parent_id` | Reference data and `createSector` in `crmService.ts` | Settings/reference data; companies, opportunities and stages point at a type | Reuse; no second industry taxonomy |
+| Place tree (country, direction, governorate, city or markaz, village or block) | `crm.countries`, `crm.regions`; the direction is a column of a governorate | Reference data and `createRegion` in `crmService.ts` | Settings/reference data; used by companies and competitor presence | Reuse; no second place list |
 | Company / organization | `crm.companies` | Company CRUD in `crmService.ts` | `/companies`, company detail | Reuse for prospect/client organization; distinguish lifecycle role with explicit attributes/relations if required |
 | Contact | `crm.contacts` | Contact CRUD in `crmService.ts` | `/contacts` and company detail | Reuse |
 | Opportunity | `crm.opportunities` | Opportunity listing/create/stage transition in `crmService.ts` | `/opportunities` | Reuse; do not equate with Idea |

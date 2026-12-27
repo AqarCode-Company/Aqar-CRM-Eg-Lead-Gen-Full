@@ -67,6 +67,7 @@ All entries are **current canonical storage** unless marked otherwise.
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|
 | Competitor | `crm.competitors` | 0001 | Workspace | Soft delete. Distinct from Company; linked through `competitor_company_links`. |
+| Competitor market | `crm.competitor_markets` | 0063 | Workspace | One row per competitor and market it works in; a market filed at a niche covers every type under it. |
 | Competitor service | `crm.competitor_services` | 0001 | Workspace | |
 | Competitor market presence | `crm.competitor_market_presence` | 0001 | Workspace | Region IDs are plain text, not FKs. |
 | Competitor digital presence | `crm.competitor_digital_presence` | 0001 | Workspace | |

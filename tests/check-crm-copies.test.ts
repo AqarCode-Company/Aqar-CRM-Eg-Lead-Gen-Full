@@ -66,6 +66,20 @@ describe('CRM copy drift guard scope', () => {
     ]);
   });
 
+  it('tracks the published price kit, not only the CRM helpers', async () => {
+    // The drift test for the published prices imports the copy beside it, so a divergence between
+    // the app's kit and the root one left that test passing while the two files said different
+    // things - and these constants are what the issue path writes into a proposal's VAT snapshot.
+    root = await mkdtemp(join(tmpdir(), 'crm-copy-kit-'));
+    const kit = { client_facing: { tax: { rate_percent: 14 }, currency: 'EGP' } };
+    await write(root, 'apps/app-a/features/websites/data/kit.export.json', JSON.stringify(kit, null, 2));
+    await write(root, 'src/features/websites/data/kit.export.json', JSON.stringify({ ...kit, client_facing: { ...kit.client_facing, currency: 'EGP ' } }, null, 2));
+
+    expect(checkCrmCopies(root).problems).toEqual([
+      'kit.export.json: apps/app-a/features/websites/data/kit.export.json differs from src/features/websites/data/kit.export.json',
+    ]);
+  });
+
   it('does not call a differing module specifier drift', async () => {
     // Each tree imports its own neighbours: the root app has ./normalization and ../types/crm, an
     // app has @aqar/shared-utils and ./types. The code is what has to agree.

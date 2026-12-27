@@ -33,6 +33,18 @@ describe('opening a saved draft', () => {
     expect(form.settings.windowStart).toBeTruthy();
   });
 
+  it('gives back the market and place its audience was drawn from, and none for an older draft', () => {
+    const base = { steps: [], targets: [] };
+    const scoped = campaignFormOf({
+      ...base,
+      campaign: { id: 'c2', name: 'n', status: 'draft', country_code: 'EG', icp: { scope: { market: 'hotels', place: 'eg:north' } }, settings: {} },
+    });
+    expect(scoped.scope).toEqual({ market: 'hotels', place: 'eg:north' });
+    expect(scoped.profile).not.toHaveProperty('scope');
+    const older = campaignFormOf({ ...base, campaign: { id: 'c3', name: 'n', status: 'draft', country_code: 'EG', icp: {}, settings: {} } });
+    expect(older.scope).toEqual({ market: '', place: '' });
+  });
+
   it('rebuilds the hand edits, so the list on screen is the stored one', () => {
     const { added, removed } = listEdits(['a', 'b'], ['b', 'c']);
     expect([...added]).toEqual(['b', 'c']);

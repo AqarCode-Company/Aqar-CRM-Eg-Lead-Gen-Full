@@ -73,8 +73,14 @@ export interface OfferSource {
   verification_status: string;
 }
 
-export async function fetchCampaignSignals(): Promise<CompanySignalsRow[]> {
-  const response = await callApi<{ companies: CompanySignalsRow[] }>('campaign-signals', {});
+/** A market and a place, none meaning all; the audience is drawn from it (BR-68). */
+export interface AudienceScope {
+  market: string;
+  place: string;
+}
+
+export async function fetchCampaignSignals(scope: AudienceScope): Promise<CompanySignalsRow[]> {
+  const response = await callApi<{ companies: CompanySignalsRow[] }>('campaign-signals', scope);
   return response.companies ?? [];
 }
 
@@ -94,7 +100,7 @@ export async function saveCampaign(input: {
   goal?: string;
   countryCode: string;
   timezone: string;
-  icp: IcpProfile;
+  icp: IcpProfile & { scope?: AudienceScope };
   settings: SendPolicySettings;
   offer: OfferInput;
   steps: CampaignStepInput[];
@@ -127,7 +133,7 @@ export interface CampaignDetail {
     name: string;
     status: string;
     country_code: string | null;
-    icp: (Partial<IcpProfile> & { offer?: Partial<OfferInput> }) | null;
+    icp: (Partial<IcpProfile> & { offer?: Partial<OfferInput>; scope?: Partial<AudienceScope> }) | null;
     settings: Partial<SendPolicySettings> | null;
   };
   steps: Array<{
@@ -140,8 +146,9 @@ export interface CampaignDetail {
   targets: Array<{ company_id: string | null }>;
 }
 
-export async function fetchCampaigns(): Promise<CampaignSummary[]> {
-  const response = await callApi<{ campaigns: CampaignSummary[] }>('campaigns', {});
+/** The campaigns that reach a company in the market and place; none means all. */
+export async function fetchCampaigns(scope: AudienceScope): Promise<CampaignSummary[]> {
+  const response = await callApi<{ campaigns: CampaignSummary[] }>('campaigns', scope);
   return response.campaigns ?? [];
 }
 

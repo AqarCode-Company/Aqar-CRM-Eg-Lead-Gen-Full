@@ -198,6 +198,36 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     expect((await insights({})).coverage).toMatchObject({ openNeeds: 2, openFindings: 2 });
   });
 
+  it('draws a campaign audience from the market and place, and lists a campaign where it reaches', async () => {
+    const campaigns = await import('./campaigns');
+    const audience = async (scope: { market?: string; place?: string }) =>
+      (
+        (await campaigns.campaignSignals(user, scope)).body as { companies: { id: string }[] }
+      ).companies.map((row) => row.id.replace(`${ws}-`, '')).sort();
+    expect(await audience({})).toEqual(['c1', 'c2', 'c3']);
+    expect(await audience({ market: id('hotels'), place: id('alex') })).toEqual(['c1', 'c3']);
+    expect(await audience({ place: `${id('eg')}:south` })).toEqual(['c2']);
+
+    const save = async (name: string, company: string) =>
+      (
+        await campaigns.saveCampaign(user, {
+          name,
+          steps: [{ channel: 'email', register: 'casual', body: 'Hello' }],
+          targets: [{ companyId: id(company), channel: 'email', tier: 'A' }],
+        })
+      ).body as { id: string };
+    const north = await save('North hotels', 'c3');
+    const south = await save('South travel', 'c2');
+    const listed = async (scope: { market?: string; place?: string }) =>
+      ((await campaigns.listCampaigns(user, scope)).body as { campaigns: { id: string }[] }).campaigns
+        .map((row) => row.id)
+        .sort();
+    expect(await listed({})).toEqual([north.id, south.id].sort());
+    expect(await listed({ market: id('stays'), place: `${id('eg')}:north` })).toEqual([north.id]);
+    expect(await listed({ place: id('luxor') })).toEqual([south.id]);
+    expect(await listed({ market: `${other}-hotels` })).toEqual([]);
+  });
+
   it('reads a business and a niche as every type under them', async () => {
     expect(await read({ market: id('proptech') })).toEqual(['c1', 'c3']);
     expect(await read({ market: id('stays') })).toEqual(['c1', 'c3']);

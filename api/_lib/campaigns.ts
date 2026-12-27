@@ -9,6 +9,7 @@
 import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
+import { scopeClauses } from './scope.js';
 
 function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === 'object' && !Array.isArray(value)
@@ -30,13 +31,16 @@ function num(value: unknown): number | null {
  * small fields, which is cheaper than scoring on the server and keeps one implementation of the
  * rules in the browser and in the tests.
  */
-export async function campaignSignals(user: AuthUser): Promise<DbApiResult> {
+export async function campaignSignals(user: AuthUser, body: unknown = {}): Promise<DbApiResult> {
+  // The audience is drawn from the market and place the campaign is for (BR-68), none meaning all.
+  const params: unknown[] = [user.uid];
+  const clauses = scopeClauses(asRecord(body), 'c', (value) => `$${params.push(value)}`);
   const result = await getDbPool().query(
-    `select id, name_ar, property_type, region_label, website_status, website, phone, email, notes
-       from crm.companies
-      where workspace_id = $1 and is_deleted = false
-      order by name_ar`,
-    [user.uid],
+    `select c.id, c.name_ar, c.property_type, c.region_label, c.website_status, c.website, c.phone, c.email, c.notes
+       from crm.companies c
+      where ${['c.workspace_id = $1', 'c.is_deleted = false', ...clauses].join(' and ')}
+      order by c.name_ar`,
+    params,
   );
   return { status: 200, body: { companies: result.rows, count: result.rows.length } };
 }
@@ -289,13 +293,21 @@ export async function saveCampaign(user: AuthUser, body: unknown): Promise<DbApi
   }
 }
 
-export async function listCampaigns(user: AuthUser): Promise<DbApiResult> {
+export async function listCampaigns(user: AuthUser, body: unknown = {}): Promise<DbApiResult> {
+  // A campaign is in a market and place when one of the companies it reaches is (BR-68).
+  const params: unknown[] = [user.uid];
+  const clauses = scopeClauses(asRecord(body), 'co', (value) => `$${params.push(value)}`);
+  const inScope = clauses.length
+    ? `and exists (select 1 from crm.campaign_targets st
+                    join crm.companies co on co.workspace_id = st.workspace_id and co.id = st.company_id
+                   where st.workspace_id = c.workspace_id and st.campaign_id = c.id and ${clauses.join(' and ')})`
+    : '';
   const result = await getDbPool().query(
     `select c.id, c.name, c.status, c.country_code, c.timezone, c.created_at, c.updated_at,
             (select count(*)::int from crm.campaign_targets t where t.campaign_id = c.id and t.workspace_id = c.workspace_id) targets,
             (select count(*)::int from crm.campaign_steps s where s.campaign_id = c.id and s.workspace_id = c.workspace_id) steps
-       from crm.campaigns c where c.workspace_id = $1 order by c.updated_at desc limit 50`,
-    [user.uid],
+       from crm.campaigns c where c.workspace_id = $1 ${inScope} order by c.updated_at desc limit 50`,
+    params,
   );
   return { status: 200, body: { campaigns: result.rows } };
 }

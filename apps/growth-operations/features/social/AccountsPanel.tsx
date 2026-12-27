@@ -70,7 +70,7 @@ export function AccountsPanel() {
 
   useEffect(() => {
     void load();
-    fetchCampaignSignals()
+    fetchCampaignSignals({ market: '', place: '' })
       .then((rows) => setCompanies(rows))
       .catch(() => setCompanies([]));
   }, [load]);

@@ -47,7 +47,8 @@ permissions:
 jobs:
   deploy:
     name: Deploy what changed
-    if: github.ref == 'refs/heads/main'
+    # Only main is ever deployed. A dry run creates nothing, so it may check the token from a branch.
+    if: github.ref == 'refs/heads/main' || inputs.dry_run
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:

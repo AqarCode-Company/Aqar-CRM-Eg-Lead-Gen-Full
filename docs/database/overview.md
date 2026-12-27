@@ -13,7 +13,6 @@
 
 The repository uses versioned SQL migrations (`0000` through `0061`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, `0038` adds capability-specific evidence links, `0039` tenant-qualifies seeded constant ids, and `0040` adds the Solution Studio brief, requirements and risks tables, and `0041` adds the Delivery & Success project, milestone and deliverable tables, `0042` adds the Commercial Hub proposal table, `0043` stores the tax line a proposal was issued under, `0045` links a solution brief to the commercial proposal it produced, `0046` links a delivery project to the company and the opportunity that sold it and adds the qualification checklist, and `0047` adds the Solution Studio feature and delivery blueprint tables:
 
-- `0061_market_systems` — Adds the systems a market runs on, its dated changes and the pains found at a client, and files each pain and need under a market and a system.
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
 - `0002`–`0005` — AI Assistant, providers, skills, and provider test tracking
@@ -42,6 +41,7 @@ The repository uses versioned SQL migrations (`0000` through `0061`), each paire
 - `0053_research_projects` — Adds the research project, its items (objectives, questions, hypotheses, conclusions), findings with their cited sources, and hypothesis validations.
 - `0054_delivery_project_one_per_opportunity` — One delivery project per won opportunity: a unique index on the workspace and opportunity. Where duplicates exist, the earliest project keeps the link and the later ones lose it.
 - `0055_proposal_templates_and_client_links` — Adds proposal templates, which keep choices and no price, and the revocable, expiring link a client opens to decide an issued proposal. The link is stored as a hash.
+- `0061_market_systems` — Adds the systems a market runs on, its dated changes and the pains found at a client, and files each pain and need under a market and a system.
 - `0050_commercial_catalog_approval` — Adds commercial catalog entries and internal proposal approval.
 - `0049_solution_brief_versions` — Stores immutable brief versions and alternatives.
 - `0048_blueprint_step_order` — Makes step positions deferrable for atomic swaps.

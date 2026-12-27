@@ -172,7 +172,10 @@ const FAILURES: Record<SearchFailure, { status: number; error: string }> = {
 
 const text = (value: unknown): string => (typeof value === 'string' && value.length <= 200 ? value.trim() : '');
 const refusal = (status: number, code: string, error: string): DbApiResult => ({ status, body: { code, error } });
-const apiKey = (): string => (process.env.TAVILY_API_KEY ?? '').trim();
+
+function apiKey(): string {
+  return (process.env.TAVILY_API_KEY ?? '').trim();
+}
 
 interface StudyScope {
   market: string;

@@ -5,13 +5,29 @@ import { useI18n } from '@aqar/i18n';
 import { formatNumber } from '@aqar/ui/formatting';
 import { Alert, FormGrid, Grid, Page } from '@aqar/ui/layout';
 import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
+import { useScope } from '@aqar/ui/shell/scope';
 import { SectionCard, SplitLayout, SummaryLine } from '@aqar/ui/workspace';
 import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 import { buildQuote, PricingError } from '../websites/pricing';
 import { pricingCatalogueUrl } from '../websites/pricingCatalogue';
 import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 import { ProposalTemplates } from './ProposalTemplates';
+import type { MarketPricing } from '../market-pricing/pricingService';
+import { offersFor, packageOfferDiscount } from './packageOffer';
 import type { ProposalClient } from './proposalService';
+
+/** What the server says when a package or an offer no longer holds (BR-60), in words a seller acts on. */
+const OFFER_REFUSALS: Record<string, { ar: string; en: string }> = {
+  offer_not_running: { ar: 'العرض ده خلص أو لسه مابدأش. اختار عرض تاني أو من غير عرض.', en: 'That offer is not running today. Pick another or none.' },
+  offer_used_up: { ar: 'العرض ده خد عدد العملاء بتاعه.', en: 'That offer has reached its number of clients.' },
+  offer_not_for_package: { ar: 'العرض ده مش للباقة دي.', en: 'That offer is not for this package.' },
+  below_package_floor: { ar: 'العرض ده بينزل الباقة تحت أرضيتها.', en: 'That offer takes the package below its floor.' },
+  package_mismatch: { ar: 'الاختيارات مبقتش هي الباقة. رجّع إضافاتها أو شيل الباقة.', en: 'The choices are no longer the package. Put its add-ons back or remove it.' },
+  offer_discount_mismatch: { ar: 'سعر الباقة أو العرض اتغير. افتح العرض من جديد.', en: 'The package or offer price changed. Open the composer again.' },
+  validity_past_offer: { ar: 'مدة العرض أطول من آخر يوم في العرض.', en: 'The proposal would outlast the offer.' },
+  bad_package: { ar: 'الباقة دي مبقتش متاحة.', en: 'That package is no longer offered.' },
+  bad_offer: { ar: 'العرض ده مش موجود.', en: 'That offer does not exist.' },
+};
 
 /**
  * The screen the next proposal is composed on: the choices in the wide column, and the running
@@ -33,7 +49,10 @@ export function ProposalComposer({
   const ar = locale === 'ar';
   const [saving, setSaving] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
-  const [published, setPublished] = useState<{ plans: WebsitePlan[]; addons: WebsiteAddon[] } | null>(null);
+  const [published, setPublished] = useState<{
+    plans: WebsitePlan[];
+    addons: WebsiteAddon[];
+  } | null>(null);
   const [catalogueError, setCatalogueError] = useState(false);
   const [clientName, setClientName] = useState('');
   const [tierId, setTierId] = useState('start');
@@ -43,10 +62,66 @@ export function ProposalComposer({
   const [discountValue, setDiscountValue] = useState('');
   const [discountReason, setDiscountReason] = useState('');
   const [discountActor, setDiscountActor] = useState('');
+  const scope = useScope();
+  const [market, setMarket] = useState<MarketPricing | null>(null);
+  const [packageId, setPackageId] = useState('');
+  const [promotionId, setPromotionId] = useState('');
+
+  // The market in the top bar names its packages and running offers. Without a market, or a client
+  // that can read them, the composer is the plain price list it always was.
+  useEffect(() => {
+    setMarket(null);
+    setPackageId('');
+    setPromotionId('');
+    if (!scope.market || !client.market) return;
+    let live = true;
+    client
+      .market(scope.market)
+      .then((next) => {
+        if (live) setMarket(next);
+      })
+      .catch(() => {
+        if (live) setMarket(null);
+      });
+    return () => {
+      live = false;
+    };
+  }, [scope.market, client]);
+
+  const packages = useMemo(() => (market?.packages ?? []).filter((entry) => entry.isActive), [market]);
+  const chosenPackage = packages.find((entry) => entry.id === packageId) ?? null;
+  const offers = useMemo(() => offersFor(market?.promotions ?? [], chosenPackage), [market, chosenPackage]);
+  const chosenOffer = offers.find((entry) => entry.id === promotionId) ?? null;
+  const deal = useMemo(() => {
+    if (!published) return null;
+    const plan = published.plans.find((entry) => entry.id === tierId);
+    return packageOfferDiscount({
+      pkg: chosenPackage,
+      promotion: chosenOffer,
+      tierPrice: plan?.priceEgp ?? 0,
+      addonPrices: new Map(published.addons.map((addon) => [addon.id, addon.priceEgp])),
+      ar,
+    });
+  }, [published, tierId, chosenPackage, chosenOffer, ar]);
+
+  const choosePackage = (id: string) => {
+    setPackageId(id);
+    const next = packages.find((entry) => entry.id === id);
+    if (next) {
+      if (next.planId) setTierId(next.planId);
+      setAddonIds((previous) => (next.planId ? [...next.addonIds] : [...new Set([...previous, ...next.addonIds])]));
+    }
+    if (promotionId && !offersFor(market?.promotions ?? [], next ?? null).some((offer) => offer.id === promotionId)) {
+      setPromotionId('');
+    }
+  };
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch(pricingCatalogueUrl(), { cache: 'no-store', signal: controller.signal })
+    fetch(pricingCatalogueUrl(), {
+      cache: 'no-store',
+      signal: controller.signal,
+    })
       .then(async (response) => {
         if (!response.ok) throw new Error('Pricing unavailable');
         const payload = await response.json();
@@ -60,7 +135,11 @@ export function ProposalComposer({
   }, []);
 
   const quote = useMemo(() => {
-    if (!published) return { value: null as ReturnType<typeof buildQuote> | null, error: null as string | null };
+    if (!published)
+      return {
+        value: null as ReturnType<typeof buildQuote> | null,
+        error: null as string | null,
+      };
     try {
       return {
         value: buildQuote({
@@ -68,10 +147,25 @@ export function ProposalComposer({
           addonIds,
           published,
           extraPages: Number(extraPages) || 0,
-          discount:
-            discountKind === 'none'
+          // A package or an offer sets the discount itself, to the figure the server will accept.
+          discount: deal
+            ? deal.amount > 0
+              ? {
+                  kind: 'amount',
+                  value: deal.amount,
+                  reason: deal.reason,
+                  actor: ar ? 'باقة السوق' : 'Market package',
+                }
+              : null
+            : discountKind === 'none'
               ? null
-              : { kind: discountKind, value: Number(discountValue) || 0, reason: discountReason, actor: discountActor },
+              : {
+                  kind: discountKind,
+                  value: Number(discountValue) || 0,
+                  reason: discountReason,
+                  actor: discountActor,
+                },
+          validityDays: deal?.maxValidityDays ? Math.min(14, deal.maxValidityDays) : undefined,
         }),
         error: null,
       };
@@ -88,7 +182,7 @@ export function ProposalComposer({
               : 'The quote could not be built.',
       };
     }
-  }, [published, tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, ar]);
+  }, [published, tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, deal, ar]);
 
   const save = async () => {
     if (!quote.value) return;
@@ -102,10 +196,16 @@ export function ProposalComposer({
         extraPages: Number(extraPages) || 0,
         language: ar ? 'ar' : 'en',
         quote: quote.value,
+        packageId: chosenPackage?.id ?? null,
+        promotionId: chosenOffer?.id ?? null,
       });
       onSaved();
-    } catch {
-      setNotice(ar ? 'الحفظ اترفض. راجع الأسعار أو الخصم.' : 'The save was refused. Check the prices or the discount.');
+    } catch (error) {
+      const code = (error as { code?: unknown } | null)?.code;
+      setNotice(
+        (typeof code === 'string' && OFFER_REFUSALS[code]?.[ar ? 'ar' : 'en']) ||
+          (ar ? 'الحفظ اترفض. راجع الأسعار أو الخصم.' : 'The save was refused. Check the prices or the discount.'),
+      );
       setSaving(false);
     }
   };
@@ -127,6 +227,44 @@ export function ProposalComposer({
       <SplitLayout
         main={
           <>
+            {packages.length > 0 && (
+              <SectionCard title={ar ? 'باقة السوق والعرض' : 'Market package and offer'}>
+                <FormGrid>
+                  <FormField label={ar ? 'باقة السوق' : 'Market package'}>
+                    <Select value={packageId} onValueChange={choosePackage}>
+                      <option value="">{ar ? 'من غير باقة' : 'No package'}</option>
+                      {packages.map((entry) => (
+                        <option key={entry.id} value={entry.id}>
+                          {`${ar ? entry.nameAr : entry.nameEn} · ${formatNumber(entry.priceEgp)}`}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+                  <FormField label={ar ? 'العرض الساري' : 'Running offer'}>
+                    <Select value={promotionId} onValueChange={setPromotionId} disabled={offers.length === 0}>
+                      <option value="">
+                        {offers.length === 0
+                          ? ar
+                            ? 'مفيش عرض ساري'
+                            : 'No running offer'
+                          : ar
+                            ? 'من غير عرض'
+                            : 'No offer'}
+                      </option>
+                      {offers.map((offer) => (
+                        <option key={offer.id} value={offer.id}>
+                          {`${offer.nameAr} · ${offer.kind === 'percent' ? `${offer.value}%` : formatNumber(offer.value)}`}
+                        </option>
+                      ))}
+                    </Select>
+                  </FormField>
+                </FormGrid>
+                {chosenOffer && chosenOffer.conditionsAr.length > 0 && (
+                  <Alert tone="info">{chosenOffer.conditionsAr.join(' · ')}</Alert>
+                )}
+              </SectionCard>
+            )}
+
             <SectionCard title={ar ? 'العميل والباقة' : 'Client and tier'}>
               <FormField label={ar ? 'اسم العميل' : 'Client name'} required>
                 <Input value={clientName} onChange={(event) => setClientName(event.target.value)} />
@@ -138,6 +276,7 @@ export function ProposalComposer({
                     onValueChange={(next) => {
                       setTierId(next);
                       setAddonIds([]);
+                      setPackageId('');
                     }}
                   >
                     {(published?.plans ?? []).map((plan) => (
@@ -166,11 +305,13 @@ export function ProposalComposer({
                     key={addon.id}
                     checked={addonIds.includes(addon.id)}
                     disabled={addon.priceEgp === null}
-                    onChange={(event) =>
+                    onChange={(event) => {
+                      // Taking out a part of the package means it is no longer that package.
+                      if (!event.target.checked && chosenPackage?.addonIds.includes(addon.id)) setPackageId('');
                       setAddonIds((previous) =>
                         event.target.checked ? [...previous, addon.id] : previous.filter((id) => id !== addon.id),
-                      )
-                    }
+                      );
+                    }}
                     label={ar ? addon.nameAr : addon.nameEn}
                   />
                 ))}
@@ -178,36 +319,45 @@ export function ProposalComposer({
             </SectionCard>
 
             <SectionCard title={ar ? 'الخصم' : 'Discount'}>
-              <FormGrid>
-                <FormField label={ar ? 'نوع الخصم' : 'Discount kind'}>
-                  <Select
-                    value={discountKind}
-                    onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}
-                  >
-                    <option value="none">{ar ? 'بدون خصم' : 'No discount'}</option>
-                    <option value="percent">{ar ? 'نسبة %' : 'Percent'}</option>
-                    <option value="amount">{ar ? 'مبلغ' : 'Amount'}</option>
-                  </Select>
-                </FormField>
-                {discountKind !== 'none' && (
-                  <>
-                    <FormField label={ar ? 'قيمة الخصم' : 'Discount value'}>
-                      <Input
-                        type="number"
-                        min={0}
-                        value={discountValue}
-                        onChange={(event) => setDiscountValue(event.target.value)}
-                      />
-                    </FormField>
-                    <FormField label={ar ? 'سبب الخصم' : 'Discount reason'}>
-                      <Input value={discountReason} onChange={(event) => setDiscountReason(event.target.value)} />
-                    </FormField>
-                    <FormField label={ar ? 'مين وافق' : 'Given by'}>
-                      <Input value={discountActor} onChange={(event) => setDiscountActor(event.target.value)} />
-                    </FormField>
-                  </>
-                )}
-              </FormGrid>
+              {deal && (
+                <Alert tone="info">
+                  {ar
+                    ? 'الخصم هنا جاي من الباقة والعرض، فمفيش خصم يدوي فوقه.'
+                    : 'The discount comes from the package and the offer, so no manual discount goes on top.'}
+                </Alert>
+              )}
+              {!deal && (
+                <FormGrid>
+                  <FormField label={ar ? 'نوع الخصم' : 'Discount kind'}>
+                    <Select
+                      value={discountKind}
+                      onValueChange={(next) => setDiscountKind(next as 'none' | 'percent' | 'amount')}
+                    >
+                      <option value="none">{ar ? 'بدون خصم' : 'No discount'}</option>
+                      <option value="percent">{ar ? 'نسبة %' : 'Percent'}</option>
+                      <option value="amount">{ar ? 'مبلغ' : 'Amount'}</option>
+                    </Select>
+                  </FormField>
+                  {discountKind !== 'none' && (
+                    <>
+                      <FormField label={ar ? 'قيمة الخصم' : 'Discount value'}>
+                        <Input
+                          type="number"
+                          min={0}
+                          value={discountValue}
+                          onChange={(event) => setDiscountValue(event.target.value)}
+                        />
+                      </FormField>
+                      <FormField label={ar ? 'سبب الخصم' : 'Discount reason'}>
+                        <Input value={discountReason} onChange={(event) => setDiscountReason(event.target.value)} />
+                      </FormField>
+                      <FormField label={ar ? 'مين وافق' : 'Given by'}>
+                        <Input value={discountActor} onChange={(event) => setDiscountActor(event.target.value)} />
+                      </FormField>
+                    </>
+                  )}
+                </FormGrid>
+              )}
             </SectionCard>
           </>
         }
@@ -227,6 +377,7 @@ export function ProposalComposer({
                       value={`− ${formatNumber(quote.value.discount.amount)} ${quote.value.currency}`}
                     />
                   )}
+                  {deal && quote.value.discount && <SummaryLine label={ar ? 'جاي من' : 'From'} value={deal.reason} />}
                   <SummaryLine
                     total
                     label={ar ? 'الإجمالي' : 'Total'}
@@ -245,7 +396,12 @@ export function ProposalComposer({
 
             <ProposalTemplates
               client={client}
-              current={{ tierId, addonIds, extraPages: Number(extraPages) || 0, language: ar ? 'ar' : 'en' }}
+              current={{
+                tierId,
+                addonIds,
+                extraPages: Number(extraPages) || 0,
+                language: ar ? 'ar' : 'en',
+              }}
               onUse={(template) => {
                 // An item that has left the price list cannot be sold, so it is dropped and named as gone.
                 const sold = template.addonIds.filter((id) =>

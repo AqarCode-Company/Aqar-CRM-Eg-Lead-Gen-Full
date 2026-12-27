@@ -2,7 +2,7 @@ import fs from 'fs';
 import path from 'path';
 import { describe, expect, it } from 'vitest';
 
-const rulesPath = path.resolve(process.cwd(), 'firestore.rules');
+const rulesPath = path.resolve(process.cwd(), 'firebase/firestore.rules');
 const blueprintPath = path.resolve(process.cwd(), 'tests/fixtures/firebase-blueprint.json');
 
 // Normalise line endings: a CRLF checkout (Windows) must satisfy the same contract as LF.

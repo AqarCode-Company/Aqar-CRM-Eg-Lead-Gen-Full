@@ -26,19 +26,19 @@ One row per action, filled from `crm_api_duration_seconds{action}` on the rig or
 | `website-pricing-public` | document | - | - | - | - | not measured | - |
 
 Every row says "not measured" on purpose. The repository has no baseline yet: the harness in
-`loadtest/` is new and its first `load` run of each journey fills these rows. Writing a number here
+`tests/load/` is new and its first `load` run of each journey fills these rows. Writing a number here
 that no run produced is the one thing this page exists to prevent.
 
 ## How a row is filled
 
 1. `scripts/rig-up.sh` and `. /tmp/rig.env`, so the app and a seeded database are running.
-2. `loadtest/run.sh <journey> load` for the journey that exercises the action. The run record is
-   `loadtest/results/load-<journey>.json` and carries the percentiles for the journey.
+2. `tests/load/run.sh <journey> load` for the journey that exercises the action. The run record is
+   `tests/load/results/load-<journey>.json` and carries the percentiles for the journey.
 3. For an action inside a journey that carries several (the proposal journey calls three), read the
    action's own line from the run: the harness tags every request with its action, so
    `http_req_duration{action:website-pricing-admin}` is in the same record.
 4. Copy the percentiles here with the record path and the date, then adopt the run as the baseline:
-   `node loadtest/report.mjs --journey <journey> --write`.
+   `node tests/load/report.mjs --journey <journey> --write`.
 
 The rig is not production. Its token check is the Auth emulator and it pays no cold start, so an
 absolute number here is optimistic; it is the *comparison* between two runs on the same rig that

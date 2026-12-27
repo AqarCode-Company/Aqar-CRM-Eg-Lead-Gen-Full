@@ -64,10 +64,10 @@ treated as burned even if it looks unused.
 
 ## Where the security design is written down
 
-- [docs/security/overview.md](docs/security/overview.md): authentication, workspace isolation, rate
+- [docs/security/overview.md](../docs/security/overview.md): authentication, workspace isolation, rate
   limiting and secret handling.
-- [docs/security/action-level-authorization-matrix.md](docs/security/action-level-authorization-matrix.md):
+- [docs/security/action-level-authorization-matrix.md](../docs/security/action-level-authorization-matrix.md):
   what each API action requires.
-- [docs/security/backend-referential-integrity-audit.md](docs/security/backend-referential-integrity-audit.md):
+- [docs/security/backend-referential-integrity-audit.md](../docs/security/backend-referential-integrity-audit.md):
   how relationships are kept inside one workspace.
-- [AGENTS.md](AGENTS.md): the invariants a change has to keep.
+- [AGENTS.md](../AGENTS.md): the invariants a change has to keep.

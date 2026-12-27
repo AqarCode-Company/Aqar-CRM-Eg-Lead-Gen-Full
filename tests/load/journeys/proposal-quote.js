@@ -12,7 +12,7 @@
  * `apps/commercial-hub`, so its cost belongs to the browser budget in
  * `performance-and-seo`. What is measured here is the server work that feeds it.
  *
- *   TEST_TYPE=load VUS=20 k6 run loadtest/journeys/proposal-quote.js
+ *   TEST_TYPE=load VUS=20 k6 run tests/load/journeys/proposal-quote.js
  *
  * Budget: document, p50 500 ms, p95 1500 ms, p99 3000 ms, errors under 1%.
  */

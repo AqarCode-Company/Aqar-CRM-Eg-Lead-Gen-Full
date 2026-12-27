@@ -39,7 +39,7 @@ Two checks run on every pull request, and they catch different things.
   reduced-motion pass. It writes `docs/a11y/a11y-audit.md`, `docs/a11y/a11y-audit.json` and screenshots at 1440
   and 375 under `docs/a11y/screens`, in both directions. The JSON and the screenshots are not committed.
 
-The most recent recorded run is [docs/a11y/a11y-audit.md](./docs/a11y/a11y-audit.md), generated 2026-12-27 on
+The most recent recorded run is [docs/a11y/a11y-audit.md](a11y-audit.md), generated 2026-12-27 on
 77 screens and variants of the seven applications: no serious or critical axe findings, no horizontal
 overflow, no control without an accessible name, and 696 targets under 24x24. Those numbers are that run's, not a standing claim;
 the file is regenerated each time the audit runs.
@@ -72,7 +72,7 @@ not need to say anything about yourself or a disability to file one.
 ## How issues are handled
 
 Accessibility issues are triaged with the rest of the defect list and tracked in
-[docs/reports/open-defects.md](./docs/reports/open-defects.md), which keeps each fixed defect with the commit that fixed
+[docs/reports/open-defects.md](../reports/open-defects.md), which keeps each fixed defect with the commit that fixed
 it. There is no published response time. A fix is verified the same way the defect was found: a
 regression test where one can be written, and the browser audit for what a rendered screen does.
 

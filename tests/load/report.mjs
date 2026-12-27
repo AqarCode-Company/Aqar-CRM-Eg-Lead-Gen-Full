@@ -4,12 +4,12 @@
  *
  * A k6 run on its own says whether the thresholds passed. That is not the question anyone asks
  * after a change; the question is "did this get worse", and it needs the previous run next to this
- * one. This reads the record `loadtest/lib/summary.js` writes, compares it to
- * `loadtest/baselines/<journey>.json`, and exits non-zero when the tail moved.
+ * one. This reads the record `tests/load/lib/summary.js` writes, compares it to
+ * `tests/load/baselines/<journey>.json`, and exits non-zero when the tail moved.
  *
- *   node loadtest/report.mjs --journey dashboard-read
- *   node loadtest/report.mjs --journey dashboard-read --write      # adopt this run as the baseline
- *   node loadtest/report.mjs --file loadtest/results/load-dashboard-read.json
+ *   node tests/load/report.mjs --journey dashboard-read
+ *   node tests/load/report.mjs --journey dashboard-read --write      # adopt this run as the baseline
+ *   node tests/load/report.mjs --file tests/load/results/load-dashboard-read.json
  *
  * Rules:
  *   - a baseline is only comparable to a run of the same test type and the same peak VUs; comparing
@@ -23,8 +23,8 @@
 import { readFileSync, writeFileSync, readdirSync, existsSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
-const RESULTS_DIR = 'loadtest/results';
-const BASELINE_DIR = 'loadtest/baselines';
+const RESULTS_DIR = 'tests/load/results';
+const BASELINE_DIR = 'tests/load/baselines';
 const REGRESSION_PCT = Number(process.env.REGRESSION_PCT || 10);
 
 function arg(name, fallback = undefined) {
@@ -44,7 +44,7 @@ function fail(message) {
 }
 
 function newestResultFor(name) {
-  if (!existsSync(RESULTS_DIR)) fail(`no ${RESULTS_DIR} directory. Run a journey first: loadtest/run.sh ${name}`);
+  if (!existsSync(RESULTS_DIR)) fail(`no ${RESULTS_DIR} directory. Run a journey first: tests/load/run.sh ${name}`);
   const matches = readdirSync(RESULTS_DIR)
     .filter((file) => file.endsWith(`-${name}.json`))
     .map((file) => ({ file: join(RESULTS_DIR, file), at: JSON.parse(readFileSync(join(RESULTS_DIR, file), 'utf8')).finished_at ?? '' }))

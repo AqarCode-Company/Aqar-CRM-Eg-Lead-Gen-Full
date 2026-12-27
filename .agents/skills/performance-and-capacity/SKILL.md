@@ -68,7 +68,7 @@ Why these numbers:
 
 ## Engineering principles
 
-- **A budget is a number with a class, a surface and an owner.** "Fast" is not a budget; "interactive read, p95 800 ms, checked by a threshold in `loadtest/journeys/dashboard-read.js`" is.
+- **A budget is a number with a class, a surface and an owner.** "Fast" is not a budget; "interactive read, p95 800 ms, checked by a threshold in `tests/load/journeys/dashboard-read.js`" is.
 - **The budget is held at the layer that can break it.** The query discipline belongs to `database-performance`; this skill decides which paths are worth it and what they must return to.
 - **Latency is a distribution, not an average.** p50 is what the product feels like, p95 is what a busy tenth of requests feel like, p99 is what the retries and the slowest users see. An average hides the tail that gets reported.
 - **Concurrency is the unit of capacity, not traffic.** Users think between actions, so the number that matters is how many requests are in flight at once against four connections per instance.
@@ -209,7 +209,7 @@ The full method, the arithmetic and the filled sheet are in `docs/engineering/ca
 | Pool connections per instance | `P` | `getPool` in `api/_lib/db.ts` | 4 |
 | Peak concurrent statements per request | `c` | the handler; `[dashboard-summary] queryCount` for the dashboard | 4 for the dashboard, 1 for a serial read |
 | Request duration | `D` | `crm_api_duration_seconds{action}` p95 | to measure |
-| Requests per user per session | `r` | the journey in `loadtest/journeys/` | 1 for a dashboard refresh, 2 for a search |
+| Requests per user per session | `r` | the journey in `tests/load/journeys/` | 1 for a dashboard refresh, 2 for a search |
 | Think time between actions | `t` | an assumption, stated | 20 s for a read-heavy CRM session |
 | Database connection ceiling | `C` | Neon `default_pool_size` for the compute | ~100 at 0.25 CU |
 | Instances | `I` | Vercel, measured in the run | 1 for the floor |

@@ -121,7 +121,7 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | Every pull request, and pushes to `main` and `security/**` | Installs from `pnpm-lock.yaml`, type-checks the applications and the server, lints `firestore.rules`, proves the migration dry-run writes nothing, applies the chain to a `postgres:16-alpine` service, runs the tenant integrity audit and the tenant-boundary suite, runs the full Vitest suite and each application's own, fails when a database suite skipped, checks the style layer, builds every application |
+| `ci.yml` | Every pull request, and pushes to `main` and `security/**` | Installs from `pnpm-lock.yaml`, type-checks the applications and the server, lints `firebase/firestore.rules`, proves the migration dry-run writes nothing, applies the chain to a `postgres:16-alpine` service, runs the tenant integrity audit and the tenant-boundary suite, runs the full Vitest suite and each application's own, fails when a database suite skipped, checks the style layer, builds every application |
 | `e2e.yml` | Pull requests that touch its paths, nightly at 02:00, and on demand | Boots Postgres, the auth emulator, the API and the applications, then runs the Playwright journeys and visual baselines in `e2e/next` |
 | `codeql.yml` | Push and pull request to `main`, and weekly | CodeQL analysis of the JavaScript and TypeScript |
 | `db-migrations.yml` | Manual dispatch | Dry-run by default; applies pending migrations only when the mode is `apply` and `APPLY` is typed, against the `DATABASE_URL` secret |
@@ -139,9 +139,15 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 `/api/channels/feed` daily at 03:15 as the floor, and the `channel-sync-retry` schedule that calls the
 same feed route every fifteen minutes. The feed's retry arithmetic is in [channel-sync.md](../modules/channel-sync.md).
 
-## Containers
+## Containers and packages
 
-No `Dockerfile` or Compose file is provided, deliberately. The deployed shape is Vercel-native: seven Next.js applications, serverless functions under `api/`, and Express as an optional Node host for local development or self-hosting. Nothing in the runtime needs a container: there is no long-running worker, no persistent local disk, and `vercel.json` already owns the build, routing, crons and schedules. Revisit this only when a self-hosted Express deployment or an OCI artifact becomes an actual requirement, and then follow the pinned-runtime, non-root, read-only, health-checked image rules.
+There is no `Dockerfile`, no Compose file and no published package, on purpose. Reviewed again on 2026-12-27, after the Vite application was removed.
+
+- **Nothing would run the image.** Seven Next.js applications and the functions in `api/` run on Vercel, and PostgreSQL on Neon. There is no long-running worker and no local disk to keep. An image would add base-image updates, scanning and a registry to look after, and no user would reach it.
+- **"No packages published" on the GitHub page is not a gap.** That box is for images and libraries that something else installs. The packages in `packages/` are private and are built inside the applications. The box can be hidden from the repository's About settings.
+- **Local setup is covered** by `scripts/rig-up.sh`, and CI starts its own PostgreSQL service.
+
+Add an image when one of these becomes true: the applications leave Vercel for a server of our own, a job has to run longer than a function may, or a client asks to host the system. Then build one image for each thing that runs, from a pinned base, as a non-root user, with a health check, and publish it to GitHub Packages from `release.yml`.
 
 ## Health Checks & Monitoring
 

@@ -26,7 +26,7 @@
 - **الأعداد التي يفحصها سكربت ليست نثرًا.** `pnpm run check:db-counts` يقارن نطاق الترحيل وأعداد الجداول التي تذكرها المستندات والمهارات مع `db/migrations`، وCI يشغّله قبل التثبيت. والعدد الذي يفحصه سكربت يُكتب بالشكل الذي يتوقعه السكربت؛ والعدد الذي لا يفحصه أحد يحمل تاريخه وأمره.
 - **السجلات موجودة، ولكل موضوع سجل مرجعي واحد.** `docs/agents/skills-catalog.md` هو جدول المهارات، و`docs/decisions/decision-log.md` هو سجل القرارات الوحيد وتملك `decision-records` صيغته، و`docs/database/schema-inventory.md` مولّد من تطبيق المهاجرات وهو جرد الجداول الوحيد.
 - **الملفات المولَّدة، والأمر الذي يكتب كلًا منها:** `docs/architecture/api-contract.md` و`docs/architecture/api-contract.json` من `pnpm run contract:api`؛ و`docs/a11y/a11y-audit.md` من `pnpm run audit:a11y`؛ و`docs/agents/skills-index.md` و`docs/agents/skills-index.json` من `node scripts/generate-skills-index.mjs`؛ و`packages/contracts/src/db-actions.ts` من `pnpm run contracts:generate`. و`pnpm run check:skills-index` يفشل عندما يكون الفهرس قديمًا، و`tests/contracts.test.ts` يفشل عند انحراف العقد.
-- **مستندات الجذر جزء من المجموعة:** `README.md` و`CONTRIBUTING.md` و`AGENTS.md` و`ACCESSIBILITY.md` و`SECURITY.md`. و`AGENTS.md` سطح التوجيه الذي يقرأه كل وكيل أولًا، و`CONTRIBUTING.md` يحمل الإعداد والأوامر وثوابت المستأجر.
+- **المستندات خارج `docs/` جزء من المجموعة أيضًا:** `README.md` و`.github/CONTRIBUTING.md` و`AGENTS.md` و`docs/a11y/statement.md` و`.github/SECURITY.md`. و`AGENTS.md` سطح التوجيه الذي يقرأه كل وكيل أولًا، و`.github/CONTRIBUTING.md` يحمل الإعداد والأوامر وثوابت المستأجر.
 - **`docs/agents/` تحمل أعراف المتتبع والمعجم**: `docs/agents/issue-tracker.md` للقضايا والوسوم وأعراف الـPR، و`docs/agents/domain.md` لأعراف المعجم وسجل القرار.
 
 ## التحقق المطلوب

@@ -1,7 +1,7 @@
 /**
  * The one place the load tests talk to the rig.
  *
- * Everything under loadtest/ imports from here, so the sign-in flow, the action path and the target
+ * Everything under tests/load/ imports from here, so the sign-in flow, the action path and the target
  * guard are one edit rather than six.
  *
  * The target rules are the point of this file. The default target is the local rig that

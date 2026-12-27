@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "tsx server.ts",
     "start": "NODE_ENV=production tsx server.ts",
-    "lint": "eslint firestore.rules --max-warnings=0",
+    "lint": "eslint --config firebase/eslint.config.mjs firebase/firestore.rules --max-warnings=0",
     "lint:workspace": "node --test scripts/check-workspace-lint.node.mjs && oxlint apps packages --deny-warnings",
     "test": "vitest run",
     "test:postgres": "vitest run tests/integration/dbTenantBoundary.postgres.test.ts",

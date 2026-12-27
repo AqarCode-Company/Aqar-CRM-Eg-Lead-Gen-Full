@@ -49,7 +49,7 @@ DATABASE_URL="$DATABASE_URL" node scripts/apply-migrations.mjs
 # 3. Auth emulator. It needs its own session or it dies with the shell that started it.
 log "auth emulator on :9099"
 if ! curl -sf -m 2 "http://127.0.0.1:9099/" >/dev/null; then
-  setsid nohup npx --yes firebase-tools@13 emulators:start --only auth --project "$PROJECT" \
+  setsid nohup npx --yes firebase-tools@13 emulators:start --only auth --config firebase/firebase.json --project "$PROJECT" \
     > /tmp/rig-emulator.log 2>&1 < /dev/null &
   for _ in $(seq 1 40); do curl -sf -m 2 "http://127.0.0.1:9099/" >/dev/null && break; sleep 1; done
 fi

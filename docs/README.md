@@ -6,7 +6,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 | Question | Document |
 | --- | --- |
-| How do I set up, test and open a pull request? | [CONTRIBUTING.md](../CONTRIBUTING.md) |
+| How do I set up, test and open a pull request? | [CONTRIBUTING.md](../.github/CONTRIBUTING.md) |
 | How do the parts fit together? | [architecture/overview.md](architecture/overview.md) |
 | What is planned, and what is left? | [general-plan.md](architecture/general-plan.md), [execution-backlog.md](architecture/execution-backlog.md) |
 | What was decided, and why? | [decision-log.md](decisions/decision-log.md) |
@@ -50,7 +50,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Security
 
-- [Overview](security/overview.md) and the [reporting policy](../SECURITY.md)
+- [Overview](security/overview.md) and the [reporting policy](../.github/SECURITY.md)
 - [Authorization per action](security/action-level-authorization-matrix.md), [endpoints outside the database API](security/non-db-api-endpoints-and-trust-boundaries.md)
 - [Referential integrity audit](security/backend-referential-integrity-audit.md), [historical data audit](security/historical-data-integrity-audit.md)
 - [Generic writes](security/generic-write-relationship-integrity.md), [generic deletes](security/generic-delete-lifecycle-policy.md)
@@ -67,7 +67,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Interface and quality
 
 - [Spacing](engineering/spacing.md), [motion](engineering/motion-system.md)
-- [Accessibility statement](../ACCESSIBILITY.md), [latest audit](a11y/a11y-audit.md) (generated), [technical SEO](seo/technical-seo-audit.md)
+- [Accessibility statement](a11y/statement.md), [latest audit](a11y/a11y-audit.md) (generated), [technical SEO](seo/technical-seo-audit.md)
 - [Post-migration review](reports/post-migration-review.md), [open defects](reports/open-defects.md)
 
 ## Working on the repository

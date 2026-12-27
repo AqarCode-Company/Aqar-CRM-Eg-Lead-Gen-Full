@@ -24,7 +24,7 @@ workspace  <the emulator uid>
 | --- | --- | --- |
 | Postgres | `127.0.0.1:55432`, data in `/tmp/rig/pgdata` | most boxes have only the `psql` client, so the script takes a server from the `embedded-postgres` npm package |
 | Schema + migrations | `scripts/apply-schema.mjs`, `scripts/apply-migrations.mjs` | the seed needs the real schema, including `crm.channel_feeds` and `crm.channel_feed_nights` from `0020_channel_feeds` |
-| Auth emulator | `127.0.0.1:9099`, project `demo-aqarcode` | sign-in without a Google account; the `emulators` block lives in `firebase.json`, so no extra config file is needed |
+| Auth emulator | `127.0.0.1:9099`, project `demo-aqarcode` | sign-in without a Google account; the `emulators` block lives in `firebase/firebase.json`, so no extra config file is needed |
 | One verified user | emulator | the app refuses unverified identities, so the user is created and marked verified |
 | Seeded workspace | `scripts/seed-dev-workspace.mjs` | a dozen prospects, contacts, opportunities, activities and channel feeds, all scoped to one workspace |
 | The API | `127.0.0.1:3000` | `pnpm run dev`, with the emulator host and the local database exported from `/tmp/rig.env` |

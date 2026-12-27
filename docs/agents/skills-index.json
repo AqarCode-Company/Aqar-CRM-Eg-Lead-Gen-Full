@@ -84,12 +84,12 @@
       "english": {
         "path": ".agents/skills/authentication-and-sessions/SKILL.md",
         "lines": 158,
-        "bytes": 14551
+        "bytes": 14560
       },
       "arabic": {
         "path": ".agents/skills/authentication-and-sessions/SKILL.ar.md",
         "lines": 156,
-        "bytes": 18283
+        "bytes": 18292
       },
       "catalogued": true,
       "catalog_use": "The Firebase session, the one server verifier, workspace bootstrap, bearer API tokens, the signed-out gate and the emulator policy"
@@ -186,12 +186,12 @@
       "english": {
         "path": ".agents/skills/database-operations/SKILL.md",
         "lines": 201,
-        "bytes": 17883
+        "bytes": 17892
       },
       "arabic": {
         "path": ".agents/skills/database-operations/SKILL.ar.md",
         "lines": 194,
-        "bytes": 22186
+        "bytes": 22195
       },
       "catalogued": true,
       "catalog_use": "Operate the database: restore proof, pool failures, audit rows, rate limiting, monitoring, retention, deletion and incident steps"
@@ -288,12 +288,12 @@
       "english": {
         "path": ".agents/skills/documentation-standards/SKILL.md",
         "lines": 133,
-        "bytes": 11548
+        "bytes": 11593
       },
       "arabic": {
         "path": ".agents/skills/documentation-standards/SKILL.ar.md",
         "lines": 131,
-        "bytes": 14677
+        "bytes": 14728
       },
       "catalogued": true,
       "catalog_use": "The docs index, which register is canonical, dating a claim, and the generated files nobody edits by hand"
@@ -437,19 +437,19 @@
     {
       "name": "load-testing",
       "dir": "load-testing",
-      "description": "Prove the latency budget and the capacity model with k6 against the seeded rig - the five test types and the question each answers, the criterion fixed before the run, the committed harness in loadtest/, the exact command, and the comparison to the last run.",
+      "description": "Prove the latency budget and the capacity model with k6 against the seeded rig - the five test types and the question each answers, the criterion fixed before the run, the committed harness in tests/load/, the exact command, and the comparison to the last run.",
       "english": {
         "path": ".agents/skills/load-testing/SKILL.md",
         "lines": 245,
-        "bytes": 18133
+        "bytes": 18233
       },
       "arabic": {
         "path": ".agents/skills/load-testing/SKILL.ar.md",
         "lines": 219,
-        "bytes": 23046
+        "bytes": 23144
       },
       "catalogued": true,
-      "catalog_use": "The k6 harness in `loadtest/`: the five test types, the pass/fail criterion, the run against the seeded rig, the thresholds that fail a regression, and the comparison to the baseline"
+      "catalog_use": "The k6 harness in `tests/load/`: the five test types, the pass/fail criterion, the run against the seeded rig, the thresholds that fail a regression, and the comparison to the baseline"
     },
     {
       "name": "neon-postgres",
@@ -526,12 +526,12 @@
       "english": {
         "path": ".agents/skills/performance-and-capacity/SKILL.md",
         "lines": 294,
-        "bytes": 27327
+        "bytes": 27331
       },
       "arabic": {
         "path": ".agents/skills/performance-and-capacity/SKILL.ar.md",
         "lines": 291,
-        "bytes": 34497
+        "bytes": 34501
       },
       "catalogued": true,
       "catalog_use": "Server-side latency budgets per endpoint class with the commands that check them, the Neon pool and the concurrency at which it fails, the cache register, and the capacity and cost-per-user model"
@@ -611,12 +611,12 @@
       "english": {
         "path": ".agents/skills/security-review/SKILL.md",
         "lines": 164,
-        "bytes": 15394
+        "bytes": 15412
       },
       "arabic": {
         "path": ".agents/skills/security-review/SKILL.ar.md",
         "lines": 166,
-        "bytes": 19434
+        "bytes": 19452
       },
       "catalogued": true,
       "catalog_use": "Security review of a diff plus the trust-boundary map the repository owns"
@@ -679,12 +679,12 @@
       "english": {
         "path": ".agents/skills/typescript-engineering/SKILL.md",
         "lines": 98,
-        "bytes": 10226
+        "bytes": 10235
       },
       "arabic": {
         "path": ".agents/skills/typescript-engineering/SKILL.ar.md",
         "lines": 96,
-        "bytes": 12600
+        "bytes": 12609
       },
       "catalogued": true,
       "catalog_use": "TypeScript strictness, boundary typing, type placement, error shapes, and what the compiler actually enforces today"

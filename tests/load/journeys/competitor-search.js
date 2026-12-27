@@ -7,7 +7,7 @@
  * with a leading wildcard, which no btree index can serve. That is the plan this journey exercises,
  * and the reason the search budget is looser than the interactive-read one.
  *
- *   TEST_TYPE=load VUS=20 k6 run loadtest/journeys/competitor-search.js
+ *   TEST_TYPE=load VUS=20 k6 run tests/load/journeys/competitor-search.js
  *
  * Budget: search, p50 400 ms, p95 1000 ms, p99 2000 ms, errors under 1%.
  */

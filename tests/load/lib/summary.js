@@ -88,7 +88,7 @@ function render(record) {
  */
 export function handleSummaryFor(data, journey) {
   const record = summarize(data, journey);
-  const path = `loadtest/results/${record.test_type}-${journey}.json`;
+  const path = `tests/load/results/${record.test_type}-${journey}.json`;
   return {
     [path]: JSON.stringify(record, null, 2),
     stdout: render(record),

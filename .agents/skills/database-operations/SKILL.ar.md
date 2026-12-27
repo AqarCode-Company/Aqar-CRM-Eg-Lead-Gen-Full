@@ -19,7 +19,7 @@
 3. اقرأ `ops/alerts.json` و`scripts/check-alerts.mjs`: التنبيهات بيانات يقيّمها سكربت، ورمز الخروج هو الإشارة.
 4. اقرأ المحدّد الموجود فعلًا في المسار (`express-rate-limit` خلف `api/_lib/rateLimit.ts` مع `consumeApiRateLimit` و`crm.api_rate_limits`)، لا الذي تتوقعه.
 5. اقرأ `docs/database/architecture-map.md` و`docs/database/schema-inventory.md` لطريقة استخدام قاعدة البيانات ومحتواها.
-6. لسؤال احتفاظ أو حذف، اقرأ `firestore.rules` وقسم التصنيف أدناه قبل أن تقرر ما يجوز حذفه، لأن حذفًا يصل إلى جدول بمفتاح أجنبي قرار مخطط أيضًا.
+6. لسؤال احتفاظ أو حذف، اقرأ `firebase/firestore.rules` وقسم التصنيف أدناه قبل أن تقرر ما يجوز حذفه، لأن حذفًا يصل إلى جدول بمفتاح أجنبي قرار مخطط أيضًا.
 
 ## مبادئ الهندسة
 

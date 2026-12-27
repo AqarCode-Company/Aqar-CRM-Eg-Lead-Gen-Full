@@ -81,7 +81,7 @@ const NODE_CALL = /^node (scripts\/[A-Za-z0-9_.-]+\.(?:mjs|js|cjs))$/;
 const TABLE_REF = /^crm\.([a-z_][a-z0-9_]*)$/;
 /** A heading that announces targets or anti-patterns marks every line under it. */
 const HEADING = /^#{1,6} /;
-const PATH_REF = /^(?:docs|scripts|ops|db|api|tests|src|packages|apps|\.agents|\.github|e2e|loadtest|worker|public|dist)\/[A-Za-z0-9_./-]+$/;
+const PATH_REF = /^(?:docs|scripts|ops|db|api|tests|src|packages|apps|\.agents|\.github|e2e|firebase|worker|public|dist)\/[A-Za-z0-9_./-]+$/;
 const EXTENSIONS = ['.ts', '.tsx', '.js', '.mjs', '.json', '.md', '.css', '.sql', '.yml', '.yaml'];
 
 const SKIP_DIRS = new Set(['node_modules', '.git', '.next', 'dist', 'coverage', '.turbo']);

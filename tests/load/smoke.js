@@ -6,7 +6,7 @@
  * each answer as well as the status code. It is not a performance test: a smoke run that is slow is
  * a finding about the environment, and a smoke run that is fast proves nothing about capacity.
  *
- *   k6 run loadtest/smoke.js
+ *   k6 run tests/load/smoke.js
  *
  * Budgets: the same per-class numbers as the individual journeys, so a broken environment fails here
  * rather than in a four-hour soak.

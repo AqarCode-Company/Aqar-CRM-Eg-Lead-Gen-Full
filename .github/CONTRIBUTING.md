@@ -3,9 +3,9 @@
 AqarCode CRM is a bilingual platform for real-estate businesses (Arabic RTL by default, English LTR):
 seven Next.js applications, one API, and PostgreSQL reached only from the server.
 
-Read [AGENTS.md](AGENTS.md) before your first change. It holds the invariants every change has to keep
+Read [AGENTS.md](../AGENTS.md) before your first change. It holds the invariants every change has to keep
 and the routing to this repository's agent skills, and it applies to people as much as to agents.
-[docs/architecture/overview.md](docs/architecture/overview.md) explains how the client, the two runtime
+[docs/architecture/overview.md](../docs/architecture/overview.md) explains how the client, the two runtime
 adapters and the shared handlers fit together.
 
 ## Requirements
@@ -38,7 +38,7 @@ prefix ships the value to the browser; and `.env` is never committed.
 `scripts/rig-up.sh` brings up a disposable stack instead of pointing at a hosted database: PostgreSQL
 on port 55432, the schema and every migration, the Firebase auth emulator, one verified user, a seeded
 workspace, and the app on port 3000. It prints the sign-in details when it finishes, and `--reset`
-wipes the database first. [docs/development/dev-rig.md](./docs/development/dev-rig.md) explains each piece and what the rig is
+wipes the database first. [docs/development/dev-rig.md](../docs/development/dev-rig.md) explains each piece and what the rig is
 for.
 
 ## Commands
@@ -49,12 +49,12 @@ These are the scripts in `package.json`; run them with `pnpm run <name>`.
 |---|---|
 | `dev` | The API on port 3000 |
 | `start` | The API in production mode |
-| `lint` | ESLint over `firestore.rules`, no warnings allowed |
+| `lint` | ESLint over `firebase/firestore.rules`, no warnings allowed |
 | `typecheck` | `tsc --noEmit` for the applications and packages |
 | `typecheck:server` | `tsc -p tsconfig.server.json --noEmit` for the server and `api/` |
 | `test` | Vitest, every suite |
 | `test:postgres` | The tenant-boundary suite, against `TENANT_BOUNDARY_TEST_DATABASE_URL` |
-| `test:e2e` | The browser journeys and visual baselines of the seven applications ([the harness](e2e/next/README.md)) |
+| `test:e2e` | The browser journeys and visual baselines of the seven applications ([the harness](../e2e/next/README.md)) |
 | `audit:a11y` | Route-by-route axe, keyboard and responsive audit of the running applications |
 | `check:style` | Style-layer guard: no literal values or inline styling outside the token layer |
 | `check:docs` | Every relative Markdown link resolves, and no Markdown file is empty |
@@ -92,7 +92,7 @@ migrations.
 
 ## Rules a change must not break
 
-These are the invariants from [AGENTS.md](AGENTS.md), and they are the ones review will ask about.
+These are the invariants from [AGENTS.md](../AGENTS.md), and they are the ones review will ask about.
 
 - The workspace comes from the verified Firebase identity on the server. Never trust a workspace or
   owner value supplied by the client.
@@ -119,7 +119,7 @@ Run the narrowest check that proves your change, then the set CI will run.
 - Tenant boundary: `pnpm run test:postgres` against a separate database named by
   `TENANT_BOUNDARY_TEST_DATABASE_URL`.
 - Types and rules: `pnpm run typecheck` and `pnpm run typecheck:server` (the client check excludes
-  `api/`, so the server needs its own), `pnpm run lint` for `firestore.rules` and
+  `api/`, so the server needs its own), `pnpm run lint` for `firebase/firestore.rules` and
   `pnpm run lint:workspace` for `apps/` and `packages/`.
 - Style and docs: `pnpm run check:style` and `pnpm run check:docs`. Both run in CI.
 - Database: `pnpm run check:db-schema` and `pnpm run audit:tenant-integrity` with `DATABASE_URL` set.
@@ -144,11 +144,11 @@ tests and production build.
 - Title the pull request in Conventional Commit form, `feat(scope):`, `fix(scope):`, `docs(scope):`,
   `chore(scope):`. The labeler reads the type from that prefix, adds `area:*` labels from the changed
   paths and sets a `size:*` label from the diff. The taxonomy is in
-  [docs/agents/pr-labels.md](docs/agents/pr-labels.md) and the names come from
-  [`.github/labels.json`](.github/labels.json). Labels are added, never removed, so a label you set by
+  [docs/agents/pr-labels.md](../docs/agents/pr-labels.md) and the names come from
+  [`.github/labels.json`](labels.json). Labels are added, never removed, so a label you set by
   hand survives.
 - Link the issue the change delivers. The conventions are in
-  [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md).
+  [docs/agents/issue-tracker.md](../docs/agents/issue-tracker.md).
 - Answer review comments with the change and how it was verified. Resolve a thread only when the
   finding is fixed or a written reason shows it does not apply.
 - Merge only when the task you were given authorizes it, the exact head commit is green, and the
@@ -161,10 +161,10 @@ for secrets and generated files, and never force-push or bypass hooks.
 
 - `pnpm run check:docs` must pass. It fails on an empty Markdown file and on a relative link that does
   not resolve, which is most of what goes wrong in `docs/`.
-- The documentation hub is [docs/README.md](docs/README.md). If you add a document, index it there.
+- The documentation hub is [docs/README.md](../docs/README.md). If you add a document, index it there.
 - Project skills live in `.agents/skills`, each with an English `SKILL.md` (the entry point) and an
   Arabic `SKILL.ar.md`. Add or rename one through the `skill-maintenance` skill, update
-  [docs/agents/skills-catalog.md](docs/agents/skills-catalog.md), and let the skills-index workflow
+  [docs/agents/skills-catalog.md](../docs/agents/skills-catalog.md), and let the skills-index workflow
   regenerate `docs/agents/skills-index.json` and `.md`. `node scripts/generate-skills-index.mjs
   --check` tells you whether they are in step.
 - A pull request that changes behaviour should update the document that describes that behaviour, or

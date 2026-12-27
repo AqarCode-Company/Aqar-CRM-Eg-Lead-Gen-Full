@@ -6,7 +6,7 @@
  * the workspace upsert, so one read can hold all four connections of an instance. If any endpoint
  * sets the capacity ceiling, it is this one.
  *
- *   TEST_TYPE=load VUS=20 k6 run loadtest/journeys/dashboard-read.js
+ *   TEST_TYPE=load VUS=20 k6 run tests/load/journeys/dashboard-read.js
  *
  * Budget: interactive read, p50 250 ms, p95 800 ms, p99 1500 ms, errors under 0.5%.
  */

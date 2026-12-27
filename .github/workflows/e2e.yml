@@ -15,7 +15,7 @@ on:
       - "scripts/apply-schema.mjs"
       - "scripts/apply-migrations.mjs"
       - "scripts/seed-dev-workspace.mjs"
-      - "firebase.json"
+      - "firebase/firebase.json"
       - "package.json"
       - "pnpm-lock.yaml"
       - ".github/workflows/e2e.yml"
@@ -167,7 +167,7 @@ jobs:
       # a verified address when the call carries `Bearer owner`, which the harness does.
       - name: Start the Auth emulator
         run: |
-          setsid npx --yes firebase-tools@13 emulators:start --only auth \
+          setsid npx --yes firebase-tools@13 emulators:start --only auth --config firebase/firebase.json \
             --project "$FIREBASE_PROJECT_ID" > /tmp/auth-emulator.log 2>&1 < /dev/null &
           for _ in $(seq 1 60); do
             if curl -sf -m 2 http://127.0.0.1:9099/ > /dev/null; then exit 0; fi

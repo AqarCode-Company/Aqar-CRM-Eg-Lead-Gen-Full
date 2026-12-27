@@ -21,4 +21,4 @@
 - [Action-level authorization matrix](./action-level-authorization-matrix.md)
 - [Backend referential-integrity audit](./backend-referential-integrity-audit.md)
 
-`firestore.rules` is the repository's Firebase rules source and is linted by CI. It does not replace authorization in the authenticated CRM API or PostgreSQL layer.
+`firebase/firestore.rules` is the repository's Firebase rules source and is linted by CI. It does not replace authorization in the authenticated CRM API or PostgreSQL layer.

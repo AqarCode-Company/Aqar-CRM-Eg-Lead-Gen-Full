@@ -27,6 +27,8 @@ test.describe('crm-sales activities journey', () => {
     await page.getByRole('button', { name: 'سجّل تفاعل' }).click();
     await page.getByPlaceholder('ملخص المكالمة أو المحادثة…').fill(NOTE);
     await page.getByRole('button', { name: 'حفظ', exact: true }).click();
+    // The form holds the same words until the save lands, so the text alone does not prove a save.
+    await expect(page.getByPlaceholder('ملخص المكالمة أو المحادثة…')).toHaveCount(0);
     await expect(page.locator('#crm-main').getByText(NOTE)).toBeVisible();
     const [logged] = await query(
       'select workspace_id, channel, direction, source from crm.comms_events where company_id = $1 and body = $2',

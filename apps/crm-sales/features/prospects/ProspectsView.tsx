@@ -10,6 +10,7 @@ import { SocialNotice } from '../social/SocialNotice';
 import { Stat } from '@aqar/ui/layout';
 import { PageHeader } from '@aqar/ui/page-header';
 import { formatDateOnly } from '@aqar/ui/formatting';
+import { CoverageCard } from './CoverageCard';
 import {
   fetchProspectOverview,
   fetchProspects,
@@ -74,6 +75,8 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  // A move changes what counts as contacted, so the coverage above the list is read again.
+  const [moves, setMoves] = useState(0);
   const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
@@ -121,6 +124,7 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     setNotice(null);
     try {
       await setProspectStage(row.id, choice.code);
+      setMoves((count) => count + 1);
       setNotice(`${row.name} → ${t(`prospects.buckets.${choice.bucket}`)}`);
       await load();
     } catch (err) {
@@ -172,6 +176,8 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
           })}
         </div>
       </Card>
+
+      <CoverageCard revision={moves} />
 
       <Card className="crm-panel">
         <CardHeader>

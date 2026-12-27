@@ -85,4 +85,16 @@ test.describe('the market and place in the header', () => {
     await expect(main.getByText(HOTEL).first()).toBeVisible();
     await expect(main.getByText(OTHER_HOTEL)).toHaveCount(0);
   });
+
+  test('the coverage card opens a part of the country in the header', async ({ page }) => {
+    await openSignedIn(page, APP, '/prospects');
+    const card = page.locator('#crm-main section, #crm-main .crm-panel').filter({ has: page.getByText('تغطية المكان', { exact: true }) }).last();
+    await card.getByRole('button', { name: /افتح الشمال/ }).click();
+    await card.getByRole('button', { name: 'افتح محافظة الاختبار الشمالية' }).click();
+    await expect(page.locator('[data-shell-control="scope"]')).toContainText('محافظة الاختبار الشمالية');
+    await expect(page).toHaveURL(new RegExp(`place=${id('north')}`));
+    const list = page.locator('#crm-main table').last();
+    await expect(list.getByText(HOTEL).first()).toBeVisible();
+    await expect(list.getByText(OTHER_HOTEL)).toHaveCount(0);
+  });
 });

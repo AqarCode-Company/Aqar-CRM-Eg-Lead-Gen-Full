@@ -67,7 +67,7 @@ import {
   workPostStatus,
   workProfileSave,
 } from './workMatching.js';
-import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
+import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview } from './prospects.js';
 import { scopeClauses } from './scope.js';
 import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { auditHistoryPage } from './auditHistory.js';
@@ -3038,6 +3038,8 @@ export async function handleDbAction(
         return await syncTemplates(auth);
       case 'prospects-overview':
         return await prospectsOverview(auth, payload);
+      case 'prospects-coverage':
+        return await prospectsCoverage(auth, payload);
       case 'prospects-list':
         return await prospectsList(auth, payload);
       case 'prospect-stage':

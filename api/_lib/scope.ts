@@ -10,6 +10,15 @@ const DIRECTIONS = new Set(['north', 'east', 'south', 'west', 'center']);
 
 const identifier = (value: unknown): string => (typeof value === 'string' && value.length <= 200 ? value.trim() : '');
 
+/** A place taken apart: a country or a region, or a country and one direction of it. */
+export function parsePlace(value: unknown): { id: string; direction: string | null } {
+  const place = identifier(value);
+  const cut = place.lastIndexOf(':');
+  return cut > 0 && DIRECTIONS.has(place.slice(cut + 1))
+    ? { id: place.slice(0, cut), direction: place.slice(cut + 1) }
+    : { id: place, direction: null };
+}
+
 /**
  * The clauses for a statement whose `$1` is the workspace and whose company columns are on `alias`.
  *
@@ -40,11 +49,10 @@ export function scopeClauses(
       left join crm.regions city on city.workspace_id = $1 and city.id = ${alias}.city_id
       left join crm.regions area on area.workspace_id = $1 and area.id = ${alias}.area_id
       left join crm.regions area_city on area_city.workspace_id = $1 and area_city.id = area.parent_id))`;
-  const place = identifier(scope.place);
-  const cut = place.lastIndexOf(':');
-  if (cut > 0 && DIRECTIONS.has(place.slice(cut + 1))) {
-    const country = add(place.slice(0, cut));
-    const direction = add(place.slice(cut + 1));
+  const { id: place, direction: side } = parsePlace(scope.place);
+  if (side) {
+    const country = add(place);
+    const direction = add(side);
     clauses.push(
       `${governorate} in (
          select r.id from crm.regions r
@@ -52,7 +60,9 @@ export function scopeClauses(
     );
   } else if (place) {
     const p = add(place);
-    clauses.push(`${p} in (${alias}.country_id, ${governorate}, ${alias}.city_id, ${alias}.area_id)`);
+    const city = `coalesce(${alias}.city_id, (
+      select area.parent_id from crm.regions area where area.workspace_id = $1 and area.id = ${alias}.area_id))`;
+    clauses.push(`${p} in (${alias}.country_id, ${governorate}, ${city}, ${alias}.area_id)`);
   }
   return clauses;
 }

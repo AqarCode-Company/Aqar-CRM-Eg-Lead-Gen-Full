@@ -94,6 +94,7 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     expect(await read({ place: `${id('eg')}:north` })).toEqual(['c1', 'c3']);
     expect(await read({ place: `${id('eg')}:south` })).toEqual(['c2']);
     expect(await read({ place: id('alex') })).toEqual(['c1', 'c3']);
+    expect(await read({ place: id('montaza') })).toEqual(['c3']);
     expect(await read({ place: id('mamoura') })).toEqual(['c3']);
     expect(await read({ market: id('hotels'), place: `${id('eg')}:south` })).toEqual([]);
   });
@@ -107,5 +108,51 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     const prospects = await import('./prospects');
     const overview = await prospects.prospectsOverview(user, { market: id('stays'), place: `${id('eg')}:north` });
     expect(overview.body).toMatchObject({ total: 2 });
+  });
+
+  it('reads how much of a place was worked, one level at a time', async () => {
+    const { prospectsCoverage } = await import('./prospects');
+    await pool.query("update crm.companies set website_status = 'none', phone = '0100' where workspace_id = $1", [ws]);
+    // A finished call counts; a planned one and another workspace's do not.
+    await pool.query(
+      `insert into crm.activities (id, workspace_id, company_id, type, summary, occurred_at, is_completed)
+       values ($1, $2, $3, 'call', 'x', now(), true), ($4, $2, $5, 'call', 'x', now(), false)`,
+      [id('a1'), ws, id('c1'), id('a2'), id('c2')],
+    );
+    const parts = async (place: string) => {
+      const { body } = await prospectsCoverage(user, { place });
+      return body as { total: number; contacted: number; parts: Array<Record<string, unknown>> };
+    };
+
+    const everywhere = await parts('');
+    expect(everywhere).toMatchObject({ total: 3, contacted: 1 });
+    // The south is untouched and the north is already at half, so the south comes first.
+    expect(everywhere.parts).toEqual([
+      { place: `${id('eg')}:south`, direction: 'south', nameAr: 'مصر', nameEn: 'Egypt', total: 1, contacted: 0, ready: 1 },
+      { place: `${id('eg')}:north`, direction: 'north', nameAr: 'مصر', nameEn: 'Egypt', total: 2, contacted: 1, ready: 1 },
+    ]);
+
+    expect((await parts(`${id('eg')}:north`)).parts).toMatchObject([{ place: id('alex'), direction: null, total: 2, contacted: 1 }]);
+
+    // A city typed as text is a part with a name and nothing to open.
+    await pool.query("update crm.companies set region_label = ' وسط ' where id = $1", [id('c1')]);
+    expect((await parts(id('alex'))).parts).toMatchObject([
+      { place: id('montaza'), total: 1, contacted: 0, ready: 1 },
+      { place: null, nameAr: 'وسط', total: 1, contacted: 1, ready: 0 },
+    ]);
+    expect((await parts(id('montaza'))).parts).toMatchObject([{ place: id('mamoura'), total: 1 }]);
+
+    // A note is not a conversation; a logged message is.
+    const log = (name: string, channel: string) =>
+      pool.query(
+        "insert into crm.comms_events (id, workspace_id, channel, direction, occurred_at, company_id) values ($1, $2, $3, 'out', now(), $4)",
+        [id(name), ws, channel, id('c2')],
+      );
+    await log('e1', 'note');
+    expect(await parts('')).toMatchObject({ contacted: 1 });
+    await log('e2', 'whatsapp');
+    expect(await parts('')).toMatchObject({ contacted: 2 });
+
+    expect(await parts(`${other}-eg`)).toMatchObject({ total: 0, parts: [] });
   });
 });

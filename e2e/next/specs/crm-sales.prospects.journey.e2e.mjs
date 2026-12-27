@@ -40,7 +40,8 @@ test.describe('crm-sales prospects journey', () => {
     // Filter by the state from the funnel, and by name.
     await page.getByRole('button', { name: /^رد/ }).click();
     await page.getByRole('textbox', { name: 'بحث' }).fill('أزور');
-    await expect(page.getByRole('row')).toHaveCount(2);
+    // The coverage card above the list has a table of its own.
+    await expect(page.getByRole('table').last().getByRole('row')).toHaveCount(2);
 
     await choose(page, state, 'تنفيذ');
     // It left the filtered state, so the list under that filter no longer holds it.

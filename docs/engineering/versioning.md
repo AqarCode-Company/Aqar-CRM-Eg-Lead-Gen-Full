@@ -4,7 +4,7 @@
 `packages/`. It covers how the workspace packages are versioned and consumed, and how the
 repository is released; it does not cover the
 deployment, which `docs/deployment/overview.md` owns, or the phase gate, which
-`docs/architecture/general-plan.md` and D-009 own.
+`docs/architecture/general-plan.md` owns.
 
 ## The policy in one paragraph
 
@@ -83,8 +83,7 @@ A published tag is never moved or reused. A mistake is corrected by the next num
 
 - It does not add a changelog or release workflow per package, or a changesets tool. Those serve
   published packages; none of these are published.
-- It does not version the seven apps. They are ownership boundaries inside one deployable
-  application (D-009), and a version on a directory that ships with the whole app would describe
-  nothing.
+- It does not version the seven apps. Each deploys from `main` as it is, so the commit that
+  `/health` reports is its version.
 - It does not replace `check:boundaries`. That check enforces the import direction; this one enforces
   how a package is declared and documented.

@@ -38,7 +38,7 @@ The migration tracked by #200 replaces the stack in place, phase by phase. Two s
 | Package manager | pnpm: `packageManager` `pnpm@12.23.0`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `pnpm <script>` (flipped from Bun in #202, `87a963a`) | pnpm, unchanged; the workspace file grows one entry per app as apps land |
 | Backend | Express `server.ts` plus `api/` adapters over shared `api/_lib` handlers | the same central backend; Next apps reach it through contracts |
 | Layout | one root application | `apps/<journey>/`, `packages/<capability>/`, `backend/`, `database/`, `infrastructure/` |
-| Deploy | one Vercel project (`vercel.json`) | one app, one Vercel project, central API preserved (D-009, 2026-12-22) |
+| Deploy | one Vercel project per application, and `aqar-api` for `api/` | unchanged (D-017, 2026-12-27) |
 
 Rules that follow from having two states:
 
@@ -95,15 +95,13 @@ The workspace is pnpm and nothing else. These are the mechanics a change actuall
 - **The boundary check is the enforcement.** `pnpm run check:boundaries` (`scripts/check-package-boundaries.mjs`) fails on an app importing another app, a package importing an app, an import of a package the importer does not declare, an import past a package's declared `exports`, and a relative import that escapes into another workspace package. It does not scan the legacy root application, so a green run says nothing about `src/`.
 - **The versions are pinned once.** `packageManager` is `pnpm@12.23.0` and `engines` is `^24.15.0 || ^26.0.0` in the root `package.json`. A change to either is a repository-wide change with the lockfile, CI and every app build in the same PR.
 
-### Deployment consequences (one project, D-009)
+### Deployment consequences (one project per application, D-017)
 
-The seven journeys ship as one app in one Vercel project, so the consequences are the opposite of seven deployments:
-
-- One build command, one environment set, one auth callback and one origin. There is no second origin to share a cookie domain with, and no app may assume one exists.
-- A change inside one app rebuilds the whole app, because there is one build. The selective-invalidation question does not arise at the deployment level.
-- Cross-app navigation stays in-origin, still with validated return URLs: no open redirect, no token in a query string.
+- Seven origins and one API. No app may assume it shares a cookie, a session or browser storage with another.
+- A change in one app deploys that app; a change in `packages/` or `api/` reaches all of them. Two sites can be on different commits for a while, so a contract change stays compatible with the previous commit.
+- Cross-app navigation goes through `packages/ui/src/shell/apps.ts`, with validated return URLs: no open redirect, no token in a query string.
 - Preview and production stay separate. A preview host is never registered as a production auth callback.
-- The topology, its reasons and the switchover belong to `devops-vercel`; this skill only states what placement has to respect.
+- The settings and the reasons belong to `devops-vercel`; this skill only states what placement has to respect.
 
 ### Parity and ownership
 

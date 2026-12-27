@@ -13,7 +13,7 @@ These rules apply to every change, by a person or an agent. The tree wins over a
 
 - **Current:** seven Next.js App Router applications in `apps/`, over shared `packages/`, `api/_lib`, `server.ts` and PostgreSQL. New work goes here.
 - **Legacy:** the Vite application in `src/`. It is still what a rollback returns to and what the root build produces. It gets fixes only, and is removed in the order given in the [reconciliation](docs/architecture/migration/reconciliation.md).
-- **Deployment:** one Vercel project per application runs today, while D-009 decided on one project. The owner has not settled it; do not present either as final. [Deployment overview](docs/deployment/overview.md) holds both.
+- **Deployment:** one Vercel project per application (D-017). [Deployment overview](docs/deployment/overview.md) describes it.
 
 Never describe a proposed app, package or command as implemented. `workspace-architecture` owns the detail.
 

@@ -3,7 +3,7 @@
 - **Purpose:** One inventory of every external integration in the tree: the provider, the callback or outbound route it owns, the credential variable that guards or signs it, and the app that owns its surface. No runtime code is in scope; this document is evidence for the migration.
 - **Backlog row:** B-01 (Phase 0, "integration inventory").
 - **Seeded from:** [Non-DB API Endpoint Inventory and Trust Boundaries](../../security/non-db-api-endpoints-and-trust-boundaries.md) (§1 route table, 19 endpoints) and [docs/modules](../../modules/) (`ai-assistant`, `channel-sync`, `chatbot-service`, `social-media-service`). App ownership read from the tree: `apps/*/features`.
-- **Conventions:** A *callback* is a route an external party calls; an *outbound* integration is where the CRM calls out. The owning app is the app whose screens or features drive the integration; the central backend (`api/_lib`, `server.ts`) stays the execution owner for every row until the D-009 switchover moves route ownership.
+- **Conventions:** A *callback* is a route an external party calls; an *outbound* integration is where the CRM calls out. The owning app is the app whose screens or features drive the integration; the central backend (`api/_lib`, `server.ts`) stays the execution owner for every row.
 
 ## Integrations
 
@@ -27,9 +27,9 @@
 ## Ownership notes
 
 - **Two apps share the Meta social surface.** `crm-sales` owns the social pipeline screens (features/social), `growth-operations` owns the channel, chatbot, campaigns, report and settings surfaces (features/channels, features/social, features/campaigns, features/reports, features/settings). Both render the same shared shell and the same central backend; the ownership split is by screen, not by runtime.
-- **Every callback route runs in the central backend** (`api/` adapters over `api/_lib` handlers, mounted by `server.ts` for the Express runtime and as Vercel functions for the deployment). The app column is the screen owner, not a second runtime. Until the D-009 switchover the legacy `src/` routes serve; after it, the seven app directories are the serving owner.
+- **Every callback route runs in the central backend** (`api/` adapters over `api/_lib` handlers, mounted by `server.ts` for the Express runtime and as Vercel functions for the deployment). The app column is the screen owner, not a second runtime. The legacy `src/` routes stay available until the owner sets the date for moving people.
 - **Three routes have no Express mount** (`/api/social/oauth`, `/api/social/data-deletion`, `/api/cron/social`); they are Vercel-only pending an explicit parity decision (`non-db-api-endpoints` §3, finding API-05).
-- **Credential variables, collected for the D-009 switchover and the B-60/B-61 environment work:** `META_APP_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_GRAPH_VERSION`, `APP_URL`, `CRON_SECRET`, `RESEND_WEBHOOK_SECRET`, `METRICS_TOKEN`, `ASSISTANT_ENCRYPTION_KEY`. Per-workspace or per-bot secrets (channel feed tokens, Telegram bot secrets, sealed provider keys) live in the database, not in the environment.
+- **Credential variables, which are set on `aqar-api` only:** `META_APP_ID`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `META_GRAPH_VERSION`, `APP_URL`, `CRON_SECRET`, `RESEND_WEBHOOK_SECRET`, `METRICS_TOKEN`, `ASSISTANT_ENCRYPTION_KEY`. Per-workspace or per-bot secrets (channel feed tokens, Telegram bot secrets, sealed provider keys) live in the database, not in the environment.
 
 ## Open follow-ups this inventory names
 

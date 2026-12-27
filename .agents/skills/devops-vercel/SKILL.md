@@ -46,7 +46,7 @@ Design independent, composable workflows with explicit triggers, concurrency, ti
 1. PR validation: frozen lockfile install; client/server type checks; lint/style; unit/contract tests; PostgreSQL migration and tenant-boundary integration tests; production build; API contract and generated-artifact drift checks.
 2. Extended quality: E2E journey, accessibility, performance budgets, dependency/security scans and scheduled deep checks. Keep expensive suites scheduled or manually dispatchable only when that is justified; do not silently remove critical PR gates.
 3. Main integration: re-run required gates on the exact merge commit; publish build/test evidence and preserve useful failure artifacts without secrets.
-4. Preview/production: use Vercel Git integration unless evidence supports a CI-driven deploy. Never duplicate deployments accidentally. Separate preview from production, protect production with GitHub Environment approvals where appropriate, and deploy only verified commits. The topology itself is fixed by the deployment-topology section below: one app, one project, production from `main` only, routine branch previews off; the one-off cutover Preview is the documented exception.
+4. Preview/production: use Vercel Git integration unless evidence supports a CI-driven deploy. Never duplicate deployments accidentally. Separate preview from production, protect production with GitHub Environment approvals where appropriate, and deploy only verified commits. The topology itself is fixed by the deployment-topology section below: one project per application and one for the API, production from `main` only, branch previews off.
 5. Post-deploy: smoke/health checks, key CRM/API journey checks, migration status, error monitoring and rollback instructions.
 
 Do not weaken an existing green gate to make CI pass. Detect skipped database suites, missing test reports, stale generated files and false-green jobs explicitly.
@@ -124,57 +124,23 @@ Docker is conditional, not a checkbox:
 6. Update runbooks, this skill, its Arabic companion and the skill catalog when durable operational rules change.
 7. Finish with a capability matrix: implemented, verified, partially verified, blocked, intentionally not applicable, plus evidence and next owner.
 
-### Deployment topology: one app, one Vercel project (decided 2026-12-22)
+### Deployment topology: one Vercel project per application (D-017, 2026-12-27)
 
-**The rule:** one app, one Vercel project. The seven directories under `apps/` are ownership boundaries, not deployables. The decision, the reasons it was taken, the project settings, the quota numbers, the switchover order and the environment classification live in [Deployment Overview](../../../docs/deployment/overview.md); this section is only what a change has to respect.
+**The rule:** each application under `apps/` has its own Vercel project, and `aqar-api` serves `api/` from the repository root. The settings, the quota numbers, the environment classification and the reasons live in [Deployment Overview](../../../docs/deployment/overview.md); this section is only what a change has to respect.
 
-- **Root Directory is the app.** Install and build run from the monorepo root with a filter, so the lockfile and the workspace are reachable, and the app builds with its own `next build`.
-- **Environment variables are set once, at project level.** Only `NEXT_PUBLIC_*` is compiled into the browser bundle, and `ASSISTANT_ENCRYPTION_KEY` stays stable because it seals the stored provider keys.
-- **Production deploys from `main` only, and preview deployments stay off for branches.** A push that touches no code uses an Ignored Build Step rather than rebuilding identical input.
-- **Never connect the seven as separate projects.** Each connected project spends a deployment slot on every push, which is how the daily allowance disappears.
-- **The switchover is: change the Root Directory, verify on the domain, then delete `src/`.** Reverting the Root Directory is a rollback only until `src/` is deleted: after that the old client cannot be rebuilt from the current commit, and the recovery paths are a prior production deployment or restoring the legacy source from a known-good revision. A Vercel instant rollback works in both cases.
-- **The switchover commit moves the root `vercel.json` blocks.** With a Root Directory set, Vercel reads `vercel.json` from that directory, so `buildCommand`, `outputDirectory`, `rewrites`, `headers`, `crons`, `schedules` and `git.deploymentEnabled` have to move into the app's own configuration or the deployment loses its schedules, its `/api` routing and its main-only deploy gate.
+- **Each project reads the `vercel.json` in its own Root Directory.** A rule meant for all of them, such as `git.deploymentEnabled` (`{"**": false, "main": true}`), is written in all eight files. `crons` and `schedules` belong to `aqar-api`, in the root file.
+- **Applications hold public configuration only.** Server credentials are set on `aqar-api` and nowhere else. Only `NEXT_PUBLIC_*` reaches the browser, and `ASSISTANT_ENCRYPTION_KEY` stays stable because it seals the stored provider keys.
+- **A new application is four changes together:** the Vercel project, its row in `packages/ui/src/shell/apps.ts`, its host in `CORS_ALLOWED_ORIGINS`, and its host as an authorized Firebase domain. Miss the third and it deploys but cannot read one row.
+- **The session does not cross origins.** A person signs in once per application. Never pass a token in a link to avoid it.
+- **All projects share the daily limit** (100 on Hobby), and a push to `main` can spend eight. Branch previews stay off. An Ignored Build Step does not save quota.
+- **A green merge is not a deployment.** Vercel can refuse the build and keep serving the old commit. Prove it with `node scripts/smoke-deployed.mjs --commit=<sha>`.
+- **Roll an application and the API back to the same commit.** They are separate projects, and an older API may not know an action a newer application calls.
 
-- **The session does not share across origins.** Seven projects mean seven origins, and a Firebase session established on one does not authenticate on another - so either seven sign-ins or real SSO work that nobody has scoped or costed.
-- **The shell would have to be kept identical in seven places.** Navigation, layout and the style layer are the same for every app; keeping seven copies in step is precisely what kept breaking here.
-- **Seven of everything else:** environment sets, project configurations, accessibility targets and baseline sets, each of which drifts on its own schedule.
-- **The deployment quota.** Every push spends one deployment slot per connected project. Seven extra projects turn one push into eight slots, out of a Hobby account's hundred per rolling day.
+**The legacy client.** `src/` still serves people until the owner sets a date. Nothing is removed first; the steps are in the [cutover plan](../../../docs/migration/cutover-plan.md).
 
-**Project shape.** Concretely, for the app in `apps/crm-sales`:
-
-- **Root Directory:** `apps/crm-sales`.
-- **Include files outside the Root Directory in the Build Step:** on. The lockfile and the workspace live at the repository root, so the build has to reach them.
-- **Install Command:** `cd ../.. && pnpm install --frozen-lockfile --filter @aqar/crm-sales...` (run from the monorepo root; the trailing `...` includes the selected app's workspace dependencies, following [Vercel filtered installs](https://vercel.com/docs/monorepos#filtered-installs)).
-- **Build Command:** `cd ../.. && pnpm --filter @aqar/crm-sales build`. The filter is the `name` in that app's `package.json`, and the app builds with its own `next build`.
-- **Output:** the default `.next`. Do not set `outputDirectory` to `dist`: that is the old Vite client's output, and the root `vercel.json` still describes the pre-switchover shape.
-- **Environment variables:** set once, at project level. One project serves the app and the API once the cutover prerequisite below is met, and the public and the server-only values then live in the same place; only `NEXT_PUBLIC_*` is compiled into the browser bundle. A value copied into a second project by hand is the drift this shape exists to remove.
-
-**Quota discipline, with the numbers.** Vercel's published limits are 100 deployments per 86400 seconds on Hobby/Free and 6000 per 86400 seconds on Pro ([Vercel Limits](https://vercel.com/docs/limits), checked 2026-12-22). Treat the 86400 seconds as the enforced window, not a calendar-day reset. Therefore:
-
-- Production deployments come from `main` only. `vercel.json` already carries `git.deploymentEnabled` with `"**": false, "main": true`, which is this rule in configuration.
-- Routine branch preview deployments stay off: CI already builds and verifies ordinary changes. The sole exception is the one-off cutover proof in step 5 below; enable a Preview deployment for that check only, use isolated test data and Preview-only secrets, then disable branch previews again.
-- A push that touches no code uses an Ignored Build Step to avoid rebuilding identical input. This cancels the build, but Vercel documents that canceled deployments still count toward deployment and concurrent-build limits; do not describe it as quota-free ([Monorepos](https://vercel.com/docs/monorepos)).
-- Never connect the seven as separate projects. Each connected project spends a slot on every push, which is how a hundred-deployment day disappears before lunch.
-
-**The switchover, in order.**
-
-1. The old app stays live in `src/`. Nothing is removed first.
-2. The new app is built in its own directory until it covers every screen.
-3. The full gate is green on the exact commit.
-4. **Prove the API before touching the setting.** Every handler in the repository-root `api/` - `api/v1`, `api/cron`, `api/channels`, `api/webhooks`, `api/db`, `api/social`, `api/sheets`, `api/email`, `api/health.ts` and the shared `api/_lib` - is either moved into `apps/crm-sales` or proven to stay served by this project. `apps/crm-sales` has no `api/` or `app/api/` today, and Vercel builds only the functions inside the configured Root Directory, so skipping this step cuts the UI over without its API.
-5. **Run the cutover proof on one throwaway Preview deployment.** Enable Preview for the cutover branch for this check only, with Preview-only secrets, test data and isolated downstream effects. On that deployment, make authenticated requests to every existing API route and directly request both legacy Cron Job paths (`/api/cron/social` and `/api/channels/feed`); legacy `crons` run only on Production, so these requests test the handlers, not Vercel's scheduled delivery. For `channel-sync-retry` (the `schedules` entry), open Vercel Dashboard → Observability → Schedules, select Preview and the cutover branch, open that schedule, choose **Run Schedule**, then inspect its execution history. Preview schedules start inactive and require this explicit run. Record the responses and execution result, then disable branch Preview deployments again. This is the sole exception to the routine no-preview policy: it proves which functions and schedules this project serves.
-6. Change the Root Directory setting to that app's directory. The domain does not change - it is the same project.
-7. **A production deployment of the verified commit succeeds, and it is the deployment the domain serves.** Changing the setting does not create a deployment, and a deployment started before the change still builds the old root Vite app, so a green check here can be the old client. Compare the deployed commit sha with the verified one before testing the domain.
-8. Verify on the domain: the replacement's routes answer, both cron targets resolve, and `channel-sync-retry` fires on the new deployment.
-9. Delete `src/` in a commit that names what it removed and why.
-
-**Rollback** before step 9 is a Vercel instant rollback to the previous production deployment, or reverting the Root Directory setting. After step 9 it is only the first of those: once `src/` is gone from `main`, reverting the setting cannot rebuild the old client from the current commit, so the recovery paths are a prior production deployment or restoring the legacy source and its build settings from a known-good revision. The deleted code stays in history, so neither path is an emergency, but the setting alone stops being a rollback.
-
-**The split of responsibility.** CI is the gate and already builds everything: install, type checks, the migration replay, the database suites, and the production build. Vercel builds and deploys. Do not create routine branch previews merely to repeat CI. The sole exception is the one-off cutover Preview in step 5, which verifies live API routing and manually invoked Schedule delivery; disable it immediately after recording the evidence. No CI step deploys what Vercel is about to build.
+**The split of responsibility.** CI is the gate and already builds everything: install, type checks, the migration replay, the database suites, and the production build. Vercel builds and deploys. No CI step deploys what Vercel is about to build.
 
 **One trap worth writing down.** A squash-merged branch head is never an ancestor of `main`, so `git branch --contains`, an "is this branch merged" check, and a search for the commit message under its original SHA all report "not merged" about work that is on `main`. Read the pull request's `merge_commit_sha` instead.
-
-**What the tree still contradicts.** The root `vercel.json` is the pre-switchover configuration: `buildCommand` is `pnpm run build`, `outputDirectory` is `dist`, and the blocks the app needs - `rewrites`, `headers`, `crons`, `schedules` and `git.deploymentEnabled` - are declared there. With a Root Directory set, Vercel reads `vercel.json` from that directory, so the switchover commit must carry every block into `apps/crm-sales/vercel.json`: filtered monorepo-root `buildCommand` (`cd ../.. && pnpm --filter @aqar/crm-sales build`), `outputDirectory` set to `.next` (not legacy Vite `dist`), and all five existing blocks. Two of them do not look like routing and are the easy ones to drop: `schedules` carries the fifteen-minute `channel-sync-retry` invocation of `/api/channels/feed`, and `git.deploymentEnabled` (`{"**": false, "main": true}`) is what keeps deployments to `main` only. Losing either removes the retry loop or opens every branch to a deployment, and losing the rest costs the `/api` routing. Moving them is part of the switchover, not a later cleanup. [Deployment Overview](../../../docs/deployment/overview.md) holds the complete transfer list and is the authority if the two disagree.
 
 `.env.example` is the variable inventory; the classification of what may reach the browser is in the deployment overview.
 

@@ -17,6 +17,7 @@ import { listCompaniesByIds } from './companies';
 import { getResearchReferences, stageName } from './researchCrm';
 import {
   getCompetitorDetail,
+  updateCompetitor,
   removeCompanyWebsiteBuilder,
   setCompetitorLastVerified,
 } from './competitorService';
@@ -34,6 +35,7 @@ import {
   LoadingState,
   StatusText,
 } from '@aqar/ui/primitives';
+import { CompetitorFormDialog, competitorChanges } from './CompetitorFormDialog';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
@@ -64,6 +66,7 @@ export function CompetitorDetailView({
   const [stages, setStages] = useState<Record<string, string | null>>({});
   const [reload, setReload] = useState(0);
   const [pricing, setPricing] = useState(false);
+  const [editing, setEditing] = useState(false);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
@@ -183,22 +186,27 @@ export function CompetitorDetailView({
               </Button>
             }
             secondary={
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={async () => {
-                  if (!user) return;
-                  try {
-                    await setCompetitorLastVerified(user.uid, competitor.id, new Date());
-                    showToast(t('competitors.verifiedToast'), 'success');
-                    setReload((n) => n + 1);
-                  } catch (err) {
-                    showToast(formatAppError(err, locale), 'error');
-                  }
-                }}
-              >
-                {t('competitors.markVerified')}
-              </Button>
+              <>
+                <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+                  {t('competitors.edit')}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={async () => {
+                    if (!user) return;
+                    try {
+                      await setCompetitorLastVerified(user.uid, competitor.id, new Date());
+                      showToast(t('competitors.verifiedToast'), 'success');
+                      setReload((n) => n + 1);
+                    } catch (err) {
+                      showToast(formatAppError(err, locale), 'error');
+                    }
+                  }}
+                >
+                  {t('competitors.markVerified')}
+                </Button>
+              </>
             }
           />
         }
@@ -616,6 +624,19 @@ export function CompetitorDetailView({
           </Table>
         </Card>
       )}
+      <CompetitorFormDialog
+        open={editing}
+        competitor={competitor}
+        onClose={() => setEditing(false)}
+        onSubmit={async (values) => {
+          if (!user) return;
+          const { changes, previous } = competitorChanges(competitor, values);
+          // A refused save leaves the dialog open with its reason and what was typed.
+          await updateCompetitor(user.uid, competitor.id, changes, user.email ?? user.uid, previous);
+          showToast(t('competitors.updatedToast'), 'success');
+          setReload((n) => n + 1);
+        }}
+      />
       {pricing && user && (
         <PriceDialog
           ownerId={user.uid}

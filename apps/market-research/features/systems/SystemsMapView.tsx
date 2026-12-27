@@ -16,11 +16,14 @@ import { formatNumber } from "@aqar/ui/formatting";
 import { PageHeader } from "@aqar/ui/page-header";
 import { useScope } from "@aqar/ui/shell/scope";
 import { DEFAULT_APP_URLS } from "@aqar/ui/shell";
-import { EmptyState, Select, StatusText } from "@aqar/ui/primitives";
+import { Button, EmptyState, Select, StatusText } from "@aqar/ui/primitives";
 import { formatDay, researchError } from "../research/researchCopy";
 import { systemsCopy } from "./systemsCopy";
 import {
   getSystemsMap,
+  getWhereToStart,
+  makePainIdea,
+  type StartPart,
   type MarketSystem,
   type OurService,
   type SystemCategory,
@@ -46,6 +49,11 @@ export function SystemsMapView() {
   const [reload, setReload] = useState(0);
   const [category, setCategory] = useState("");
   const [stance, setStance] = useState("");
+  const [making, setMaking] = useState<string | null>(null);
+  const [start, setStart] = useState<StartPart[] | null>(null);
+  const [startFailed, setStartFailed] = useState(false);
+  const startGuard = useMemo(() => createRequestSequenceGuard(), []);
+  const [ideaFailed, setIdeaFailed] = useState<string | null>(null);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
   useEffect(() => {
@@ -61,6 +69,20 @@ export function SystemsMapView() {
         if (guard.isCurrent(request)) setError(err);
       });
   }, [scope.market, scope.place, reload, guard]);
+
+  useEffect(() => {
+    if (!scope.market) return;
+    const request = startGuard.begin();
+    setStart(null);
+    setStartFailed(false);
+    getWhereToStart({ market: scope.market, place: scope.place })
+      .then((next) => {
+        if (startGuard.isCurrent(request)) setStart(next.parts);
+      })
+      .catch(() => {
+        if (startGuard.isCurrent(request)) setStartFailed(true);
+      });
+  }, [scope.market, scope.place, reload, startGuard]);
 
   const header = <PageHeader title={copy.title} subtitle={copy.subtitle} />;
   if (!scope.market) {
@@ -89,6 +111,12 @@ export function SystemsMapView() {
   );
   const biggest = data?.pains[0];
   const unfiledPains = (data?.pains ?? []).filter((pain) => !pain.systemId);
+  // The three best parts that can still be opened and have someone to call; the API already put them in order.
+  const startParts = (start ?? [])
+    .filter(
+      (part) => part.place && part.ready > 0 && part.contacted * 2 < part.total,
+    )
+    .slice(0, 3);
   const unfiledNeeds = (data?.needs ?? []).filter((need) => !need.systemId);
   const query = new URLSearchParams(
     Object.entries(scope).filter(([, value]) => value),
@@ -98,6 +126,36 @@ export function SystemsMapView() {
     service.priceEgp == null
       ? name(service)
       : `${name(service)} · ${formatNumber(service.priceEgp)} ${copy.egp}${service.unit === "month" ? ` ${copy.perMonth}` : ""}`;
+
+  const unsold = new Set(
+    (data?.systems ?? [])
+      .filter((system) => !system.service)
+      .map((system) => system.id),
+  );
+  // A pain nothing of ours answers yet is a product to think about, so it can become an idea.
+  const canBecomeIdea = (pain: SystemPain) =>
+    !pain.systemId || unsold.has(pain.systemId);
+
+  const makeIdea = async (pain: SystemPain) => {
+    setMaking(pain.id);
+    setIdeaFailed(null);
+    try {
+      const { ideaId } = await makePainIdea(pain.id);
+      setData(
+        (current) =>
+          current && {
+            ...current,
+            pains: current.pains.map((row) =>
+              row.id === pain.id ? { ...row, ideaId } : row,
+            ),
+          },
+      );
+    } catch {
+      setIdeaFailed(pain.id);
+    } finally {
+      setMaking(null);
+    }
+  };
 
   const painItem = (pain: SystemPain) => (
     <RecordItem
@@ -119,6 +177,11 @@ export function SystemsMapView() {
               )}
             </p>
           )}
+          {ideaFailed === pain.id && (
+            <p role="alert" className="text-xs text-[var(--error-text)]">
+              {copy.ideaFailed}
+            </p>
+          )}
         </>
       }
       status={
@@ -138,6 +201,13 @@ export function SystemsMapView() {
               </StatusText>
             </span>
           )}
+          {pain.answeredSize != null && (
+            <span title={copy.saidSizeHint}>
+              <StatusText tone="info">
+                {copy.saidSize(formatNumber(pain.answeredSize))}
+              </StatusText>
+            </span>
+          )}
           {pain.clients != null && (
             <a
               href={`${DEFAULT_APP_URLS["crm-sales"]}/prospects${query ? `?${query}` : ""}`}
@@ -145,6 +215,26 @@ export function SystemsMapView() {
             >
               {copy.clients(formatNumber(pain.clients))}
             </a>
+          )}
+          {pain.ideaId ? (
+            <a
+              href={`${DEFAULT_APP_URLS["venture-studio"]}/ideas/${encodeURIComponent(pain.ideaId)}`}
+              className="text-xs"
+            >
+              {copy.openIdea}
+            </a>
+          ) : (
+            canBecomeIdea(pain) && (
+              <Button
+                size="sm"
+                variant="secondary"
+                loading={making === pain.id}
+                disabled={making !== null}
+                onClick={() => void makeIdea(pain)}
+              >
+                {copy.makeIdea}
+              </Button>
+            )
           )}
         </>
       }
@@ -297,6 +387,49 @@ export function SystemsMapView() {
               />
             ))}
           </RecordList>
+        </SectionCard>
+      )}
+      {data && (
+        <SectionCard title={copy.start} description={copy.startBody}>
+          {startFailed ? (
+            <p role="alert" className="text-xs text-[var(--error-text)]">
+              {copy.startFailed}
+            </p>
+          ) : !start ? null : startParts.length ? (
+            <RecordList label={copy.start}>
+              {startParts.map((part) => (
+                <RecordItem
+                  key={part.place}
+                  title={
+                    <span dir="auto">
+                      {(locale === "ar" ? part.nameAr : part.nameEn) ??
+                        part.nameAr ??
+                        part.nameEn}
+                    </span>
+                  }
+                  detail={copy.startLine(
+                    formatNumber(part.score),
+                    formatNumber(part.ready),
+                    part.competitors == null
+                      ? null
+                      : formatNumber(part.competitors),
+                  )}
+                  status={
+                    <a
+                      href={`${DEFAULT_APP_URLS["crm-sales"]}/prospects?${new URLSearchParams({ market: scope.market, place: part.place ?? "" })}`}
+                      className="text-xs"
+                    >
+                      {copy.startOpen}
+                    </a>
+                  }
+                />
+              ))}
+            </RecordList>
+          ) : (
+            <p className="text-xs text-[var(--muted-foreground)]">
+              {copy.startNone}
+            </p>
+          )}
         </SectionCard>
       )}
       {data && (

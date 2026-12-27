@@ -1088,7 +1088,12 @@
     "noneHereTitle": "No competitor recorded here",
     "noneHereBody": "No competitor is recorded as working in this place. A competitor appears here once its page says where it works.",
     "showEveryPlace": "Show every place",
-    "importErrorMissingName": "This row has no competitor name"
+    "importErrorMissingName": "This row has no competitor name",
+    "edit": "Edit",
+    "editCompetitor": "Edit competitor",
+    "updatedToast": "Competitor saved",
+    "fieldStatus": "Status",
+    "fieldPositioning": "Positioning"
   },
   "assistant": {
     "title": "Assistant",

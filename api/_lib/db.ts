@@ -97,7 +97,7 @@ import {
   deliveryProjectSave,
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
-import { companyPainSet, companyPainsGet, marketSystemsMap } from './marketSystems.js';
+import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea } from './marketSystems.js';
 import { marketPricingMap, pricePackageSave, pricePromotionSave } from './marketPricing.js';
 import {
   researchBrief,
@@ -3299,6 +3299,9 @@ export async function handleDbAction(
       case 'company-pain-set':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await companyPainSet(auth, payload);
+      case 'pain-idea':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await painIdea(auth, payload);
       case 'market-pricing-map':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await marketPricingMap(auth, payload);

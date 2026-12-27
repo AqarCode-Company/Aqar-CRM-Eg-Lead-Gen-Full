@@ -99,7 +99,11 @@ export async function marketSystemsMap(
                (select count(*)::int from crm.company_pains r
                  where r.workspace_id = p.workspace_id and r.pain_id = p.id and r.state = 'confirmed') as confirmed,
                (select count(*)::int from crm.company_pains r
-                 where r.workspace_id = p.workspace_id and r.pain_id = p.id and r.state = 'denied') as denied
+                 where r.workspace_id = p.workspace_id and r.pain_id = p.id and r.state = 'denied') as denied,
+               (select i.id from crm.ideas i
+                 where i.workspace_id = p.workspace_id and i.origin = 'research_finding'
+                   and i.origin_detail = 'market_pain:' || p.id
+                 order by i.created_at limit 1) as "ideaId"
           from crm.market_pains p
          where p.workspace_id = $1${clause(market, "p")}
          order by p.impact * p.spread desc nulls last, p.id`,
@@ -139,7 +143,7 @@ export async function marketSystemsMap(
     status: 200,
     body: {
       systems,
-      pains,
+      pains: pains.map((pain) => ({ ...pain, ...answeredSize(pain) })),
       needs,
       updates,
       clients: clients[0]?.total ?? 0,
@@ -257,6 +261,111 @@ export async function companyPainSet(
     );
     await client.query("commit");
     return { status: 200, body: { painId, state: state || null, note } };
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** Answers needed before the clients' own word replaces the estimate of how widespread a pain is. */
+export const ANSWERS_FOR_SPREAD = 3;
+
+/**
+ * How big a pain is by what clients said (BR-65): its impact stays the estimate, and its spread, 1 to
+ * 5, becomes the share of asked clients who confirmed it. Until enough clients answered, there is none.
+ */
+export function answeredSize(pain: Record<string, unknown>): {
+  answeredSpread: number | null;
+  answeredSize: number | null;
+} {
+  const confirmed = Number(pain.confirmed ?? 0);
+  const answered = confirmed + Number(pain.denied ?? 0);
+  if (answered < ANSWERS_FOR_SPREAD)
+    return { answeredSpread: null, answeredSize: null };
+  const spread = Math.max(
+    1,
+    Math.min(5, Math.round(1 + (4 * confirmed) / answered)),
+  );
+  const impact =
+    pain.impact === null || pain.impact === undefined
+      ? null
+      : Number(pain.impact);
+  return {
+    answeredSpread: spread,
+    answeredSize: impact === null ? null : impact * spread,
+  };
+}
+
+/**
+ * Turn a pain of the market into an idea for Venture Studio (BR-65): one idea per pain, filed under
+ * the pain's market, with the pain as its problem. Asking again returns the idea already made.
+ */
+export async function painIdea(
+  user: AuthUser,
+  body: unknown,
+): Promise<DbApiResult> {
+  const painId = text(asRecord(body).painId);
+  if (!painId) return fail(400, "Which pain?", "no_pain");
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const client = await getDbPool().connect();
+  try {
+    await client.query("begin");
+    // The lock puts two presses in order, so the second finds the idea the first made.
+    const found = await client.query<{
+      pain: string;
+      impact: number | null;
+      spread: number | null;
+      answer: string | null;
+      sector_id: string;
+      is_type: boolean;
+    }>(
+      `select p.pain, p.impact, p.spread, p.our_answer as answer, p.sector_id, s.level = 'type' as is_type
+         from crm.market_pains p
+         join crm.sectors s on s.workspace_id = p.workspace_id and s.id = p.sector_id
+        where p.workspace_id = $1 and p.id = $2
+        for update of p`,
+      [user.uid, painId],
+    );
+    const pain = found.rows[0];
+    if (!pain) {
+      await client.query("rollback");
+      return fail(404, "No such pain.", "not_found");
+    }
+    const detail = `market_pain:${painId}`;
+    const held = await client.query<{ id: string }>(
+      `select id from crm.ideas where workspace_id = $1 and origin = 'research_finding' and origin_detail = $2
+        order by created_at limit 1`,
+      [user.uid, detail],
+    );
+    if (held.rows[0]) {
+      await client.query("commit");
+      return { status: 200, body: { ideaId: held.rows[0].id, created: false } };
+    }
+    const id = randomUUID();
+    // Size is at most 25 (impact and spread of 1 to 5), so four times it is a priority out of 100.
+    const priority =
+      pain.impact && pain.spread
+        ? Math.min(100, pain.impact * pain.spread * 4)
+        : 0;
+    await client.query(
+      `insert into crm.ideas (id, workspace_id, title, problem_statement, summary, origin, origin_detail, sector_id, priority)
+       values ($1, $2, $3, $4, $5, 'research_finding', $6, $7, $8)`,
+      [
+        id,
+        user.uid,
+        pain.pain.slice(0, 160),
+        pain.pain,
+        pain.answer,
+        detail,
+        pain.is_type ? pain.sector_id : null,
+        priority,
+      ],
+    );
+    await client.query("commit");
+    return { status: 200, body: { ideaId: id, created: true } };
   } catch (error) {
     await client.query("rollback").catch(() => undefined);
     throw error;

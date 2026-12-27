@@ -51,6 +51,12 @@ export interface SystemPain {
   clients: number | null;
   confirmed: number;
   denied: number;
+  /** Spread by the clients asked (1 to 5) once three or more answered; null before that. */
+  answeredSpread: number | null;
+  /** Impact times the answered spread; null until enough clients answered. */
+  answeredSize: number | null;
+  /** The Venture Studio idea made from this pain, if one was. */
+  ideaId: string | null;
 }
 
 export interface SystemNeed {
@@ -86,4 +92,34 @@ export function getSystemsMap(scope: {
   place: string;
 }): Promise<SystemsMap> {
   return callApi("market-systems-map", scope);
+}
+
+/** Turn a pain into a Venture Studio idea; pressing again returns the same idea. */
+export function makePainIdea(
+  painId: string,
+): Promise<{ ideaId: string; created: boolean }> {
+  return callApi("pain-idea", { painId });
+}
+
+/** One part of the place in force, as the CRM coverage card counts it (`prospects-coverage`). */
+export interface StartPart {
+  /** What the header holds to open this part; null for a place only typed as text. */
+  place: string | null;
+  nameAr: string | null;
+  nameEn: string | null;
+  total: number;
+  contacted: number;
+  /** Not spoken to yet, needs a site, and has a phone. */
+  ready: number;
+  competitors: number | null;
+  /** How promising it is beside the other parts, out of 100. */
+  score: number;
+}
+
+/** The parts of the place in force for the market, those under half contacted first, the most promising at the top. */
+export function getWhereToStart(scope: {
+  market: string;
+  place: string;
+}): Promise<{ parts: StartPart[] }> {
+  return callApi("prospects-coverage", scope);
 }

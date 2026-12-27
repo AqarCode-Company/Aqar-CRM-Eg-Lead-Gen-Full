@@ -1,34 +1,41 @@
-# Deploys one Vercel project, or the projects the last commit on main changed, by hand.
+# Deploys to Vercel only the projects a change reaches. scripts/deploy-changed.mjs decides, by
+# comparing each project with the commit it last deployed.
 #
-# It does not run on a push. Vercel's own Git integration builds main for every connected project, so
-# a push trigger here would spend a second deployment per app from the same daily quota (100 on the
-# Hobby plan), and without the secrets below it only turned main red on every merge. Which branches
-# Vercel builds is set by `git.deploymentEnabled` in vercel.json and apps/*/vercel.json.
+# The eight projects share 100 deployments a day on the Hobby plan. A merge deploys at once while the
+# day is under 60. Past that it waits for the scheduled run, which takes several merges as one
+# deployment. Four scheduled runs of eight at most keep the day under the limit.
 #
-# Use it when the Git integration is disconnected on a project, or to redeploy one app. A change under
-# apps/<name> deploys that app, a change to shared code or the root config deploys the front door
-# (aqar-crm-eg) and the API (aqar-api), and a change under api/ deploys the API.
+# It deploys nothing while `git.deploymentEnabled.main` is true in the vercel.json files, because
+# Vercel's own Git integration is then the one deploying main.
 #
-# Required repository secrets (Settings > Secrets and variables > Actions):
-#   VERCEL_TOKEN              a Vercel access token with deploy rights on the team
-#   VERCEL_ORG_ID             the team id: team_9QoV730Vt3ascAHG81C1Z7OJ
-#   VERCEL_PROJECT_ID_CRM_SALES           prj_hxR0uP4uGNrLvHuFVK0r4jzWkk7A
-#   VERCEL_PROJECT_ID_API                 prj_hUIjUMNtCJonbEADtP00wE1U4cB8
-#   VERCEL_PROJECT_ID_COMMERCIAL_HUB      prj_E76c6PTDMAAN56WMCwgSwQqmQDGe
-#   VERCEL_PROJECT_ID_DELIVERY_SUCCESS    prj_xgwgFmSAmI6R0sSZpVmCPVcIwLok
-#   VERCEL_PROJECT_ID_GROWTH_OPERATIONS   prj_bWrvZPG1hn9k9bWvLpta4pez1Oio
-#   VERCEL_PROJECT_ID_MARKET_RESEARCH     prj_ylmxyMtfUsIuLe8D0scE06uB0HGL
-#   VERCEL_PROJECT_ID_SOLUTION_STUDIO     prj_FmbhZYZI3qIJjWAWLa6xRSBVayuS
-#   VERCEL_PROJECT_ID_VENTURE_STUDIO      prj_x8fu3xJm4Zesr1BgXcrDpEwkTKX2
+# Required repository secret: VERCEL_TOKEN, a Vercel access token for the team.
 name: Deploy changed apps (Vercel)
 
 on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '20 */6 * * *'
   workflow_dispatch:
     inputs:
       app:
-        description: "Deploy one project by key (crm-sales, api, commercial-hub, delivery-success, growth-operations, market-research, solution-studio, venture-studio), or leave empty to run the change detection"
-        required: false
-        default: ""
+        description: "Deploy one project, changed or not. Leave on 'changed' to deploy what changed."
+        type: choice
+        default: changed
+        options:
+          - changed
+          - api
+          - crm-sales
+          - commercial-hub
+          - delivery-success
+          - growth-operations
+          - market-research
+          - solution-studio
+          - venture-studio
+      dry_run:
+        description: "Only say what would be deployed"
+        type: boolean
+        default: true
 
 concurrency:
   group: deploy-changed-apps
@@ -38,70 +45,20 @@ permissions:
   contents: read
 
 jobs:
-  plan:
-    name: Decide what to deploy
+  deploy:
+    name: Deploy what changed
+    # Only main is ever deployed. A dry run creates nothing, so it may check the token from a branch.
+    if: github.ref == 'refs/heads/main' || inputs.dry_run
     runs-on: ubuntu-latest
-    outputs:
-      apps: ${{ steps.detect.outputs.apps }}
+    timeout-minutes: 10
     steps:
+      # The whole history, because a project may have last deployed many commits ago. File contents
+      # are fetched only when needed.
       - name: Check out with history
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
-          persist-credentials: false
-
-      - name: Detect changed apps
-        id: detect
-        env:
-          APP: ${{ inputs.app }}
-        run: |
-          set -eu
-          if [ -n "$APP" ]; then
-            echo "apps=$(jq -nc --arg app "$APP" '[$app]')" >> "$GITHUB_OUTPUT"
-            echo "Manual run: deploying $APP only."
-            exit 0
-          fi
-          changed=$(git diff --name-only HEAD^ HEAD || true)
-          if [ -z "$changed" ]; then
-            echo "apps=[]" >> "$GITHUB_OUTPUT"
-            echo "No files changed in this push. Nothing to deploy."
-            exit 0
-          fi
-          apps=""
-          for dir in apps/*/; do
-            name=$(basename "$dir")
-            if printf '%s\n' "$changed" | grep -q "^apps/$name/"; then
-              apps="$apps $name"
-            fi
-          done
-          # Shared code or the root configuration affects the front door and the API.
-          if printf '%s\n' "$changed" | grep -Eq '^(packages/|vercel\.json|package\.json|pnpm-lock\.yaml|pnpm-workspace\.yaml|tsconfig)'; then
-            apps="$apps crm-sales api"
-          fi
-          # The handlers in api/ are what the aqar-api project serves.
-          if printf '%s\n' "$changed" | grep -q '^api/'; then
-            apps="$apps api"
-          fi
-          # jq does the quoting. Names quoted by hand and then quoted again made invalid JSON, and
-          # the deploy matrix failed to start for every push that changed an app.
-          json=$(jq -nc --arg apps "$apps" '$apps | split(" ") | map(select(. != "")) | unique')
-          echo "apps=$json" >> "$GITHUB_OUTPUT"
-          echo "Changed apps: $json"
-
-  deploy:
-    name: Deploy ${{ matrix.app }}
-    needs: plan
-    if: needs.plan.outputs.apps != '[]'
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        app: ${{ fromJSON(needs.plan.outputs.apps) }}
-    steps:
-      - name: Check out
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
+          fetch-depth: 0
+          filter: blob:none
           persist-credentials: false
 
       - name: Set up Node
@@ -109,39 +66,16 @@ jobs:
         with:
           node-version: 26
 
-      - name: Resolve the project id for this app
-        id: project
-        env:
-          APP: ${{ matrix.app }}
-          CRM_SALES: ${{ secrets.VERCEL_PROJECT_ID_CRM_SALES }}
-          API: ${{ secrets.VERCEL_PROJECT_ID_API }}
-          COMMERCIAL_HUB: ${{ secrets.VERCEL_PROJECT_ID_COMMERCIAL_HUB }}
-          DELIVERY_SUCCESS: ${{ secrets.VERCEL_PROJECT_ID_DELIVERY_SUCCESS }}
-          GROWTH_OPERATIONS: ${{ secrets.VERCEL_PROJECT_ID_GROWTH_OPERATIONS }}
-          MARKET_RESEARCH: ${{ secrets.VERCEL_PROJECT_ID_MARKET_RESEARCH }}
-          SOLUTION_STUDIO: ${{ secrets.VERCEL_PROJECT_ID_SOLUTION_STUDIO }}
-          VENTURE_STUDIO: ${{ secrets.VERCEL_PROJECT_ID_VENTURE_STUDIO }}
-        run: |
-          set -eu
-          key=$(printf '%s' "$APP" | tr 'a-z-' 'A-Z_')
-          var="$(eval printf '%s' "\${$key}")"
-          if [ -z "$var" ]; then
-            echo "::error title=No project id for $APP::Add the repository secret VERCEL_PROJECT_ID_$key. Nothing was deployed."
-            exit 1
-          fi
-          echo "project_id=$var" >> "$GITHUB_OUTPUT"
-
-      - name: Deploy to production
+      - name: Deploy
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
-          VERCEL_PROJECT_ID: ${{ steps.project.outputs.project_id }}
+          EVENT: ${{ github.event_name }}
+          APP: ${{ inputs.app }}
+          DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -eu
-          if [ -z "$VERCEL_TOKEN" ]; then
-            echo "::error title=Vercel token missing::Add the repository secret VERCEL_TOKEN. Nothing was deployed."
-            exit 1
-          fi
-          # The project keeps its own Root Directory, so the CLI uploads the repository and Vercel
-          # builds the app from the same settings the dashboard uses. --prod is the production target.
-          npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
+          set --
+          if [ "$EVENT" = push ]; then set -- "$@" --budget=60; fi
+          if [ "$EVENT" = workflow_dispatch ] && [ "$APP" != changed ]; then set -- "$@" "--app=$APP"; fi
+          if [ "$DRY_RUN" = true ]; then set -- "$@" --dry-run; fi
+          node scripts/deploy-changed.mjs "$@"

@@ -64,6 +64,7 @@ export function ProjectsView({
   const [milestoneId, setMilestoneId] = useState('');
   const [nameError, setNameError] = useState<string | null>(null);
   const [checklistError, setChecklistError] = useState<string | null>(null);
+  const [onboardingError, setOnboardingError] = useState<string | null>(null);
   const [documentError, setDocumentError] = useState<string | null>(null);
   const nameRef = useRef<HTMLInputElement>(null);
   // The picker belongs to the project that is open. A milestone from a project the reader has since
@@ -186,9 +187,11 @@ export function ProjectsView({
           <ProjectLinks key={detail.project.id} project={detail.project} locale={locale} onSave={onLinkProject} />
           <ProjectChecklist
             projectId={detail.project.id}
+            kind="qualification"
             copy={{
               title: copy.checklist,
               empty: copy.noChecklist,
+              progress: copy.checklistProgress,
               failed: copy.checklistFailed,
               labelField: copy.checklistField,
               add: copy.addCriterion,
@@ -200,6 +203,26 @@ export function ProjectsView({
             onError={setChecklistError}
           />
           {checklistError && <p role="alert" className="crm-foundation-text">{checklistError}</p>}
+
+          <ProjectChecklist
+            projectId={detail.project.id}
+            kind="onboarding"
+            copy={{
+              title: copy.onboarding,
+              empty: copy.noOnboarding,
+              progress: copy.checklistProgress,
+              failed: copy.onboardingFailed,
+              labelField: copy.onboardingField,
+              add: copy.addOnboardingStep,
+              states: copy.onboardingStates,
+              markMet: copy.markDone,
+              markWaived: copy.markNotNeeded,
+              markPending: copy.markPending,
+            }}
+            starter={{ label: copy.startOnboarding, steps: copy.onboardingSteps }}
+            onError={setOnboardingError}
+          />
+          {onboardingError && <p role="alert" className="crm-foundation-text">{onboardingError}</p>}
 
           <ProjectDocuments
             projectId={detail.project.id}
@@ -362,6 +385,24 @@ const COPY = {
     markMet: 'Met',
     markWaived: 'Waived',
     markPending: 'Pending',
+    checklistProgress: (settled: number, total: number) => `${settled} of ${total} settled`,
+    onboarding: 'Client onboarding',
+    noOnboarding: 'Onboarding has not started. Start from the usual steps, or add your own.',
+    onboardingFailed: 'The onboarding steps could not be loaded or saved. Try again.',
+    onboardingField: 'Onboarding step',
+    addOnboardingStep: 'Add step',
+    onboardingStates: { pending: 'Pending', met: 'Done', waived: 'Not needed' },
+    markDone: 'Done',
+    markNotNeeded: 'Not needed',
+    startOnboarding: 'Start with the usual steps',
+    onboardingSteps: [
+      'Hold the kickoff meeting',
+      'Agree the contact person on each side',
+      'Agree the milestones and their dates',
+      'Receive the accounts and access we need',
+      'Receive the client’s data and content',
+      'Train the client’s team',
+    ],
     dueOn: 'due',
     milestoneStatus: 'Milestone status',
     deliverableStatus: 'Deliverable status',
@@ -410,6 +451,24 @@ const COPY = {
     markMet: 'متحقق',
     markWaived: 'تنازل',
     markPending: 'انتظار',
+    checklistProgress: (settled: number, total: number) => `خلص ${settled} من ${total}`,
+    onboarding: 'تجهيز العميل',
+    noOnboarding: 'التجهيز لسه مابدأش. ابدأ بالخطوات المعتادة، أو ضيف خطواتك.',
+    onboardingFailed: 'تعذر تحميل خطوات التجهيز أو حفظها. جرّب تاني.',
+    onboardingField: 'خطوة التجهيز',
+    addOnboardingStep: 'إضافة خطوة',
+    onboardingStates: { pending: 'قيد الانتظار', met: 'تمت', waived: 'مش مطلوبة' },
+    markDone: 'تمت',
+    markNotNeeded: 'مش مطلوبة',
+    startOnboarding: 'ابدأ بالخطوات المعتادة',
+    onboardingSteps: [
+      'اجتماع البداية مع العميل',
+      'تحديد المسؤول من كل طرف',
+      'الاتفاق على المراحل ومواعيدها',
+      'استلام الحسابات والصلاحيات المطلوبة',
+      'استلام بيانات العميل والمحتوى',
+      'تدريب فريق العميل',
+    ],
     dueOn: 'التسليم',
     milestoneStatus: 'حالة المرحلة',
     deliverableStatus: 'حالة المخرج',

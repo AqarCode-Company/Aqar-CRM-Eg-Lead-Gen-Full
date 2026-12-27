@@ -80,7 +80,7 @@ export async function checkApp({ app, url, commit = '', fetchImpl = fetch }) {
       if (refused.status !== 401) throw new Error(`answered HTTP ${refused.status} to a caller with no token, expected 401`);
     });
   }
-  return { app, url: origin, commit: health?.commit ?? null, authProject: health?.authProject ?? null, problems };
+  return { app, url: origin, commit: health?.commit ?? null, api: health?.apiBaseUrl ?? null, authProject: health?.authProject ?? null, problems };
 }
 
 /** The home each application has on the product's address, read from the same file as the hosts. */
@@ -141,7 +141,7 @@ async function main() {
   const targets = Object.entries(hosts).filter(([app]) => !only || app === only);
   const results = await Promise.all(targets.map(([app, host]) => checkApp({ app, url: url || host, commit: option('commit') })));
   for (const result of results) {
-    console.log(`${result.problems.length ? 'FAIL' : 'ok  '} ${result.app} ${result.url} commit=${result.commit ?? 'unknown'}`);
+    console.log(`${result.problems.length ? 'FAIL' : 'ok  '} ${result.app} ${result.url} commit=${result.commit ?? 'unknown'} api=${result.api ?? 'unknown'}`);
     for (const problem of result.problems) console.log(`     - ${problem}`);
   }
   let product = [];

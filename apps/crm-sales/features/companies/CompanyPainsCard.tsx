@@ -50,6 +50,7 @@ const COPY = {
     egp: "EGP",
     perMonth: "a month",
     more: (count: string) => `${count} more in the market map`,
+    propose: "Make a proposal from the confirmed pains",
   },
   ar: {
     title: "المشاكل المحتملة",
@@ -67,6 +68,7 @@ const COPY = {
     egp: "جنيه",
     perMonth: "في الشهر",
     more: (count: string) => `${count} كمان في خريطة المجال`,
+    propose: "اعمل عرض سعر من المشاكل المؤكدة",
   },
 };
 
@@ -155,6 +157,11 @@ export function CompanyPainsCard({
   }
   const name = (ar: string | null, en: string | null) =>
     (locale === "ar" ? ar : en) ?? "";
+  // Commercial Hub reads the client and its confirmed pains itself; the link only names the client.
+  const propose = `${DEFAULT_APP_URLS["commercial-hub"]}/proposals?company=${encodeURIComponent(companyId)}`;
+  const confirmed = pains.some(
+    (pain) => pain.state === "confirmed" && pain.service,
+  );
   const map = `${DEFAULT_APP_URLS["market-research"]}/systems${sectorId ? `?market=${encodeURIComponent(sectorId)}` : ""}`;
   return (
     <SectionCard title={copy.title} description={copy.hint}>
@@ -222,6 +229,11 @@ export function CompanyPainsCard({
       {pains.length > 0 && pains.length <= SHOWN && (
         <a href={map} className="text-xs">
           {copy.title}
+        </a>
+      )}
+      {confirmed && (
+        <a href={propose} className="text-xs font-medium">
+          {copy.propose}
         </a>
       )}
     </SectionCard>

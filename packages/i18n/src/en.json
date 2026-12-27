@@ -2090,5 +2090,73 @@
     "never": "Not contacted yet",
     "openDeals": "Open deals",
     "open": "Open the client record"
+  },
+  "recordCard": {
+    "label": "Summary of {name}",
+    "loading": "Loading the summary…",
+    "failed": "The summary could not be loaded.",
+    "open": {
+      "proposal": "Open the proposal",
+      "project": "Open the project",
+      "competitor": "Open the competitor",
+      "idea": "Open the idea"
+    },
+    "fields": {
+      "reference": "Number",
+      "client": "Client",
+      "package": "Package",
+      "total": "Total",
+      "issued_on": "Issued",
+      "valid_until": "Valid until",
+      "health": "Health",
+      "milestones": "Milestones",
+      "deliverables": "Deliverables",
+      "due_on": "Due",
+      "positioning": "Positioning",
+      "city": "City",
+      "prices": "Recorded prices",
+      "lowest_one_time": "Lowest one-time price",
+      "last_price_on": "Last price read",
+      "market": "Market",
+      "priority": "Priority",
+      "research": "Research projects"
+    },
+    "health": {
+      "green": "On track",
+      "amber": "At risk",
+      "red": "Off track"
+    },
+    "status": {
+      "proposal": {
+        "draft": "Draft",
+        "issued": "Issued",
+        "accepted": "Accepted",
+        "declined": "Declined",
+        "superseded": "Replaced"
+      },
+      "project": {
+        "planned": "Planned",
+        "in_progress": "In progress",
+        "blocked": "Blocked",
+        "delivered": "Delivered",
+        "closed": "Closed"
+      },
+      "competitor": {
+        "active": "Active",
+        "watch": "Watching",
+        "archived": "Archived"
+      },
+      "idea": {
+        "draft": "Draft",
+        "submitted": "Submitted",
+        "under_review": "Under review",
+        "validated": "Validated",
+        "rejected": "Rejected",
+        "parked": "Parked",
+        "converted": "Converted",
+        "archived": "Archived"
+      }
+    },
+    "egp": "EGP"
   }
 }

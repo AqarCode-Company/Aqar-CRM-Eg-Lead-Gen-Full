@@ -66,6 +66,12 @@ describe("the likely pains of a client", () => {
     expect(
       screen.getByRole("link", { name: "Likely pains" }).getAttribute("href"),
     ).toMatch(/\/systems\?market=hotels$/);
+    // A confirmed pain with nothing to sell for it does not start a proposal.
+    expect(
+      screen.queryByRole("link", {
+        name: "Make a proposal from the confirmed pains",
+      }),
+    ).toBeNull();
 
     fireEvent.click(
       screen.getByRole("combobox", {
@@ -84,5 +90,11 @@ describe("the likely pains of a client", () => {
     await waitFor(() =>
       expect(screen.queryByText("Its record shows it")).toBeNull(),
     );
+    // Once the client confirms a pain we have a service for, the proposal can start from it.
+    expect(
+      screen
+        .getByRole("link", { name: "Make a proposal from the confirmed pains" })
+        .getAttribute("href"),
+    ).toMatch(/\/proposals\?company=c-1$/);
   });
 });

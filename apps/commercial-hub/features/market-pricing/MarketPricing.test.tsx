@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 
 const callApi = vi.hoisted(() => vi.fn());
-vi.mock('@aqar/api-client', () => ({ callApi, fetchScopeOptions: vi.fn() }));
+vi.mock('@aqar/api-client', () => ({ callApi, fetchScopeOptions: vi.fn(), fetchRecordCard: vi.fn() }));
 
 import { setScope } from '@aqar/ui/shell/scope';
 import { MarketPricingView } from './MarketPricingView';
@@ -27,8 +27,8 @@ const data: MarketPricing = {
       competitorsFree: 0,
       offers: [{ competitor: 'Ezi', packageName: 'Plus', amount: 349, regular: 699, currency: 'EGP', unit: 'monthly', endsOn: null, ended: false }],
       prices: [
-        { id: 'po-1', competitor: 'Ezi', packageName: 'Plus', unit: 'monthly', min: 349, max: null, currency: 'EGP', regular: 699, conditions: null, sourceUrl: 'https://example.test/prices', observedOn: '2026-12-17', status: 'verified' },
-        { id: 'po-2', competitor: 'Quiet Co', packageName: null, unit: 'on_request', min: null, max: null, currency: null, regular: null, conditions: null, sourceUrl: null, observedOn: '2026-12-17', status: 'unverified' },
+        { id: 'po-1', competitorId: 'c-po-1', competitor: 'Ezi', packageName: 'Plus', unit: 'monthly', min: 349, max: null, currency: 'EGP', regular: 699, conditions: null, sourceUrl: 'https://example.test/prices', observedOn: '2026-12-17', status: 'verified' },
+        { id: 'po-2', competitorId: 'c-po-2', competitor: 'Quiet Co', packageName: null, unit: 'on_request', min: null, max: null, currency: null, regular: null, conditions: null, sourceUrl: null, observedOn: '2026-12-17', status: 'unverified' },
       ],
     },
     {

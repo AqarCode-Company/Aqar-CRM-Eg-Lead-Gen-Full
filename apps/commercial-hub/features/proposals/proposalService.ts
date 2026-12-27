@@ -1,5 +1,7 @@
 import { callApi } from '@aqar/api-client';
 import type { Quote } from '../websites/pricing';
+import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
+import type { ClientPain } from './fromPains';
 
 /**
  * The saved commercial proposal, as the API returns it.
@@ -16,6 +18,8 @@ export type Proposal = {
   reference: string | null;
   clientName: string;
   companyId: string | null;
+  packageId?: string | null;
+  promotionId?: string | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -36,7 +40,11 @@ export type Proposal = {
    * The tax line stored when the proposal was issued. Null for a draft that has never been issued,
    * which is what makes a reprint print the tax line the client was given rather than today's.
    */
-  vat: { ratePercent: number | null; lineApplies: boolean; registrationNumber: string | null } | null;
+  vat: {
+    ratePercent: number | null;
+    lineApplies: boolean;
+    registrationNumber: string | null;
+  } | null;
   status: ProposalStatus;
   version: number;
   supersedesId: string | null;
@@ -54,7 +62,12 @@ export type Proposal = {
 export type ClientLink = { expiresAt: string; firstOpenedAt: string | null };
 
 /** The choices a template keeps. No price: a proposal is priced from the list published that day. */
-export type ProposalChoices = { tierId: string; addonIds: string[]; extraPages: number; language: 'ar' | 'en' };
+export type ProposalChoices = {
+  tierId: string;
+  addonIds: string[];
+  extraPages: number;
+  language: 'ar' | 'en';
+};
 export type ProposalTemplate = ProposalChoices & { id: string; name: string };
 
 export type ProposalPage = { proposals: Proposal[]; hasMore: boolean; nextCursor: { updatedAt: string; id: string } | null };
@@ -66,11 +79,16 @@ export type ProposalDraft = {
   extraPages: number;
   language: 'ar' | 'en';
   quote: Quote;
+  /** The CRM client the proposal is for, when it was started from its record. */
+  companyId?: string | null;
+  /** The market package and the running offer the quote was priced from (BR-60). */
+  packageId?: string | null;
+  promotionId?: string | null;
 };
 
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
-  list(input?: { status?: string; search?: string; limit?: number }): Promise<ProposalPage>;
+  list(input?: { status?: string; search?: string; limit?: number; market?: string; place?: string }): Promise<ProposalPage>;
   /** One proposal, by id. The reprint route reads the stored row and nothing else. */
   get(id: string): Promise<Proposal>;
   save(draft: ProposalDraft & { id?: string }): Promise<Proposal>;
@@ -83,16 +101,39 @@ export interface ProposalClient {
   templates(): Promise<ProposalTemplate[]>;
   saveTemplate(template: ProposalChoices & { name: string }): Promise<unknown>;
   deleteTemplate(id: string): Promise<unknown>;
+  /** The market's packages and offers. Optional, so a test client can leave the picker out. */
+  market?(market: string): Promise<MarketPricing>;
+  /** A client's name and the pains of its market with what it said, for a proposal started from CRM. */
+  forCompany?(companyId: string): Promise<{ name: string; pains: ClientPain[] }>;
 }
 
 export const proposalClient: ProposalClient = {
+  market: (market) => getMarketPricing({ market }),
+  forCompany: async (companyId) => {
+    const [card, pains] = await Promise.all([
+      callApi<{ company: { name: string } }>('company-card', { companyId }),
+      callApi<{ pains: ClientPain[] }>('company-pains-get', { companyId }),
+    ]);
+    return { name: card.company.name, pains: pains.pains };
+  },
   list: (input = {}) => callApi<ProposalPage>('commercial-proposals', input),
   get: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-get', { id })).proposal,
   save: async (draft) => (await callApi<{ proposal: Proposal }>('commercial-proposal-save', draft)).proposal,
   issue: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-issue', { id })).proposal,
   decide: async (id, decision, reason) =>
-    (await callApi<{ proposal: Proposal }>('commercial-proposal-decide', { id, decision, reason })).proposal,
-  revise: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-revise', { id })).proposal,
+    (
+      await callApi<{ proposal: Proposal }>('commercial-proposal-decide', {
+        id,
+        decision,
+        reason,
+      })
+    ).proposal,
+  revise: async (id) =>
+    (
+      await callApi<{ proposal: Proposal }>('commercial-proposal-revise', {
+        id,
+      })
+    ).proposal,
   createLink: (id) => callApi('commercial-proposal-link-create', { id }),
   revokeLink: (id) => callApi('commercial-proposal-link-revoke', { id }),
   templates: async () => (await callApi<{ templates: ProposalTemplate[] }>('commercial-templates', {})).templates,

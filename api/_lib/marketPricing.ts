@@ -268,6 +268,7 @@ export async function marketPricingMap(user: AuthUser, body: unknown): Promise<D
         })),
       prices: rows.map((row) => ({
         id: row.id,
+        competitorId: row.competitor_id,
         competitor: row.competitor,
         packageName: row.package_name,
         unit: row.price_unit,

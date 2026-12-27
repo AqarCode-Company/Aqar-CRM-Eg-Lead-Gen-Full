@@ -114,4 +114,30 @@ integration('ideas workspace boundaries and lifecycle (PostgreSQL)', () => {
     const single = await ideas.ideaGet(userA, { id: ideaId });
     expect((single.body as { idea: { convertedTitle: string | null } }).idea.convertedTitle).toBe('فرصة');
   });
+
+  it('lists the ideas of the market in the header, filed under it or tied to a client in it', async () => {
+    const other = `${wsA}-sec-other`;
+    await pool.query(
+      `insert into crm.sectors (id, workspace_id, code, name_ar, name_en) values ($1,$2,'other','تاني','Other')`,
+      [other, wsA],
+    );
+    const save = async (input: Record<string, unknown>) =>
+      ((await ideas.ideaSave(userA, { summary: 'ملخص', ...input })).body as { idea: { id: string } }).idea.id;
+    const filed = await save({ title: 'مسجلة في المجال', sectorId: `${wsA}-sec` });
+    const client = await save({ title: 'لعميل في المجال', companyId: `${wsA}-co` });
+    const elsewhere = await save({ title: 'في مجال تاني', sectorId: other });
+    const loose = await save({ title: 'من غير مجال' });
+    const ids = async (scope: Record<string, string>) =>
+      ((await ideas.ideasPage(userA, { limit: 100, ...scope })).body as { ideas: { id: string }[] }).ideas.map((idea) => idea.id);
+
+    const market = await ids({ market: `${wsA}-sec` });
+    expect(market).toEqual(expect.arrayContaining([filed, client]));
+    expect(market).not.toContain(elsewhere);
+    expect(market).not.toContain(loose);
+    // A place belongs to a client: only the idea tied to a client in that country is listed.
+    const place = await ids({ place: `${wsA}-cty` });
+    expect(place).toContain(client);
+    expect(place).not.toContain(filed);
+    expect(await ids({ market: `${wsB}-sec` })).toEqual([]);
+  });
 });

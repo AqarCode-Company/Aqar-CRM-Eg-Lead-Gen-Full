@@ -16,6 +16,8 @@ export type {
 } from './AppShell';
 export { ClientName } from './ClientName';
 export type { ClientNameProps, ClientSummary } from './ClientName';
+export { RecordName, recordHref } from './RecordName';
+export type { RecordKind, RecordNameProps, RecordSummary } from './RecordName';
 export { ShellCommandPalette, SHELL_PALETTE_ID } from './ShellCommandPalette';
 export type { ShellPaletteItem } from './ShellCommandPalette';
 export { ShellLocaleSwitch } from './ShellLocaleSwitch';

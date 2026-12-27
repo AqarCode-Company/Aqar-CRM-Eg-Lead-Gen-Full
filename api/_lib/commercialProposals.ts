@@ -20,6 +20,8 @@ import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
+import { proposalOfferDiscount } from './proposalOffer.js';
+import { scopeClauses } from './scope.js';
 import { publishedTierFloors, publishedVat } from '../../packages/contracts/src/website-pricing.js';
 import { vatSnapshotFrom } from './proposalTax.js';
 import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
@@ -36,6 +38,9 @@ export type ProposalPayload = {
   internalApprovedBy: string | null;
   clientName: string;
   companyId: string | null;
+  /** The market package and the dated offer this proposal was priced from (BR-60). */
+  packageId: string | null;
+  promotionId: string | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -70,10 +75,11 @@ const COLUMNS = `id, reference, client_name, company_id, tier_id, addon_ids, ext
   language, discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp,
   discount_egp, total_egp, monthly_egp, yearly_egp, validity_days, quote, status, version,
   supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at,
-  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name`;
+  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name, package_id, promotion_id`;
 
 type Row = {
   internal_approved_at?: Date | null; internal_approved_by?: string | null; decided_by_client_name?: string | null;
+  package_id?: string | null; promotion_id?: string | null;
   id: string; reference: string | null; client_name: string; company_id: string | null; tier_id: string;
   addon_ids: string[]; extra_pages: number; currency: string; language: 'ar' | 'en';
   discount_kind: 'none' | 'percent' | 'amount'; discount_value: string | null;
@@ -95,6 +101,8 @@ function toProposal(row: Row): ProposalPayload {
     internalApprovedBy: row.internal_approved_by ?? null,
     clientName: row.client_name,
     companyId: row.company_id,
+    packageId: row.package_id ?? null,
+    promotionId: row.promotion_id ?? null,
     tierId: row.tier_id,
     addonIds: row.addon_ids,
     extraPages: row.extra_pages,
@@ -254,6 +262,30 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     if (!checked.ok) return fail(checked.code === 'price_changed' ? 409 : 400, checked.error, checked.code);
     const quote = checked.quote;
 
+    // A package and an offer are priced by the server from their records; the quote's discount has to
+    // say exactly that, so a hand-built payload cannot claim a larger saving than the records give.
+    const offer = await proposalOfferDiscount(client, user.uid, {
+      proposalId: id,
+      packageId: 'packageId' in payload ? nullableText(payload.packageId, 120) : (existing?.package_id ?? null),
+      promotionId: 'promotionId' in payload ? nullableText(payload.promotionId, 120) : (existing?.promotion_id ?? null),
+      tierId,
+      addonIds,
+      tierPrice,
+      addonPrices: prices.addons,
+    });
+    if (!offer.ok) return fail(offer.status, offer.error, offer.code);
+    if (offer.amount !== null) {
+      const claimed = quote.discount;
+      const matches =
+        offer.amount === 0 ? claimed === null : claimed !== null && claimed.kind === 'amount' && claimed.amount === offer.amount;
+      if (!matches) {
+        return fail(409, `The package and offer are worth ${offer.amount} off; the quote says otherwise. Rebuild it.`, 'offer_discount_mismatch');
+      }
+      if (offer.maxValidityDays !== null && quote.validityDays > offer.maxValidityDays) {
+        return fail(400, `The offer ends in ${offer.maxValidityDays} days, so the proposal cannot stay valid longer.`, 'validity_past_offer');
+      }
+    }
+
     // The row and its audit entry are one write: a proposal that saved without its audit row, or an
     // audit row for a proposal that rolled back, is a record nobody can trust. Same shape as issue.
     await client.query('begin');
@@ -261,9 +293,11 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
       `insert into crm.commercial_proposals
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
-          total_egp, monthly_egp, yearly_egp, validity_days, quote, created_by)
-       values ($1,$2,$3,$4,$5,$6::text[],$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21)
+          total_egp, monthly_egp, yearly_egp, validity_days, quote, created_by, package_id, promotion_id)
+       values ($1,$2,$3,$4,$5,$6::text[],$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23)
        on conflict (id) do update set
+         package_id = excluded.package_id,
+         promotion_id = excluded.promotion_id,
          client_name = excluded.client_name,
          company_id = excluded.company_id,
          tier_id = excluded.tier_id,
@@ -290,7 +324,8 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
       [id, user.uid, clientName, companyId, tierId, addonIds, extraPages, quote.currency, language,
         quote.discount?.kind ?? 'none', quote.discount?.value ?? null, quote.discount?.reason ?? null,
         quote.discount?.actor ?? null, quote.subtotal, quote.discount?.amount ?? 0, quote.total,
-        quote.monthlyTotal ?? null, quote.yearlyTotal ?? null, quote.validityDays, JSON.stringify(quote), user.uid],
+        quote.monthlyTotal ?? null, quote.yearlyTotal ?? null, quote.validityDays, JSON.stringify(quote), user.uid,
+        offer.packageId, offer.promotionId],
     );
     const row = saved.rows[0];
     if (!row) {
@@ -341,6 +376,13 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   if (search) {
     params.push(`%${search}%`);
     clauses.push(`(client_name ilike $${params.length} or coalesce(reference, '') ilike $${params.length})`);
+  }
+  // The market and the place in the header are the client's: a proposal tied to no client has no
+  // market, so it is listed only when the whole workspace is read.
+  const inScope = scopeClauses(payload, 'c', (value) => '$' + params.push(value));
+  if (inScope.length) {
+    clauses.push(`exists (select 1 from crm.companies c
+       where c.workspace_id = $1 and c.id = commercial_proposals.company_id and ${inScope.join(' and ')})`);
   }
   const cursor = asRecord(payload.cursor);
   const cursorId = text(cursor.id, 80);
@@ -412,6 +454,27 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
     if (!row.internal_approved_at) {
       await client.query('rollback');
       return fail(409, 'Internal approval is required before issuing this proposal.', 'approval_required');
+    }
+    if (row.promotion_id) {
+      // The offer is held for the rest of this transaction, so two proposals issued at once cannot
+      // both take its last place.
+      const held = await client.query<{ running: boolean; max_uses: number | null; uses: number }>(
+        `select (pr.is_active and current_date between pr.starts_on and pr.ends_on) as running, pr.max_uses,
+                (select count(*)::int from crm.commercial_proposals cp
+                  where cp.workspace_id = pr.workspace_id and cp.promotion_id = pr.id
+                    and cp.id <> $3 and cp.status in ('issued', 'accepted')) as uses
+           from crm.price_promotions pr where pr.workspace_id = $1 and pr.id = $2 for update of pr`,
+        [user.uid, row.promotion_id, id],
+      );
+      const offer = held.rows[0];
+      if (!offer || !offer.running) {
+        await client.query('rollback');
+        return fail(409, 'The offer on this proposal is not running any more. Save it again without it.', 'offer_not_running');
+      }
+      if (offer.max_uses !== null && offer.uses >= offer.max_uses) {
+        await client.query('rollback');
+        return fail(409, 'The offer on this proposal has reached its number of clients.', 'offer_used_up');
+      }
     }
     const vat = vatSnapshotFrom(publishedVat);
     const issuedAt = new Date();
@@ -540,10 +603,12 @@ export async function commercialProposalRevise(user: AuthUser, body: unknown): P
       `insert into crm.commercial_proposals
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
-          total_egp, monthly_egp, yearly_egp, validity_days, quote, version, supersedes_id, created_by)
+          total_egp, monthly_egp, yearly_egp, validity_days, quote, version, supersedes_id, created_by,
+          package_id, promotion_id)
        select $1, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
-          total_egp, monthly_egp, yearly_egp, validity_days, quote, version + 1, id, $3
+          total_egp, monthly_egp, yearly_egp, validity_days, quote, version + 1, id, $3,
+          package_id, promotion_id
          from crm.commercial_proposals where id = $2 and workspace_id = $4
        returning ${COLUMNS}`,
       [newId, id, user.uid, user.uid],

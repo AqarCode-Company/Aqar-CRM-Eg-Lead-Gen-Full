@@ -2090,5 +2090,73 @@
     "never": "لسه ماتكلمش",
     "openDeals": "فرص مفتوحة",
     "open": "افتح بيانات العميل"
+  },
+  "recordCard": {
+    "label": "ملخص {name}",
+    "loading": "بنحمّل الملخص…",
+    "failed": "الملخص مااتحملش.",
+    "open": {
+      "proposal": "افتح عرض السعر",
+      "project": "افتح المشروع",
+      "competitor": "افتح المنافس",
+      "idea": "افتح الفكرة"
+    },
+    "fields": {
+      "reference": "الرقم",
+      "client": "العميل",
+      "package": "الباقة",
+      "total": "الإجمالي",
+      "issued_on": "اتبعت",
+      "valid_until": "ساري لحد",
+      "health": "الحالة",
+      "milestones": "المراحل",
+      "deliverables": "التسليمات",
+      "due_on": "معاد التسليم",
+      "positioning": "بيقدّم نفسه",
+      "city": "المدينة",
+      "prices": "أسعار متسجلة",
+      "lowest_one_time": "أقل سعر مرة واحدة",
+      "last_price_on": "آخر قراية سعر",
+      "market": "المجال",
+      "priority": "الأولوية",
+      "research": "مشاريع بحث"
+    },
+    "health": {
+      "green": "ماشي كويس",
+      "amber": "في خطر",
+      "red": "متأخر"
+    },
+    "status": {
+      "proposal": {
+        "draft": "مسودة",
+        "issued": "اتبعت",
+        "accepted": "اتقبل",
+        "declined": "اترفض",
+        "superseded": "اتبدّل"
+      },
+      "project": {
+        "planned": "متخطط",
+        "in_progress": "شغال",
+        "blocked": "واقف",
+        "delivered": "اتسلّم",
+        "closed": "اتقفل"
+      },
+      "competitor": {
+        "active": "نشط",
+        "watch": "تحت المتابعة",
+        "archived": "مؤرشف"
+      },
+      "idea": {
+        "draft": "مسودة",
+        "submitted": "اتقدمت",
+        "under_review": "بتتراجع",
+        "validated": "اتأكدت",
+        "rejected": "اترفضت",
+        "parked": "متأجلة",
+        "converted": "اتحولت",
+        "archived": "مؤرشفة"
+      }
+    },
+    "egp": "جنيه"
   }
 }

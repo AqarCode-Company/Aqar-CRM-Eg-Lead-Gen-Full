@@ -69,6 +69,7 @@ import {
 } from './workMatching.js';
 import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview } from './prospects.js';
 import { companyCard } from './companyCard.js';
+import { recordCard } from './recordCard.js';
 import { followupRestart, followupsList } from './followups.js';
 import { competitorScopeClauses, scopeClauses } from './scope.js';
 import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
@@ -3063,6 +3064,8 @@ export async function handleDbAction(
         return await prospectsList(auth, payload);
       case 'company-card':
         return await companyCard(auth, payload);
+      case 'record-card':
+        return await recordCard(auth, payload);
       case 'followups-list':
         return await followupsList(auth, payload);
       case 'followup-restart':

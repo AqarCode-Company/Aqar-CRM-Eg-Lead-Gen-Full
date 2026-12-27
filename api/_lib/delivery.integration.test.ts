@@ -48,6 +48,27 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     expect((await delivery.deliveryDeliverableSave(userA, { projectId: id, milestoneId, name: 'Document' })).status).toBe(200);
   });
 
+  it('lists only the projects of clients in the market chosen in the header', async () => {
+    const { id, companyId } = await linkedProject();
+    const sector = `${wsA}-hotels`;
+    await pool.query(
+      "insert into crm.sectors (id, workspace_id, code, name_ar, name_en) values ($1, $2, 'hotels-scope', 'فنادق', 'Hotels')",
+      [sector, wsA],
+    );
+    await pool.query('update crm.companies set sector_id = $1 where id = $2', [sector, companyId]);
+    const loose = (await delivery.deliveryProjectSave(userA, { name: 'No client', clientName: 'Walk-in' })).body as {
+      project: { id: string };
+    };
+    const ids = async (scope: Record<string, string>) =>
+      ((await delivery.deliveryProjectsPage(userA, { limit: 100, ...scope })).body as { projects: { id: string }[] }).projects.map(
+        (project) => project.id,
+      );
+    expect(await ids({})).toEqual(expect.arrayContaining([id, loose.project.id]));
+    // Under the market, the project of the client in it; one with no client has no market.
+    expect(await ids({ market: sector })).toEqual([id]);
+    expect(await ids({ market: `${wsB}-other` })).toEqual([]);
+  });
+
   /** A project linked to a company and an opportunity of workspace A, and a reader for its links. */
   async function linkedProject() {
     const companyId = `company-${randomUUID()}`;

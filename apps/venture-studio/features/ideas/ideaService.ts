@@ -142,6 +142,9 @@ export function listIdeas(input: {
   origin?: string;
   sectorId?: string;
   companyId?: string;
+  /** The market and the place in the header. */
+  market?: string;
+  place?: string;
   search?: string;
   limit?: number;
   cursor?: { updatedAt: string; id: string } | null;

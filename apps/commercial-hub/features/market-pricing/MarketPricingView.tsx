@@ -6,6 +6,8 @@ import { useI18n } from '@aqar/i18n';
 import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatDateOnly, formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/page-header';
+import { fetchRecordCard } from '@aqar/api-client';
+import { RecordName } from '@aqar/ui/shell';
 import { useScope } from '@aqar/ui/shell/scope';
 import { EmptyState, StatusText } from '@aqar/ui/primitives';
 import { pricingCopy } from './pricingCopy';
@@ -127,7 +129,7 @@ export function MarketPricingView() {
                 key={price.id}
                 title={
                   <span dir="auto">
-                    {price.competitor}
+                    <RecordName kind="competitor" id={price.competitorId} name={price.competitor} load={fetchRecordCard} />
                     {price.packageName ? ` · ${price.packageName}` : ''}
                   </span>
                 }

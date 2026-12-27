@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ArrowRightCircle, Lightbulb, Pencil, Plus } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -7,6 +7,7 @@ import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { FormGrid, Page } from '@aqar/ui/layout';
 import { IconButton } from '@aqar/ui/controls';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { DataCard, FilterCard, FormDialog, LoadMoreCard, RecordItem, RecordList } from '@aqar/ui/workspace';
 import { Button, EmptyState, FormField, Input, SearchInput, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { useToast } from '@aqar/ui/toast';
@@ -88,6 +89,11 @@ export function IdeasView() {
   // Each load supersedes the one before it: a slow answer for an earlier filter must not replace, or
   // be appended to, the list the current filter shows.
   const latestRequest = useRef(0);
+  const scope = useScope();
+  const inScope = useMemo(
+    () => ({ ...(scope.market ? { market: scope.market } : {}), ...(scope.place ? { place: scope.place } : {}) }),
+    [scope.market, scope.place],
+  );
 
   const load = useCallback(async () => {
     const requestId = ++latestRequest.current;
@@ -96,7 +102,7 @@ export function IdeasView() {
     setLoading(true);
     setError(null);
     try {
-      const page = await listIdeas({ status: filter === 'all' ? undefined : filter, search: query || undefined, limit: 50 });
+      const page = await listIdeas({ ...inScope, status: filter === 'all' ? undefined : filter, search: query || undefined, limit: 50 });
       if (latestRequest.current !== requestId) return;
       setIdeas(page.ideas);
       setCursor(page.nextCursor);
@@ -106,7 +112,7 @@ export function IdeasView() {
     } finally {
       if (latestRequest.current === requestId) setLoading(false);
     }
-  }, [filter, query, locale]);
+  }, [filter, query, locale, inScope]);
 
   // The search is the server's, so it waits for a pause in the typing.
   useEffect(() => {
@@ -127,7 +133,7 @@ export function IdeasView() {
     const requestId = latestRequest.current;
     setLoadingMore(true);
     try {
-      const page = await listIdeas({ status: filter === 'all' ? undefined : filter, search: query || undefined, limit: 50, cursor });
+      const page = await listIdeas({ ...inScope, status: filter === 'all' ? undefined : filter, search: query || undefined, limit: 50, cursor });
       if (latestRequest.current !== requestId) return;
       setIdeas((current) => [...current, ...page.ideas]);
       setCursor(page.nextCursor);
@@ -254,6 +260,17 @@ export function IdeasView() {
         empty={
           ideas.length > 0 ? null : filtered ? (
             <EmptyState icon={Lightbulb} title={t('ideas.noMatch')} headingLevel={2} />
+          ) : scope.market || scope.place ? (
+            <EmptyState
+              icon={Lightbulb}
+              title={t('ideas.noMatch')}
+              headingLevel={2}
+              action={
+                <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
+                  {t('common.showEverywhere')}
+                </Button>
+              }
+            />
           ) : (
             // The page's only content when there are no ideas, so this is the h2 under the
             // header's h1 rather than an h3 with nothing above it.

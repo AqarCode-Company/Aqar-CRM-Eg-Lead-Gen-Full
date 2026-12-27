@@ -5,6 +5,7 @@ import { fetchCompanyCard } from '@aqar/api-client';
 import { ClientName } from '@aqar/ui/shell';
 import { callApi } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { formatNumber } from '@aqar/ui/formatting';
 import { Alert, Page } from '@aqar/ui/layout';
@@ -54,23 +55,54 @@ const STATUSES = Object.keys(STATUS_COPY) as ProposalStatus[];
  * shows is what was actually sent: a client name, a number once one was issued, and the total that
  * document carries.
  */
-export function ProposalsView({ client = proposalClient }: { client?: ProposalClient }) {
+export function ProposalsView({
+  client = proposalClient,
+  startFor,
+}: {
+  client?: ProposalClient;
+  /** A CRM client to start a proposal for. Left out, the page reads `?company=` from its address. */
+  startFor?: string | null;
+}) {
   const { locale } = useI18n();
   const ar = locale === 'ar';
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [composing, setComposing] = useState(false);
+  const [forCompany, setForCompany] = useState<string | null>(null);
+
+  // CRM links here with ?company=<id> to start a proposal from the client's confirmed pains. The
+  // server checks the company belongs to the workspace; the address only says which one to read.
+  useEffect(() => {
+    const id = startFor ?? (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('company'));
+    if (id) {
+      setForCompany(id);
+      setComposing(true);
+    }
+  }, [startFor]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
 
+  // A proposal's name elsewhere links here with ?proposal=<id>: the list opens searched to it.
+  const [linked, setLinked] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof window !== 'undefined') setLinked(new URLSearchParams(window.location.search).get('proposal'));
+  }, []);
+  useEffect(() => {
+    if (!linked || !proposals) return;
+    const found = proposals.find((proposal) => proposal.id === linked);
+    if (found) setSearch(found.reference ?? found.clientName);
+    setLinked(null);
+  }, [linked, proposals]);
+
+  const scope = useScope();
   const refresh = useCallback(() => {
     setLoadError(false);
     client
-      .list({ limit: 100 })
+      .list({ limit: 100, ...(scope.market ? { market: scope.market } : {}), ...(scope.place ? { place: scope.place } : {}) })
       .then((page) => setProposals(page.proposals))
       .catch(() => setLoadError(true));
-  }, [client]);
+  }, [client, scope.market, scope.place]);
 
   useEffect(() => {
     refresh();
@@ -101,9 +133,14 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
     return (
       <ProposalComposer
         client={client}
-        onBack={() => setComposing(false)}
+        companyId={forCompany}
+        onBack={() => {
+          setComposing(false);
+          setForCompany(null);
+        }}
         onSaved={() => {
           setComposing(false);
+          setForCompany(null);
           setNotice({ tone: 'success', text: ar ? 'اتحفظت المسودة.' : 'The draft was saved.' });
           refresh();
         }}
@@ -184,7 +221,22 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
         error={loadError ? (ar ? 'مش قادر أقرأ العروض.' : 'Proposals could not be read.') : null}
         onRetry={refresh}
         empty={
-          all.length === 0 ? (
+          all.length === 0 && (scope.market || scope.place) ? (
+            <EmptyState
+              icon={FileText}
+              headingLevel={2}
+              title={
+                ar
+                  ? 'مفيش عرض لعميل في السوق أو المكان ده.'
+                  : 'No proposal for a client in this market or place.'
+              }
+              action={
+                <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
+                  {ar ? 'عرض كل الأسواق والأماكن' : 'Show all markets and places'}
+                </Button>
+              }
+            />
+          ) : all.length === 0 ? (
             <EmptyState
               icon={FileText}
               headingLevel={2}

@@ -13,6 +13,7 @@ import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
+import { marketClause, parsePlace, scopeClauses } from './scope.js';
 
 export const IDEA_STATUSES = [
   'draft',
@@ -293,6 +294,17 @@ export async function ideasPage(user: AuthUser, body: unknown): Promise<DbApiRes
   if (search) {
     params.push(`%${search}%`);
     clauses.push(`(title ilike $${params.length} or summary ilike $${params.length} or problem_statement ilike $${params.length})`);
+  }
+
+  // The market and the place in the header. An idea is in the market when it is filed under it or
+  // its client is; a place belongs only to a client, so under a place an idea needs a client there.
+  const add = (value: unknown) => '$' + params.push(value);
+  const companyScope = scopeClauses(payload, 'c', add);
+  if (companyScope.length) {
+    const client = `exists (select 1 from crm.companies c
+       where c.workspace_id = $1 and c.id = ideas.company_id and ${companyScope.join(' and ')})`;
+    const filed = parsePlace(payload.place).id ? [] : marketClause(payload.market, 'ideas', add);
+    clauses.push(filed.length ? `(${filed[0]} or ${client})` : client);
   }
 
   const cursor = asRecord(payload.cursor);

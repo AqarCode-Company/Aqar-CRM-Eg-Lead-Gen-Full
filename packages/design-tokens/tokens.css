@@ -563,13 +563,14 @@ html[lang='en'] {
   --z-sticky: 5;
   --z-panel: 30;
   --z-launcher: 40;
-  --z-overlay: 50;
-  --z-toast: 60;
-  --z-tooltip: 135;
   --z-scrim: 100;
   --z-sidebar: 110;
+  /* A dialog covers the sidebar; what opens inside it, and what reports on it, covers the dialog. */
+  --z-overlay: 115;
   --z-menu: 125;
+  --z-toast: 128;
   --z-palette: 130;
+  --z-tooltip: 135;
   --z-skip: 140;
 
   /* The printed proposal sheet is paper, not a surface: the one place a pure white

@@ -531,7 +531,7 @@ export const Select = React.forwardRef<HTMLButtonElement, SelectProps>(function 
         ? { bottom: window.innerHeight - rect.top + 6 }
         : { top: rect.bottom + 6 }),
       maxHeight,
-      zIndex: 90,
+      zIndex: 'var(--z-menu)',
     });
   };
 
@@ -892,7 +892,7 @@ export function DatePicker({
       ...(openUpwards
         ? { bottom: window.innerHeight - rect.top + 6 }
         : { top: rect.bottom + 6 }),
-      zIndex: 90,
+      zIndex: 'var(--z-menu)',
     });
   };
 
@@ -1033,6 +1033,8 @@ export function DatePicker({
         createPortal(
           <div
             ref={popoverRef}
+            role="group"
+            aria-label={isArabic ? 'اختيار التاريخ' : 'Choose a date'}
             dir={isArabic ? 'rtl' : 'ltr'}
             style={popoverStyle}
             className="rounded-xl border border-[var(--border)] bg-[var(--popover)] p-3 text-[var(--popover-foreground)] shadow-[var(--shadow-popover)] backdrop-blur-md"
@@ -1395,7 +1397,7 @@ export function DropdownMenuContent({
         ...(openUpwards
           ? { bottom: window.innerHeight - rect.top + 6 }
           : { top: rect.bottom + 6 }),
-        zIndex: 90,
+        zIndex: 'var(--z-menu)',
       });
     };
     update();
@@ -1696,7 +1698,7 @@ export function Dialog({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: canAnimate ? DURATION.ui : 0, ease: EASE_OUT }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
+          className="fixed inset-0 z-[var(--z-overlay)] flex items-center justify-center bg-black/75 backdrop-blur-sm p-4"
           role="dialog"
           aria-modal="true"
           aria-labelledby="dialog-title"

@@ -71,7 +71,9 @@ export async function pickDay(page, label, offset) {
   }
   // The grid pads with the neighbouring months. An early day appears first in its own month, a late
   // one last, so the padding never wins.
-  const cells = page.getByRole('button', { name: String(day), exact: true });
+  // Only inside the calendar: on the first of a month, "1" is also the pager's button behind it.
+  const calendar = page.getByRole('group', { name: /^(اختيار التاريخ|Choose a date)$/ });
+  const cells = calendar.getByRole('button', { name: String(day), exact: true });
   await (day <= 15 ? cells.first() : cells.last()).click();
   await expect(trigger).toContainText(iso);
   return iso;

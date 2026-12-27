@@ -339,17 +339,21 @@ html:not(.dark) .crm-shell-brand-tile {
    `font-semibold` are reads of this file rather than values of their own.
 
    Two scales, one hierarchy. Arabic is the base because it is the primary locale: each
-   step is one pixel larger than its Latin counterpart, because a 10-12px size was
-   chosen for Latin and leaves an Arabic join or a dot under a pixel wide, and each step
-   carries more leading, because Plex Arabic's em box is 1085/-415 against Plex Sans's
-   1025/-275. The steps keep their order and their weights, so a page title is still a
-   page title in either language. */
+   step is one pixel larger than its Latin counterpart, because a small size chosen for
+   Latin leaves an Arabic join or a dot under a pixel wide, and each step carries more
+   leading, because Plex Arabic's em box is 1085/-415 against Plex Sans's 1025/-275. The
+   steps keep their order and their weights, so a page title is still a page title in
+   either language.
+
+   Nothing is smaller than 13px in Arabic or 12px in Latin, and the text of the interface
+   is two sizes: `sm` for what is read or pressed, `xs` for what goes with it. `2xs` is a
+   badge or a caption; `3xs` is the same size, kept only so an older class still resolves. */
 @theme {
-  --text-3xs: 0.6875rem;
+  --text-3xs: 0.8125rem;
   --text-3xs--line-height: 1.55;
-  --text-2xs: 0.75rem;
+  --text-2xs: 0.8125rem;
   --text-2xs--line-height: 1.55;
-  --text-xs: 0.8125rem;
+  --text-xs: 0.875rem;
   --text-xs--line-height: 1.65;
   --text-sm: 0.9375rem;
   --text-sm--line-height: 1.7;
@@ -399,11 +403,11 @@ html:not(.dark) .crm-shell-brand-tile {
 /* English: the same steps one pixel down, with the leading Plex Sans was drawn for and
    the tracking Latin actually uses. */
 html[lang='en'] {
-  --text-3xs: 0.625rem;
+  --text-3xs: 0.75rem;
   --text-3xs--line-height: 1.35;
-  --text-2xs: 0.6875rem;
+  --text-2xs: 0.75rem;
   --text-2xs--line-height: 1.35;
-  --text-xs: 0.75rem;
+  --text-xs: 0.8125rem;
   --text-xs--line-height: 1.45;
   --text-sm: 0.875rem;
   --text-sm--line-height: 1.5;

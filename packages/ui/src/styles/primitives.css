@@ -991,14 +991,14 @@ table > thead > tr > th,
     border-radius: var(--radius-shell);
     background: var(--shell-row-background);
     box-shadow: var(--shadow-card);
-    font-size: var(--text-3xs);
+    font-size: var(--text-2xs);
     line-height: var(--leading-snug);
     color: var(--muted-foreground);
   }
-  @media (min-width: 40rem) {
-    .crm-shell-footer {
-      font-size: var(--text-2xs);
-    }
+  /* On a phone the row holds the three links or the name, not both, and the header has the name. */
+  @media (max-width: 39.99rem) {
+    .crm-shell-footer > span { display: none; }
+    .crm-shell-footer-nav { inline-size: 100%; margin: 0; justify-content: space-between; gap: var(--space-2); }
   }
   .crm-shell-footer-nav {
     display: flex;
@@ -1082,12 +1082,10 @@ table > thead > tr > th,
     margin: 0;
     padding-inline: var(--space-3);
     padding-block: var(--space-1);
-    font-size: var(--text-3xs);
+    /* The size of the links under it: the weight and the arrow set a title apart, not a smaller face. */
+    font-size: var(--text-sm);
     font-weight: var(--font-weight-semibold);
-    letter-spacing: var(--tracking-caps);
-    text-transform: uppercase;
-    /* Full strength: at 11px the 60% mix measured 2.87:1 against the sidebar, below the 4.5:1
-       minimum for body-size text. His call, taken on a before/after crop of the sidebar. */
+    /* Full strength: the 60% mix measured 2.87:1 against the sidebar, below the 4.5:1 minimum. */
     color: var(--muted-foreground);
   }
   .crm-shell-nav-link {
@@ -1276,11 +1274,11 @@ table > thead > tr > th,
     line-height: var(--leading-snug);
   }
   .crm-shell-brand-name {
-    font-size: var(--text-page-subtitle);
+    font-size: var(--text-base);
     font-weight: var(--font-weight-semibold);
   }
   .crm-shell-brand-tagline {
-    font-size: var(--text-3xs);
+    font-size: var(--text-xs);
     color: var(--muted-foreground);
   }
 

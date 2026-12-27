@@ -354,7 +354,7 @@ export function CompetitorsView({
                 ))}
               </tbody>
             </Table>
-          <div className="flex items-center justify-between border-t border-[var(--border)] px-4 py-2 text-xs text-[var(--muted-foreground)]">
+          <div className="crm-row justify-between border-t border-[var(--border)] px-4 py-2 text-xs text-[var(--muted-foreground)]">
             <span>
               {t('competitors.countLabel')}: {formatNumber(rows.length)} / {formatNumber(totalCount)}
             </span>
@@ -381,7 +381,7 @@ export function CompetitorsView({
               >
                 {t('common.previous')}
               </Button>
-              <span className="font-mono-tech">
+              <span className="whitespace-nowrap font-mono-tech">
                 {formatNumber(page)} / {formatNumber(Math.max(1, Math.ceil(totalCount / pageSize)))}
               </span>
               <Button

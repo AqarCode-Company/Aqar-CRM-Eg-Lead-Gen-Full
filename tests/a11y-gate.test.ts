@@ -157,6 +157,12 @@ describe('the a11y gate', () => {
     expect(message).toContain('Data deletion (ar/RTL)');
   });
 
+  it('names the element and what was measured on it', () => {
+    const finding = { ...violation('color-contrast', 'serious'), nodes: [{ target: '.badge > span', summary: 'Fix any:\n  contrast of 3.9' }] };
+    const message = formatGateFailure(gateFindings(record({ apps: [route('Competitors (light)', [finding])] })));
+    expect(message).toContain('.badge > span: Fix any: contrast of 3.9');
+  });
+
   it('fails on a critical violation', () => {
     const findings = gateFindings(record({ apps: [route('Dashboard', [violation('aria-required-children', 'critical')])] }));
     expect(findings.map((item) => item.rule)).toEqual(['aria-required-children']);

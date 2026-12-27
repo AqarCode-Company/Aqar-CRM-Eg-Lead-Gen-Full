@@ -69,6 +69,50 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     expect(await ids({ market: `${wsB}-other` })).toEqual([]);
   });
 
+  it('inherits the systems of the proposal the client accepted, in the client market', async () => {
+    const { id, companyId } = await linkedProject();
+    const read = async () =>
+      ((await delivery.deliveryProjectGet(userA, { id })).body as {
+        delivers: { proposal: { id: string; status: string } | null; systems: { nameEn: string }[] };
+      }).delivers;
+    expect(await read()).toEqual({ proposal: null, systems: [] });
+
+    const hotels = `${wsA}-hotels-d`;
+    const clinics = `${wsA}-clinics-d`;
+    await pool.query(
+      `insert into crm.sectors (id, workspace_id, code, name_ar, name_en, level) values
+         ($1, $3, 'hotels-d', 'فنادق', 'Hotels', 'type'), ($2, $3, 'clinics-d', 'عيادات', 'Clinics', 'type')`,
+      [hotels, clinics, wsA],
+    );
+    await pool.query('update crm.companies set sector_id = $1 where id = $2', [hotels, companyId]);
+    await pool.query(
+      `insert into crm.market_systems (id, workspace_id, sector_id, code, name_ar, name_en, category, plan_id, addon_id, position) values
+         ($1, $5, $6, 'site', 'موقع', 'Hotel website', 'direct_sales', 'start', null, 1),
+         ($2, $5, $6, 'geo', 'خرائط', 'Maps listing', 'visibility', null, 'addon:geo', 2),
+         ($3, $5, $6, 'shop', 'متجر', 'Gift shop', 'direct_sales', 'store', null, 3),
+         ($4, $5, $7, 'clinic-site', 'موقع عيادة', 'Clinic website', 'direct_sales', 'start', null, 1)`,
+      [`${wsA}-s1`, `${wsA}-s2`, `${wsA}-s3`, `${wsA}-s4`, wsA, hotels, clinics],
+    );
+    const proposal = (key: string, status: string, tier: string, addons: string[], decided: string | null) =>
+      pool.query(
+        `insert into crm.commercial_proposals (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
+           discount_kind, subtotal_egp, discount_egp, total_egp, validity_days, quote, created_by, status, reference, issued_at, decided_at)
+         values ($1, $2, 'Client', $3, $4, $5, 0, 'EGP', 'ar', 'none', 1, 0, 1, 14, '{}'::jsonb, $2, $6, $1, '2027-01-01T10:00:00Z', $7)`,
+        [`${wsA}-${key}`, wsA, companyId, tier, addons, status, decided],
+      );
+    await proposal('issued', 'issued', 'store', [], null);
+    expect(await read()).toEqual({
+      proposal: { id: `${wsA}-issued`, reference: `${wsA}-issued`, status: 'issued' },
+      systems: [expect.objectContaining({ nameEn: 'Gift shop' })],
+    });
+    // An accepted proposal wins over a newer issued one; the clinic system of the same plan stays out.
+    await proposal('accepted', 'accepted', 'start', ['addon:geo'], '2027-01-02T10:00:00Z');
+    const after = await read();
+    expect(after.proposal).toMatchObject({ id: `${wsA}-accepted`, status: 'accepted' });
+    expect(after.systems.map((system) => system.nameEn)).toEqual(['Hotel website', 'Maps listing']);
+    expect((await delivery.deliveryProjectGet(userB, { id })).status).toBe(404);
+  });
+
   /** A project linked to a company and an opportunity of workspace A, and a reader for its links. */
   async function linkedProject() {
     const companyId = `company-${randomUUID()}`;

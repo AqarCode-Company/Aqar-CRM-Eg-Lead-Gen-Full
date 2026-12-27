@@ -12,7 +12,8 @@ import {
   SummaryLine,
   usePagedList,
 } from '@aqar/ui/workspace';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { Check, Plus, Send, Trash2, X } from 'lucide-react';
 import { Button, Input, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
@@ -36,6 +37,7 @@ import {
   MAX_CAMPAIGN_TARGETS,
   saveCampaign,
   saveIcpProfile,
+  type AudienceScope,
   type CampaignStepInput,
   type CampaignSummary,
   type CompanySignalsRow,
@@ -107,24 +109,44 @@ export function CampaignsView() {
   const [saving, setSaving] = useState(false);
   const [composing, setComposing] = useState(false);
   const [campaignId, setCampaignId] = useState<string | null>(null);
+  const scope = useScope();
+  const header: AudienceScope = { market: scope.market, place: scope.place };
+  // The market and place the composer's audience was drawn from. It changes only when a campaign
+  // is started or opened, or on the owner's press, never by itself under an open campaign (BR-68).
+  const [audience, setAudience] = useState<AudienceScope>(header);
+  const listRequest = useRef(0);
 
   const loadCampaigns = async () => {
+    const request = ++listRequest.current;
     try {
-      setCampaigns(await fetchCampaigns());
+      const next = await fetchCampaigns({ market: scope.market, place: scope.place });
+      if (request !== listRequest.current) return;
+      setCampaigns(next);
       setCampaignsFailed(false);
     } catch {
       // The composer works without the list, so this is said beside it instead of closing the screen.
-      setCampaignsFailed(true);
+      if (request === listRequest.current) setCampaignsFailed(true);
     }
   };
 
   useEffect(() => {
-    let cancelled = false;
     void loadCampaigns();
+  }, [scope.market, scope.place]);
+
+  const loadAudience = async (next: AudienceScope): Promise<CompanySignalsRow[]> => {
+    const rows = await fetchCampaignSignals(next);
+    setSignals(rows);
+    setAudience(next);
+    return rows;
+  };
+  const sameScope = (a: AudienceScope, b: AudienceScope) => a.market === b.market && a.place === b.place;
+
+  useEffect(() => {
+    let cancelled = false;
     void (async () => {
       try {
         const [nextSignals, nextProfiles, nextSources] = await Promise.all([
-          fetchCampaignSignals(),
+          fetchCampaignSignals(audience),
           fetchIcpProfiles(),
           fetchOfferSources(),
         ]);
@@ -201,7 +223,7 @@ export function CampaignsView() {
         name: name.trim() || t('campaigns.untitled'),
         countryCode,
         timezone,
-        icp: profile,
+        icp: { ...profile, scope: audience },
         settings,
         offer: { percent: offerPercent, rationale: offerRationale.trim(), sourceIds: [...offerSourceIds] },
         steps,
@@ -226,8 +248,8 @@ export function CampaignsView() {
     }
   };
 
-  const fillForm = (form: CampaignForm, id: string | null) => {
-    const suggested = signals
+  const fillForm = (form: CampaignForm, id: string | null, rows: CompanySignalsRow[] = signals) => {
+    const suggested = rows
       .filter((row) => {
         const verdict = scoreCompany(signalsOf(row), form.profile);
         return !verdict.excluded && isInTargetList(verdict, form.profile);
@@ -248,11 +270,34 @@ export function CampaignsView() {
     setAddQuery('');
   };
 
-  const startNew = () => {
+  const startNew = async () => {
     setError(null);
     setNotice(null);
+    if (!sameScope(audience, header)) {
+      setSaving(true);
+      try {
+        await loadAudience(header);
+      } catch (err) {
+        setError(campaignErrorText(err, locale, t('campaigns.loadFailed')));
+        return;
+      } finally {
+        setSaving(false);
+      }
+    }
     fillForm(emptyCampaignForm(), null);
     setComposing(true);
+  };
+
+  const drawFromHeader = async () => {
+    setError(null);
+    setSaving(true);
+    try {
+      await loadAudience(header);
+    } catch (err) {
+      setError(campaignErrorText(err, locale, t('campaigns.loadFailed')));
+    } finally {
+      setSaving(false);
+    }
   };
 
   const openDraft = async (id: string) => {
@@ -260,7 +305,10 @@ export function CampaignsView() {
     setNotice(null);
     setSaving(true);
     try {
-      fillForm(campaignFormOf(await fetchCampaign(id)), id);
+      const form = campaignFormOf(await fetchCampaign(id));
+      // The draft is read against the audience it was drawn from, so none of its targets drop out.
+      const rows = sameScope(form.scope, audience) ? signals : await loadAudience(form.scope);
+      fillForm(form, id, rows);
       setComposing(true);
       setNotice(copy.opened);
     } catch (err) {
@@ -332,7 +380,7 @@ export function CampaignsView() {
           title={t('nav.campaigns')}
           description={t('campaigns.neverSends')}
           actions={
-            <Button onClick={startNew} disabled={saving}>
+            <Button onClick={() => void startNew()} disabled={saving}>
               <Plus aria-hidden="true" />
               <span>{copy.newCampaign}</span>
             </Button>
@@ -344,7 +392,22 @@ export function CampaignsView() {
           count={campaignsFailed ? null : campaigns.length}
           error={campaignsFailed ? copy.savedFailed : null}
           onRetry={() => void loadCampaigns()}
-          empty={campaigns.length === 0 ? <EmptyState icon={Send} title={copy.savedEmpty} /> : null}
+          empty={
+            campaigns.length === 0 && (scope.market || scope.place) ? (
+              <EmptyState
+                icon={Send}
+                headingLevel={2}
+                title={copy.noneHere}
+                action={
+                  <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
+                    {copy.showAll}
+                  </Button>
+                }
+              />
+            ) : campaigns.length === 0 ? (
+              <EmptyState icon={Send} title={copy.savedEmpty} />
+            ) : null
+          }
         >
           <RecordList label={copy.savedTitle}>
             {rows.map((campaign) => (
@@ -403,6 +466,20 @@ export function CampaignsView() {
         main={
           <>
             <SectionCard title={copy.basics}>
+              <p className="crm-row text-xs text-[var(--muted-foreground)]">
+                <span>
+                  {!sameScope(audience, header)
+                    ? copy.audienceOther
+                    : audience.market || audience.place
+                      ? copy.audienceHere
+                      : copy.audienceAll}
+                </span>
+                {!sameScope(audience, header) && (
+                  <Button size="sm" variant="secondary" onClick={() => void drawFromHeader()} disabled={saving}>
+                    {copy.useHeader}
+                  </Button>
+                )}
+              </p>
               <div className="crm-grid-3">
                 <FormField label={t('campaigns.name')}>
                   <Input value={name} onChange={(event) => setName(event.target.value)} />

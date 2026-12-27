@@ -58,10 +58,18 @@ export interface DeliveryDeliverable {
   createdAt: string;
 }
 
+/** What a project delivers, read from the client's accepted proposal, else its newest issued one. */
+export interface ProjectDelivers {
+  proposal: { id: string; reference: string | null; status: string } | null;
+  systems: { id: string; nameAr: string; nameEn: string; category: string }[];
+}
+
 export interface ProjectDetail {
   project: DeliveryProject;
   milestones: DeliveryMilestone[];
   deliverables: DeliveryDeliverable[];
+  /** Missing from an older API, which read as nothing inherited. */
+  delivers?: ProjectDelivers;
 }
 
 /** The projects, of the clients in the market and the place chosen in the header when one is. */

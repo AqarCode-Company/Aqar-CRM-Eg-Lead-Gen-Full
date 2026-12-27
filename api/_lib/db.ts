@@ -3080,7 +3080,7 @@ export async function handleDbAction(
       case 'comms-log':
         return await logComms(auth, payload);
       case 'campaign-signals':
-        return await campaignSignals(auth);
+        return await campaignSignals(auth, payload);
       case 'icp-profiles':
         return await listIcpProfiles(auth);
       case 'icp-profile-save':
@@ -3090,7 +3090,7 @@ export async function handleDbAction(
       case 'campaign-save':
         return await saveCampaign(auth, payload);
       case 'campaigns':
-        return await listCampaigns(auth);
+        return await listCampaigns(auth, payload);
       case 'campaign-get':
         return await getCampaign(auth, payload);
       case 'campaign-approve':

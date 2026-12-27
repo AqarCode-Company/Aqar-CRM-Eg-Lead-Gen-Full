@@ -1,6 +1,6 @@
 import { DEFAULT_ICP, type Channel, type IcpProfile } from '../crm/icp';
 import { DEFAULT_SEND_POLICY, type SendPolicySettings } from '../crm/sendPolicy';
-import type { CampaignDetail, CampaignStepInput, OfferInput } from './campaignService';
+import type { AudienceScope, CampaignDetail, CampaignStepInput, OfferInput } from './campaignService';
 
 /**
  * The channel a company is saved under, and the address that channel uses.
@@ -24,6 +24,8 @@ export interface CampaignForm {
   offer: OfferInput;
   steps: CampaignStepInput[];
   targetIds: string[];
+  /** The market and place its audience was drawn from; a campaign saved before had none, so all. */
+  scope: AudienceScope;
 }
 
 export const EMPTY_STEP: CampaignStepInput = { channel: 'email', register: 'casual', subject: '', body: '', waitDays: 3 };
@@ -37,13 +39,15 @@ export function emptyCampaignForm(): CampaignForm {
     offer: { percent: 0, rationale: '', sourceIds: [] },
     steps: [EMPTY_STEP],
     targetIds: [],
+    scope: { market: '', place: '' },
   };
 }
 
 /** A stored campaign as the composer's own fields. The offer is stored inside the profile. */
 export function campaignFormOf(detail: CampaignDetail): CampaignForm {
   const blank = emptyCampaignForm();
-  const { offer, ...profile } = detail.campaign.icp ?? {};
+  // The offer and the audience's market and place are stored inside the profile.
+  const { offer, scope, ...profile } = detail.campaign.icp ?? {};
   return {
     name: detail.campaign.name,
     countryCode: detail.campaign.country_code ?? blank.countryCode,
@@ -61,6 +65,7 @@ export function campaignFormOf(detail: CampaignDetail): CampaignForm {
       : blank.steps,
     // A target whose company was deleted since comes back without an id.
     targetIds: detail.targets.map((target) => target.company_id).filter((id): id is string => Boolean(id)),
+    scope: { market: String(scope?.market ?? ''), place: String(scope?.place ?? '') },
   };
 }
 

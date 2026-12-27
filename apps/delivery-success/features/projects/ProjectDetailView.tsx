@@ -23,6 +23,7 @@ import { ProjectRecord, dayText } from './ProjectRecord';
 import { ProjectLinks } from './ProjectLinks';
 import { ProjectChecklist } from './ProjectChecklist';
 import { ProjectDocuments } from './ProjectDocuments';
+import { ProjectDelivers } from './ProjectDelivers';
 
 /**
  * One project: where it stands, the milestones it must reach, the deliverables the client gets, and
@@ -58,6 +59,8 @@ export function ProjectDetailView({
   const [deliverableName, setDeliverableName] = useState('');
   const [deliverableKind, setDeliverableKind] = useState('document');
   const [milestoneId, setMilestoneId] = useState('');
+  // A new key reads the acceptance criteria again after the delivered systems were added to them.
+  const [criteriaRead, setCriteriaRead] = useState(0);
   const reached = milestones.filter((milestone) => milestone.status === 'reached').length;
   const accepted = deliverables.filter((deliverable) => deliverable.status === 'accepted').length;
   const share = (part: number, whole: number) => (whole ? Math.round((part / whole) * 100) : 0);
@@ -245,7 +248,16 @@ export function ProjectDetailView({
               }}
               starter={{ label: copy.startOnboarding, steps: copy.onboardingSteps }}
             />
+            {detail.delivers && (
+              <ProjectDelivers
+                projectId={project.id}
+                delivers={detail.delivers}
+                locale={locale}
+                onCriteriaAdded={() => setCriteriaRead((count) => count + 1)}
+              />
+            )}
             <ProjectChecklist
+              key={`qualification-${criteriaRead}`}
               projectId={project.id}
               kind="qualification"
               copy={{

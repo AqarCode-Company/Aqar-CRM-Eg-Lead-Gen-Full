@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { assetPrefixFor } from '../../packages/ui/src/shell/apps';
+import { assetPrefixFor } from '@aqar/ui/shell/apps';
 
 /**
  * The browser harness (`e2e/next`) runs this app on its own port and the platform API on another.

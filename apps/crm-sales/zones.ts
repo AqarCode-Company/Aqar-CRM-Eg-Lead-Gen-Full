@@ -1,4 +1,4 @@
-import { APP_HOSTS, DEV_PORTS, assetPrefixFor, type AppSlug } from '../../packages/ui/src/shell/apps';
+import { APP_HOSTS, DEV_PORTS, assetPrefixFor, type AppSlug } from '@aqar/ui/shell/apps';
 
 /**
  * The product's one address.

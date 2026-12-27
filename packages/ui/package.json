@@ -32,6 +32,7 @@
     "./legal/public-shell": "./src/legal/PublicShell.tsx",
     "./legal/shell-frame": "./src/legal/ShellFrame.tsx",
     "./shell": "./src/shell/index.ts",
+    "./shell/apps": "./src/shell/apps.ts",
     "./auth": "./src/auth/AuthShell.tsx"
   },
   "dependencies": {

@@ -157,13 +157,26 @@ test.describe('delivery-success project journey', () => {
       buffer: Buffer.from(UPLOADED_BODY, 'utf8'),
     });
 
-    // The list reloads after a successful upload, so the row appears without a reload of the page.
-    // A refusal - no bucket, or a failed PUT - leaves the list as it was and fails here.
-    const uploadedLink = page.getByRole('link', { name: UPLOADED });
-    await expect(uploadedLink).toBeVisible({ timeout: 30_000 });
+    // The row first, the link second, because the two failures mean different things and the order
+    // is what tells them apart in one run. No row: the request never completed - the API refused it
+    // (the client logs the action, the code and the message) or the PUT failed. A row but no link:
+    // the upload worked and the screen rendered no downloadUrl, so the bytes are not reachable at the
+    // key the row names. Asked the other way round, "the link never appeared" was true for both.
+    let uploaded = null;
+    await expect
+      .poll(async () => {
+        uploaded = await findProjectDocument(APP, project.id, UPLOADED);
+        return uploaded !== null;
+      }, {
+        timeout: 30_000,
+        message: `crm.attachments holds no row for "${UPLOADED}", so the upload request did not complete`,
+      })
+      .toBe(true);
 
-    const uploaded = await findProjectDocument(APP, project.id, UPLOADED);
-    expect(uploaded, `crm.attachments holds no row for "${UPLOADED}"`).not.toBeNull();
+    // The list reloads after a successful upload, so the link is in the document without a page
+    // reload. Reaching this line means the row exists.
+    const uploadedLink = page.getByRole('link', { name: UPLOADED });
+    await expect(uploadedLink, `the row for "${UPLOADED}" exists but the screen rendered no link, so its downloadUrl is null`).toBeVisible({ timeout: 15_000 });
     expect(uploaded.workspace_id).toBe(APP.workspaceId);
     expect(uploaded.delivery_project_id).toBe(project.id);
     expect(uploaded.size_bytes).toBe(Buffer.byteLength(UPLOADED_BODY, 'utf8'));

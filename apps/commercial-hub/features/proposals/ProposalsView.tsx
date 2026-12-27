@@ -223,6 +223,9 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
       <Card className="card-anatomy">
         <CardHeader><CardTitle>{ar ? 'العروض' : 'Proposals'}</CardTitle></CardHeader>
         <CardContent className="card-rows">
+          {proposals?.some((proposal) => proposal.status === 'draft') && <p className="text-sm text-[var(--muted-foreground)]">{ar
+            ? 'الاعتماد الداخلي خطوة تأكيد قبل الإصدار بيعملها صاحب مساحة العمل نفسه، مش مراجعة من شخص تاني.'
+            : 'Internal approval is the workspace owner’s own sign-off before issuing. It is not a second person’s review.'}</p>}
           {loadError ? <StatusText tone="error">{ar ? 'مش قادر أقرأ العروض.' : 'Proposals could not be read.'}</StatusText>
             : proposals === null ? <p className="text-sm text-[var(--muted-foreground)]">{ar ? 'جاري التحميل' : 'Loading'}</p>
             : proposals.length === 0 ? <p className="text-sm text-[var(--muted-foreground)]">{ar ? 'مفيش عروض محفوظة لسه.' : 'No proposals saved yet.'}</p>

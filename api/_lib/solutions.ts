@@ -125,6 +125,56 @@ function toBrief(row: BriefRow) {
 }
 
 
+/** How many versions one brief read returns, newest first. The response says when there are more. */
+export const VERSION_LIMIT = 100;
+
+const records = (value: unknown): Array<Record<string, unknown>> =>
+  Array.isArray(value) ? value.map(asRecord).filter((item) => typeof item.id === 'string') : [];
+const stored = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/**
+ * The saved copy of a brief, as the API returns it.
+ *
+ * The column holds the rows as they were on the day of the capture, so a snapshot can be older than
+ * a column or a list the screen now reads. Every field is filled in here, and row internals such as
+ * the workspace id stay out. A snapshot with no brief in it cannot be compared and comes back null.
+ */
+export function toVersionSnapshot(value: unknown) {
+  const raw = asRecord(value);
+  const brief = asRecord(raw.brief);
+  if (typeof brief.title !== 'string') return null;
+  const blueprint = asRecord(raw.blueprint);
+  return {
+    brief: {
+      title: brief.title,
+      problem: stored(brief.problem),
+      proposedSolution: stored(brief.proposed_solution),
+      scopeIncluded: stored(brief.scope_included),
+      scopeExcluded: stored(brief.scope_excluded),
+      feasibilityVerdict: stored(brief.feasibility_verdict),
+      feasibilityNotes: stored(brief.feasibility_notes),
+      status: stored(brief.status),
+    },
+    requirements: records(raw.requirements).map((r) => ({
+      id: stored(r.id), statement: stored(r.statement), kind: stored(r.kind), priority: stored(r.priority),
+    })),
+    risks: records(raw.risks).map((r) => ({
+      id: stored(r.id), description: stored(r.description), severity: stored(r.severity), mitigation: stored(r.mitigation),
+    })),
+    features: records(raw.features).map((f) => ({
+      id: stored(f.id), title: stored(f.title), description: stored(f.description), priority: stored(f.priority), status: stored(f.status),
+    })),
+    blueprint: typeof blueprint.id === 'string' ? { summary: stored(blueprint.summary), status: stored(blueprint.status) } : null,
+    steps: records(raw.steps).map((step) => ({
+      id: stored(step.id),
+      name: stored(step.name),
+      detail: stored(step.detail),
+      featureId: typeof step.feature_id === 'string' ? step.feature_id : null,
+      estimateDays: typeof step.estimate_days === 'number' ? step.estimate_days : null,
+    })),
+  };
+}
+
 export async function solutionBriefsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const params: unknown[] = [user.uid];
@@ -177,14 +227,19 @@ export async function solutionBriefGet(user: AuthUser, body: unknown): Promise<D
     ),
     pool.query<{ id: string; version_no: number; kind: string; label: string; snapshot: unknown; created_at: Date }>(
       `select id, version_no, kind, label, snapshot, created_at from crm.solution_brief_versions
-        where workspace_id = $1 and brief_id = $2 order by version_no desc limit 100`, [user.uid, id],
+        where workspace_id = $1 and brief_id = $2 order by version_no desc limit $3`,
+      [user.uid, id, VERSION_LIMIT + 1],
     ),
   ]);
   return {
     status: 200,
     body: {
       brief: toBrief(row),
-      versions: versions.rows.map((v) => ({ id: v.id, versionNo: v.version_no, kind: v.kind, label: v.label, snapshot: v.snapshot, createdAt: v.created_at })),
+      versions: versions.rows.slice(0, VERSION_LIMIT).map((v) => ({
+        id: v.id, versionNo: v.version_no, kind: v.kind, label: v.label, snapshot: toVersionSnapshot(v.snapshot), createdAt: v.created_at,
+      })),
+      versionLimit: VERSION_LIMIT,
+      hasOlderVersions: versions.rows.length > VERSION_LIMIT,
       requirements: requirements.rows.map((item) => ({
         id: item.id,
         kind: item.kind,
@@ -528,6 +583,8 @@ async function captureSolutionVersion(user: AuthUser, input: Record<string, unkn
   const briefId = text(input.briefId, 80);
   const label = text(input.label, 200);
   const kind = text(input.kind, 20);
+  const tooLong = tooLongFailure(input, [{ key: 'label', max: 200 }]);
+  if (tooLong) return tooLong;
   if (!briefId || !label || !['version', 'alternative'].includes(kind)) {
     return fail(400, 'A brief, label and version or alternative kind are required.', 'invalid_version');
   }

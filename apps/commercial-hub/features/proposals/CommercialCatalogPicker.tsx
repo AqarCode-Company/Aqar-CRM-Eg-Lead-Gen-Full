@@ -18,26 +18,39 @@ export function CommercialCatalogPicker({ plans, addons, onPick }: {
   const [entries, setEntries] = useState<Entry[]>([]);
   const [kind, setKind] = useState<Kind>('package');
   const [source, setSource] = useState('');
-  const [error, setError] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [busy, setBusy] = useState(false);
+  // The catalogue rides on a one-row proposal read on purpose: it is fetched by its own statement
+  // server-side, so a limit of 1 proves the catalog does not depend on the proposal page's paging.
   const load = useCallback(async () => {
-    const result = await callApi<{ catalog?: Entry[] }>('commercial-proposals', { includeCatalog: true, limit: 1 });
-    setEntries(result.catalog ?? []);
+    setLoadError(false);
+    try {
+      const result = await callApi<{ catalog?: Entry[] }>('commercial-proposals', { includeCatalog: true, limit: 1 });
+      setEntries(result.catalog ?? []);
+    } catch {
+      setLoadError(true);
+    } finally {
+      setLoading(false);
+    }
   }, []);
-  useEffect(() => { void load().catch(() => setError(true)); }, [load]);
+  useEffect(() => { void load(); }, [load]);
   const save = async () => {
     if (!source) return;
     setBusy(true);
-    setError(false);
+    setSaveError(false);
     try {
       await callApi('commercial-proposal-save', { catalogEntry: { kind, sourceId: source } });
       await load();
       setSource('');
-    } catch { setError(true); } finally { setBusy(false); }
+    } catch { setSaveError(true); } finally { setBusy(false); }
   };
-  return <section className="crm-foundation-card crm-stack">
+  const options = kind === 'package' ? plans : addons;
+  return <section className="crm-foundation-card crm-stack" aria-busy={loading}>
     <h2 className="crm-foundation-title">{ar ? 'الكتالوج التجاري' : 'Commercial catalog'}</h2>
-    {error && <p role="alert">{ar ? 'تعذر تحميل أو حفظ الكتالوج.' : 'The catalog could not be loaded or saved.'}</p>}
+    {loadError && <p role="alert">{ar ? 'تعذر تحميل الكتالوج.' : 'The catalog could not be loaded.'}</p>}
+    {saveError && <p role="alert">{ar ? 'تعذر حفظ عنصر الكتالوج.' : 'The catalog entry could not be saved.'}</p>}
     <FormField label={ar ? 'النوع' : 'Type'}>
       <Select value={kind} onValueChange={(value) => { setKind(value as Kind); setSource(''); }}>
         <option value="package">{ar ? 'باقة' : 'Package'}</option>
@@ -48,10 +61,11 @@ export function CommercialCatalogPicker({ plans, addons, onPick }: {
     <FormField label={ar ? 'عنصر من قائمة الأسعار المنشورة' : 'Published price item'}>
       <Select value={source} onValueChange={setSource}>
         <option value="">—</option>
-        {(kind === 'package' ? plans : addons).map((item) => <option key={item.id} value={item.id}>{ar ? item.nameAr : item.nameEn}</option>)}
+        {options.map((item) => <option key={item.id} value={item.id}>{ar ? item.nameAr : item.nameEn}</option>)}
       </Select>
     </FormField>
     <Button disabled={busy || !source} onClick={() => void save()}>{ar ? 'إضافة للكتالوج' : 'Add to catalog'}</Button>
+    {!loading && !loadError && entries.length === 0 && <p className="text-xs text-[var(--muted-foreground)]">{ar ? 'لا توجد عناصر في الكتالوج بعد.' : 'No catalog entries yet.'}</p>}
     <ul className="crm-stack">{entries.map((entry) => <li key={entry.id}>
       <Button variant="secondary" disabled={entry.priceEgp === null} onClick={() => onPick(entry.kind, entry.sourceId)}>
         {ar ? entry.nameAr : entry.nameEn} · {ar ? 'إضافة للعرض' : 'Use in proposal'}

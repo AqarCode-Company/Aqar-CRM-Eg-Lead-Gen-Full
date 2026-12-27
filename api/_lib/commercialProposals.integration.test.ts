@@ -141,4 +141,83 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     const listed = await proposals.commercialProposalsPage(userB, {});
     expect((listed.body as { proposals: unknown[] }).proposals).toHaveLength(0);
   });
+
+  it('adds a package, a product and a service to the catalog, and reads them back', async () => {
+    const kinds: Array<[string, string]> = [['package', 'start'], ['product', 'addon:branding'], ['service', 'addon:animation']];
+    for (const [kind, sourceId] of kinds) {
+      const saved = await proposals.commercialProposalSave(userA, { catalogEntry: { kind, sourceId } });
+      expect(saved.status).toBe(200);
+    }
+    const page = await proposals.commercialProposalsPage(userA, { includeCatalog: true });
+    const catalog = (page.body as { catalog: Array<{ kind: string; sourceId: string; priceEgp: number | null }> }).catalog;
+    expect(catalog.map((entry) => `${entry.kind}:${entry.sourceId}`).sort()).toEqual([
+      'package:start', 'product:addon:branding', 'service:addon:animation',
+    ]);
+    // The published figure comes from the price list, not from the catalog row.
+    const plan = await pool.query<{ price_egp: number }>("select price_egp from crm.website_pricing_plans where id = 'start'");
+    expect(catalog.find((entry) => entry.kind === 'package')).toMatchObject({ priceEgp: Number(plan.rows[0].price_egp) });
+  });
+
+  it('refuses a source that is not on the published price list', async () => {
+    const missing = await proposals.commercialProposalSave(userA, { catalogEntry: { kind: 'package', sourceId: 'no-such-plan' } });
+    expect(missing).toMatchObject({ status: 400, body: { code: 'bad_source' } });
+    const badKind = await proposals.commercialProposalSave(userA, { catalogEntry: { kind: 'licence', sourceId: 'start' } });
+    expect(badKind).toMatchObject({ status: 400, body: { code: 'invalid_catalog' } });
+  });
+
+  it('saving the same source twice keeps one entry with the same id', async () => {
+    const first = await proposals.commercialProposalSave(userA, { catalogEntry: { kind: 'product', sourceId: 'addon:branding' } });
+    const second = await proposals.commercialProposalSave(userA, { catalogEntry: { kind: 'product', sourceId: 'addon:branding' } });
+    const firstId = (first.body as { catalogEntry: { id: string } }).catalogEntry.id;
+    expect((second.body as { catalogEntry: { id: string } }).catalogEntry.id).toBe(firstId);
+    const rows = await pool.query<{ count: string }>(
+      'select count(*)::text as count from crm.commercial_catalog_entries where workspace_id = $1 and kind = $2 and source_id = $3',
+      [userA.uid, 'product', 'addon:branding']);
+    expect(rows.rows[0].count).toBe('1');
+  });
+
+  it('leaves an entry out of the picker when its published source is gone', async () => {
+    await pool.query(
+      `insert into crm.commercial_catalog_entries (id, workspace_id, kind, source_id) values ($1, $2, 'package', 'retired-plan')`,
+      [randomUUID(), userA.uid]);
+    const page = await proposals.commercialProposalsPage(userA, { includeCatalog: true });
+    const catalog = (page.body as { catalog: Array<{ sourceId: string }> }).catalog;
+    expect(catalog.map((entry) => entry.sourceId)).not.toContain('retired-plan');
+    await pool.query("delete from crm.commercial_catalog_entries where workspace_id = $1 and source_id = 'retired-plan'", [userA.uid]);
+  });
+
+  it('keeps one workspace catalog out of another', async () => {
+    const theirs = await proposals.commercialProposalSave(userB, { catalogEntry: { kind: 'package', sourceId: 'start' } });
+    const theirsId = (theirs.body as { catalogEntry: { id: string } }).catalogEntry.id;
+    const mine = await proposals.commercialProposalsPage(userA, { includeCatalog: true });
+    const catalog = (mine.body as { catalog: Array<{ id: string }> }).catalog;
+    expect(catalog.map((entry) => entry.id)).not.toContain(theirsId);
+    expect(catalog.length).toBeGreaterThan(0);
+  });
+
+  it('returns the whole catalog on a one-row proposal page', async () => {
+    for (const clientName of ['عميل أ', 'عميل ب', 'عميل ج']) {
+      const saved = await proposals.commercialProposalSave(userA, {
+        clientName, tierId: 'start', addonIds: [], extraPages: 0, quote: quote(),
+      });
+      expect(saved.status).toBe(200);
+    }
+    const page = await proposals.commercialProposalsPage(userA, { includeCatalog: true, limit: 1 });
+    const body = page.body as { proposals: unknown[]; catalog: unknown[]; hasMore: boolean };
+    expect(body.proposals).toHaveLength(1);
+    expect(body.hasMore).toBe(true);
+    expect(body.catalog.length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('records the workspace user as the approver, which is why approval is a sign-off and not a second pair of eyes', async () => {
+    const saved = await proposals.commercialProposalSave(userA, {
+      clientName: 'شركة الاعتماد', tierId: 'start', addonIds: [], extraPages: 0, quote: quote(),
+    });
+    const draftId = (saved.body as { proposal: { id: string } }).proposal.id;
+    const approved = await proposals.commercialProposalSave(userA, { id: draftId, internalApproval: true });
+    expect(approved.status).toBe(200);
+    const proposal = (approved.body as { proposal: { internalApprovedBy: string | null; internalApprovedAt: string | null } }).proposal;
+    expect(proposal.internalApprovedBy).toBe(userA.uid);
+    expect(proposal.internalApprovedAt).not.toBeNull();
+  });
 });

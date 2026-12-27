@@ -31,6 +31,7 @@ export type ProposalPayload = {
   id: string;
   reference: string | null;
   internalApprovedAt: string | null;
+  internalApprovedBy: string | null;
   clientName: string;
   companyId: string | null;
   tierId: string;
@@ -87,6 +88,7 @@ function toProposal(row: Row): ProposalPayload {
     id: row.id,
     reference: row.reference,
     internalApprovedAt: row.internal_approved_at?.toISOString() ?? null,
+    internalApprovedBy: row.internal_approved_by ?? null,
     clientName: row.client_name,
     companyId: row.company_id,
     tierId: row.tier_id,
@@ -352,6 +354,8 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const last = page[page.length - 1];
+  // The catalogue is read by its own statement, so it does not depend on this page's limit or
+  // cursor: a page of one proposal still carries the whole workspace catalog.
   const catalog = payload.includeCatalog === true ? await getDbPool().query<{ id: string; kind: string; source_id: string; name_ar: string; name_en: string; price_egp: number | null }>(
     `select e.id, e.kind, e.source_id, coalesce(p.name_ar, a.name_ar) as name_ar,
             coalesce(p.name_en, a.name_en) as name_en, coalesce(p.price_egp, a.price_egp) as price_egp
@@ -566,6 +570,14 @@ export async function handleCommercialProposalAction(auth: AuthUser, action: str
   }
 }
 
+/**
+ * The published price catalogue is global to the marketing site, not tenant data.
+ * `0017_website_pricing.sql` says so in its header, and `0022_website_addons.sql` adds the add-on
+ * half the same way: neither table has a workspace column, because every workspace prices from the
+ * same published list. A workspace predicate on the source lookup below would therefore match
+ * nothing and no catalog could be built. Tenant scope lives on `crm.commercial_catalog_entries`,
+ * which is inserted and read by `workspace_id`.
+ */
 async function saveCommercialCatalogEntry(user: AuthUser, input: Record<string, unknown>): Promise<DbApiResult> {
   const kind = text(input.kind, 20);
   const sourceId = text(input.sourceId, 80);
@@ -583,6 +595,12 @@ async function saveCommercialCatalogEntry(user: AuthUser, input: Record<string, 
   return { status: 200, body: { catalogEntry: saved.rows[0] } };
 }
 
+/**
+ * Internal approval is recorded by the authenticated workspace user, who is also the person who
+ * prepared the proposal. A workspace has one owner and no second role, so this is a sign-off step
+ * that unlocks issuing: it is not separation of duties, and it must not be read as an independent
+ * manager's approval. The approver is stored (`internal_approved_by`) so the record says who signed.
+ */
 async function approveCommercialProposal(user: AuthUser, id: string): Promise<DbApiResult> {
   if (!id) return fail(400, 'Which proposal?', 'no_id');
   const client = await getDbPool().connect();

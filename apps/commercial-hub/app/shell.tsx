@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { fetchWorkspaceReminders, searchGlobalRecords } from '@aqar/api-client';
+import { fetchScopeOptions, fetchWorkspaceReminders, searchGlobalRecords } from '@aqar/api-client';
 import { useAuth } from '@aqar/auth';
 import { LoadingState } from '@aqar/ui/primitives';
 import { useI18n } from '@aqar/i18n';
@@ -30,6 +30,7 @@ export function AppShellHost({ children, initialTheme }: { children: React.React
     t,
     search: searchGlobalRecords,
     fetchReminders: fetchWorkspaceReminders,
+    fetchScope: fetchScopeOptions,
   });
 
   // Keep the shell mounted while Firebase resolves so signed-in visitors do not see a chrome

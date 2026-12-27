@@ -13,6 +13,7 @@ const t = (path: string) => path;
 function setup(overrides: { ownerId?: string | null; onQuickAdd?: () => void } = {}) {
   const open = vi.fn();
   const fetchReminders = vi.fn(async () => SNAPSHOT);
+  const fetchScope = vi.fn(async () => ({ markets: [], countries: [], regions: [] }));
   const search = vi.fn(async () => [
     { type: 'company' as const, id: 'co/1', companyId: null, label: 'Nile', secondary: null },
     { type: 'contact' as const, id: 'ct-1', companyId: 'co-2', label: 'Mona', secondary: null },
@@ -20,7 +21,7 @@ function setup(overrides: { ownerId?: string | null; onQuickAdd?: () => void } =
   ]);
   const view = renderHook(
     ({ ownerId }: { ownerId: string | null }) =>
-      useWorkspaceHeader({ ownerId, t, search, fetchReminders, open, onQuickAdd: overrides.onQuickAdd }),
+      useWorkspaceHeader({ ownerId, t, search, fetchReminders, fetchScope, open, onQuickAdd: overrides.onQuickAdd }),
     { initialProps: { ownerId: overrides.ownerId === undefined ? 'ws-a' : overrides.ownerId } },
   );
   return { view, open, fetchReminders, search };

@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { fetchWorkspaceReminders, searchGlobalRecords } from '@aqar/api-client';
+import { fetchScopeOptions, fetchWorkspaceReminders, searchGlobalRecords } from '@aqar/api-client';
 import { useAuth } from '@aqar/auth';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@aqar/i18n';
@@ -29,6 +29,7 @@ export function AppShellHost({ children, initialTheme }: { children: React.React
     t,
     search: searchGlobalRecords,
     fetchReminders: fetchWorkspaceReminders,
+    fetchScope: fetchScopeOptions,
   });
   // Sign-in is not a workspace screen: the shell belongs on the pages behind the door, so it steps
   // aside while the session resolves and while nobody is signed in, and the gate inside renders the

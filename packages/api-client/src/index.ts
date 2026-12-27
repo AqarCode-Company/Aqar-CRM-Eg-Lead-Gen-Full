@@ -22,8 +22,8 @@ export type { DbAction } from '@aqar/contracts';
 export { isDataLayerRejection, markDataLayerRejection } from './dataLayerRejection';
 
 /** The shared header's two reads: due reminders, and the palette's record search. */
-export { fetchWorkspaceReminders, searchGlobalRecords } from './workspaceHeader';
-export type { GlobalSearchResult, WorkspaceReminders } from './workspaceHeader';
+export { fetchScopeOptions, fetchWorkspaceReminders, searchGlobalRecords } from './workspaceHeader';
+export type { GlobalSearchResult, ScopeRow, WorkspaceReminders } from './workspaceHeader';
 
 /**
  * What the host application provides: how to get the current ID token, and how a data-layer

@@ -1,5 +1,13 @@
 import { callApi, type DocumentData } from './index';
 
+/** A row of the market tree or the place tree, as the header's picker names it. */
+export interface ScopeRow {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  parentId: string | null;
+}
+
 /**
  * What the shared header asks the server, in every application.
  *
@@ -60,4 +68,28 @@ export interface GlobalSearchResult {
 export async function searchGlobalRecords(term: string, signal?: AbortSignal): Promise<GlobalSearchResult[]> {
   const result = await callApi<{ results?: GlobalSearchResult[] }>('global-search', { query: term }, signal);
   return result.results ?? [];
+}
+
+/** The market tree and the places the header's picker offers. Inactive rows are left out. */
+export async function fetchScopeOptions(): Promise<{
+  markets: ScopeRow[];
+  countries: ScopeRow[];
+  regions: Array<ScopeRow & { countryId: string; direction: string | null }>;
+}> {
+  const reference = await callApi<Record<'sectors' | 'countries' | 'regions', Array<{ id: string; data: DocumentData }>>>(
+    'reference-data',
+    {},
+  );
+  const rows = (docs: Array<{ id: string; data: DocumentData }>) =>
+    docs
+      .filter((row) => row.data.isActive !== false)
+      .map((row) => ({
+        id: row.id,
+        nameAr: String(row.data.nameAr ?? row.data.nameEn ?? ''),
+        nameEn: String(row.data.nameEn ?? row.data.nameAr ?? ''),
+        parentId: row.data.parentId ? String(row.data.parentId) : null,
+        countryId: String(row.data.countryId ?? ''),
+        direction: row.data.direction ? String(row.data.direction) : null,
+      }));
+  return { markets: rows(reference.sectors), countries: rows(reference.countries), regions: rows(reference.regions) };
 }

@@ -13,6 +13,9 @@ export interface ProspectFilters {
   website: '' | 'yes' | 'no' | 'stale';
   lastContact: '' | 'never' | '7' | '30' | '90';
   search: string;
+  /** The header's market and place. */
+  market?: string;
+  place?: string;
 }
 
 export interface ProspectBucketCount {

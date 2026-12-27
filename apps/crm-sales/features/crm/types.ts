@@ -291,6 +291,9 @@ export interface ReferenceDataBundle {
 
 export interface CompanyFilterParams {
   search?: string;
+  /** The header's market and place: any row of the market tree, and a country, region or direction. */
+  market?: string;
+  place?: string;
   sectorId?: string;
   countryId?: string;
   governorateId?: string;

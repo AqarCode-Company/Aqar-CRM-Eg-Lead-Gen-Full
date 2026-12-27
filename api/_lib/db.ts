@@ -68,6 +68,7 @@ import {
   workProfileSave,
 } from './workMatching.js';
 import { prospectSetStage, prospectsList, prospectsOverview } from './prospects.js';
+import { scopeClauses } from './scope.js';
 import { ideaConvert, ideaEvaluate, ideaGet, ideaSave, ideaTransition, ideasPage } from './ideas.js';
 import { auditHistoryPage } from './auditHistory.js';
 import { attachmentUpload, attachmentsPage } from './attachments.js';
@@ -1812,6 +1813,7 @@ async function runCompaniesPage(user: AuthUser, body: CompaniesPageBody): Promis
   const clauses = ['c.workspace_id = $1'];
   if (filters.includeDeleted !== true) clauses.push('c.is_deleted = false');
   const add = (value: unknown) => { params.push(value); return '$' + params.length; };
+  clauses.push(...scopeClauses(filters, 'c', add));
   for (const key of ['sectorId', 'countryId', 'sourceId'] as const) {
     const value = filters[key];
     if (typeof value === 'string' && value) {

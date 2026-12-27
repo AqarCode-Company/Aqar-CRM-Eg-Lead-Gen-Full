@@ -1,6 +1,7 @@
 import { Building2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Card, CardHeader, CardTitle, EmptyState, Input, Select } from '@aqar/ui/primitives';
+import { useScope } from '@aqar/ui/shell/scope';
 import { Table } from '@aqar/ui/controls';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { useI18n } from '@aqar/i18n';
@@ -63,6 +64,7 @@ interface ProspectsViewProps {
 
 export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps) {
   const { t, locale } = useI18n();
+  const scope = useScope();
   const [filters, setFilters] = useState<ProspectFilters>(EMPTY_FILTERS);
   const [overview, setOverview] = useState<ProspectOverview | null>(null);
   const [page, setPage] = useState(1);
@@ -80,8 +82,8 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     setError(null);
     try {
       const [summary, list] = await Promise.all([
-        fetchProspectOverview(filters),
-        fetchProspects(filters, page, pageSize),
+        fetchProspectOverview({ ...filters, ...scope }),
+        fetchProspects({ ...filters, ...scope }, page, pageSize),
       ]);
       if (latestRequest.current !== requestId) return;
       setOverview(summary);
@@ -91,7 +93,10 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     } finally {
       if (latestRequest.current === requestId) setLoading(false);
     }
-  }, [filters, page, pageSize, t]);
+  }, [filters, scope, page, pageSize, t]);
+
+  // Another market or place is another list, so it starts from its first page.
+  useEffect(() => setPage(1), [scope]);
 
   useEffect(() => {
     void load();

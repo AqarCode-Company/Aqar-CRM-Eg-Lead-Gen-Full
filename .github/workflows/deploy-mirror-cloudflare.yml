@@ -183,5 +183,6 @@ jobs:
 
       - name: Ask the published copy whether it works
         run: |
-          sleep 10
+          # A new Worker reaches every edge within seconds, not at once, so the first answer can be the old one.
+          sleep 45
           node scripts/smoke-deployed.mjs "--app=${{ matrix.app }}" "--url=https://aqar-${{ matrix.app }}.m-ssaid356.workers.dev" "--commit=${{ github.sha }}"

@@ -1970,5 +1970,29 @@
       "rejected": "Rejected",
       "skipped": "Skipped"
     }
+  },
+  "scope": {
+    "title": "Market and place",
+    "subtitle": "Pick what you are working on. It stays with you in every application and in the link.",
+    "everything": "Every market and place",
+    "market": "Market",
+    "country": "Country",
+    "direction": "Direction",
+    "all": "All",
+    "clear": "Show everything",
+    "apply": "Apply",
+    "failed": "The market and place list could not be loaded.",
+    "levels": {
+      "governorate": "Governorate",
+      "city": "City or markaz",
+      "area": "Village or district"
+    },
+    "directions": {
+      "north": "North",
+      "east": "East",
+      "south": "South",
+      "west": "West",
+      "center": "Centre"
+    }
   }
 }

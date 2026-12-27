@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T01:32:01.722Z",
+  "generatedAt": "2026-12-27T01:44:35.477Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -152,6 +152,16 @@
     },
     {
       "action": "workflow-start",
+      "handler": "handleWorkflowAction",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "workflow-instance-page",
       "handler": "handleWorkflowAction",
       "auth": "session",
       "requestBody": null,
@@ -907,6 +917,14 @@
       "literalStatus": null
     },
     {
+      "action": "comms-monitor",
+      "handler": "readCommsMonitor",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
       "action": "comms-log",
       "handler": "logComms",
       "auth": "session-or-api-token",
@@ -1611,6 +1629,96 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "research-projects-page",
+      "handler": "researchProjectsPage",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-project-get",
+      "handler": "researchProjectGet",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-project-save",
+      "handler": "researchProjectSave",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-project-transition",
+      "handler": "researchProjectTransition",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-item-save",
+      "handler": "researchItemSave",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-item-delete",
+      "handler": "researchItemDelete",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-finding-save",
+      "handler": "researchFindingSave",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-finding-delete",
+      "handler": "researchFindingDelete",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "research-validation-save",
+      "handler": "researchValidationSave",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "delivery-projects-page",

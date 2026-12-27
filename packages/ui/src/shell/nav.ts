@@ -9,6 +9,7 @@ import {
   ClipboardList,
   FileSpreadsheet,
   FileText,
+  FlaskConical,
   FolderKanban,
   Layers,
   GitBranch,
@@ -91,6 +92,7 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
     items: [
       { id: 'competitors', labelKey: 'nav.competitors', icon: Radar, owner: 'market-research', path: '/competitors' },
       { id: 'evidence', labelKey: 'nav.evidence', icon: Library, owner: 'market-research', path: '/evidence' },
+      { id: 'research', labelKey: 'nav.research', icon: FlaskConical, owner: 'market-research', path: '/research' },
       { id: 'opportunity-discovery', labelKey: 'nav.opportunityDiscovery', icon: Radar, owner: 'venture-studio', path: '/opportunity-discovery' },
       { id: 'ideas', labelKey: 'nav.ideas', icon: Lightbulb, owner: 'venture-studio', path: '/ideas' },
       { id: 'assistant', labelKey: 'nav.assistant', icon: Sparkles, owner: 'growth-operations', path: '/assistant' },
@@ -180,6 +182,7 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/competitors/insights',
     '/competitors/settings',
     '/evidence',
+    '/research',
   ],
   'venture-studio': ['/', '/ideas', '/opportunity-discovery'],
   'commercial-hub': ['/', '/websites', '/websites/pricing', '/proposals'],

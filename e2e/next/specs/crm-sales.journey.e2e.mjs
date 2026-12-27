@@ -12,7 +12,7 @@
  */
 import { expect, test } from '@playwright/test';
 import { appFor, JOURNEY_COMPANY, SEEDED_COMPANY } from '../lib/config.mjs';
-import { signIn, settle } from '../lib/session.mjs';
+import { signIn, settle, waitForShell } from '../lib/session.mjs';
 import {
   countOpenOpportunitiesForCompany,
   findAuditLogForEntity,
@@ -48,7 +48,7 @@ test.describe('crm-sales companies journey', () => {
     // Playwright fails on the first resolution instead of waiting for one. Run 171 on #431 failed
     // here for exactly that reason, on a page that was correct. The id is also the stronger
     // assertion: it says the shell rendered, not that some `<main>` somewhere is visible.
-    await expect(page.locator('#crm-main')).toBeVisible();
+    await waitForShell(page);
 
     // 3. The seeded workspace is on screen: a read through the Next runtime and the real API.
     await expect(page.getByRole('button', { name: SEEDED_COMPANY.nameAr }).first()).toBeVisible();

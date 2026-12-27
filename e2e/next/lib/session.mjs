@@ -5,6 +5,7 @@
  * the workspace the API derives from the token - the three things most likely to break, and the
  * reason a browser journey is worth its minutes.
  */
+import { expect } from '@playwright/test';
 import { OWNER } from './config.mjs';
 
 export async function signIn(page, app) {
@@ -25,4 +26,16 @@ export async function signIn(page, app) {
 export async function settle(page) {
   await page.waitForLoadState('networkidle');
   await page.evaluate(() => document.fonts.ready);
+}
+
+/**
+ * Wait for the shell's landmark, `#crm-main`, to be on screen once.
+ *
+ * While React reveals a streamed route, the server's copy of the shell is still in the document,
+ * hidden, next to the live one, so the id matches twice for a moment. `toBeVisible` is strict and
+ * fails on that at once; `toHaveCount` waits it out, and still fails if a second copy stays.
+ */
+export async function waitForShell(page) {
+  await expect(page.locator('#crm-main:visible')).toHaveCount(1);
+  await expect(page.locator('#crm-main')).toHaveCount(1);
 }

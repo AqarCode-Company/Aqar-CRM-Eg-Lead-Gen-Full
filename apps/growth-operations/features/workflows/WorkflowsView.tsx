@@ -1,6 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { WorkflowStageControls } from './WorkflowStageControls';
+import { WorkflowInstancesPanel } from './WorkflowInstancesPanel';
 import { GitBranch } from 'lucide-react';
 import { formatAppError } from '@aqar/shared-utils';
 import { useI18n } from '@aqar/i18n';
@@ -17,12 +17,10 @@ import {
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import {
-  getWorkflowInstance,
   listWorkflowTemplates,
   newIdempotencyKey,
   seedValidationTemplate,
   startWorkflow,
-  type WorkflowInstance,
   type WorkflowTemplate,
 } from './workflowService';
 
@@ -31,16 +29,18 @@ import {
  *
  * A workflow is a template with published versions and, once started, an instance that moves through
  * stages. The screen shows the templates the workspace has, starts an instance from a published
- * version, and then reads the instance back so the reader can see where it is. Everything is a real
+ * version, and lists every one that was started so the reader can come back to it. Everything is a real
  * row in the workflow tables; nothing here keeps its own copy of the state.
  */
-export function WorkflowsView() {
+export function WorkflowsView({ timezone }: { timezone: string }) {
   const { t, locale } = useI18n();
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
-  const [instance, setInstance] = useState<WorkflowInstance | null>(null);
+  const [openedId, setOpenedId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // A refused start or seed stays beside what was typed; only a failed read replaces the screen.
+  const [startError, setStartError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [versionId, setVersionId] = useState('');
   const startRequest = useRef<{ input: string; key: string } | null>(null);
@@ -73,7 +73,7 @@ export function WorkflowsView() {
       await seedValidationTemplate();
       await load();
     } catch (err) {
-      setError(formatAppError(err, locale));
+      setStartError(formatAppError(err, locale));
     } finally {
       setBusy(false);
     }
@@ -93,12 +93,12 @@ export function WorkflowsView() {
         title: title.trim(),
         idempotencyKey: startRequest.current.key,
       });
-      setInstance(await getWorkflowInstance(started.id));
+      setOpenedId(started.id);
       startRequest.current = null;
       setTitle('');
-      setError(null);
+      setStartError(null);
     } catch (err) {
-      setError(formatAppError(err, locale));
+      setStartError(formatAppError(err, locale));
     } finally {
       setBusy(false);
     }
@@ -114,6 +114,10 @@ export function WorkflowsView() {
         <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />
       ) : (
         <>
+          {(templates.length > 0 || openedId) && (
+            <WorkflowInstancesPanel openedId={openedId} onOpen={setOpenedId} timezone={timezone} />
+          )}
+          {startError && <p role="alert" className="text-xs text-[var(--error-text)]">{startError}</p>}
           {templates.length === 0 ? (
             <EmptyState
               icon={GitBranch}
@@ -141,7 +145,7 @@ export function WorkflowsView() {
                           key={version.id}
                           tone={version.status === 'published' ? 'success' : 'info'}
                         >
-                          v{version.versionNo} · {version.status}
+                          {`v${version.versionNo} · ${t(`workflows.statuses.${version.status}`)}`}
                         </StatusText>
                       ))}
                     </span>
@@ -174,33 +178,6 @@ export function WorkflowsView() {
             </Card>
           )}
 
-          {instance && (
-            <Card className="crm-panel">
-              <h2 className="crm-foundation-title" dir="auto">
-                {instance.title}
-              </h2>
-              <div className="crm-row">
-                <StatusText tone={instance.status === 'completed' ? 'success' : 'info'}>
-                  {instance.status}
-                </StatusText>
-              </div>
-              <WorkflowStageControls key={instance.runs?.find((run) => run.status === 'active')?.id ?? instance.id} instance={instance} onChange={setInstance} />
-              {instance.runs && instance.runs.length > 0 && (
-                <ul className="crm-stack">
-                  {instance.runs.map((stage) => (
-                    <li className="crm-row" data-justify="between" key={stage.id}>
-                      <span className="crm-foundation-text" dir="auto">
-                        {stage.stageName}
-                      </span>
-                      <StatusText tone={stage.status === 'completed' ? 'success' : 'info'}>
-                        {stage.status}
-                      </StatusText>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </Card>
-          )}
         </>
       )}
     </div>

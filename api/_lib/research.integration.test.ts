@@ -1,0 +1,165 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { calendarDay } from './research';
+
+describe('calendarDay', () => {
+  it('keeps a real day, clears an empty one, and refuses the rest', () => {
+    expect(calendarDay('2026-02-28')).toBe('2026-02-28');
+    expect(calendarDay('')).toBeNull();
+    expect(calendarDay('2026-02-30')).toBeUndefined();
+    expect(calendarDay('28/02/2026')).toBeUndefined();
+  });
+});
+
+const databaseUrl = process.env.TEST_DATABASE_URL;
+describe.skipIf(!databaseUrl)('research projects (PostgreSQL)', () => {
+  const wsA = `research-a-${randomUUID()}`;
+  const wsB = `research-b-${randomUUID()}`;
+  const userA = { uid: wsA, email: `${wsA}@example.invalid`, emailVerified: true };
+  const userB = { uid: wsB, email: `${wsB}@example.invalid`, emailVerified: true };
+  const sourceA = `source-${randomUUID()}`;
+  const sourceB = `source-${randomUUID()}`;
+  let pool: ReturnType<typeof import('./db').getDbPool>;
+  let research: typeof import('./research');
+
+  type Answer = { status: number; body: unknown };
+  const idOf = (answer: Answer) => {
+    expect(answer.status, JSON.stringify(answer.body)).toBe(200);
+    return (answer.body as { id: string }).id;
+  };
+  const refusal = (answer: Answer) => [answer.status, (answer.body as { code?: string }).code];
+  const read = async (id: string) =>
+    (await research.researchProjectGet(userA, { id })).body as {
+      project: Record<string, unknown>;
+      items: { id: string; kind: string; body: string; state: string; position: number }[];
+      findings: { id: string; certainty: string; questionId: string | null; sources: { id: string }[] }[];
+      validations: { outcome: string; hypothesisId: string; findingId: string | null }[];
+    };
+  const newProject = async () => idOf(await research.researchProjectSave(userA, { title: 'Hotel demand in Dahab' }));
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = databaseUrl;
+    pool = (await import('./db')).getDbPool();
+    research = await import('./research');
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1,$1,$2), ($3,$3,$4)', [
+      wsA, userA.email, wsB, userB.email,
+    ]);
+    await pool.query(
+      `insert into crm.evidence_sources (id, workspace_id, url, title)
+       values ($1, $2, 'https://example.invalid/a', 'Report A'), ($3, $4, 'https://example.invalid/b', 'Report B')`,
+      [sourceA, wsA, sourceB, wsB],
+    );
+  });
+
+  afterAll(async () => {
+    if (pool) {
+      await pool.query('delete from crm.workspaces where id = any($1::text[])', [[wsA, wsB]]);
+      await (await import('./db')).closeDbPool();
+    }
+  });
+
+  it('runs from a question to a conclusion, and keeps every test of a hypothesis', async () => {
+    const id = await newProject();
+    expect(refusal(await research.researchProjectTransition(userA, { id, transition: 'start' }))).toEqual([409, 'question_required']);
+    const questionId = idOf(await research.researchItemSave(userA, { projectId: id, kind: 'question', body: 'Who books in winter?' }));
+    idOf(await research.researchItemSave(userA, { projectId: id, kind: 'question', body: 'At what price?' }));
+    const hypothesisId = idOf(await research.researchItemSave(userA, { projectId: id, kind: 'hypothesis', body: 'Divers do' }));
+    idOf(await research.researchProjectTransition(userA, { id, transition: 'start' }));
+
+    const findingId = idOf(await research.researchFindingSave(userA, {
+      projectId: id, body: 'Most winter guests dive', certainty: 'verified', questionId, sourceIds: [sourceA, sourceA],
+    }));
+    idOf(await research.researchValidationSave(userA, { projectId: id, hypothesisId, outcome: 'inconclusive', note: 'Small sample' }));
+    idOf(await research.researchValidationSave(userA, { projectId: id, hypothesisId, findingId, outcome: 'supported', note: 'Second survey' }));
+
+    expect(refusal(await research.researchProjectTransition(userA, { id, transition: 'conclude' }))).toEqual([409, 'conclusion_required']);
+    idOf(await research.researchItemSave(userA, { projectId: id, kind: 'conclusion', body: 'Target dive centres' }));
+    idOf(await research.researchProjectTransition(userA, { id, transition: 'conclude' }));
+
+    const record = await read(id);
+    expect(record.project).toMatchObject({ status: 'concluded', questionCount: 2, openQuestionCount: 2, findingCount: 1 });
+    expect(record.project.concludedAt).not.toBeNull();
+    expect(record.items.filter((item) => item.kind === 'question').map((item) => item.position)).toEqual([0, 1]);
+    expect(record.items.find((item) => item.id === hypothesisId)?.state).toBe('supported');
+    expect(record.validations.map((row) => row.outcome)).toEqual(['supported', 'inconclusive']);
+    expect(record.findings[0]).toMatchObject({ questionId, sources: [{ id: sourceA }] });
+
+    // Closed means closed, for the project and for what hangs off it, until it is reopened.
+    for (const attempt of [
+      research.researchProjectSave(userA, { id, title: 'Changed' }),
+      research.researchItemSave(userA, { projectId: id, kind: 'question', body: 'Late' }),
+      research.researchFindingDelete(userA, { projectId: id, id: findingId }),
+    ]) expect(refusal(await attempt)).toEqual([409, 'project_closed']);
+    idOf(await research.researchProjectTransition(userA, { id, transition: 'reopen' }));
+    idOf(await research.researchFindingDelete(userA, { projectId: id, id: findingId }));
+    const reopened = await read(id);
+    expect(reopened.project.concludedAt).toBeNull();
+    expect(reopened.validations[0]).toMatchObject({ outcome: 'supported', findingId: null });
+
+    const trail = await pool.query("select action from crm.audit_logs where workspace_id = $1 and entity = 'research_project' and entity_id = $2 order by created_at", [wsA, id]);
+    expect(trail.rows.map((row) => row.action)).toEqual([
+      'research_created', 'research_start', 'research_validated', 'research_validated',
+      'research_conclude', 'research_reopen', 'research_finding_removed',
+    ]);
+  });
+
+  it('calls a finding verified only while it cites a source, and moves a hypothesis only by a test', async () => {
+    const projectId = await newProject();
+    const finding = { projectId, body: 'Rates rose 12%' };
+    expect(refusal(await research.researchFindingSave(userA, { ...finding, certainty: 'verified' }))).toEqual([400, 'source_required']);
+    const id = idOf(await research.researchFindingSave(userA, { ...finding, certainty: 'verified', sourceIds: [sourceA] }));
+    expect(refusal(await research.researchFindingSave(userA, { ...finding, id, certainty: 'verified', sourceIds: [] }))).toEqual([400, 'source_required']);
+    idOf(await research.researchFindingSave(userA, { ...finding, id, certainty: 'estimate', sourceIds: [] }));
+    expect((await read(projectId)).findings[0]).toMatchObject({ certainty: 'estimate', sources: [] });
+
+    const hypothesis = { projectId, kind: 'hypothesis', body: 'Prices follow flights' };
+    expect(refusal(await research.researchItemSave(userA, { ...hypothesis, state: 'supported' }))).toEqual([400, 'invalid_state']);
+    const hypothesisId = idOf(await research.researchItemSave(userA, hypothesis));
+    idOf(await research.researchValidationSave(userA, { projectId, hypothesisId, outcome: 'refuted', note: 'No link' }));
+    expect(refusal(await research.researchItemSave(userA, { ...hypothesis, id: hypothesisId, state: 'untested' }))).toEqual([409, 'validation_required']);
+    // Rewording it is still allowed and does not touch the outcome.
+    idOf(await research.researchItemSave(userA, { projectId, id: hypothesisId, body: 'Prices follow flight volume' }));
+    expect((await read(projectId)).items[0]).toMatchObject({ state: 'refuted', body: 'Prices follow flight volume' });
+  });
+
+  it('refuses a client project without its company, and dates that run backwards', async () => {
+    const save = (body: Record<string, unknown>) => research.researchProjectSave(userA, { title: 'Client study', ...body });
+    expect(refusal(await save({ scope: 'client' }))).toEqual([400, 'company_required']);
+    expect(refusal(await save({ scope: 'client', companyId: 'nobody' }))).toEqual([400, 'bad_company']);
+    expect(refusal(await save({ startsOn: '2026-03-02', dueOn: '2026-03-01' }))).toEqual([400, 'invalid_dates']);
+    expect(refusal(await save({ dueOn: '2026-02-30' }))).toEqual([400, 'invalid_date']);
+    const id = idOf(await save({ startsOn: '2026-03-01', dueOn: '2026-03-31' }));
+    expect((await read(id)).project).toMatchObject({ startsOn: '2026-03-01', dueOn: '2026-03-31' });
+  });
+
+  it('shows and changes nothing across workspaces, and cites no foreign source', async () => {
+    const projectId = await newProject();
+    const other = await newProject();
+    const question = idOf(await research.researchItemSave(userA, { projectId: other, kind: 'question', body: 'Elsewhere' }));
+    expect(refusal(await research.researchProjectGet(userB, { id: projectId }))).toEqual([404, 'not_found']);
+    expect(refusal(await research.researchProjectTransition(userB, { id: projectId, transition: 'archive' }))).toEqual([404, 'not_found']);
+    expect(refusal(await research.researchItemSave(userB, { projectId, kind: 'question', body: 'Mine now' }))).toEqual([404, 'not_found']);
+    expect((await research.researchProjectsPage(userB, {})).body).toEqual({ projects: [], hasMore: false });
+    expect(refusal(await research.researchFindingSave(userA, { projectId, body: 'x', sourceIds: [sourceB] }))).toEqual([400, 'bad_source']);
+    // A question of this workspace, but of another project.
+    expect(refusal(await research.researchFindingSave(userA, { projectId, body: 'x', questionId: question }))).toEqual([400, 'bad_question']);
+  });
+
+  it('keeps archived projects out of the list until they are asked for', async () => {
+    const id = await newProject();
+    idOf(await research.researchProjectTransition(userA, { id, transition: 'archive' }));
+    const ids = async (body: object) =>
+      ((await research.researchProjectsPage(userA, body)).body as { projects: { id: string }[] }).projects.map((row) => row.id);
+    expect(await ids({})).not.toContain(id);
+    expect(await ids({ status: 'archived', search: 'DAHAB' })).toContain(id);
+    expect(refusal(await research.researchProjectsPage(userA, { status: 'nope' }))).toEqual([400, 'invalid_status']);
+  });
+
+  it('refuses a demo workspace', async () => {
+    const demo = `research-demo-${randomUUID()}`;
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email, is_demo) values ($1, $1, $2, true)', [demo, `${demo}@example.invalid`]);
+    const user = { uid: demo, email: `${demo}@example.invalid`, emailVerified: true };
+    expect(refusal(await research.researchProjectSave(user, { title: 'x' }))).toEqual([403, 'DEMO_READ_ONLY']);
+    await pool.query('delete from crm.workspaces where id = $1', [demo]);
+  });
+});

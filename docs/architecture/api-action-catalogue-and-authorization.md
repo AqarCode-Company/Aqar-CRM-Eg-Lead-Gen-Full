@@ -46,7 +46,7 @@ The following groups reflect the action names present in `DB_ACTIONS` and the co
 | Competitor intelligence | `competitor-overview`, `competitors-page`, `competitor-detail`, `competitor-capability-coverage`, `competitor-compare`, `market-insights` | Competitor query handlers |
 | Assistant providers/settings/chat | `assistant-models`, `assistant-settings`, `assistant-provider-test`, `assistant-provider-save`, `assistant-provider-options`, `assistant-provider-delete`, `assistant-provider-models`, `assistant-provider-retest`, `assistant-provider-probe`, `assistant-settings-update`, `assistant-chat` | Assistant module |
 | Assistant proposals | `assistant-propose`, `assistant-proposals`, `assistant-proposal-decide`, `assistant-proposal-apply` | Token submission and signed-in review/apply paths; token cannot apply |
-| Communications | `comms-ingest`, `comms-queue`, `comms-results`, `comms-timeline`, `comms-log` | Communication event/outbox module |
+| Communications | `comms-ingest`, `comms-queue`, `comms-results`, `comms-timeline`, `comms-monitor`, `comms-log` | Communication event/outbox module |
 | Campaigns and ICP | `campaign-signals`, `icp-profiles`, `icp-profile-save`, `icp-profile-delete`, `campaign-save`, `campaigns`, `campaign-get`, `campaign-approve`, `offer-sources` | Campaign module |
 | Message templates | `templates-list`, `templates-sync` | WhatsApp provider template sync/read module |
 | Prospect qualification | `prospects-overview`, `prospects-list`, `prospect-stage` | Prospect qualification module |
@@ -59,7 +59,7 @@ The following groups reflect the action names present in `DB_ACTIONS` and the co
 | Social planning/publishing | `social-calendars`, `social-calendar-get`, `social-calendar-create`, `social-generate-step`, `social-post-update`, `social-post-approve`, `social-post-reject`, `social-post-schedule`, `social-publish`, `social-tick` | Social calendar and publisher modules |
 | Social engagement/analytics | `social-replies`, `social-replies-sync`, `social-reply-draft`, `social-reply-save`, `social-reply-send`, `social-reply-ignore`, `social-metrics-sync`, `social-ads-sync`, `social-report`, `social-market` | Social inbox, reply, metrics, ads and report modules |
 
-| Workflow definitions and execution | `workflow-template-list`, `workflow-validation-template`, `workflow-template-create`, `workflow-template-revise`, `workflow-template-publish`, `workflow-start`, `workflow-instance-get`, `workflow-transition`, `workflow-complete`, `workflow-approval-request`, `workflow-approval-decide`, `workflow-control`, `workflow-assignment-set`, `workflow-reopen` | `handleWorkflowAction` in `api/_lib/workflows.ts` |
+| Workflow definitions and execution | `workflow-template-list`, `workflow-validation-template`, `workflow-template-create`, `workflow-template-revise`, `workflow-template-publish`, `workflow-start`, `workflow-instance-page`, `workflow-instance-get`, `workflow-transition`, `workflow-complete`, `workflow-approval-request`, `workflow-approval-decide`, `workflow-control`, `workflow-assignment-set`, `workflow-reopen` | `handleWorkflowAction` in `api/_lib/workflows.ts` |
 | Ideas | `ideas-page`, `idea-get`, `idea-save`, `idea-transition`, `idea-convert`, `idea-evaluate`, `audit-history`, `attachments-page`, `attachment-upload` | `ideasPage` / `ideaGet` / `ideaSave` / `ideaTransition` / `ideaConvert` / `ideaEvaluate` / `auditHistoryPage` / `attachmentsPage` / `attachmentUpload` |
 ### 2.1 Complete action-to-handler map (143 actions)
 

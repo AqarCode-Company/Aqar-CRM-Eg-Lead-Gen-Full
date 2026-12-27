@@ -49,7 +49,7 @@ import { deleteSkill, getSkill, importSkill, listSkills, saveSkill, setSkillEnab
 import { evalHistory, evalStart, evalStep } from './assistantEval.js';
 import { authorizeToken, isTokenHeader } from './tokenAuth.js';
 import { applyProposal } from './proposalApply.js';
-import { ingestComms, logComms, pullCommsQueue, readCommsTimeline, recordCommsResults } from './comms.js';
+import { ingestComms, logComms, pullCommsQueue, readCommsMonitor, readCommsTimeline, recordCommsResults } from './comms.js';
 import { createExtractionJob, getJob, listJobs, runJobStep, stopJob } from './jobs.js';
 import {
   channelFeedAdd,
@@ -91,6 +91,17 @@ import {
   deliveryProjectSave,
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
+import {
+  researchFindingDelete,
+  researchFindingSave,
+  researchItemDelete,
+  researchItemSave,
+  researchProjectGet,
+  researchProjectSave,
+  researchProjectTransition,
+  researchProjectsPage,
+  researchValidationSave,
+} from './research.js';
 import {
   evidenceLibraryPage,
   evidenceLinkDelete,
@@ -2797,6 +2808,7 @@ export async function handleDbAction(
       case 'workflow-template-revise':
       case 'workflow-template-publish':
       case 'workflow-start':
+      case 'workflow-instance-page':
       case 'workflow-instance-get':
       case 'workflow-transition':
       case 'workflow-complete':
@@ -2913,6 +2925,8 @@ export async function handleDbAction(
         return await recordCommsResults(auth, payload);
       case 'comms-timeline':
         return await readCommsTimeline(auth, payload);
+      case 'comms-monitor':
+        return await readCommsMonitor(auth, payload);
       case 'comms-log':
         return await logComms(auth, payload);
       case 'campaign-signals':
@@ -3109,6 +3123,34 @@ export async function handleDbAction(
         return await solutionRiskUpdate(auth, payload);
       case 'solution-risk-delete':
         return await solutionRiskDelete(auth, payload);
+      // Market Research (Application 02): the research project, from question to conclusion.
+      case 'research-projects-page':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchProjectsPage(auth, payload);
+      case 'research-project-get':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchProjectGet(auth, payload);
+      case 'research-project-save':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchProjectSave(auth, payload);
+      case 'research-project-transition':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchProjectTransition(auth, payload);
+      case 'research-item-save':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchItemSave(auth, payload);
+      case 'research-item-delete':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchItemDelete(auth, payload);
+      case 'research-finding-save':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchFindingSave(auth, payload);
+      case 'research-finding-delete':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchFindingDelete(auth, payload);
+      case 'research-validation-save':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchValidationSave(auth, payload);
       // Delivery & Success (Application 06): the project, its milestones and its deliverables.
       case 'delivery-projects-page':
         return await deliveryProjectsPage(auth, payload);

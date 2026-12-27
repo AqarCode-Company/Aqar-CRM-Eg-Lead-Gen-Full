@@ -294,4 +294,28 @@ integration('the communication layer', () => {
     const paused = await pool.query('select status, pause_reason from crm.campaigns where id = $1', [campaignId]);
     expect(paused.rows[0]).toMatchObject({ status: 'paused', pause_reason: 'hard_bounce' });
   });
+
+  it('shows the owner the queue, why a message failed and what is on hold, and moves nothing', async () => {
+    await pool.query(
+      `insert into crm.comms_outbox (id, workspace_id, campaign_id, channel, address, subject, status, attempts, claimed_at)
+       values ($1, $2, $3, 'email', 'wait@example.invalid', 'مستنية', 'queued', 0, null),
+              ($4, $2, $3, 'email', 'gone@example.invalid', 'معلقة', 'claimed', 1, now() - interval '2 hours')`,
+      [`${ws}-mon-1`, ws, campaignId, `${ws}-mon-2`],
+    );
+    const seen = (await mod.readCommsMonitor(user, {})).body as Record<string, any>;
+    expect(seen.counts.queued).toBe(1);
+    expect(seen.oldestQueuedAt).not.toBeNull();
+    expect(seen.stalled).toBe(1);
+    expect(seen.pausedDomains).toEqual([expect.objectContaining({ domain: 'soft.example', pauseReason: 'soft_bounces' })]);
+    expect(seen.suppressedAddresses).toBe(1);
+
+    const failed = (await mod.readCommsMonitor(user, { status: 'failed', limit: 1 })).body as Record<string, any>;
+    expect(failed).toMatchObject({ hasMore: true, messages: [{ status: 'failed', campaignName: 'حملة الاختبار' }] });
+    expect((await mod.readCommsMonitor(user, { status: 'lost' })).status).toBe(400);
+
+    const stranger = (await mod.readCommsMonitor({ ...user, uid: foreignWs }, {})).body as Record<string, any>;
+    expect(stranger).toMatchObject({ messages: [], stalled: 0, pausedDomains: [], suppressedAddresses: 0 });
+    const untouched = await pool.query('select status, attempts from crm.comms_outbox where id = $1', [`${ws}-mon-2`]);
+    expect(untouched.rows[0]).toEqual({ status: 'claimed', attempts: 1 });
+  });
 });

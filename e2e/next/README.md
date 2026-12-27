@@ -38,6 +38,8 @@ All seven apps have a journey; adding another surface is a spec and, for a visua
 | `specs/competitors.visual.e2e.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900. |
 | `specs/competitors.surfaces.e2e.mjs` | Settings, insights, intelligence and compare each render what PostgreSQL holds for the seeded workspace: the directory count, the never-verified count, the open needs and recorded pains, and the two competitors the compare table was asked for. |
 | `specs/competitors-import.journey.e2e.mjs` | A table is pasted into `/competitors/import` and committed. The two named rows are in PostgreSQL, the row without a name is not, and nothing is written before the confirmation. |
+| `specs/growth-operations.monitoring.journey.e2e.mjs` | A workflow started at `/workflows` is still listed after a reload, can be paused, resumed and cancelled, and then sits under cancelled. The outgoing messages tab of `/reports` shows a failed message with its reason. Nothing is sent. |
+| `specs/research.journey.e2e.mjs` | A research project is created at `/research`. The server refuses to start it before it has a question. A verified finding cites a source of the evidence library, a hypothesis is tested against it, the project concludes and becomes read-only, and its report shows the certainty, the source and the outcome. |
 | `specs/website-pricing.journey.e2e.mjs` | A pricing admin changes one plan's price at `/websites/pricing`. The plan and its history row are read back from PostgreSQL, then the plan is restored: it is platform data that no seed resets. |
 | `specs/ideas.journey.e2e.mjs` | Signed out, `/ideas` shows the sign-in form. Signing in lands on the seeded ideas. Creating an idea through the dialog writes a draft row; submitting it with the screen's own button moves that row to `submitted` in PostgreSQL, and a reload shows what the row holds. Scoring it from its record then shows both changes on the history tab. |
 | `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844, and one seeded idea at 1440x900. |
@@ -148,6 +150,9 @@ four seconds later on another head was green. So the rule is mechanical, and `sc
 enforces it before the job installs anything: assert `#crm-main`. The id is the shell's own landmark
 (`ShellFrame`, `mainId`), which is also the stronger assertion - it says the shell rendered, not
 that some `<main>` somewhere is visible.
+
+After opening a route, wait with `waitForShell` from `lib/session.mjs`, not `toBeVisible`: while a
+streamed route is being revealed, the id itself is in the document twice, one copy hidden.
 
 ## What this does not cover yet
 

@@ -5,8 +5,8 @@ import { callApi } from '@aqar/api-client';
  *
  * The nine tables and the twelve actions have existed since migration 0036 and nothing in any app
  * could reach them: the sidebar's "workflows" gap was a screen that did not exist rather than a
- * service that did not. These are the four calls a reader needs - what templates exist, what a
- * template's published version is, how to start one, and where an instance has got to.
+ * service that did not. These are the calls a reader needs - what templates exist, how to
+ * start one, which ones were started, and where each has got to.
  */
 export interface WorkflowTemplateVersion {
   id: string;
@@ -83,6 +83,43 @@ export async function startWorkflow(input: {
 
 export async function getWorkflowInstance(instanceId: string): Promise<WorkflowInstance> {
   const result = await callApi<{ instance: WorkflowInstance }>('workflow-instance-get', { instanceId });
+  return result.instance;
+}
+
+export type WorkflowFilter = 'open' | 'completed' | 'cancelled' | 'all';
+
+/** One started workflow as the list shows it. */
+export interface WorkflowSummary {
+  id: string;
+  title: string;
+  status: string;
+  templateName: string;
+  versionNo: number;
+  stageName: string;
+  startedAt: string;
+  stageEnteredAt: string | null;
+  dueAt: string | null;
+  awaitingApproval: boolean;
+}
+
+export function listWorkflowInstances(status: WorkflowFilter, limit: number): Promise<{
+  instances: WorkflowSummary[];
+  hasMore: boolean;
+}> {
+  return callApi('workflow-instance-page', { status, limit });
+}
+
+/** Pause, resume or cancel. The version it was read at goes along, so a stale page is refused. */
+export async function controlWorkflow(
+  instance: WorkflowInstance,
+  operation: 'pause' | 'resume' | 'cancel',
+): Promise<WorkflowInstance> {
+  const result = await callApi<{ instance: WorkflowInstance }>('workflow-control', {
+    instanceId: instance.id,
+    expectedVersion: instance.version,
+    idempotencyKey: newIdempotencyKey(),
+    operation,
+  });
   return result.instance;
 }
 

@@ -565,4 +565,5 @@ html[lang='en'] {
   /* The printed proposal sheet is paper, not a surface: the one place a pure white
      is correct, named here so no rule below carries a literal. */
   --paper: #ffffff;
+  --paper-ink: #171717;
 }

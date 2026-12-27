@@ -1,0 +1,161 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '@aqar/i18n';
+import { ToastProvider } from '@aqar/ui/toast';
+import type { ReactNode } from 'react';
+
+const callApi = vi.hoisted(() => vi.fn());
+const push = vi.hoisted(() => vi.fn());
+vi.mock('@aqar/api-client', () => ({ callApi }));
+vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: 'ws-1' } }) }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
+
+import { ResearchProjectView } from './ResearchProjectView';
+import { ResearchReportView } from './ResearchReportView';
+import { ResearchView } from './ResearchView';
+
+const project = {
+  id: 'p-1', title: 'Clinics market', summary: 'Who buys', scope: 'internal', status: 'active',
+  companyId: null, companyName: null, ideaId: null, ideaTitle: null, startsOn: '2026-12-01', dueOn: null,
+  concludedAt: null as string | null, createdAt: '2026-12-01', updatedAt: '2026-12-01',
+  questionCount: 1, openQuestionCount: 1, findingCount: 1,
+};
+const source = { id: 's-1', title: 'Ministry report', url: 'https://example.com/report', publisher: null };
+const record = {
+  project,
+  items: [
+    { id: 'q-1', kind: 'question', body: 'Who decides?', state: 'open', note: '' },
+    { id: 'h-1', kind: 'hypothesis', body: 'Doctors decide', state: 'untested', note: '' },
+  ],
+  findings: [{ id: 'f-1', questionId: 'q-1', body: 'Managers sign', certainty: 'verified', createdAt: '2026-12-02', sources: [source] }],
+  validations: [] as unknown[],
+};
+let answers: Record<string, unknown> = {};
+
+beforeEach(() => {
+  answers = {
+    'research-project-get': record,
+    'research-projects-page': { projects: [project], hasMore: false },
+    'evidence-library-page': { sources: [source], summary: {} },
+    'ideas-page': { ideas: [] },
+  };
+  push.mockReset();
+  callApi.mockReset().mockImplementation(async (action: string) => {
+    const answer = answers[action];
+    if (answer instanceof Error) throw answer;
+    return answer ?? { id: 'new-1' };
+  });
+});
+afterEach(cleanup);
+
+const open = (node: ReactNode, locale: 'ar' | 'en' = 'en') =>
+  render(<I18nProvider initialLocale={locale}><ToastProvider>{node}</ToastProvider></I18nProvider>);
+const refusal = (code: string) => Object.assign(new Error('refused'), { code });
+const pick = async (dialog: HTMLElement, name: string, option: string) => {
+  fireEvent.click(within(dialog).getByRole('combobox', { name }));
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+};
+
+describe('the research list', () => {
+  it('creates a project and opens it', async () => {
+    answers['research-project-save'] = { id: 'p 2' };
+    open(<ResearchView />);
+    expect(await screen.findByText('Questions: 1 · Open: 1 · Findings: 1')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Title/ }), { target: { value: ' Schools ' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(push).toHaveBeenCalledWith('/research/p%202'));
+    expect(callApi).toHaveBeenCalledWith('research-project-save', {
+      title: 'Schools', summary: '', scope: 'internal', companyId: null, ideaId: null, startsOn: null, dueOn: null,
+    });
+  });
+
+  it('tells an empty workspace from a filter that found nothing', async () => {
+    answers['research-projects-page'] = { projects: [], hasMore: false };
+    open(<ResearchView />);
+    expect(await screen.findByText('No research project yet')).toBeTruthy();
+    fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'zzz' } });
+    expect(await screen.findByText('No project matches')).toBeTruthy();
+  });
+
+  it('says a failed read in Arabic and reads again', async () => {
+    answers['research-projects-page'] = new Error('offline');
+    open(<ResearchView />, 'ar');
+    const retry = await screen.findByRole('button', { name: 'حاول تاني' });
+    answers['research-projects-page'] = { projects: [project], hasMore: false };
+    fireEvent.click(retry);
+    expect(await screen.findByText('Clinics market')).toBeTruthy();
+  });
+});
+
+describe('one research project', () => {
+  it('does not offer to save a verified finding before it cites a source', async () => {
+    open(<ResearchProjectView projectId="p-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add: Finding' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /^Finding/ }), { target: { value: 'Prices rose' } });
+    await pick(dialog, 'How certain', 'Verified');
+    const save = within(dialog).getByRole('button', { name: 'Save' }) as HTMLButtonElement;
+    expect(save.disabled).toBe(true);
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'Ministry report' }));
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(callApi).toHaveBeenCalledWith('research-finding-save', {
+        projectId: 'p-1', body: 'Prices rose', certainty: 'verified', questionId: null, sourceIds: ['s-1'],
+      }),
+    );
+  });
+
+  it('records a test of a hypothesis against a finding', async () => {
+    open(<ResearchProjectView projectId="p-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Record a test: Doctors decide' }));
+    const dialog = await screen.findByRole('dialog');
+    await pick(dialog, 'What it showed', 'Refuted');
+    await pick(dialog, 'Based on the finding', 'Managers sign');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /What was tested/ }), { target: { value: 'Ten calls' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(callApi).toHaveBeenCalledWith('research-validation-save', {
+        projectId: 'p-1', hypothesisId: 'h-1', findingId: 'f-1', outcome: 'refuted', note: 'Ten calls',
+      }),
+    );
+  });
+
+  it('says why a move was refused, and reads the project again', async () => {
+    answers['research-project-transition'] = refusal('conclusion_required');
+    open(<ResearchProjectView projectId="p-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Conclude' }));
+    expect(await screen.findByText('Add a conclusion before you conclude the project.')).toBeTruthy();
+    expect(callApi.mock.calls.filter(([action]) => action === 'research-project-get')).toHaveLength(2);
+  });
+
+  it('keeps what was typed when a save is refused', async () => {
+    answers['research-item-save'] = refusal('project_closed');
+    open(<ResearchProjectView projectId="p-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Add: Question' }));
+    const dialog = await screen.findByRole('dialog');
+    const field = within(dialog).getByRole('textbox', { name: /^Text/ }) as HTMLTextAreaElement;
+    fireEvent.change(field, { target: { value: 'Who pays?' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    expect(await within(dialog).findByRole('alert')).toBeTruthy();
+    expect(field.value).toBe('Who pays?');
+  });
+
+  it('offers no edit on a concluded project, only the way back in', async () => {
+    answers['research-project-get'] = { ...record, project: { ...project, status: 'concluded', concludedAt: '2026-12-20T10:00:00Z' } };
+    open(<ResearchProjectView projectId="p-1" />);
+    expect(await screen.findByRole('button', { name: 'Reopen' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /^(Add|Edit|Delete|Record a test)/ })).toBeNull();
+  });
+});
+
+describe('the research report', () => {
+  it('prints how certain each finding is, and that an open project may change', async () => {
+    open(<ResearchReportView projectId="p-1" />);
+    expect(await screen.findByText('Managers sign (Verified)')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Ministry report' }).getAttribute('href')).toBe(source.url);
+    expect(screen.getByText(/not concluded yet/)).toBeTruthy();
+  });
+});

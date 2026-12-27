@@ -497,3 +497,66 @@ export async function readCommsTimeline(user: AuthUser, body: unknown): Promise<
   );
   return { status: 200, body: { events: result.rows, count: result.rows.length } };
 }
+
+const OUTBOX_STATUSES = ['queued', 'claimed', 'sent', 'failed', 'skipped'] as const;
+
+/**
+ * The outgoing queue as its owner sees it: how much waits, what failed and why, which sending domains
+ * are paused and how many addresses are never written to again.
+ *
+ * It only reads. Claiming, retrying and reporting stay with the agent's own actions, so opening the
+ * screen can never move a message.
+ */
+export async function readCommsMonitor(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const status = text(payload.status);
+  if (status && !(OUTBOX_STATUSES as readonly string[]).includes(status)) {
+    return { status: 400, body: { code: 'bad_status', error: `status must be one of ${OUTBOX_STATUSES.join(', ')}.` } };
+  }
+  const requested = Number(payload.limit ?? 50);
+  const limit = Number.isFinite(requested) ? Math.min(200, Math.max(1, Math.floor(requested))) : 50;
+  const pool = getDbPool();
+  const [messages, counts, domains, suppressions] = await Promise.all([
+    pool.query(
+      `select o.id, o.channel, o.address, o.subject, o.status, o.attempts, o.last_error as "lastError",
+              o.created_at as "createdAt", o.claimed_at as "claimedAt", c.name as "campaignName"
+         from crm.comms_outbox o
+         left join crm.campaigns c on c.id = o.campaign_id and c.workspace_id = o.workspace_id
+        where o.workspace_id = $1 and ($2 = '' or o.status = $2)
+        order by o.created_at desc, o.id
+        limit $3`,
+      [user.uid, status, limit + 1],
+    ),
+    // A claim past the reclaim age is an agent that took the message and never answered.
+    pool.query<{ status: string; count: number; stalled: number; oldest: string }>(
+      `select status, count(*)::int as count, min(created_at) as oldest,
+              count(*) filter (where status = 'claimed'
+                and coalesce(claimed_at, created_at) < now() - make_interval(mins => $2::int))::int as stalled
+         from crm.comms_outbox where workspace_id = $1 group by status`,
+      [user.uid, RECLAIM_AFTER_MINUTES],
+    ),
+    pool.query(
+      `select domain, soft_bounces as "softBounces", paused_at as "pausedAt", pause_reason as "pauseReason"
+         from crm.email_domain_state where workspace_id = $1 and paused_at is not null
+        order by paused_at desc limit 50`,
+      [user.uid],
+    ),
+    pool.query<{ count: number }>(
+      'select count(*)::int as count from crm.email_suppressions where workspace_id = $1',
+      [user.uid],
+    ),
+  ]);
+  const byStatus = new Map(counts.rows.map((row) => [row.status, row]));
+  return {
+    status: 200,
+    body: {
+      messages: messages.rows.slice(0, limit),
+      hasMore: messages.rows.length > limit,
+      counts: Object.fromEntries(OUTBOX_STATUSES.map((name) => [name, byStatus.get(name)?.count ?? 0])),
+      stalled: byStatus.get('claimed')?.stalled ?? 0,
+      oldestQueuedAt: byStatus.get('queued')?.oldest ?? null,
+      pausedDomains: domains.rows,
+      suppressedAddresses: suppressions.rows[0]?.count ?? 0,
+    },
+  };
+}

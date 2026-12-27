@@ -219,6 +219,7 @@
     "groupIntelligence": "Market intelligence",
     "competitors": "Competitors",
     "evidence": "Evidence",
+    "research": "Research",
     "assistant": "Assistant",
     "campaigns": "Campaigns",
     "jobs": "Jobs",
@@ -597,7 +598,10 @@
     "actor": "Actor",
     "action": "Action",
     "entity": "Entity",
-    "changedFields": "Changed Fields"
+    "changedFields": "Changed Fields",
+    "messagesTab": "Outgoing messages",
+    "openRaw": "Open the raw JSON",
+    "specUnavailable": "The API document is not available."
   },
   "settings": {
     "title": "System Settings",
@@ -1890,6 +1894,40 @@
     "reject": "Reject",
     "fieldRequired": "This field is required.",
     "fieldNumber": "Enter a valid number.",
-    "choose": "Choose"
+    "choose": "Choose",
+    "running": "Started workflows",
+    "filterLabel": "Show",
+    "filterOpen": "Open",
+    "filterCompleted": "Completed",
+    "filterCancelled": "Cancelled",
+    "filterAll": "All",
+    "noneOpen": "No workflow is open. Start one from a published version.",
+    "noneMatching": "No workflow has this status.",
+    "open": "Open",
+    "stageSince": "In this stage since {date}",
+    "startedOn": "Started {date}",
+    "overdue": "Overdue",
+    "awaitingApproval": "Waiting for approval",
+    "showMore": "Show more",
+    "pause": "Pause",
+    "resume": "Resume",
+    "cancel": "Cancel workflow",
+    "cancelTitle": "Cancel this workflow?",
+    "cancelBody": "Its current stage closes and it leaves the open list.",
+    "keep": "Keep it",
+    "close": "Close",
+    "back": "Back to the list",
+    "stages": "Stages",
+    "statuses": {
+      "draft": "Draft",
+      "published": "Published",
+      "retired": "Retired",
+      "active": "In progress",
+      "paused": "Paused",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "rejected": "Rejected",
+      "skipped": "Skipped"
+    }
   }
 }

@@ -12,7 +12,7 @@ export const ZONES: Record<Exclude<AppSlug, 'crm-sales'>, string[]> = {
   'market-research': ['competitors', 'evidence', 'research', 'systems'],
   'venture-studio': ['venture-studio', 'ideas', 'opportunity-discovery'],
   'solution-studio': ['solution-studio', 'briefs', 'solutions', 'templates'],
-  'commercial-hub': ['commercial-hub', 'offer', 'proposals', 'websites'],
+  'commercial-hub': ['commercial-hub', 'market-pricing', 'offer', 'proposals', 'websites'],
   'delivery-success': ['delivery-success', 'projects'],
   'growth-operations': [
     'growth-operations',

@@ -86,6 +86,18 @@ In the product, start from the project's own brief: it counts prices and sources
 
 "Systems and pains" (`/systems`) is the market's map: each system it runs on, our decision (build, connect, later), the plan or add-on that delivers it, how many reviewed competitors offer it, and the pains filed under it by size (BR-58). Size is impact times spread, each out of 5, and stays an estimate until clients answer. On a client's record, "Likely pains" puts first what its record points to: ask about those, and record the answer as confirmed or denied. Those answers are what corrects a size, not a new guess. A large pain with no service of ours is an idea, not a gap to hide.
 
+### Pricing against the market
+
+"Market prices" in Commercial Hub (`/market-pricing`) puts our price for each system beside what competitors charge for the same system (BR-59). Read it in this order:
+
+1. **One unit, one currency.** A one-time build, a monthly fee and a share of each booking are different prices; never average them together. A dollar price stays apart until an exchange rate and its day are recorded. A price with no system is listed as not compared, so file it before it counts.
+2. **An offer is two numbers.** Record the offer price with the regular price beside it and the day it ends, so the comparison uses the regular price once the offer ends.
+3. **Where we sit, then why.** "Below", "within" or "above" the market is a fact; above the market needs a reason the client can check (delivery days, what is included, support).
+4. **Packages answer a market, not a client.** A package is a plan and add-ons for one market, cheaper than its parts and never under its floor. Show the saving in pounds.
+5. **Offers have dates.** Each has a first and a last day, at most 20%, an optional cap on clients, and never takes a package under its floor. Time them to the market's season, not to our quiet month.
+
+The owner approves every package price and offer before it is quoted. A price read on a competitor's page is `verified` for that day only.
+
 ### Testing the idea with people
 
 Records and pages show what exists, not whether anyone will pay. Before an offer is priced:

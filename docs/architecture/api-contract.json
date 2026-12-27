@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T21:16:10.617Z",
+  "generatedAt": "2026-12-27T21:50:00.245Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1724,6 +1724,36 @@
     {
       "action": "company-pain-set",
       "handler": "companyPainSet",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "market-pricing-map",
+      "handler": "marketPricingMap",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "price-package-save",
+      "handler": "pricePackageSave",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "price-promotion-save",
+      "handler": "pricePromotionSave",
       "auth": "session",
       "requestBody": null,
       "documentedStatuses": [

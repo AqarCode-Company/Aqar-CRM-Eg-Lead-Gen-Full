@@ -110,3 +110,7 @@ Durable changes to the project skills, newest first, each with its evidence. Ent
 ## 2026-12-27 (market-research: from a pain to a service)
 
 - A study listed pains, competitors and our prices side by side, and nothing said which service answers which pain. Migration 0061 and `/systems` join them through the market's systems (BR-58, D-026). Added "From a pain to a service" to `market-research` in both languages: read the map, ask a client about the pains its record points to, and let recorded answers, not a new guess, correct a pain's size.
+
+## 2026-12-27 (market-research: pricing against the market)
+
+- Competitor prices of different units and currencies were stored as one figure, promotions had no dates, and packages had nowhere to live. Migration 0062 and `/market-pricing` compare per system and unit, and hold packages and dated offers (BR-59, D-027). Added "Pricing against the market" to `market-research` in both languages.

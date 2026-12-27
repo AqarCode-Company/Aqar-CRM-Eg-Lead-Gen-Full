@@ -676,6 +676,12 @@
     line-height: var(--leading-snug);
     overflow-wrap: anywhere;
   }
+  /* A name that opens its record is a target, not only a word: 24px tall wherever it stands. */
+  .crm-record-item-title :is(a, button),
+  .crm-table td button,
+  .crm-shell-footer a { min-block-size: var(--space-6); }
+  .crm-record-item-title a,
+  .crm-shell-footer a { display: inline-flex; align-items: center; }
   .crm-record-item-title :is(a, button):hover { color: var(--accent-text); }
   .crm-record-item-detail {
     font-size: var(--text-xs);

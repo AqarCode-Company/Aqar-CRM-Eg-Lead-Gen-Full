@@ -39,7 +39,7 @@ export function StyleGuideView() {
         <SummaryCard label={t('style.statStale')} value="3" share={6} tone="error" />
       </SummaryGrid>
 
-      <FilterCard search={<SearchInput value={search} onChange={setSearch} />}>
+      <FilterCard search={<SearchInput aria-label={t('common.search')} placeholder={t('common.search')} value={search} onChange={setSearch} />}>
         <Select value={period} onValueChange={setPeriod} aria-label={t('style.periodLabel')}>
           <option value="week">{t('style.periodWeek')}</option>
           <option value="month">{t('style.periodMonth')}</option>

@@ -489,7 +489,7 @@ function OpportunityCard({
             onClick={() => onSelectCompany(opp.companyId)}
             className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer block w-full truncate"
           >
-            {opp.companyName}
+            {opp.companyName || opp.title}
           </button>
           <div className="w-full truncate text-xs text-[var(--muted-foreground)]">{opp.title}</div>
         </div>

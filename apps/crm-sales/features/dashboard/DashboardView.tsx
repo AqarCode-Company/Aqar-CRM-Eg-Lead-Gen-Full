@@ -1,7 +1,6 @@
 import { SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { lazy, Suspense, useEffect, useState } from 'react';
 import { Grid, Page, PanelCard } from '@aqar/ui/layout';
-import { useMotionPrefs } from '@aqar/ui';
 import { SectionBoundary } from '../feedback/SectionBoundary';
 import { formatAppError } from '@aqar/shared-utils';
 import { CardTitle } from '@aqar/ui/primitives';
@@ -50,7 +49,6 @@ export function DashboardView({
 }: DashboardViewProps) {
   const { user } = useAuth();
   const { t, locale } = useI18n();
-  const { reduce } = useMotionPrefs();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);

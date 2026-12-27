@@ -1215,7 +1215,7 @@ export function Checkbox({
         onCheckedChange(!checked);
       }}
       className={cn(
-        'relative inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-[var(--radius-xs)] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
+        'relative inline-flex h-4 w-4 before:absolute before:-inset-1 before:content-[""] shrink-0 items-center justify-center rounded-[var(--radius-xs)] border transition-all duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2 focus-visible:ring-offset-[var(--background)] disabled:opacity-45 disabled:pointer-events-none',
         // A 16px box is a hard tap target on a phone. The extra hit area is invisible and
         // belongs to the control, so the visual size stays the same.
         'before:absolute before:-inset-1 before:content-[""]',
@@ -1255,7 +1255,7 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-45 disabled:pointer-events-none',
+        'relative inline-flex h-5 w-9 before:absolute before:-inset-1 before:content-[""] shrink-0 items-center rounded-full border transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] disabled:opacity-45 disabled:pointer-events-none',
         checked
           ? 'border-[var(--accent)] bg-[var(--accent)]'
           : 'border-[var(--border)] bg-[var(--canvas)]',

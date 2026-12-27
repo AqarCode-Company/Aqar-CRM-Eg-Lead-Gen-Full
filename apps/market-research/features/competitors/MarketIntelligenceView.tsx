@@ -150,6 +150,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
       {tab === 'needs' &&
         (data.needs.length === 0 ? (
           <EmptyState
+            headingLevel={2}
             icon={Lightbulb}
             title={t('competitors.intelNoNeeds')}
             description={t('competitors.intelNoNeedsBody')}
@@ -211,6 +212,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
       {tab === 'pains' &&
         (data.pains.length === 0 ? (
           <EmptyState
+            headingLevel={2}
             icon={Lightbulb}
             title={t('competitors.intelNoPains')}
             description={t('competitors.intelNoPainsBody')}
@@ -265,6 +267,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
       {tab === 'findings' &&
         (data.findings.length === 0 ? (
           <EmptyState
+            headingLevel={2}
             icon={Lightbulb}
             title={t('competitors.intelNoFindings')}
             description={t('competitors.intelNoFindingsBody')}

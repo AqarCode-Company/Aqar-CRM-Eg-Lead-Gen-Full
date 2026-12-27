@@ -5,18 +5,10 @@ import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError, capabilityLabel, competitorLabel, createRequestSequenceGuard } from '@aqar/shared-utils';
 
-
 import { compareCompetitors, listCompetitors } from './competitorService';
 import type { Competitor, CompetitorComparisonColumn } from './types';
 import { Table } from '@aqar/ui/controls';
-import {
-  Button,
-  Card,
-  EmptyState,
-  LabelledCheckbox,
-  LoadingState,
-  StatusText,
-} from '@aqar/ui/primitives';
+import { Button, Card, EmptyState, LabelledCheckbox, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 
 /**
@@ -115,10 +107,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
   return (
     <div className="crm-page-stack">
-      <PageHeader
-        title={t('competitors.compareTitle')}
-        subtitle={t('competitors.compareSubtitle')}
-      />
+      <PageHeader title={t('competitors.compareTitle')} subtitle={t('competitors.compareSubtitle')} />
 
       <Card className="crm-panel">
         <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -146,6 +135,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
 
       {!columns && (
         <EmptyState
+          headingLevel={2}
           icon={Columns3}
           title={t('competitors.compareEmptyTitle')}
           description={t('competitors.compareEmptyBody')}
@@ -163,9 +153,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                 {columns.map((column) => (
                   <th key={column.id} scope="col" className="text-start font-medium">
                     <span className="font-semibold text-[var(--foreground)]">{column.name}</span>
-                    <div className="text-2xs font-normal">
-                      {typeLabel(column.competitorType)}
-                    </div>
+                    <div className="text-2xs font-normal">{typeLabel(column.competitorType)}</div>
                   </th>
                 ))}
               </tr>
@@ -207,14 +195,9 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   </td>
                 ))}
               </tr>
-              {Array.from(
-                new Set(columns.flatMap((column) => Object.keys(column.capabilities))),
-              ).map((key) => (
+              {Array.from(new Set(columns.flatMap((column) => Object.keys(column.capabilities)))).map((key) => (
                 <tr key={key}>
-                  <th
-                    scope="row"
-                    className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]"
-                  >
+                  <th scope="row" className="px-3 py-2 text-start font-normal text-[var(--muted-foreground)]">
                     {capabilityLabel(
                       key,
                       columns
@@ -224,9 +207,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                     )}
                   </th>
                   {columns.map((column) => {
-                    const flag = column.capabilities[key] as
-                      | { state: string; note: string | null }
-                      | undefined;
+                    const flag = column.capabilities[key] as { state: string; note: string | null } | undefined;
                     return (
                       <td key={column.id} title={flag?.note ?? undefined}>
                         {flag ? triLabel(flag.state) : t('competitors.triUnknown')}
@@ -262,8 +243,7 @@ export function CompetitorCompareView({ refreshTick }: { refreshTick: number }) 
                   <td key={column.id} className="px-3 py-2">
                     {column.digitalPresence ? (
                       <span>
-                        {t('competitors.capBookingEngine')}:{' '}
-                        {triLabel(column.digitalPresence.hasBookingEngine)}
+                        {t('competitors.capBookingEngine')}: {triLabel(column.digitalPresence.hasBookingEngine)}
                       </span>
                     ) : (
                       t('competitors.noDataYet')

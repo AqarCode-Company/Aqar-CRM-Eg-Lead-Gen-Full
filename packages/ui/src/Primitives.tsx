@@ -814,6 +814,8 @@ export function DatePicker({
   clearable = true,
   className = '',
   id,
+  'aria-label': ariaLabel,
+  'aria-labelledby': ariaLabelledBy,
 }: {
   value: string;
   onChange: (value: string) => void;
@@ -823,7 +825,12 @@ export function DatePicker({
   clearable?: boolean;
   className?: string;
   id?: string;
+  'aria-label'?: string;
+  'aria-labelledby'?: string;
 }) {
+  const fieldLabelId = React.useContext(FieldLabelContext);
+  const valueId = React.useId();
+  const labelId = ariaLabelledBy ?? (ariaLabel ? undefined : fieldLabelId ?? undefined);
   const [open, setOpen] = useState(false);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const popoverRef = useRef<HTMLDivElement | null>(null);
@@ -957,6 +964,10 @@ export function DatePicker({
           ref={triggerRef}
           id={id}
           type="button"
+          // The field's label, then the date it holds: the label alone would hide the value.
+          aria-label={ariaLabel ? `${ariaLabel} ${value}`.trim() : undefined}
+          aria-labelledby={labelId ? `${labelId} ${valueId}` : undefined}
+          aria-expanded={open}
           disabled={disabled}
           onClick={(e) => {
             e.stopPropagation();
@@ -970,6 +981,7 @@ export function DatePicker({
           <span className="inline-flex items-center gap-2 min-w-0 truncate">
             <Calendar className="w-3.5 h-3.5 text-[var(--muted-foreground)] shrink-0" />
             <span
+              id={valueId}
               dir="ltr"
               className={cn(
                 'truncate font-mono-tech tabular-nums text-xs',

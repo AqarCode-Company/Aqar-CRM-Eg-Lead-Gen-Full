@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
+import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
@@ -24,6 +25,7 @@ export function CompaniesGate() {
 
 function CompaniesSession() {
   const { authReady, user } = useAuth();
+  const { locale } = useI18n();
   const router = useRouter();
   const quickAdd = useQuickAdd();
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
@@ -41,12 +43,12 @@ function CompaniesSession() {
         if (!cancelled) setRefs(next);
       })
       .catch((err) => {
-        if (!cancelled) setError(formatAppError(err, 'ar'));
+        if (!cancelled) setError(formatAppError(err, locale));
       });
     return () => {
       cancelled = true;
     };
-  }, [user, reload]);
+  }, [user, reload, locale]);
 
   const gate = resolveSessionGate({ authReady, user });
   if (gate.state === 'loading') return <LoadingState rows={6} />;

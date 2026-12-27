@@ -29,6 +29,12 @@ const service = vi.hoisted(() => ({
   saveProject: vi.fn(),
   addMilestone: vi.fn(),
   addDeliverable: vi.fn(),
+  updateMilestone: vi.fn(),
+  updateDeliverable: vi.fn(),
+  fetchWonOpportunities: vi.fn(),
+  linkProject: vi.fn(),
+  fetchChecklist: vi.fn(),
+  saveChecklistItem: vi.fn(),
 }));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
@@ -38,13 +44,7 @@ const nav = vi.hoisted(() => ({
   }),
 }));
 vi.mock('next/navigation', () => ({ redirect: nav.redirect }));
-vi.mock('../../../features/projects/projectService', () => ({
-  fetchProjects: (...args: unknown[]) => service.fetchProjects(...args),
-  fetchProject: (...args: unknown[]) => service.fetchProject(...args),
-  saveProject: (...args: unknown[]) => service.saveProject(...args),
-  addMilestone: (...args: unknown[]) => service.addMilestone(...args),
-  addDeliverable: (...args: unknown[]) => service.addDeliverable(...args),
-}));
+vi.mock('../../../features/projects/projectService', () => service);
 
 const { ProjectsGate } = await import('./ProjectsGate');
 
@@ -89,6 +89,10 @@ beforeEach(() => {
   service.saveProject.mockReset();
   service.addMilestone.mockReset();
   service.addDeliverable.mockReset();
+  service.updateMilestone.mockReset().mockResolvedValue(undefined);
+  service.updateDeliverable.mockReset().mockResolvedValue(undefined);
+  service.fetchWonOpportunities.mockReset().mockResolvedValue([]);
+  service.fetchChecklist.mockReset().mockResolvedValue([]);
 });
 
 afterEach(() => {
@@ -240,5 +244,70 @@ describe('the delivery projects route', () => {
     });
     expect(screen.queryByText('1. Kickoff')).toBeNull();
     expect(service.fetchProjects).toHaveBeenCalledTimes(2);
+  });
+
+  /** The shared Select is a button-based combobox, so it is driven the way a reader drives it. */
+  async function choose(label: string | RegExp, option: string) {
+    fireEvent.click(await screen.findByRole('combobox', { name: label }));
+    fireEvent.click(await screen.findByRole('option', { name: option }));
+  }
+
+  it('starts a project from a won deal, and says so when the deal already has one', async () => {
+    service.fetchWonOpportunities.mockResolvedValue([{ id: 'opp-1', title: 'Hotel site', companyName: 'Dahab' }]);
+    service.saveProject.mockRejectedValueOnce(Object.assign(new Error('exists'), { code: 'project_exists' })).mockResolvedValue(project);
+    renderGate();
+
+    await choose('Won opportunity', 'Hotel site · Dahab');
+    fireEvent.click(screen.getByRole('button', { name: 'Start delivery' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('already has a delivery project');
+
+    // The choice survives the refusal, so trying again does not start from an empty form.
+    fireEvent.click(screen.getByRole('button', { name: 'Start delivery' }));
+    await screen.findByText('1. Kickoff');
+    expect(service.saveProject).toHaveBeenLastCalledWith({ opportunityId: 'opp-1' });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('sends only the project fields the reader changed', async () => {
+    service.saveProject.mockResolvedValue(project);
+    renderGate();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    const save = await screen.findByRole('button', { name: 'Save project' });
+    expect(save).toHaveProperty('disabled', true);
+
+    await choose('Status', 'In progress');
+    // The field is found by its label, which is also what a screen reader announces for it.
+    fireEvent.click(screen.getByRole('button', { name: /^Due date/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Today' }));
+    const now = new Date();
+    const today = [now.getFullYear(), now.getMonth() + 1, now.getDate()].map((part) => String(part).padStart(2, '0')).join('-');
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(service.saveProject).toHaveBeenCalledWith({ id: 'project-1', status: 'in_progress', dueAt: today }),
+    );
+  });
+
+  it('moves a milestone and a deliverable, then reads the project again', async () => {
+    renderGate();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    await choose(/Milestone status: Kickoff/, 'Reached');
+    await waitFor(() =>
+      expect(service.updateMilestone).toHaveBeenCalledWith({ projectId: 'project-1', id: 'ms-1', status: 'reached' }),
+    );
+    await waitFor(() => expect(service.fetchProject).toHaveBeenCalledTimes(2));
+    await choose(/Deliverable status: Access pack/, 'Accepted');
+    await waitFor(() =>
+      expect(service.updateDeliverable).toHaveBeenCalledWith({ projectId: 'project-1', id: 'dl-1', status: 'accepted' }),
+    );
+  });
+
+  it('keeps the screen and the typed name when a create is refused', async () => {
+    service.saveProject.mockRejectedValue(new Error('The database is unreachable.'));
+    renderGate();
+    fireEvent.change(await screen.findByLabelText(/Project name/), { target: { value: 'Second project' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create project' }));
+    expect((await screen.findByRole('alert')).textContent).toContain('unreachable');
+    expect(screen.getByLabelText(/Project name/)).toHaveProperty('value', 'Second project');
+    expect(screen.getByText(/Dahab onboarding/)).toBeTruthy();
   });
 });

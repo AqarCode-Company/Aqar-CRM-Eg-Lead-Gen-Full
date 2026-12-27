@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { redirect } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
-import { useI18n } from '@aqar/i18n';
+import { useI18n, type Locale } from '@aqar/i18n';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
@@ -14,6 +14,8 @@ import {
   fetchProjects,
   linkProject,
   saveProject,
+  updateDeliverable,
+  updateMilestone,
   type DeliveryProject,
   type ProjectDetail,
 } from '../../../features/projects/projectService';
@@ -30,6 +32,18 @@ import {
  * that was already in flight is dropped when it lands under a different identity, rather than
  * rendered into the new session.
  */
+/** The two hand-over refusals, in the reader's language; anything else goes through the shared words. */
+function describeRefusal(error: unknown, locale: Locale): string {
+  const code = error && typeof error === 'object' && 'code' in error ? error.code : null;
+  if (code === 'project_exists') {
+    return locale === 'ar' ? 'الفرصة دي ليها مشروع تسليم بالفعل.' : 'This opportunity already has a delivery project.';
+  }
+  if (code === 'opportunity_not_won') {
+    return locale === 'ar' ? 'لازم الفرصة تكون مكسوبة قبل ما التسليم يبدأ.' : 'The opportunity has to be won before delivery starts.';
+  }
+  return formatAppError(error, locale);
+}
+
 export function ProjectsGate() {
   const { authReady, authConfigured, user } = useAuth();
   const { locale, t } = useI18n();
@@ -37,6 +51,7 @@ export function ProjectsGate() {
   const [projects, setProjects] = useState<{ uid: string; data: DeliveryProject[] } | null>(null);
   const [detail, setDetail] = useState<{ uid: string; data: ProjectDetail } | null>(null);
   const [failure, setFailure] = useState<unknown>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   // The identity the screen is showing right now, readable from inside a promise that resolves
   // later. A ref rather than state, because the check has to see the current value immediately.
@@ -48,6 +63,7 @@ export function ProjectsGate() {
     setProjects(null);
     setDetail(null);
     setFailure(null);
+    setActionError(null);
   }, [uid]);
 
   useEffect(() => {
@@ -101,6 +117,34 @@ export function ProjectsGate() {
   const loaded = projects && projects.uid === uid ? projects.data : null;
   if (!loaded) return <LoadingState rows={6} />;
 
+  // A refused write says so above the forms and leaves them as they are. Replacing the screen with an
+  // error page, which is right when the read failed, threw away what the reader had typed.
+  const attempt = async (work: (forUid: string) => Promise<void>): Promise<boolean> => {
+    if (!uid) return false;
+    setActionError(null);
+    try {
+      await work(uid);
+      return true;
+    } catch (error) {
+      if (currentUid.current === uid) setActionError(describeRefusal(error, locale));
+      return false;
+    }
+  };
+  const create = (input: { name?: string; clientName?: string; opportunityId?: string }) =>
+    attempt(async (forUid) => {
+      const project = await saveProject(input);
+      setReload((count) => count + 1);
+      await open(project.id, forUid);
+    });
+  const write = (save: (projectId: string) => Promise<unknown>, refreshList = false) =>
+    attempt(async (forUid) => {
+      const projectId = detail && detail.uid === forUid ? detail.data.project.id : null;
+      if (!projectId) throw new Error('No project is open.');
+      await save(projectId);
+      if (refreshList) setReload((count) => count + 1);
+      await open(projectId, forUid);
+    });
+
   return (
     <ProjectsView
       projects={loaded}
@@ -110,34 +154,20 @@ export function ProjectsGate() {
         if (!uid) return;
         void open(id, uid).catch(setFailure);
       }}
-      onCreateProject={(input) => {
-        void saveProject(input)
-          .then(async (project) => {
-            setReload((count) => count + 1);
-            if (uid) await open(project.id, uid);
-          })
-          .catch(setFailure);
-      }}
+      actionError={actionError}
+      onCreateProject={create}
+      onStartFromOpportunity={(opportunityId) => create({ opportunityId })}
       onLinkProject={async (links) => {
         const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;
         if (!openProjectId || !uid) return;
         await linkProject({ id: openProjectId, ...links });
         await open(openProjectId, uid);
       }}
-      onAddMilestone={(input) => {
-        const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;
-        if (!openProjectId || !uid) return;
-        void addMilestone({ ...input, projectId: openProjectId })
-          .then(() => open(openProjectId, uid))
-          .catch(setFailure);
-      }}
-      onAddDeliverable={(input) => {
-        const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;
-        if (!openProjectId || !uid) return;
-        void addDeliverable({ ...input, projectId: openProjectId })
-          .then(() => open(openProjectId, uid))
-          .catch(setFailure);
-      }}
+      onSaveProject={(patch) => write((projectId) => saveProject({ ...patch, id: projectId }), true)}
+      onMilestoneStatus={(id, status) => write((projectId) => updateMilestone({ projectId, id, status }))}
+      onDeliverableStatus={(id, status) => write((projectId) => updateDeliverable({ projectId, id, status }))}
+      onAddMilestone={(input) => write((projectId) => addMilestone({ ...input, projectId }))}
+      onAddDeliverable={(input) => write((projectId) => addDeliverable({ ...input, projectId }))}
     />
   );
 }

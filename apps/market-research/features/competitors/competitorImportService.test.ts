@@ -148,3 +148,25 @@ describe('evidence links written by an import', () => {
     }));
   });
 });
+
+/**
+ * The API refuses a write that names a column the table does not have, and one refused operation
+ * takes the whole batch with it. `updatedAt` on these rows made every imported row fail.
+ */
+describe('the import history rows', () => {
+  it('name only columns crm.import_rows has', async () => {
+    mocks.getDocs.mockResolvedValue({ docs: [] });
+    const row = { displayName: 'Imported twice', nameAr: 'Imported twice', competitorType: 'agency' };
+    await commitCompetitorImport('workspace-1', [row, row] as never, 'tester', {
+      source: { fileName: 'list.csv', fileHash: 'hash' },
+    });
+
+    const history = mocks.writes.filter((write) => write.collectionName === 'importRows');
+    expect(history.map((write) => write.data.status)).toEqual(['created', 'skipped']);
+    const columns = [
+      'ownerId', 'batchId', 'rowIndex', 'status', 'companyId', 'companyName', 'actionTaken',
+      'previousSnapshot', 'errorMessage', 'warningMessage', 'entityType', 'createdAt',
+    ];
+    for (const write of history) expect(Object.keys(write.data).filter((key) => !columns.includes(key))).toEqual([]);
+  });
+});

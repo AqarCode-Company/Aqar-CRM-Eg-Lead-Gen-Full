@@ -30,6 +30,8 @@ const stackEnv = {
   FIREBASE_AUTH_EMULATOR_HOST: AUTH_EMULATOR_HOST,
   FIREBASE_API_KEY,
   FIREBASE_PROJECT_ID,
+  // The commercial hub's owner may edit the published price list, the way production names its editors.
+  PRICING_ADMIN_UIDS: appFor('commercial-hub').workspaceId,
 };
 
 /** One webServer per app under test, each on its own port and its own Firebase identity. */

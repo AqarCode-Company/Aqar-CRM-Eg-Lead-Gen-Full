@@ -23,6 +23,7 @@ import {
 import { WebsiteLink } from '@aqar/ui';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
+import { RECORD_TYPE_LABELS, SOURCE_TYPE_LABELS, listCitableRecords, type CitableRecord } from './evidenceRecords';
 import {
   citeEvidence,
   fetchEvidenceLibrary,
@@ -78,7 +79,12 @@ interface CopyStrings {
   notes: string;
   fetchedAt: string;
   recordType: string;
-  recordId: string;
+  record: string;
+  chooseRecord: string;
+  loadingRecords: string;
+  noRecords: string;
+  recordsFailed: string;
+  showMore: string;
   save: string;
   saved: string;
   citedToast: string;
@@ -124,7 +130,12 @@ const COPY: Record<'en' | 'ar', CopyStrings> = {
     notes: 'Notes',
     fetchedAt: 'Fetched at',
     recordType: 'Record type',
-    recordId: 'Record id',
+    record: 'Record',
+    chooseRecord: 'Choose the record',
+    loadingRecords: 'Loading records',
+    noRecords: 'This workspace has no record of this type yet.',
+    recordsFailed: 'The records could not be loaded. Choose the type again.',
+    showMore: 'Show more',
     save: 'Save',
     saved: 'Source saved.',
     citedToast: 'Citation recorded.',
@@ -168,7 +179,12 @@ const COPY: Record<'en' | 'ar', CopyStrings> = {
     notes: 'ملاحظات',
     fetchedAt: 'تاريخ الجلب',
     recordType: 'نوع السجل',
-    recordId: 'معرّف السجل',
+    record: 'السجل',
+    chooseRecord: 'اختار السجل',
+    loadingRecords: 'بنحمّل السجلات',
+    noRecords: 'مفيش سجل من النوع ده في مساحة العمل لسه.',
+    recordsFailed: 'السجلات ماتحمّلتش. اختار النوع تاني.',
+    showMore: 'اعرض أكتر',
     save: 'حفظ',
     saved: 'تم حفظ المصدر.',
     citedToast: 'تم تسجيل الاستشهاد.',
@@ -181,6 +197,10 @@ const COPY: Record<'en' | 'ar', CopyStrings> = {
 
 const ENTITY_TYPES = ['competitor', 'service', 'presence', 'digital', 'pricing', 'review', 'need', 'pain', 'finding'] as const;
 const SOURCE_TYPES = ['competitor_page', 'product_page', 'news', 'reddit', 'job_post', 'sector_analysis', 'other'] as const;
+
+/** The page the screen starts with, and the most the API returns in one. */
+const PAGE = 50;
+const MAX_SOURCES = 200;
 
 function formatDate(value: string | null, locale: string): string {
   if (!value) return '—';
@@ -195,12 +215,16 @@ export function EvidenceLibraryView() {
   const { user } = useAuth();
   const { locale } = useI18n();
   const copy = COPY[locale === 'ar' ? 'ar' : 'en'];
+  const recordTypes = RECORD_TYPE_LABELS[locale];
+  const sourceTypes = SOURCE_TYPE_LABELS[locale];
   const { showToast } = useToast();
   const [library, setLibrary] = useState<EvidenceLibrary | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
+  const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
+  const [limit, setLimit] = useState(PAGE);
   const [entityType, setEntityType] = useState<string>('all');
   const [sourceType, setSourceType] = useState<string>('all');
   const [addOpen, setAddOpen] = useState(false);
@@ -209,12 +233,21 @@ export function EvidenceLibraryView() {
   const ownerUid = user?.uid ?? null;
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
+  // One request for the word that was typed, not one per letter.
+  useEffect(() => {
+    const timer = setTimeout(() => setSearch(searchInput.trim()), 300);
+    return () => clearTimeout(timer);
+  }, [searchInput]);
+
+  // A different question starts from its own first page.
+  useEffect(() => setLimit(PAGE), [search, entityType, sourceType]);
+
   useEffect(() => {
     if (!ownerUid) return;
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void fetchEvidenceLibrary({ search, entityType, sourceType, limit: 50 })
+    void fetchEvidenceLibrary({ search, entityType, sourceType, limit })
       .then((next) => {
         if (guard.isCurrent(requestId)) setLibrary(next);
       })
@@ -224,7 +257,7 @@ export function EvidenceLibraryView() {
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [ownerUid, search, entityType, sourceType, reload, locale, guard]);
+  }, [ownerUid, search, entityType, sourceType, limit, reload, locale, guard]);
 
   const refresh = () => setReload((count) => count + 1);
   const filtered = search || entityType !== 'all' || sourceType !== 'all';
@@ -267,8 +300,8 @@ export function EvidenceLibraryView() {
       <Card className="crm-panel">
         <div className="crm-filter-grid">
           <SearchInput
-            value={search}
-            onChange={setSearch}
+            value={searchInput}
+            onChange={setSearchInput}
             placeholder={copy.search}
             className="crm-filter-search"
           />
@@ -281,7 +314,7 @@ export function EvidenceLibraryView() {
             <option value="all">{copy.allTypes}</option>
             {ENTITY_TYPES.map((type) => (
               <option key={type} value={type}>
-                {type}
+                {recordTypes[type]}
               </option>
             ))}
           </Select>
@@ -294,14 +327,14 @@ export function EvidenceLibraryView() {
             <option value="all">{copy.allSources}</option>
             {SOURCE_TYPES.map((type) => (
               <option key={type} value={type}>
-                {type}
+                {sourceTypes[type]}
               </option>
             ))}
           </Select>
         </div>
       </Card>
 
-      {loading ? (
+      {loading && !library ? (
         <LoadingState rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={refresh} />
@@ -316,6 +349,7 @@ export function EvidenceLibraryView() {
               <Button
                 variant="secondary"
                 onClick={() => {
+                  setSearchInput('');
                   setSearch('');
                   setEntityType('all');
                   setSourceType('all');
@@ -341,7 +375,7 @@ export function EvidenceLibraryView() {
                       domain sits beside it, the same as every other link to a site in the product. */}
                   <WebsiteLink url={source.url} label={source.title || bareDomain(source.url) || source.url} className="text-2xs" />
                   <p className="text-2xs text-[var(--muted-foreground)]">
-                    {[source.publisher, source.sourceType, formatDate(source.fetchedAt, locale)]
+                    {[source.publisher, source.sourceType ? sourceTypes[source.sourceType] ?? source.sourceType : null, formatDate(source.fetchedAt, locale)]
                       .filter(Boolean)
                       .join(' · ')}
                   </p>
@@ -373,7 +407,7 @@ export function EvidenceLibraryView() {
                       <span className="crm-row" data-space="tight">
                         <span className="font-medium">{citation.label ?? citation.entityId}</span>
                         <span className="text-2xs text-[var(--muted-foreground)]">
-                          {citation.entityType}
+                          {recordTypes[citation.entityType] ?? citation.entityType}
                           {citation.capabilityKey ? ` · ${copy.capability}: ${citation.capabilityKey}` : ''}
                         </span>
                       </span>
@@ -386,6 +420,13 @@ export function EvidenceLibraryView() {
               )}
             </Card>
           ))}
+          {library.sources.length >= limit && limit < MAX_SOURCES && (
+            <div className="crm-row">
+              <Button variant="secondary" loading={loading} onClick={() => setLimit((current) => Math.min(current + PAGE, MAX_SOURCES))}>
+                {copy.showMore}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -482,6 +523,7 @@ function AddSourceDialog({
           </Button>
           <Button
             loading={saving}
+            disabled={!url.trim()}
             onClick={async () => {
               setSaving(true);
               try {
@@ -517,7 +559,7 @@ function AddSourceDialog({
           <Select value={sourceType} onChange={(event) => setSourceType(event.target.value)}>
             {SOURCE_TYPES.map((type) => (
               <option key={type} value={type}>
-                {type}
+                {SOURCE_TYPE_LABELS[locale][type]}
               </option>
             ))}
           </Select>
@@ -548,6 +590,23 @@ function CiteDialog({
   const [entityId, setEntityId] = useState('');
   const [capabilityKey, setCapabilityKey] = useState('');
   const [saving, setSaving] = useState(false);
+  const [records, setRecords] = useState<CitableRecord[] | null>(null);
+  const [recordsFailed, setRecordsFailed] = useState(false);
+  const isOpen = Boolean(source);
+
+  // The record is chosen by name. Its id is not shown anywhere in the product, so a field that asked
+  // for one could only be filled from the database.
+  useEffect(() => {
+    if (!isOpen) return;
+    let live = true;
+    setEntityId('');
+    setRecords(null);
+    setRecordsFailed(false);
+    listCitableRecords(entityType)
+      .then((next) => { if (live) setRecords(next); })
+      .catch(() => { if (live) setRecordsFailed(true); });
+    return () => { live = false; };
+  }, [isOpen, entityType]);
 
   return (
     <Dialog
@@ -563,6 +622,7 @@ function CiteDialog({
           </Button>
           <Button
             loading={saving}
+            disabled={!entityId}
             onClick={async () => {
               if (!source) return;
               setSaving(true);
@@ -593,14 +653,27 @@ function CiteDialog({
           <Select value={entityType} onChange={(event) => setEntityType(event.target.value)}>
             {ENTITY_TYPES.map((type) => (
               <option key={type} value={type}>
-                {type}
+                {RECORD_TYPE_LABELS[locale][type]}
               </option>
             ))}
           </Select>
         </FormField>
-        <FormField label={copy.recordId} required>
-          <Input value={entityId} onChange={(event) => setEntityId(event.target.value)} />
-        </FormField>
+        {recordsFailed ? (
+          <p role="alert" className="text-xs text-[var(--error-text)]">{copy.recordsFailed}</p>
+        ) : records && records.length === 0 ? (
+          <p className="text-xs text-[var(--muted-foreground)]">{copy.noRecords}</p>
+        ) : (
+          <FormField label={copy.record} required>
+            <Select value={entityId} onValueChange={setEntityId} disabled={!records} searchable>
+              <option value="">{records ? copy.chooseRecord : copy.loadingRecords}</option>
+              {(records ?? []).map((record) => (
+                <option key={record.id} value={record.id}>
+                  {record.label}
+                </option>
+              ))}
+            </Select>
+          </FormField>
+        )}
         {entityType === 'service' && (
           <FormField label={copy.capability}>
             <Input value={capabilityKey} onChange={(event) => setCapabilityKey(event.target.value)} />

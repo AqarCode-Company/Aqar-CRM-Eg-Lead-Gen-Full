@@ -42,5 +42,11 @@ export const deliverableKindLabel = (value: string, locale: Locale): string => D
 export const deliverableStatusLabel = (value: string, locale: Locale): string => DELIVERABLE_STATUS[locale][value] ?? value;
 
 /** The options a picker offers, so the list and the label map cannot drift apart. */
-export const deliverableKindOptions = (locale: Locale): Array<{ value: string; label: string }> =>
-  Object.entries(DELIVERABLE_KIND[locale]).map(([value, label]) => ({ value, label }));
+const optionsOf = (labels: Record<Locale, LabelMap>) => (locale: Locale): Array<{ value: string; label: string }> =>
+  Object.entries(labels[locale]).map(([value, label]) => ({ value, label }));
+
+export const projectStatusOptions = optionsOf(PROJECT_STATUS);
+export const projectHealthOptions = optionsOf(PROJECT_HEALTH);
+export const milestoneStatusOptions = optionsOf(MILESTONE_STATUS);
+export const deliverableKindOptions = optionsOf(DELIVERABLE_KIND);
+export const deliverableStatusOptions = optionsOf(DELIVERABLE_STATUS);

@@ -173,6 +173,8 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
     setBusy(true);
     setError(null);
     const next = [...sheetResults];
+    let created = 0;
+    let failures = 0;
     for (let index = 0; index < next.length; index += 1) {
       const entry = next[index];
       if (!entry || entry.summary || entry.analysis.rows.length === 0) continue;
@@ -198,15 +200,20 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
             },
           },
         );
-        next[index] = { ...entry, summary };
+        created += summary.created;
+        failures += summary.errors.length;
+        next[index] = { ...entry, summary, error: undefined };
       } catch (err) {
         // One sheet failing leaves the others alone.
-        next[index] = { ...entry, error: formatAppError(err, 'ar') };
+        failures += 1;
+        next[index] = { ...entry, error: formatAppError(err, locale) };
       }
       setSheetResults([...next]);
     }
-    showToast(t('competitors.importDoneToast'), 'success');
-    onImported();
+    // A run that lost a row or a sheet is not announced as finished; the details stay on the sheet.
+    if (failures) showToast(t('competitors.importPartialToast'), 'error');
+    else showToast(t('competitors.importDoneToast'), 'success');
+    if (created) onImported();
     setBusy(false);
   };
 
@@ -450,6 +457,18 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
                       {t('competitors.importCreated')}: {entry.summary.created} ·{' '}
                       {t('competitors.importSkipped')}: {entry.summary.skipped}
                     </p>
+                  )}
+                  {entry.summary && entry.summary.errors.length > 0 && (
+                    <div role="alert" className="crm-stack text-xs text-[var(--error-text)]">
+                      <p>
+                        {t('competitors.importFailedRows')}: {entry.summary.errors.length}
+                      </p>
+                      <ul>
+                        {entry.summary.errors.slice(0, 10).map((row, index) => (
+                          <li key={`${entry.sheet}-failed-${index}`}>{row.name}</li>
+                        ))}
+                      </ul>
+                    </div>
                   )}
                   {entry.error && <p className="mt-2 text-xs text-[var(--error-text)]">{entry.error}</p>}
                 </div>

@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useAuth } from '@aqar/auth';
 import { redirect } from 'next/navigation';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
+import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { fetchReferenceData } from '../../../features/crm/crmService';
@@ -23,6 +24,7 @@ export function ImportsGate() {
 
 function ImportsSession() {
   const { authReady, user } = useAuth();
+  const { locale } = useI18n();
   const timezone = useWorkspaceTimezone();
   const [loadedRefs, setLoadedRefs] = useState<{ uid: string; data: ReferenceDataBundle } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -41,12 +43,12 @@ function ImportsSession() {
         if (!cancelled) setLoadedRefs({ uid: user.uid, data: next });
       })
       .catch((err) => {
-        if (!cancelled) setError(formatAppError(err, 'ar'));
+        if (!cancelled) setError(formatAppError(err, locale));
       });
     return () => {
       cancelled = true;
     };
-  }, [user, reload]);
+  }, [user, reload, locale]);
 
   const gate = resolveSessionGate({ authReady, user });
   if (gate.state !== 'ready') {

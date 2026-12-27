@@ -4,18 +4,19 @@ import Link from 'next/link';
 import { Radar } from 'lucide-react';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
-import { Button, EmptyState, ErrorState, FormField, Input, LoadingState } from '@aqar/ui/primitives';
+import { Button, EmptyState, ErrorState, FormField, Input, LoadingState, Select } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
-import { listIdeas, type Idea, type IdeaPage } from '../ideas/ideaService';
+import { listIdeas, listSectors, type Idea, type IdeaPage, type SectorRef } from '../ideas/ideaService';
 
 /** Validated ideas are the candidates for discovery; CRM opportunities remain in CRM Sales. */
 export function OpportunityDiscoveryView() {
   const { locale } = useI18n();
   const copy = locale === 'ar'
-    ? { title: 'اكتشاف الفرص', subtitle: 'الأفكار المتحقق منها المرشحة للتطوير إلى فرص.', search: 'بحث في العنوان أو الوصف', sector: 'معرّف القطاع', empty: 'لا توجد فرص مرشحة بهذه الفلاتر', retry: 'إعادة المحاولة', more: 'المزيد', score: 'التقييم', open: 'فتح الفكرة' }
-    : { title: 'Opportunity discovery', subtitle: 'Validated ideas ready for opportunity exploration.', search: 'Search title or description', sector: 'Sector ID', empty: 'No candidates match these filters', retry: 'Retry', more: 'Load more', score: 'Score', open: 'Open idea' };
+    ? { title: 'اكتشاف الفرص', subtitle: 'الأفكار المتحقق منها المرشحة للتطوير إلى فرص.', search: 'بحث في العنوان أو الوصف', sector: 'القطاع', allSectors: 'كل القطاعات', empty: 'لا توجد فرص مرشحة بهذه الفلاتر', retry: 'إعادة المحاولة', more: 'المزيد', score: 'التقييم', open: 'فتح الفكرة' }
+    : { title: 'Opportunity discovery', subtitle: 'Validated ideas ready for opportunity exploration.', search: 'Search title or description', sector: 'Sector', allSectors: 'All sectors', empty: 'No candidates match these filters', retry: 'Retry', more: 'Load more', score: 'Score', open: 'Open idea' };
   const [search, setSearch] = useState('');
   const [sector, setSector] = useState('');
+  const [sectors, setSectors] = useState<SectorRef[]>([]);
   const [page, setPage] = useState<IdeaPage | null>(null);
   const [items, setItems] = useState<Idea[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -25,7 +26,7 @@ export function OpportunityDiscoveryView() {
     const current = ++request.current;
     setLoading(true);
     try {
-      const next = await listIdeas({ status: 'validated', search: search.trim() || undefined, sectorId: sector.trim() || undefined, cursor, limit: 50 });
+      const next = await listIdeas({ status: 'validated', search: search.trim() || undefined, sectorId: sector || undefined, cursor, limit: 50 });
       if (current !== request.current) return;
       setItems((previous) => cursor ? [...previous, ...next.ideas] : next.ideas);
       setPage(next);
@@ -40,11 +41,20 @@ export function OpportunityDiscoveryView() {
     const timer = setTimeout(() => void load(), 300);
     return () => { clearTimeout(timer); request.current += 1; };
   }, [load]);
+  useEffect(() => {
+    let live = true;
+    // The filter is optional: without the taxonomy the list still shows every candidate.
+    listSectors().then((next) => { if (live) setSectors(next); }).catch(() => { if (live) setSectors([]); });
+    return () => { live = false; };
+  }, []);
   return <section className="crm-foundation">
     <PageHeader title={copy.title} subtitle={copy.subtitle} />
     <section className="crm-foundation-card crm-stack">
       <FormField label={copy.search}><Input value={search} onChange={(e) => setSearch(e.target.value)} /></FormField>
-      <FormField label={copy.sector}><Input value={sector} onChange={(e) => setSector(e.target.value)} /></FormField>
+      <FormField label={copy.sector}><Select value={sector} onValueChange={setSector}>
+        <option value="">{copy.allSectors}</option>
+        {sectors.map((item) => <option key={item.id} value={item.id}>{locale === 'ar' ? item.nameAr : item.nameEn}</option>)}
+      </Select></FormField>
     </section>
     {error ? <ErrorState message={error} onRetry={() => void load()} retryLabel={copy.retry} />
       : loading && !page ? <LoadingState rows={4} />

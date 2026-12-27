@@ -711,12 +711,22 @@ table > thead > tr > th,
       min-block-size: 0;
       margin-block-end: 0;
     }
-    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > *,
-    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > * > * {
+    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > :is(.crm-table-workspace, :has(.crm-table-workspace)),
+    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > * > :is(.crm-table-workspace, :has(.crm-table-workspace)) {
       display: flex;
       flex-direction: column;
       flex: 1 1 auto;
       min-block-size: 0;
+      min-inline-size: 0;
+    }
+    /* Only the branch that holds the table is a column that gives up height or takes the spare. The
+       header, the filters and any panel above it keep their own layout and the height of their
+       content: shrinking them drew one block over the next in a short window, growing them left
+       empty bands in a tall one, and laying the header out as a column put its title on the wrong
+       side of the page in Arabic. */
+    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > :not(.crm-table-workspace, :has(.crm-table-workspace)),
+    .crm-shell-scroll:has(.crm-table-workspace) > .crm-route-content > * > :not(.crm-table-workspace, :has(.crm-table-workspace)) {
+      flex: 0 0 auto;
       min-inline-size: 0;
     }
     .crm-shell-scroll:has(.crm-table-workspace) .crm-table-workspace {

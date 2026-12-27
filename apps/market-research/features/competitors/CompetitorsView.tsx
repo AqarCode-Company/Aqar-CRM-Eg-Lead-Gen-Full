@@ -61,6 +61,7 @@ export function CompetitorsView({
   const [createOpen, setCreateOpen] = useState(false);
   const [sortKey, setSortKey] = useState<'name' | 'city' | 'status' | 'lastVerified'>('lastVerified');
   const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+  const [archiving, setArchiving] = useState(false);
   const [archiveTarget, setArchiveTarget] = useState<Competitor | null>(null);
   const ownerUid = user?.uid ?? null;
   const guard = useMemo(() => createRequestSequenceGuard(), []);
@@ -401,10 +402,15 @@ export function CompetitorsView({
         onClose={() => setCreateOpen(false)}
         onSubmit={async (input) => {
           if (!user) return;
-          const id = await createCompetitor(user.uid, input, user.email ?? user.uid);
-          setCreateOpen(false);
-          showToast(t('competitors.createdToast'), 'success');
-          onOpenCompetitor(id);
+          // A refused save leaves the dialog open with everything that was typed in it.
+          try {
+            const id = await createCompetitor(user.uid, input, user.email ?? user.uid);
+            setCreateOpen(false);
+            showToast(t('competitors.createdToast'), 'success');
+            onOpenCompetitor(id);
+          } catch (err) {
+            showToast(formatAppError(err, locale), 'error');
+          }
         }}
       />
 
@@ -421,12 +427,20 @@ export function CompetitorsView({
             </Button>
             <Button
               variant="danger"
+              loading={archiving}
               onClick={async () => {
                 if (!user || !archiveTarget) return;
-                await archiveCompetitor(user.uid, archiveTarget.id, user.email ?? user.uid);
-                setArchiveTarget(null);
-                showToast(t('competitors.archivedToast'), 'success');
-                setSearch((value) => `${value}`);
+                setArchiving(true);
+                try {
+                  await archiveCompetitor(user.uid, archiveTarget.id, user.email ?? user.uid);
+                  setArchiveTarget(null);
+                  showToast(t('competitors.archivedToast'), 'success');
+                  setReload((count) => count + 1);
+                } catch (err) {
+                  showToast(formatAppError(err, locale), 'error');
+                } finally {
+                  setArchiving(false);
+                }
               }}
             >
               {t('competitors.archive')}
@@ -478,6 +492,7 @@ function CreateCompetitorDialog({
           </Button>
           <Button
             loading={saving}
+            disabled={!nameAr.trim() && !nameEn.trim()}
             onClick={async () => {
               setSaving(true);
               try {

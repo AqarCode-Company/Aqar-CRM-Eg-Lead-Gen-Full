@@ -22,7 +22,7 @@ Not for: choosing a table shape (`database-schema-design`), or a schema change t
 3. Read the pool: `max: 4` per process. A query that holds a connection while it waits on something else is a system-wide risk, not a local slow spot.
 4. Read the current index list for the table from the catalog, and check whether an existing index already begins with the columns you are about to add.
 5. Check the known hot paths below before inventing a new one, and check the region filters that are known to be non-sargable.
-6. Measure the end-to-end path: `src/lib/performance.guard.test.ts` holds ten structural assertions, and a query change that breaks one of them fails the unit suite.
+6. Measure the end-to-end path: `tests/performance-guard.test.ts` holds ten structural assertions, and a query change that breaks one of them fails the unit suite.
 
 ## Engineering principles
 
@@ -121,7 +121,7 @@ The API already records `crm_api_duration_seconds{action}` (`docs/deployment/obs
 Never report a performance improvement from reading the SQL. Report the plan.
 
 - The plan was captured before and after, on a database with realistic row counts, and both are recorded.
-- The structural guards still pass: `src/lib/performance.guard.test.ts` (ten assertions, including single-round-trip bootstrap and the coalesced token verification).
+- The structural guards still pass: `tests/performance-guard.test.ts` (ten assertions, including single-round-trip bootstrap and the coalesced token verification).
 - Any new index is covered by the migration that creates it and by `check:db-counts` if a count changed.
 
 ## Definition of done

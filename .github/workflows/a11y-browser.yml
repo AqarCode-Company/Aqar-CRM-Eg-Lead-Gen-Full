@@ -4,17 +4,12 @@ on:
   pull_request:
     branches: [main]
     paths:
-      # Any change to the client or to the API it calls can break the audit's authenticated
-      # phase: the first-login bootstrap that seeds a workspace lives in src/services, and a
-      # rejected write there leaves the audit with no shell to look at.
-      - "src/**"
+      # Any change to an application, the shared packages or the API they call can break what the
+      # audit measures, including the first-login bootstrap that gives it a workspace to look at.
       - "api/**"
       - "scripts/a11y/**"
       - "scripts/rig-up.sh"
       - "tests/a11y-static.test.ts"
-      # The extracted apps live outside src/ and api/. Without these two filters a change to an
-      # app never runs the audit that is meant to check it, which is how a green audit can be
-      # green about an app nobody audited.
       - "apps/**"
       - "packages/**"
       - ".github/workflows/a11y-browser.yml"
@@ -61,7 +56,7 @@ jobs:
           fi
           echo "CHROME_PATH=$CHROME" >> "$GITHUB_ENV"
 
-      - name: Start isolated local CRM rig
+      - name: Start the isolated database, sign-in emulator and API
         run: scripts/rig-up.sh
         env:
           RIG_EMAIL: rig@aqarcode.test
@@ -70,10 +65,8 @@ jobs:
           RIG_PGPORT: 55432
           RIG_APP_PORT: 3000
 
-      # The audit is not only the legacy app's any more. Every application is served here, on its
-      # own port, so the screens a pull request changes are rendered and measured instead of only
-      # the legacy shell around them. A URL in A11Y_APP_URL_<SLUG> is what makes an app audited, and
-      # a local port served by this job is a URL.
+      # Every application is served here, on its own port. A URL in A11Y_APP_URL_<SLUG> is what makes
+      # an app audited.
       #
       # They are served in development, the way the Next.js journey harness serves them
       # (e2e/next/playwright.config.mjs), because that is the only mode in which the audit can get a
@@ -139,33 +132,51 @@ jobs:
           A11Y_SHOTS: docs/a11y/screens
           # Each app is served above. A11Y_APP_SIGNIN_<SLUG> is the app's own sign-in route: the
           # audit opens it, signs in with the rig account, and only then opens the app's other
-          # routes, so what it measures is the screen behind the sign-in screen rather than the
-          # sign-in screen once per route. A sign-in that does not take fails the coverage gate and
-          # names the app; it is never reported as an app that was audited.
+          # routes. A sign-in that does not take fails the coverage gate and names the app.
+          # A11Y_APP_CORE_<SLUG> names the screens audited again in English and in the light theme.
           A11Y_APP_URL_MARKET_RESEARCH: http://127.0.0.1:3100
-          A11Y_APP_ROUTES_MARKET_RESEARCH: /login,/competitors
+          A11Y_APP_ROUTES_MARKET_RESEARCH: >-
+            /login,/competitors,/competitors/:competitorId,
+            /competitors/overview,/competitors/insights,/competitors/intelligence,
+            /competitors/compare,/competitors/import,/competitors/settings,
+            /evidence,/research
+          A11Y_APP_CORE_MARKET_RESEARCH: /competitors
           A11Y_APP_SIGNIN_MARKET_RESEARCH: /login
           A11Y_APP_URL_SOLUTION_STUDIO: http://127.0.0.1:3103
-          # /briefs redirects to /solutions now that the workspace has one address, and the audit
-          # refuses a route that renders somewhere else. The workspace itself is audited at
-          # /solutions; /briefs is the redirect, not a second screen.
-          A11Y_APP_ROUTES_SOLUTION_STUDIO: /login,/solutions
+          # /briefs redirects to /solutions, and the audit refuses a route that renders somewhere else.
+          A11Y_APP_ROUTES_SOLUTION_STUDIO: >-
+            /login,/solutions,/templates
+          A11Y_APP_CORE_SOLUTION_STUDIO: /solutions
           A11Y_APP_SIGNIN_SOLUTION_STUDIO: /login
           A11Y_APP_URL_COMMERCIAL_HUB: http://127.0.0.1:3104
-          A11Y_APP_ROUTES_COMMERCIAL_HUB: /login,/offer,/,/websites,/websites/pricing,/proposals
-          A11Y_APP_PUBLIC_COMMERCIAL_HUB: /offer
+          A11Y_APP_ROUTES_COMMERCIAL_HUB: >-
+            /login,/offer,/websites,/websites/pricing,/proposals
+          A11Y_APP_CORE_COMMERCIAL_HUB: /proposals
           A11Y_APP_SIGNIN_COMMERCIAL_HUB: /login
+          A11Y_APP_PUBLIC_COMMERCIAL_HUB: /offer
           A11Y_APP_URL_DELIVERY_SUCCESS: http://127.0.0.1:3106
-          A11Y_APP_ROUTES_DELIVERY_SUCCESS: /login,/projects
+          A11Y_APP_ROUTES_DELIVERY_SUCCESS: >-
+            /login,/projects
+          A11Y_APP_CORE_DELIVERY_SUCCESS: /projects
           A11Y_APP_SIGNIN_DELIVERY_SUCCESS: /login
           A11Y_APP_URL_VENTURE_STUDIO: http://127.0.0.1:3200
-          A11Y_APP_ROUTES_VENTURE_STUDIO: /login,/ideas
+          A11Y_APP_ROUTES_VENTURE_STUDIO: >-
+            /login,/ideas,/opportunity-discovery
+          A11Y_APP_CORE_VENTURE_STUDIO: /ideas
           A11Y_APP_SIGNIN_VENTURE_STUDIO: /login
           A11Y_APP_URL_CRM_SALES: http://127.0.0.1:3500
-          A11Y_APP_ROUTES_CRM_SALES: /login,/companies,/opportunities
+          A11Y_APP_ROUTES_CRM_SALES: >-
+            /login,/privacy-policy,/terms,/data-deletion,/data-deletion/confirmed,
+            /,/companies,/companies/:companyId,/contacts,/opportunities,
+            /activities,/follow-ups,/prospects,/style
+          A11Y_APP_CORE_CRM_SALES: /,/companies,/companies/:companyId,/contacts,/opportunities,/follow-ups
           A11Y_APP_SIGNIN_CRM_SALES: /login
+          A11Y_APP_PUBLIC_CRM_SALES: /privacy-policy,/terms,/data-deletion,/data-deletion/confirmed
           A11Y_APP_URL_GROWTH_OPERATIONS: http://127.0.0.1:3700
-          A11Y_APP_ROUTES_GROWTH_OPERATIONS: /sign-in,/jobs,/campaigns
+          A11Y_APP_ROUTES_GROWTH_OPERATIONS: >-
+            /sign-in,/assistant,/campaigns,/channels,/imports,/jobs,
+            /matching,/reports,/settings,/social,/workflows
+          A11Y_APP_CORE_GROWTH_OPERATIONS: /imports,/reports,/settings
           A11Y_APP_SIGNIN_GROWTH_OPERATIONS: /sign-in
           A11Y_APP_SIGNED_OUT_GROWTH_OPERATIONS: /sign-in
 

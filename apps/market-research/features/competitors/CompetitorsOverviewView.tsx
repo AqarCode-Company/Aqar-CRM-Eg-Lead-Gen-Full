@@ -221,18 +221,20 @@ export function CompetitorsOverviewView({
 
         <Card className="crm-panel">
           <h3 className="text-sm font-semibold">{t('competitors.overviewFindings')}</h3>
-          <dl className="crm-stack mt-3 text-xs">
+          <div className="mt-3 text-xs">
             {Object.keys(data.findings.byStatus).length === 0 ? (
               <p className="text-[var(--muted-foreground)]">{t('competitors.noDataYet')}</p>
             ) : (
-              Object.entries(data.findings.byStatus).map(([key, value]) => (
-                <div key={key} className="flex items-center justify-between">
-                  <dt className="text-[var(--muted-foreground)]">{findingLabel(key)}</dt>
-                  <dd className="font-mono-tech tabular-nums">{formatNumber(value)}</dd>
-                </div>
-              ))
+              <dl className="crm-stack">
+                {Object.entries(data.findings.byStatus).map(([key, value]) => (
+                  <div key={key} className="flex items-center justify-between">
+                    <dt className="text-[var(--muted-foreground)]">{findingLabel(key)}</dt>
+                    <dd className="font-mono-tech tabular-nums">{formatNumber(value)}</dd>
+                  </div>
+                ))}
+              </dl>
             )}
-          </dl>
+          </div>
         </Card>
       </div>
 

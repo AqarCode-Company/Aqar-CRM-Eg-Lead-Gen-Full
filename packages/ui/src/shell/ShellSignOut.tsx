@@ -6,8 +6,7 @@ import { Tooltip } from '../Tooltip';
 /**
  * Sign out, in the sidebar footer beside the language switch.
  *
- * The legacy shell's (its sidebar actions, lines 390-399): the same bordered icon button, the same
- * error tone on hover. The action itself is the host's - it owns the session - so the shell renders
+ * The action itself is the host's - it owns the session - so the shell renders
  * this only when a host passes `onSignOut`.
  */
 export function ShellSignOut({ onSignOut }: { onSignOut: () => void }) {

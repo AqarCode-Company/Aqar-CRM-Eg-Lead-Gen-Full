@@ -449,6 +449,7 @@ async function verifyIdToken(idToken: string): Promise<AuthUser | null> {
   if (inFlight) return inFlight;
 
   const verification = (async (): Promise<AuthUser | null> => {
+    // The second name is what the deployed API project may still hold; drop it once only the first is set.
     const apiKey = process.env.FIREBASE_API_KEY || process.env.VITE_FIREBASE_API_KEY;
     if (!apiKey) throw new Error('FIREBASE_API_KEY is not set');
 

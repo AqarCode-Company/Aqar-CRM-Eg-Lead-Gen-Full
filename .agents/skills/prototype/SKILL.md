@@ -19,7 +19,7 @@ Not for: a bug you already understand, a decision the repository can answer, or 
 
 ## Required investigation
 
-1. Read the nearby conventions first: `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` for values and layout, `src/components/ui` for the components a screen composes, and the feature folder that owns the closest screen. A prototype that ignores the design system answers a question the product cannot use.
+1. Read the nearby conventions first: `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` for values and layout, `packages/ui/src` for the components a screen composes, and the feature folder that owns the closest screen. A prototype that ignores the design system answers a question the product cannot use.
 2. Read the guard you are about to bypass: `scripts/check-style-layer.mjs` enforces that screens write no styling of their own, so a prototype that adds CSS to a screen is testing something the product forbids.
 3. Decide the question in one sentence, and whether the experiment is visual or behavioural. If it needs two sentences, it is two experiments.
 4. Identify the data shape you need, and take it as synthetic fixtures rather than a live query.
@@ -27,7 +27,7 @@ Not for: a bug you already understand, a decision the repository can answer, or 
 ## Engineering principles
 
 - **One question per experiment.** A prototype that tests three things tells you nothing about which one failed.
-- **Throwaway is a design constraint.** No shared component, no production route, no migration, no change to `src/services`. If it must touch production code to run, the question is not a prototype question.
+- **Throwaway is a design constraint.** No shared component, no production route, no migration, no change to `packages/api-client`. If it must touch production code to run, the question is not a prototype question.
 - **Isolation is environmental, not a promise.** `scripts/rig-up.sh` brings up a local PostgreSQL, the schema, the Firebase auth emulator, one verified user, a seeded throwaway workspace and the app on port 3000, and refuses a hosted connection. Use it instead of pointing anything at a real database.
 - **Synthetic data only.** No customer records, no exports, no production ids, no real emails.
 - **A prototype that cannot be deleted cheaply was not a prototype.**

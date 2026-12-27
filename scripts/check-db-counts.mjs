@@ -36,7 +36,7 @@ export const CLAIMS = [
     facts: ['first', 'last'],
   },
   {
-    file: 'CONTRIBUTING.md',
+    file: '.github/CONTRIBUTING.md',
     re: /chain currently runs `(\d{4})` to `(\d{4})`, (\d+)\s+migrations/,
     facts: ['first', 'last', 'upCount'],
   },

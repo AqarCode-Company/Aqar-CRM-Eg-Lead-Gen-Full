@@ -6,7 +6,7 @@ import { LoadingState } from '@aqar/ui/primitives';
 import { StyleGuideView } from '../../../features/style/StyleGuideView';
 
 /**
- * The internal reference the legacy app served at `/style`. It keeps that path, sits behind the
+ * The internal style reference at `/style`. It sits behind the
  * session like every other screen, and is not in the navigation: it is for developers and design.
  */
 export function StyleGuideGate() {

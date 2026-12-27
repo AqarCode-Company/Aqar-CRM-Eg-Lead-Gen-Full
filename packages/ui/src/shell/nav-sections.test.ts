@@ -22,7 +22,7 @@ function sections(overrides: Partial<Parameters<typeof shellNavigation>[0]> = {}
   return shellNavigation({ currentApp: 'crm-sales', pathname: '/', t, ...overrides });
 }
 
-/** The seven application sections, without the trailing group that belongs to no application. */
+/** The seven application sections. */
 function appSections(overrides: Partial<Parameters<typeof shellNavigation>[0]> = {}) {
   return sections(overrides).filter((group) => group.section);
 }
@@ -36,7 +36,7 @@ describe('the seven sections', () => {
     // assertion that keeps it complete when an eighth application is added, because the only other
     // registry of applications is the URL table.
     expect([...SIDEBAR_APP_ORDER].sort()).toEqual(
-      Object.keys(DEFAULT_APP_URLS).filter((app) => app !== 'legacy').sort(),
+      Object.keys(DEFAULT_APP_URLS).sort(),
     );
   });
 
@@ -74,13 +74,9 @@ describe('the seven sections', () => {
     }
   });
 
-  it('keeps the design-system route out of the sidebar until something serves it', () => {
-    // The style guide screen exists in the repository, but no deployed surface serves /style: the
-    // legacy Vite application that did is gone, and the seven Next applications have no such route.
-    // A sidebar entry that lands on a 404 is worse than no entry, so the item is gone until a route
-    // comes back; the copy key stays in the dictionaries for that day.
-    const all = sections();
-    expect(all.some((group) => group.items.some((item) => item.id === 'style'))).toBe(false);
+  it('keeps the design-system reference out of the sidebar', () => {
+    // crm-sales serves /style for developers and design; it is in no menu on purpose.
+    expect(sections().some((group) => group.items.some((item) => item.id === 'style'))).toBe(false);
   });
 });
 
@@ -106,12 +102,6 @@ describe('which section is the one the reader is in', () => {
 
     expect(crm?.section?.href).toBe('/');
     expect(crm?.section?.external).toBe(false);
-  });
-
-  it('stands the section holding the active route in for the legacy host, which has no application of its own', () => {
-    const legacy = shellNavigation({ currentApp: 'legacy', activeId: 'ideas', onSelect: () => {}, t });
-
-    expect(legacy.filter((group) => group.section?.current).map((group) => group.section?.app)).toEqual(['venture-studio']);
   });
 });
 
@@ -162,20 +152,5 @@ describe('what the sections do not change', () => {
     expect(ideas?.externalApp).toBeUndefined();
     expect(ideas?.active).toBe(true);
     expect(SERVED['venture-studio']).toContain('/ideas');
-  });
-});
-
-describe('a host that renders only some of the routes', () => {
-  it('selects its own routes and links the others to the application that serves them', () => {
-    const onSelect = () => {};
-    const items = shellNavigation({ currentApp: 'legacy', activeId: 'ideas', onSelect, hostRoutes: new Set(['ideas']), t })
-      .flatMap((group) => group.items);
-    const ideas = items.find((item) => item.id === 'ideas');
-    const solutions = items.find((item) => item.id === 'solutions');
-
-    expect(ideas?.onSelect).toBeTypeOf('function');
-    expect(ideas?.active).toBe(true);
-    expect(solutions?.onSelect).toBeUndefined();
-    expect(solutions?.href).toBe(`${DEFAULT_APP_URLS['solution-studio']}/solutions`);
   });
 });

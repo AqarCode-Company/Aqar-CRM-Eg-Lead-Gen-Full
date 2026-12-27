@@ -4,8 +4,8 @@
   "skill_count": 44,
   "catalogued_count": 44,
   "totals": {
-    "english_lines": 7846,
-    "arabic_lines": 6762,
+    "english_lines": 7810,
+    "arabic_lines": 6728,
     "without_arabic": 0
   },
   "skills": [
@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/application-architecture/SKILL.md",
         "lines": 126,
-        "bytes": 11016
+        "bytes": 10758
       },
       "arabic": {
         "path": ".agents/skills/application-architecture/SKILL.ar.md",
         "lines": 124,
-        "bytes": 13772
+        "bytes": 13409
       },
       "catalogued": true,
       "catalog_use": "Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app"
@@ -67,12 +67,12 @@
       "english": {
         "path": ".agents/skills/arabic-ux-content/SKILL.md",
         "lines": 153,
-        "bytes": 13150
+        "bytes": 12978
       },
       "arabic": {
         "path": ".agents/skills/arabic-ux-content/SKILL.ar.md",
         "lines": 151,
-        "bytes": 17055
+        "bytes": 16702
       },
       "catalogued": true,
       "catalog_use": "Arabic and English copy, RTL/LTR, i18n keys, self-hosted fonts and real-estate content"
@@ -84,12 +84,12 @@
       "english": {
         "path": ".agents/skills/authentication-and-sessions/SKILL.md",
         "lines": 158,
-        "bytes": 14546
+        "bytes": 14560
       },
       "arabic": {
         "path": ".agents/skills/authentication-and-sessions/SKILL.ar.md",
         "lines": 156,
-        "bytes": 18278
+        "bytes": 18292
       },
       "catalogued": true,
       "catalog_use": "The Firebase session, the one server verifier, workspace bootstrap, bearer API tokens, the signed-out gate and the emulator policy"
@@ -186,12 +186,12 @@
       "english": {
         "path": ".agents/skills/database-operations/SKILL.md",
         "lines": 201,
-        "bytes": 17883
+        "bytes": 17892
       },
       "arabic": {
         "path": ".agents/skills/database-operations/SKILL.ar.md",
         "lines": 194,
-        "bytes": 22186
+        "bytes": 22195
       },
       "catalogued": true,
       "catalog_use": "Operate the database: restore proof, pool failures, audit rows, rate limiting, monitoring, retention, deletion and incident steps"
@@ -203,12 +203,12 @@
       "english": {
         "path": ".agents/skills/database-performance/SKILL.md",
         "lines": 146,
-        "bytes": 11496
+        "bytes": 11492
       },
       "arabic": {
         "path": ".agents/skills/database-performance/SKILL.ar.md",
         "lines": 141,
-        "bytes": 14057
+        "bytes": 14053
       },
       "catalogued": true,
       "catalog_use": "Access paths: plans, index rules, pagination, the four-connection pool and the known hot paths"
@@ -220,12 +220,12 @@
       "english": {
         "path": ".agents/skills/database-schema-design/SKILL.md",
         "lines": 206,
-        "bytes": 23304
+        "bytes": 23466
       },
       "arabic": {
         "path": ".agents/skills/database-schema-design/SKILL.ar.md",
         "lines": 187,
-        "bytes": 27596
+        "bytes": 27758
       },
       "catalogued": true,
       "catalog_use": "Table shape in the `crm` schema: tenant column, composite keys, naming, the new-table gate, seeds and upsert ownership"
@@ -237,12 +237,12 @@
       "english": {
         "path": ".agents/skills/database-testing/SKILL.md",
         "lines": 142,
-        "bytes": 10638
+        "bytes": 10667
       },
       "arabic": {
         "path": ".agents/skills/database-testing/SKILL.ar.md",
         "lines": 133,
-        "bytes": 13045
+        "bytes": 13074
       },
       "catalogued": true,
       "catalog_use": "The database loop: disposable database, suites, negative cases, test data and the command for each"
@@ -271,12 +271,12 @@
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
         "lines": 217,
-        "bytes": 20997
+        "bytes": 21038
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
         "lines": 213,
-        "bytes": 24674
+        "bytes": 24718
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -288,12 +288,12 @@
       "english": {
         "path": ".agents/skills/documentation-standards/SKILL.md",
         "lines": 133,
-        "bytes": 11609
+        "bytes": 11593
       },
       "arabic": {
         "path": ".agents/skills/documentation-standards/SKILL.ar.md",
         "lines": 131,
-        "bytes": 14737
+        "bytes": 14728
       },
       "catalogued": true,
       "catalog_use": "The docs index, which register is canonical, dating a claim, and the generated files nobody edits by hand"
@@ -305,12 +305,12 @@
       "english": {
         "path": ".agents/skills/domain-modeling/SKILL.md",
         "lines": 167,
-        "bytes": 11871
+        "bytes": 11905
       },
       "arabic": {
         "path": ".agents/skills/domain-modeling/SKILL.ar.md",
         "lines": 165,
-        "bytes": 14787
+        "bytes": 14821
       },
       "catalogued": true,
       "catalog_use": "Bounded contexts, the context map, ubiquitous language, and aggregate ownership and lifecycle"
@@ -338,13 +338,13 @@
       "description": "Plan or substantially reshape a user-facing workflow, page, or component with an explicit product and visual direction, inside this repository's token and primitive system.",
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
-        "lines": 251,
-        "bytes": 20882
+        "lines": 242,
+        "bytes": 20087
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
-        "lines": 238,
-        "bytes": 26969
+        "lines": 230,
+        "bytes": 25660
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"
@@ -355,13 +355,13 @@
       "description": "Audit or shape Aqar CRM frontend screens around verified business journeys, information ownership, navigation and UI presentation choices, and record every claim with an evidence label.",
       "english": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.md",
-        "lines": 223,
-        "bytes": 19934
+        "lines": 213,
+        "bytes": 18644
       },
       "arabic": {
         "path": ".agents/skills/frontend-product-flow-architect/SKILL.ar.md",
-        "lines": 224,
-        "bytes": 26660
+        "lines": 214,
+        "bytes": 25138
       },
       "catalogued": true,
       "catalog_use": "Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim"
@@ -437,19 +437,19 @@
     {
       "name": "load-testing",
       "dir": "load-testing",
-      "description": "Prove the latency budget and the capacity model with k6 against the seeded rig - the five test types and the question each answers, the criterion fixed before the run, the committed harness in loadtest/, the exact command, and the comparison to the last run.",
+      "description": "Prove the latency budget and the capacity model with k6 against the seeded rig - the five test types and the question each answers, the criterion fixed before the run, the committed harness in tests/load/, the exact command, and the comparison to the last run.",
       "english": {
         "path": ".agents/skills/load-testing/SKILL.md",
         "lines": 245,
-        "bytes": 18133
+        "bytes": 18233
       },
       "arabic": {
         "path": ".agents/skills/load-testing/SKILL.ar.md",
         "lines": 219,
-        "bytes": 23046
+        "bytes": 23144
       },
       "catalogued": true,
-      "catalog_use": "The k6 harness in `loadtest/`: the five test types, the pass/fail criterion, the run against the seeded rig, the thresholds that fail a regression, and the comparison to the baseline"
+      "catalog_use": "The k6 harness in `tests/load/`: the five test types, the pass/fail criterion, the run against the seeded rig, the thresholds that fail a regression, and the comparison to the baseline"
     },
     {
       "name": "neon-postgres",
@@ -475,12 +475,12 @@
       "english": {
         "path": ".agents/skills/nextjs-app-router/SKILL.md",
         "lines": 146,
-        "bytes": 14227
+        "bytes": 14121
       },
       "arabic": {
         "path": ".agents/skills/nextjs-app-router/SKILL.ar.md",
         "lines": 144,
-        "bytes": 18307
+        "bytes": 18080
       },
       "catalogued": true,
       "catalog_use": "Route files, the Server and Client Component boundary, metadata, caching, and the states a route ships, in the seven App Router apps"
@@ -509,12 +509,12 @@
       "english": {
         "path": ".agents/skills/payments-and-billing/SKILL.md",
         "lines": 346,
-        "bytes": 33655
+        "bytes": 33644
       },
       "arabic": {
         "path": ".agents/skills/payments-and-billing/SKILL.ar.md",
         "lines": 337,
-        "bytes": 41474
+        "bytes": 41461
       },
       "catalogued": true,
       "catalog_use": "Paymob/Kashier callbacks, signature verification, the ledger and its reconciliation, refunds, test/live separation, the card-data boundary, and Fawry as a supported gateway whose six blocking questions are recorded"
@@ -526,12 +526,12 @@
       "english": {
         "path": ".agents/skills/performance-and-capacity/SKILL.md",
         "lines": 294,
-        "bytes": 27333
+        "bytes": 27331
       },
       "arabic": {
         "path": ".agents/skills/performance-and-capacity/SKILL.ar.md",
         "lines": 291,
-        "bytes": 34503
+        "bytes": 34501
       },
       "catalogued": true,
       "catalog_use": "Server-side latency budgets per endpoint class with the commands that check them, the Neon pool and the concurrency at which it fails, the cache register, and the capacity and cost-per-user model"
@@ -543,12 +543,12 @@
       "english": {
         "path": ".agents/skills/performance-and-seo/SKILL.md",
         "lines": 126,
-        "bytes": 12113
+        "bytes": 11477
       },
       "arabic": {
         "path": ".agents/skills/performance-and-seo/SKILL.ar.md",
         "lines": 124,
-        "bytes": 15604
+        "bytes": 14780
       },
       "catalogued": true,
       "catalog_use": "The performance guards and browser audit that exist, the noindex app versus the indexable public pages, and per-app budgets after #203"
@@ -560,12 +560,12 @@
       "english": {
         "path": ".agents/skills/prototype/SKILL.md",
         "lines": 111,
-        "bytes": 8179
+        "bytes": 8184
       },
       "arabic": {
         "path": ".agents/skills/prototype/SKILL.ar.md",
         "lines": 109,
-        "bytes": 10403
+        "bytes": 10408
       },
       "catalogued": true,
       "catalog_use": "Throwaway UI or state experiments on the rig, with real tokens and synthetic data, deleted or promoted when answered"
@@ -573,19 +573,19 @@
     {
       "name": "react-best-practices",
       "dir": "react-best-practices",
-      "description": "Build and review React in this repository - state, effects, rendering and bundle shape in the current Vite app, and the App Router rules that govern an app only once #203 creates one.",
+      "description": "Build and review React in this repository - state, effects, rendering and bundle shape in the client components of the seven Next.js applications and the shared packages.",
       "english": {
         "path": ".agents/skills/react-best-practices/SKILL.md",
-        "lines": 135,
-        "bytes": 11288
+        "lines": 134,
+        "bytes": 10577
       },
       "arabic": {
         "path": ".agents/skills/react-best-practices/SKILL.ar.md",
-        "lines": 133,
-        "bytes": 13840
+        "lines": 132,
+        "bytes": 13050
       },
       "catalogued": true,
-      "catalog_use": "React components, state, effects, rendering and bundle inside a component, in the legacy Vite app or an App Router app; the framework around it is nextjs-app-router"
+      "catalog_use": "React components, state, effects, rendering and bundle inside a component; the framework around it is nextjs-app-router"
     },
     {
       "name": "research",
@@ -611,12 +611,12 @@
       "english": {
         "path": ".agents/skills/security-review/SKILL.md",
         "lines": 164,
-        "bytes": 15387
+        "bytes": 15412
       },
       "arabic": {
         "path": ".agents/skills/security-review/SKILL.ar.md",
         "lines": 166,
-        "bytes": 19428
+        "bytes": 19452
       },
       "catalogued": true,
       "catalog_use": "Security review of a diff plus the trust-boundary map the repository owns"
@@ -662,12 +662,12 @@
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
         "lines": 119,
-        "bytes": 11292
+        "bytes": 10847
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
         "lines": 120,
-        "bytes": 14897
+        "bytes": 14340
       },
       "catalogued": true,
       "catalog_use": "Match the check to the changed layer: the pnpm runner, the suites, and what counts as evidence"
@@ -679,12 +679,12 @@
       "english": {
         "path": ".agents/skills/typescript-engineering/SKILL.md",
         "lines": 98,
-        "bytes": 10370
+        "bytes": 10235
       },
       "arabic": {
         "path": ".agents/skills/typescript-engineering/SKILL.ar.md",
         "lines": 96,
-        "bytes": 12787
+        "bytes": 12609
       },
       "catalogued": true,
       "catalog_use": "TypeScript strictness, boundary typing, type placement, error shapes, and what the compiler actually enforces today"
@@ -713,12 +713,12 @@
       "english": {
         "path": ".agents/skills/wayfinder/SKILL.md",
         "lines": 143,
-        "bytes": 11311
+        "bytes": 11290
       },
       "arabic": {
         "path": ".agents/skills/wayfinder/SKILL.ar.md",
         "lines": 141,
-        "bytes": 14121
+        "bytes": 14117
       },
       "catalogued": true,
       "catalog_use": "Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions"
@@ -730,12 +730,12 @@
       "english": {
         "path": ".agents/skills/web-design-guidelines/SKILL.md",
         "lines": 105,
-        "bytes": 8902
+        "bytes": 8862
       },
       "arabic": {
         "path": ".agents/skills/web-design-guidelines/SKILL.ar.md",
         "lines": 103,
-        "bytes": 11205
+        "bytes": 11161
       },
       "catalogued": true,
       "catalog_use": "Accessibility, responsive UI, forms, served HTML, metadata and interaction review"
@@ -746,13 +746,13 @@
       "description": "Decide where code lives in the Aqar CRM workspace - app, shared package, central backend or database - and hold the current-versus-target stack contract that every other skill points at.",
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
-        "lines": 164,
-        "bytes": 18577
+        "lines": 148,
+        "bytes": 15404
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
-        "lines": 167,
-        "bytes": 23879
+        "lines": 152,
+        "bytes": 19824
       },
       "catalogued": true,
       "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, one Vercel project per application, and the current/target stack contract"

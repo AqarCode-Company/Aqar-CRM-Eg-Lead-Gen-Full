@@ -6,7 +6,7 @@ import { LoadingState } from '@aqar/ui/primitives';
 import { useWorkspaceTimezone } from '../../../features/workspace/useWorkspaceTimezone';
 import { WorkMatchView } from '../../../features/matching/WorkMatchView';
 
-/** The legacy shell renders /matching after sign-in; the gate keeps that contract. */
+/** Nothing data-backed before sign-in; the view after it. */
 export function MatchingGate() {
   return (
     <MatchingSession />

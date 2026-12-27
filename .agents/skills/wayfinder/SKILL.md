@@ -55,7 +55,7 @@ A plan is checkable when every phase has one row. Copy this table into the plan;
 
 | Phase | Owner | Exit condition (one sentence a check can settle) | Check command | Evidence recorded | Closed on |
 |---|---|---|---|---|---|
-| 1. <name> | <issue #> | <e.g. "every legacy route has a parity record"> | `pnpm run test:e2e` | `docs/architecture/frontend-screen-consolidation-register.md` | - |
+| 1. <name> | <issue #> | <e.g. "every route of the phase has a journey"> | `pnpm run test:e2e` | `docs/architecture/execution-backlog.md` | - |
 
 - **Owner** is one issue number. Two owners is two phases.
 - **Exit condition** is evidence, not intent: "the suite passes on this phase's head", not "the suite is green".

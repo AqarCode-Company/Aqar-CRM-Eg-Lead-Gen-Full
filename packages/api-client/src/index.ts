@@ -28,7 +28,7 @@ export type { GlobalSearchResult, WorkspaceReminders } from './workspaceHeader';
 /**
  * What the host application provides: how to get the current ID token, and how a data-layer
  * rejection is marked so an unhandled one can be told apart from browser noise. Keeping both out of
- * this package is what lets the Vite app and a Next.js app share it.
+ * this package is what lets every application share it.
  */
 export interface ApiClientRuntime {
   getToken: () => Promise<string>;

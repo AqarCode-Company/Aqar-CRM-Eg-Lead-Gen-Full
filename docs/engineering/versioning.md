@@ -65,7 +65,7 @@ Package manifests stay at `0.0.0`, so there is no second number to keep in step.
 | Tag | Meaning |
 |---|---|
 | `v2.0.0` | The start of the v2 line, 2026-12-27, released while the migration in [#200](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/issues/200) continues (D-015) |
-| `v2.0.N` | Fixes only |
+| `v2.0.N` | The next step of the v2 line. It can carry features until [#200](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/issues/200) closes (D-019); after that, fixes only |
 | `v2.N.0` | New features |
 | `v3.0.0` | An upgrade that needs manual work beyond the normal migrations |
 | `-beta.N`, `-rc.N` | A pre-release of the version it precedes. GitHub marks it as a pre-release |

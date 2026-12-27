@@ -1,11 +1,11 @@
-import type { Metadata } from 'next';
 import { Terms } from '@aqar/ui/legal/terms';
+import { publicPageMetadata } from '../public-pages';
 
-export const metadata: Metadata = {
+export const metadata = publicPageMetadata({
+  path: '/terms',
   title: 'شروط الاستخدام · AqarCode CRM',
-  description: 'شروط استخدام AqarCode CRM.',
-  robots: { index: true, follow: true },
-};
+  description: 'راجع شروط استخدام AqarCode CRM، ومسؤوليات الحساب والمحتوى والتكاملات مع المنصات الخارجية والقانون الواجب التطبيق.',
+});
 
 export default function TermsPage() {
   return <Terms />;

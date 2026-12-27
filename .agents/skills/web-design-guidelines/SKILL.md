@@ -17,13 +17,13 @@ Owns the interface review: accessibility, usability, forms, states, responsive b
 
 ## Required investigation
 
-1. Read the component and the primitives it composes (`src/components/ui`), not the screenshot alone.
+1. Read the component and the primitives it composes (`packages/ui/src`), not the screenshot alone.
 2. Read the served HTML for the route, because a client-rendered review cannot see what the server returns.
 3. Read the audit that already exists: `scripts/a11y/audit.mjs` walks the covered routes with a required `core` subset and checks axe, horizontal overflow and transitions over 0.3 s; `pnpm audit:a11y` is the command.
-4. Read `src/lib/performance.guard.test.ts` for the structural assertions a UI change can break, including the Arabic font preload.
+4. Read `tests/performance-guard.test.ts` for the structural assertions a UI change can break, including the Arabic font preload.
 5. Read `packages/design-tokens/tokens.css` and `packages/ui/src/styles/primitives.css` before proposing a value: a literal in a screen fails `scripts/check-style-layer.mjs`.
 
-6. For broad UI critique or a requested design polish, use `impeccable` and/or `ui-ux-pro-max` as routed by `AGENTS.md`. Run Impeccable against the relevant project paths, not only a guessed root `src/` path. Verify every finding against source, rendered behavior, locale direction, and existing guards before reporting or fixing it; a heuristic preference alone is not an accessibility defect.
+6. For broad UI critique or a requested design polish, use `impeccable` and/or `ui-ux-pro-max` as routed by `AGENTS.md`. Run Impeccable against the relevant project paths. Verify every finding against source, rendered behavior, locale direction, and existing guards before reporting or fixing it; a heuristic preference alone is not an accessibility defect.
 
 ## Engineering principles
 
@@ -60,7 +60,7 @@ The line is axe's own severity and nowhere else (`scripts/a11y/gate.mjs`):
 | `moderate`, `minor` | Reported in `docs/a11y/a11y-audit.md`, does not fail |
 | unnamed controls, targets under 24px, translation leaks, horizontal overflow | Reported, does not fail |
 
-That split is deliberate: a gate that failed on everything would keep the legacy app red for weeks over unnamed controls and undersized targets, and the job would be switched off. The exit code is the contract - 0 when every audited route is free of serious and critical findings, 1 when one is - and only routes the run actually audited count, because an app with no base URL configured is skipped before it is recorded.
+That split is deliberate: a gate that failed on everything would keep every application red for weeks over unnamed controls and undersized targets, and the job would be switched off. The exit code is the contract - 0 when every audited route is free of serious and critical findings, 1 when one is - and only routes the run actually audited count, because an app with no base URL configured is skipped before it is recorded.
 
 The viewport matrix is `WIDTHS` in `scripts/a11y/audit.mjs`: 320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440 and 1920, at a height of 900. Every audited route is opened at each of the eleven widths for the horizontal-overflow check, screenshots are captured at 1440 and 375 in both directions, and a finding names the width it happened at. A route that breaks only at 320 is still a finding: 320 is the narrowest phone the product supports, not a rounding error.
 
@@ -88,7 +88,7 @@ Coverage is a gate of its own. An app under `apps/` that the run neither audits 
 ## Testing and validation
 
 - Run `pnpm audit:a11y` and report the routes covered and the ones outside the `core` subset.
-- Run the unit suite for the structural guards (`src/lib/performance.guard.test.ts`), and `pnpm check:style` when a layout or a token changed.
+- Run the unit suite for the structural guards (`tests/performance-guard.test.ts`), and `pnpm check:style` when a layout or a token changed.
 - Keyboard-walk the flow: tab order, focus visible, escape from every overlay, and focus returned where the user left it.
 - Check both directions on a narrow and a wide viewport, and state which routes were checked and which were not.
 

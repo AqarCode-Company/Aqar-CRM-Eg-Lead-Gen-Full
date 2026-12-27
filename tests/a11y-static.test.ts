@@ -13,8 +13,6 @@ import { join, relative } from 'node:path';
  * `a11y-ok: <reason>` on the same line, so an exception has to argue for itself in review.
  */
 
-/** The legacy app: every screen lived here before the journeys moved into apps/. */
-const ROOT = join(process.cwd(), 'src');
 /** The shared UI package: the primitives the screens are built from. */
 const SHARED_UI_DIR = join(process.cwd(), 'packages', 'ui', 'src');
 /** Where the apps live. Read from disk, so an eighth app is covered the day it lands. */
@@ -31,13 +29,8 @@ function appNames(): string[] {
 
 /**
  * Every scope these rules read, named so an empty one fails by name.
- *
- * The rules were written when every screen sat under `src/`. The journeys are in
- * `apps/<app>/app` and `apps/<app>/features` now, so a scan of `src/` alone would pass while
- * covering none of the screens it exists to protect.
  */
 const SCOPES: Record<string, string[]> = {
-  'the legacy app under src/': [ROOT],
   'the shared UI package': [SHARED_UI_DIR],
   'the extracted apps under apps/': appNames().flatMap((app) =>
     APP_SUBDIRS.map((sub) => join(APPS_DIR, app, sub)),
@@ -155,11 +148,10 @@ describe('accessibility, in the source', () => {
 
   it('browser audit covers public legal routes and the full responsive viewport matrix', () => {
     const audit = readFileSync(join(process.cwd(), 'scripts/a11y/audit.mjs'), 'utf8');
-    for (const route of ['/privacy-policy', '/terms', '/data-deletion', '/data-deletion/confirmed']) {
-      expect(audit).toContain(route);
-    }
+    const workflow = readFileSync(join(process.cwd(), '.github/workflows/a11y-browser.yml'), 'utf8');
+    expect(workflow).toContain('A11Y_APP_PUBLIC_CRM_SALES: /privacy-policy,/terms,/data-deletion,/data-deletion/confirmed');
     expect(audit).toContain('[320, 360, 375, 390, 430, 768, 820, 1024, 1280, 1440, 1920]');
-    expect(audit).toContain("dialogPass(publicPage, 'فتح القائمة')");
+    expect(audit).toContain("{ path: '/privacy-policy', opener: 'فتح القائمة', width: 375 }");
   });
 
   it('the audit harness is wired into the package scripts', () => {

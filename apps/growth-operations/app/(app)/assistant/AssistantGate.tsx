@@ -5,7 +5,7 @@ import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { LoadingState } from '@aqar/ui/primitives';
 import { AssistantView } from '../../../features/assistant/AssistantView';
 
-/** The legacy shell renders /assistant after sign-in; the gate keeps that contract. */
+/** Nothing data-backed before sign-in; the view after it. */
 export function AssistantGate() {
   return (
     <AssistantSession />

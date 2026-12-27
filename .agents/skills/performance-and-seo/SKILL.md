@@ -20,20 +20,20 @@ Load behaviour here means the browser: what ships, what it costs to render, and 
 
 ## Current state
 
-Read the tree; the frontend has not migrated yet.
+Read the tree before applying a rule.
 
-- **The application is `noindex, nofollow`.** `index.html` sets `<meta name="robots" content="noindex, nofollow">`. That is deliberate: it is an authenticated product, not a marketing site.
-- **The indexable surface is generated.** `scripts/generate-public-seo.mjs` reads `packages/ui/src/legal/legalConfig.ts`, requires an `https:` `appUrl`, and writes the public pages (privacy policy, terms, data deletion and their confirmation route) into `dist/`. `vercel.json` rewrites those paths to their static files. If `LEGAL.appUrl` is unset the build fails, which is the intended behaviour.
-- **Metadata lives in one place today.** `index.html` carries the title, description, Open Graph and Twitter tags, icons, `manifest.webmanifest`, `theme-color` and the Meta domain-verification tag. There is no per-route metadata because there is one document.
-- **Performance is guarded structurally, not benchmarked.** `src/lib/performance.guard.test.ts` asserts the shape of the read path from source: workspace bootstrap in a single round trip; no provisioning inside read handlers; tenant scope kept in each read; one workspace snapshot instead of a re-read; concurrent cold token verification coalesced; aggregate DB timing exposed without caching private responses; CRM service code kept out of the statically loaded shell; the Opportunities heading rendering while reference data is pending; the Arabic semibold face preloaded; the authenticated shell mounting before API completion. These are regression guards for a known slowness, and they run in the unit suite.
-- **Browser measurement exists as an audit, not a budget.** `scripts/a11y/audit.mjs` walks 20 routes (a `core` subset is required) and checks axe violations, horizontal overflow against the viewport, and transitions or animations longer than 0.3 s. It fails on a visible reason rather than a selector timeout. There is no Lighthouse run and no size budget in CI.
-- **Target, not yet true:** per-app Core Web Vitals budgets, per-route and per-locale metadata in an App Router app, a sitemap and robots policy that keeps the app out of the index and the legal pages in it.
+- **The applications are `noindex, nofollow`.** Each root layout sets it in `metadata.robots`. That is deliberate: it is an authenticated product, not a marketing site.
+- **Three pages are indexable.** The privacy policy, the terms and the data deletion page live in `apps/crm-sales`; `app/robots.ts` and `app/sitemap.ts` list them from one array, with the host from `packages/ui/src/legal/legalConfig.ts`.
+- **Metadata is per route.** The root layout sets the default, and a public page overrides it in its own `metadata`. Every application has its own `favicon.ico`, `icon` and `apple-icon`; `apps/crm-sales/app/manifest.ts` is the web app manifest.
+- **Performance is guarded structurally, not benchmarked.** `tests/performance-guard.test.ts` asserts the shape of the read path from source: workspace bootstrap in a single round trip; no provisioning inside read handlers; tenant scope kept in each read; one workspace snapshot instead of a re-read; concurrent cold token verification coalesced; aggregate DB timing exposed without caching private responses. These are regression guards for a known slowness, and they run in the unit suite.
+- **Browser measurement exists as an audit, not a budget.** `scripts/a11y/audit.mjs` walks the routes that `.github/workflows/a11y-browser.yml` lists for each application and checks axe violations, horizontal overflow against the viewport, and transitions or animations longer than 0.3 s. It fails on a visible reason rather than a selector timeout. There is no Lighthouse run and no size budget in CI.
+- **Target, not yet true:** per-app Core Web Vitals budgets, and metadata in the reader's language.
 
 ## Required investigation
 
 1. Which surface is this: the authenticated app (noindex) or a public page (indexable)? Getting that wrong is the whole SEO decision.
 2. What does the guard suite already assert about the path you are touching? Read the test before changing the shell, the bootstrap or the provider calls.
-3. What ships to the browser? For the Vite app, the build output under `dist/`; for a Next app, the `next build` output. Intent is not evidence.
+3. What ships to the browser? The output of `next build`. Intent is not evidence.
 4. What is the cost you are adding: a dependency in the initial chunk, an extra round trip, a font, an image, a client component that should be a server one?
 5. Is the page reachable and linked? A generated public page that no link points at, and no sitemap lists, is not discoverable however good its metadata is.
 
@@ -74,8 +74,8 @@ The API number is not a new decision. `ops/alerts.json` already carries `ApiSlow
 
 One of these fails a change on its own today; the rest are measured on request. Saying which is which is the point of this section.
 
-- **Structure: `pnpm test`, and it does fail.** `src/lib/performance.guard.test.ts` is a real gate: ten named assertions about the read path, the static shell, the preloaded Arabic face and the shell mounting before data. A change that undoes one is red in CI.
-- **Size: `pnpm build`.** Vite prints a gzip size per asset and the total is the sum over `dist/assets/*.js`; `react-best-practices` carries the one-liner that prints both. Nothing fails a build on size yet, so a change that crosses a budget reports the before and after in the PR body and the reviewer treats it as a finding.
+- **Structure: `pnpm test`, and it does fail.** `tests/performance-guard.test.ts` is a real gate: ten named assertions about the read path, the static shell, the preloaded Arabic face and the shell mounting before data. A change that undoes one is red in CI.
+- **Size: `pnpm --filter @aqar/<app> build`.** The output under `.next/static/chunks` is what ships. Nothing fails a build on size yet, so a change that crosses a budget reports the before and after in the PR body and the reviewer treats it as a finding.
 - **API p95 and sign-in: `crm_api_duration_seconds`.** Read it from `/api/metrics` with `METRICS_TOKEN`, or evaluate the alert that already exists against captured metrics with `node scripts/check-alerts.mjs --metrics-file <file>`.
 - **Core Web Vitals: a lab run, recorded by hand.** No Lighthouse job exists in CI, and none of these numbers is produced by a workflow. Run it against a preview deployment and keep the number with its URL and date, because a CWV claim without a run is not a measurement:
 
@@ -107,7 +107,7 @@ A budget nobody measures is a wish. When a measurement crosses one, either the c
 
 ## Testing and validation
 
-- `pnpm test` includes `src/lib/performance.guard.test.ts`; a change to the shell, the bootstrap, the provider calls or the DB read path must run it and report the result.
+- `pnpm test` includes `tests/performance-guard.test.ts`; a change to the shell, the bootstrap, the provider calls or the DB read path must run it and report the result.
 - `pnpm audit:a11y` for a browser-level check of the routes it covers, on a running app, with the visible failure reason recorded.
 - `pnpm build` then inspect `dist/`: the generated public pages exist, the app document still carries `noindex`, and the assets the guard expects are present.
 - For a Next app: the build output for what ships, and a rendered page for what is indexed.

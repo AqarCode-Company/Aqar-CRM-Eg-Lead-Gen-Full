@@ -3,14 +3,12 @@
 - **Status:** Current on 2026-12-27
 - **Audience:** Engineers and contributors
 
-AqarCode CRM is a modular monolith with seven front ends. Seven Next.js applications share one set of packages, call one API, and that API owns one PostgreSQL schema. The earlier Vite application in `src/` still runs beside them until it is removed.
+AqarCode CRM is a modular monolith with seven front ends. Seven Next.js applications share one set of packages, call one API, and that API owns one PostgreSQL schema.
 
 ```mermaid
 flowchart LR
   Apps["apps/* (Next.js App Router)"] --> Pkg["packages/*"]
-  Legacy["src/ (Vite, legacy)"] --> Pkg
   Apps -->|"Bearer ID token"| Adapter{Adapter}
-  Legacy -->|"Bearer ID token"| Adapter
   Adapter -->|"Vercel functions"| Fn["api/**"]
   Adapter -->|"Express"| Srv["server.ts"]
   Fn --> Lib["api/_lib"]

@@ -8,9 +8,8 @@
  *
  * The apps run in development mode on purpose. `packages/auth` and `api/_lib/authEmulator.ts` both
  * refuse to point a production build at a local emulator, which is a guard worth keeping: the
- * harness must not be the reason a deployable build learns to trust 127.0.0.1. The repository's
- * existing journey (`e2e/journey.mjs`) runs the Vite app the same way, and the production build of
- * every app is already a gate in `ci.yml`.
+ * harness must not be the reason a deployable build learns to trust 127.0.0.1. The production build of
+ * every app is a gate in `ci.yml`.
  */
 import { defineConfig } from '@playwright/test';
 import {

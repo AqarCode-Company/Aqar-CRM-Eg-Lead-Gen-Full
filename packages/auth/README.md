@@ -12,8 +12,8 @@ session provider every app renders. Firebase Auth is the only Firebase product t
 
 ## How an app consumes it
 
-The host reads its own environment and passes the configuration in, because the Vite app reads
-`import.meta.env` and a Next app reads `process.env`:
+The host reads its own environment and passes the configuration in, because Next.js
+inlines `process.env.NEXT_PUBLIC_*` only where the application names it:
 
 ```ts
 const runtime = buildAuthRuntime({ config, mode, envNames: { apiKey: 'NEXT_PUBLIC_FIREBASE_API_KEY' } });

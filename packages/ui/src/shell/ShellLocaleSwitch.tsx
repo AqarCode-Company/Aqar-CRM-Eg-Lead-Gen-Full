@@ -6,8 +6,7 @@ import { Tooltip } from '../Tooltip';
 /**
  * The language control in the sidebar footer.
  *
- * It is part of the shell because every application has it and each one was writing its own: the
- * legacy shell had it in the sidebar, and Venture Studio had a second copy inside its home card.
+ * It is part of the shell because every application has it and each one was writing its own.
  * One control, in the one place the shell keeps the account controls.
  */
 export function ShellLocaleSwitch({ variant = 'sidebar' }: { variant?: 'sidebar' | 'plain' } = {}) {

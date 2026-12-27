@@ -1,6 +1,6 @@
-import { render, screen } from '@testing-library/react';
+import { cleanup, render, screen } from '@testing-library/react';
 import { existsSync } from 'node:fs';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { I18nProvider } from '@aqar/i18n';
 
@@ -35,6 +35,9 @@ const { default: WorkspaceLayout } = await import('./layout');
 
 /** The routes that must sit inside the group, by the folder name they use under `app/`. */
 const WORKSPACE_ROUTES = ['campaigns', 'channels', 'imports', 'jobs', 'matching', 'reports', 'settings', 'social'];
+
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
 
 describe('the workspace routes render inside the shell', () => {
   it.each(WORKSPACE_ROUTES)('%s is inside the (app) group, not at the root of app/', (route) => {

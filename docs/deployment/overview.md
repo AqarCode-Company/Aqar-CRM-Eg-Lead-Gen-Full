@@ -5,12 +5,12 @@
 
 ## Runtime Adapters
 
-1. **Express (`server.ts`):** Serves the built Vite client and mounts the shared API handlers. Start it
+1. **Express (`server.ts`):** Mounts the shared API handlers and serves no page. Start it
    with `pnpm run start` (`NODE_ENV=production tsx server.ts`); it listens on port 3000. In production it
-   also applies the per-instance fixed-window limits to `/api/channels/feed` and the SPA fallback, and it
+   also applies the per-instance fixed-window limits to `/api/channels/feed`, and it
    serves `/api/ready` and `/api/metrics`.
-2. **Vercel (`vercel.json`):** Builds the static Vite client (`pnpm run build`, output `dist/`) and routes
-   `/api/*` to the serverless functions in `api/`. Only `main` deploys, through
+2. **Vercel (`vercel.json`):** Builds nothing. It serves `/api/*` from the functions in `api/`, and redirects
+   the page addresses of the removed client to the application that owns each one now. Only `main` deploys, through
    `deploy-changed-apps.yml`.
 
 ## What runs today (2026-12-27)
@@ -25,7 +25,7 @@ There is one Vercel project per application, and one more for the API. The owner
 - **Deploying.** On a push to `main`, `deploy-changed-apps.yml` deploys only the projects the change reaches ([Quota discipline](#quota-discipline)). There are no preview deployments, on purpose: `git.deploymentEnabled` is off for every branch, because CI already builds the change and the free plan allows 100 deployments a day for all projects together. When that limit is reached Vercel refuses the build and the site keeps serving the previous commit, so a green merge is not proof that the site moved. `/health` is.
 - **Reaching the API.** The browser calls `NEXT_PUBLIC_API_BASE_URL`, which is compiled into each application. The API answers only the origins listed in `CORS_ALLOWED_ORIGINS` on the API project, comma-separated and matched exactly. A new application host has to be added there, or the application deploys and cannot read one row.
 - **Signing in.** Firebase keeps the session in the browser for one origin, and requests carry a bearer token, not a cookie. A person signs in once per application. Each host has to be an authorized domain in the Firebase project.
-- **Browser headers.** Every application refuses to be framed by another site and sends the other headers set in its `next.config.ts`; `tests/security-headers.test.ts` holds all seven and the legacy client to the same list.
+- **Browser headers.** Every application refuses to be framed by another site and sends the other headers set in its `next.config.ts`; `tests/security-headers.test.ts` holds all seven and the API to the same list.
 - **CI runs everything on every pull request.** `ci.yml` is deliberately not split by path. A change in `packages/` or `api/` reaches every application, and a required check that is skipped by a path filter never reports, which blocks the merge. Only the browser audits filter by path.
 
 ### What is watched
@@ -61,7 +61,7 @@ These steps have not been rehearsed on production.
 | --- | --- | --- |
 | Root Directory | `apps/<name>` | the repository root |
 | Files outside the Root Directory | included, because the lockfile and the packages are at the root | not needed |
-| Output | `.next`, from the application's own `vercel.json` | `dist`, from the root `vercel.json` |
+| Output | `.next`, from the application's own `vercel.json` | `public`, from the root `vercel.json`; there is no build step |
 | `crons` and `schedules` | none | declared in the root `vercel.json` |
 
 A project reads the `vercel.json` in its own Root Directory, so the rule that only `main` deploys is written in all eight files.
@@ -89,7 +89,7 @@ So the decision is made before a deployment exists, in `scripts/deploy-changed.m
 
 | Kind | Examples | Set on |
 | --- | --- | --- |
-| Public client configuration | `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_API_BASE_URL`; `VITE_FIREBASE_*` for the legacy client | every application project, with the same values |
+| Public client configuration | `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_API_BASE_URL` | every application project, with the same values |
 | Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | `aqar-api` only |
 | Addresses | `APP_URL`, `CORS_ALLOWED_ORIGINS` | `aqar-api` |
 
@@ -97,9 +97,9 @@ So the decision is made before a deployment exists, in `scripts/deploy-changed.m
 - **An application project never holds a server credential.** It has no server code that needs one.
 - **`ASSISTANT_ENCRYPTION_KEY` stays the same across deployments.** It seals the stored provider keys, so changing it makes them unreadable.
 
-### Retiring the legacy client
+### Old addresses
 
-The old Vite client in `src/` still serves people at `LEGACY_APP_HOST` in `packages/ui/src/shell/apps.ts`. Moving them needs a date from the owner. [Cutover plan](../migration/cutover-plan.md) holds the steps, and [reconciliation, section 4](../architecture/migration/reconciliation.md#4-removing-src) says what has to go with `src/`.
+The Vite client that these applications replaced was removed on 2026-12-27 (D-018). Its host, `aqar-crm-pink.vercel.app`, is the `aqar-api` project: it still serves the API, the schedules, the webhooks and the OAuth return, and the root `vercel.json` redirects every old page address to the application that owns it now. `tests/old-addresses.test.ts` holds that list to `packages/ui/src/shell/nav.ts`. Rolling back never means going back to the old client; it means promoting an earlier deployment of the application.
 
 ### Division of responsibility
 
@@ -115,8 +115,8 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 
 | Workflow | Trigger | What it does |
 |---|---|---|
-| `ci.yml` | Every pull request, and pushes to `main` and `security/**` | Installs from `pnpm-lock.yaml`, type-checks the client and the server, lints `firestore.rules`, proves the migration dry-run writes nothing, applies the chain to a `postgres:16-alpine` service, runs the tenant integrity audit and the tenant-boundary suite, runs a tooltip regression and the full Vitest suite, fails when a database suite skipped, checks the style layer, builds |
-| `e2e.yml` | Nightly at 02:00 and on demand, not on pull requests | Boots Postgres, the auth emulator and the app, then drives Chrome through `e2e/journey.mjs` |
+| `ci.yml` | Every pull request, and pushes to `main` and `security/**` | Installs from `pnpm-lock.yaml`, type-checks the applications and the server, lints `firebase/firestore.rules`, proves the migration dry-run writes nothing, applies the chain to a `postgres:16-alpine` service, runs the tenant integrity audit and the tenant-boundary suite, runs the full Vitest suite and each application's own, fails when a database suite skipped, checks the style layer, builds every application |
+| `e2e.yml` | Pull requests that touch its paths, nightly at 02:00, and on demand | Boots Postgres, the auth emulator, the API and the applications, then runs the Playwright journeys and visual baselines in `e2e/next` |
 | `codeql.yml` | Push and pull request to `main`, and weekly | CodeQL analysis of the JavaScript and TypeScript |
 | `db-migrations.yml` | Manual dispatch | Dry-run by default; applies pending migrations only when the mode is `apply` and `APPLY` is typed, against the `DATABASE_URL` secret |
 | `labels.yml` | Push to `main` that changes `.github/labels.json` or the workflow itself, and manual | Applies the label taxonomy: renames the legacy names in place, then creates or updates the rest. Never deletes a label |
@@ -133,9 +133,15 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 `/api/channels/feed` daily at 03:15 as the floor, and the `channel-sync-retry` schedule that calls the
 same feed route every fifteen minutes. The feed's retry arithmetic is in [channel-sync.md](../modules/channel-sync.md).
 
-## Containers
+## Containers and packages
 
-No `Dockerfile` or Compose file is provided, deliberately. The deployed shape is Vercel-native: a static Vite client, serverless functions under `api/`, and Express as an optional Node host for local development or self-hosting. Nothing in the runtime needs a container: there is no long-running worker, no persistent local disk, and `vercel.json` already owns the build, routing, crons and schedules. Revisit this only when a self-hosted Express deployment or an OCI artifact becomes an actual requirement, and then follow the pinned-runtime, non-root, read-only, health-checked image rules.
+There is no `Dockerfile`, no Compose file and no published package, on purpose. Reviewed again on 2026-12-27, after the Vite application was removed.
+
+- **Nothing would run the image.** Seven Next.js applications and the functions in `api/` run on Vercel, and PostgreSQL on Neon. There is no long-running worker and no local disk to keep. An image would add base-image updates, scanning and a registry to look after, and no user would reach it.
+- **"No packages published" on the GitHub page is not a gap.** That box is for images and libraries that something else installs. The packages in `packages/` are private and are built inside the applications. The box can be hidden from the repository's About settings.
+- **Local setup is covered** by `scripts/rig-up.sh`, and CI starts its own PostgreSQL service.
+
+Add an image when one of these becomes true: the applications leave Vercel for a server of our own, a job has to run longer than a function may, or a client asks to host the system. Then build one image for each thing that runs, from a pinned base, as a non-root user, with a health check, and publish it to GitHub Packages from `release.yml`.
 
 ## Health Checks & Monitoring
 

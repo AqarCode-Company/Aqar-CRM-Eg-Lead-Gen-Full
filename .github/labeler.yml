@@ -10,9 +10,8 @@
 "area: frontend":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/**"
-          - "index.html"
-          - "public/**"
+          - "apps/**"
+          - "packages/**"
 
 "area: backend":
   - changed-files:
@@ -42,7 +41,7 @@
           - "api/_lib/*Webhook*"
           - "api/_lib/secretBox.ts"
           - "api/webhooks/**"
-          - "src/firebase/**"
+          - "packages/auth/**"
           - "docs/security/**"
           - "scripts/audit-tenant-integrity.mjs"
           - ".github/workflows/codeql.yml"
@@ -64,14 +63,12 @@
       - any-glob-to-any-file:
           - "scripts/a11y/**"
           - "docs/a11y/**"
-          - "src/components/ui/**"
-          - "src/components/layout/**"
-          - "src/i18n/**"
+          - "packages/ui/**"
+          - "packages/i18n/**"
 
 "area: integrations":
   - changed-files:
       - any-glob-to-any-file:
-          - "src/services/**"
           - "api/channels/**"
           - "api/social/**"
           - "api/email/**"

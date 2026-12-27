@@ -18,7 +18,7 @@ function openInCrm(path: string): void {
 
 /**
  * The header controls that need the workspace's data: the reminders bell, the palette's record
- * search and quick add. The legacy client had them on every screen, so every application does.
+ * search and quick add. Every application has them on every screen.
  *
  * The records all live in CRM & Sales. That application passes its own router and its own quick add;
  * the other six leave both out and the reader is sent to CRM & Sales by address.

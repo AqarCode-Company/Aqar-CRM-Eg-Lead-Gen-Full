@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { AppSlug } from '../packages/ui/src/shell/apps';
-import { SERVED, SHELL_ROUTES, SIDEBAR_APP_ORDER, routeHost } from '../packages/ui/src/shell/nav';
+import { SERVED, SHELL_ROUTES, SIDEBAR_APP_ORDER } from '../packages/ui/src/shell/nav';
 
 /**
  * The route table and the route files, held together.
  *
  * `SERVED` decides where a sidebar item points and the `app/` directories decide what answers, and
- * nothing made the two agree: `/social` had a page and no `SERVED` entry, so its item sent people
- * to the retired host, and a gate redirected to a `/login` its application does not have. Both
+ * nothing made the two agree: `/social` once had a page and no `SERVED` entry, and a gate redirected to a `/login` its application does not have. Both
  * type-check, and both only show up when someone clicks.
  */
 
@@ -46,14 +45,14 @@ describe('the route table against the route files', () => {
     expect(all.length, `${app} has no pages to check`).toBeGreaterThan(0);
 
     const missingFromTable = routes(app, '(app)').filter((route) => !route.includes('[') && !SERVED[app].includes(route));
-    expect(missingFromTable, 'a screen the navigation would send to the retired host').toEqual([]);
+    expect(missingFromTable, 'a screen missing from SERVED').toEqual([]);
     expect(SERVED[app].filter((route) => !all.includes(route)), 'a listed route with no page').toEqual([]);
   });
 
-  it('sends no sidebar item to the retired legacy host', () => {
+  it('serves every sidebar item in the application that owns it', () => {
     const items = SHELL_ROUTES.flatMap((group) => group.items);
     expect(items.length).toBeGreaterThan(0);
-    expect(items.filter((route) => routeHost(route) === 'legacy').map((route) => route.id)).toEqual([]);
+    expect(items.filter((route) => !SERVED[route.owner].includes(route.path)).map((route) => route.id)).toEqual([]);
   });
 
   it.each(SIDEBAR_APP_ORDER)('%s redirects only to routes it has', (app) => {

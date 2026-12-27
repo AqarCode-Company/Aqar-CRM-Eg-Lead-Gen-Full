@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Children, isValidElement, type ReactElement, type ReactNode } from 'react';
 
 const cookieValue = vi.hoisted(() => ({
@@ -42,6 +42,9 @@ function getProvidersInitialLocale(element: ReactElement<{ children: ReactNode }
 const { default: RootLayout } = await import('./layout');
 const { default: CrmSalesHomePage } = await import('./(app)/page');
 
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
+
 describe('the app shell', () => {
   beforeEach(() => {
     cookieValue.locale = undefined;
@@ -64,8 +67,8 @@ describe('the app shell', () => {
   });
 
   it('puts the saved theme on <html>, dark unless the cookie says light', async () => {
-    // The apps rendered the light palette because nothing put the class on the document; the
-    // legacy app opens dark, so a header that matched in markup still looked like another product.
+    // The apps once rendered the light palette because nothing put the class on the document, while
+    // the product opens dark.
     const dark = await RootLayout({ children: <div /> });
     expect(dark.props.className).toBe('dark');
 

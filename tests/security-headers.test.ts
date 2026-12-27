@@ -30,7 +30,7 @@ describe('security headers', () => {
     expectProtected(everyPath(await config.headers(), '/:path*'));
   });
 
-  it('the legacy client sends them too', () => {
+  it('the API project sends them too', () => {
     const config = JSON.parse(readFileSync(new URL('vercel.json', root), 'utf8'));
     expectProtected(everyPath(config.headers, '/(.*)'));
   });

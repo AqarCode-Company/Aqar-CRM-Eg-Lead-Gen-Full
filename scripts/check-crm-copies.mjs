@@ -29,9 +29,6 @@ const TRACKED = [
 const EXEMPT = {
   // firestoreHelpers.ts grows per app as slices need more of it; reviewed per app.
   'apps/*/features/crm/firestoreHelpers.ts': 'each app extracts it in a different slice',
-  // The server's slice of the same helper: it wraps the admin SDK, so it is not a copy of the
-  // browser one and cannot be held byte-identical to it.
-  'src/services/firestoreHelpers.ts': 'the server slice wraps the admin SDK, not the client SDK',
 };
 
 /**
@@ -61,8 +58,7 @@ function walk(dir, out = []) {
 /**
  * The bytes of a copy that must match, with line endings and module specifiers normalised.
  *
- * Each tree imports its own neighbours - the root app has `./normalization` and `../types/crm`,
- * an app has `@aqar/shared-utils` and `./types` - so a byte comparison that kept the specifiers
+ * Each application imports its own neighbours, so a byte comparison that kept the specifiers
  * would report every copy as drifted and teach everyone to ignore the guard. What has to agree is
  * the code, so the specifier is the one thing replaced.
  *
@@ -100,14 +96,8 @@ export function compareCrmCopies(files, root, tracked = TRACKED, exemptions = EX
   return { problems };
 }
 
-/**
- * The trees that hold copies of the CRM layer.
- *
- * `src` is the copy the deployed root app actually runs, so a guard that watched only `apps` would
- * report `identical` while the shipped copy drifted - which is exactly what it did: the root
- * `src/lib/location.ts` was a fix ahead of both app copies and nothing said so.
- */
-const COPY_ROOTS = ['apps', 'src'];
+/** The tree that holds copies of the CRM layer. */
+const COPY_ROOTS = ['apps'];
 
 export function checkCrmCopies(root = resolve(import.meta.dirname, '..')) {
   const files = [];

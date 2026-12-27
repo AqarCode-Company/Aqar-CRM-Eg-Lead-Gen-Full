@@ -15,7 +15,7 @@ Arabic (RTL) by default · English (LTR) · light and dark
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 
-[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Contributing](CONTRIBUTING.md)
+[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Contributing](.github/CONTRIBUTING.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dashboard-dark.jpg">
@@ -37,9 +37,6 @@ They share one sign-in provider, one navigation, one design system, one API and 
 | [`crm-sales`](apps/crm-sales) | Companies, contacts, prospects, opportunities, activities and follow-ups |
 | [`delivery-success`](apps/delivery-success) | Projects, onboarding, milestones and deliverables after the sale |
 | [`growth-operations`](apps/growth-operations) | Campaigns, social, channels, imports, workflows, jobs, the AI assistant and settings |
-
-> [!NOTE]
-> The earlier single-page application in `src/` still runs beside them and is what a rollback returns to. It takes no new features. What has to happen before it is removed is in the [reconciliation](docs/architecture/migration/reconciliation.md#4-removing-src).
 
 ## Architecture
 
@@ -69,7 +66,7 @@ You need Node.js 24.15 or 26, [pnpm](https://pnpm.io) 12, a PostgreSQL 16 databa
 pnpm install --frozen-lockfile
 cp .env.example .env        # DATABASE_URL and the Firebase values
 pnpm run db:migrate         # create the schema
-pnpm run dev                # the API and the legacy client, on http://localhost:3000
+pnpm run dev                # the API, on http://localhost:3000
 ```
 
 Then start an application beside it:
@@ -78,7 +75,7 @@ Then start an application beside it:
 NEXT_E2E_API_ORIGIN=http://localhost:3000 pnpm --filter @aqar/crm-sales dev --port 3105
 ```
 
-No database or Firebase project at hand? `scripts/rig-up.sh` starts a disposable stack with sample data. [The local rig](docs/development/dev-rig.md) explains it, and [CONTRIBUTING.md](CONTRIBUTING.md) has every command.
+No database or Firebase project at hand? `scripts/rig-up.sh` starts a disposable stack with sample data. [The local rig](docs/development/dev-rig.md) explains it, and [CONTRIBUTING.md](.github/CONTRIBUTING.md) has every command.
 
 ## Repository
 
@@ -92,7 +89,6 @@ e2e/ tests/    browser journeys, and unit and contract tests
 scripts/       checks, generators, seeds and the local rig
 docs/          documentation, indexed in docs/README.md
 .agents/       skills that coding agents follow, routed from AGENTS.md
-src/           the legacy application
 ```
 
 ## Quality
@@ -107,9 +103,9 @@ pnpm run typecheck && pnpm run typecheck:server && pnpm run lint:workspace && pn
 
 | | |
 | --- | --- |
-| **Build** | [Contributing](CONTRIBUTING.md) · [API contract](docs/architecture/api-contract.md) · [Database](docs/database/overview.md) |
+| **Build** | [Contributing](.github/CONTRIBUTING.md) · [API contract](docs/architecture/api-contract.md) · [Database](docs/database/overview.md) |
 | **Run** | [Deployment and rollback](docs/deployment/overview.md) · [Observability](docs/deployment/observability.md) · [Backup and restore](docs/database/backup-restore.md) |
-| **Trust** | [Security policy](SECURITY.md) · [Security overview](docs/security/overview.md) · [Accessibility](ACCESSIBILITY.md) |
+| **Trust** | [Security policy](.github/SECURITY.md) · [Security overview](docs/security/overview.md) · [Accessibility](docs/a11y/statement.md) |
 | **Plan** | [General plan](docs/architecture/general-plan.md) · [Execution backlog](docs/architecture/execution-backlog.md) · [Decisions](docs/decisions/decision-log.md) |
 
 Licensed under the terms in [LICENSE](LICENSE).

@@ -31,5 +31,5 @@ export type { ThemeMode } from './theme';
 export { ShellBrand, ShellFooter, ShellFrame } from './ShellFrame';
 export { DEFAULT_APP_URLS } from './apps';
 export type { AppSlug } from './apps';
-export { APP_TITLE_KEYS, SERVED, SHELL_ROUTES, SIDEBAR_APP_ORDER, routeHost, shellNavigation } from './nav';
-export type { RouteHost, RouteOwner, ShellNavigationOptions, ShellRoute, ShellRouteGroup } from './nav';
+export { APP_TITLE_KEYS, SERVED, SHELL_ROUTES, SIDEBAR_APP_ORDER, shellNavigation } from './nav';
+export type { ShellNavigationOptions, ShellRoute, ShellRouteGroup } from './nav';

@@ -1,6 +1,6 @@
 # Domain and Business-Application Ownership Matrix
 
-**Baseline:** `main` at `2c77acb` (2026-12-20), rechecked against `src/App.tsx`, feature/service modules, DB handlers, and migrations.
+**Baseline:** `main` at `2c77acb` (2026-12-20), rechecked on 2026-12-27 against the applications, the DB handlers and the migrations.
 
 **Status:** Current implementation ownership is separated from the proposed seven-app destination. Each existing user-facing business feature has exactly one target application. Platform-only surfaces are explicitly assigned to shared platform packages, not an eighth business app. Per-handler authorization evidence remains maintained in the [API Action Catalogue](../architecture/api-action-catalogue-and-authorization.md) and security matrix. The table-level registry is the [Canonical Entity Registry](../domain/canonical-entity-registry.md).
 
@@ -33,7 +33,7 @@
 
 ## Seven-app destination ownership
 
-The entries below are target boundaries inferred from implemented responsibilities, not an approved redesign or evidence that the empty applications already exist. Route and feature inventories live in the [Frontend-to-Backend Dependency Map](frontend-to-backend-dependency-map.md); this table assigns their single destination owner.
+The entries below are target boundaries inferred from implemented responsibilities, not an approved redesign. This table assigns each feature its single owner.
 
 | Target business application | Existing owned feature(s) and route(s) | Canonical data / responsibility evidence | Status |
 |---|---|---|---|
@@ -51,12 +51,12 @@ These capabilities support one or more business applications and do not receive 
 
 | Platform capability | Existing implementation evidence | Proposed package responsibility |
 |---|---|---|
-| Identity and tenant context | `src/firebase/AuthProvider.tsx`; `api/_lib/tokenAuth.ts`; `api/_lib/db.ts` | Firebase session UI, verified server identity, workspace context, and auth errors |
-| API client and contracts | `src/services/pgClient.ts`; `/api/db/:action`; `api/_lib/dbActions.ts`; OpenAPI generator | Authenticated transport, action/DTO contracts, errors, cancellation, and API version compatibility |
-| App shell and navigation | `src/components/layout/AppShell.tsx`; `src/App.tsx` | Shared shell, route links, command palette, global notifications, and cross-route widget mounting |
-| Design system and accessibility | `src/components/ui/`, `src/styles/`, `/style` reference route | UI primitives, tokens, form controls, keyboard/focus patterns, responsive and RTL/LTR foundations |
-| Locale and direction | `src/i18n/I18nContext.tsx`, `ar.json`, `en.json` | Arabic/English message loading, locale persistence, document language and text direction |
-| Import plumbing | `src/services/importService.ts`, `competitorImportService.ts`; shared import handlers | File/sheet parsing, mapping and batch mechanics shared by Growth & Operations' `/imports` route and Market Research's competitor import; each feature keeps its own user journey and data owner |
+| Identity and tenant context | `packages/auth/src/session.tsx`; `api/_lib/tokenAuth.ts`; `api/_lib/db.ts` | Firebase session UI, verified server identity, workspace context, and auth errors |
+| API client and contracts | `packages/api-client/src/index.ts`; `/api/db/:action`; `api/_lib/dbActions.ts`; OpenAPI generator | Authenticated transport, action/DTO contracts, errors, cancellation, and API version compatibility |
+| App shell and navigation | `packages/ui/src/shell/` | Shared shell, route links, command palette, global notifications, and cross-route widget mounting |
+| Design system and accessibility | `packages/ui/src/`, `packages/design-tokens/`, the `/style` reference route in crm-sales | UI primitives, tokens, form controls, keyboard/focus patterns, responsive and RTL/LTR foundations |
+| Locale and direction | `packages/i18n/src/index.tsx`, `ar.json`, `en.json` | Arabic/English message loading, locale persistence, document language and text direction |
+| Import plumbing | `apps/growth-operations/features/imports/importService.ts`, `competitorImportService.ts`; shared import handlers | File/sheet parsing, mapping and batch mechanics shared by Growth & Operations' `/imports` route and Market Research's competitor import; each feature keeps its own user journey and data owner |
 | Assistant provider/runtime adapters | `assistantService.ts`, `api/_lib/assistant.ts`, `providers.ts` | Provider selection, secret handling and server generation mechanics; Assistant user experience remains owned by Growth & Operations |
 | Server integration adapters | `api/_lib/*`; Express `server.ts`; Vercel `api/*` | Shared modular-monolith domain handlers, PostgreSQL, provider callbacks, cron/webhooks, and operational endpoints |
 | Workflow runtime | `api/_lib/workflows.ts`; `workflowMachine.ts`; workflow DB actions | Backend orchestration engine only; no current user-facing route or domain binding |

@@ -9,8 +9,7 @@
  *   - imports go through the target's declared exports, never into its internals;
  *   - no relative import escapes into another workspace package or app.
  *
- * It scans apps/ and packages/ only; the legacy root application is not part of the workspace
- * graph yet.
+ * It scans apps/ and packages/; api/ and server.ts are not part of the workspace graph.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve, sep } from 'node:path';

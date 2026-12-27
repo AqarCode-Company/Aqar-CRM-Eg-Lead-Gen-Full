@@ -8,9 +8,9 @@ import { ContactsView } from '../../../features/contacts/ContactsView';
 import { useQuickAdd } from '../../quick-add';
 
 /**
- * The legacy shell renders /contacts after sign-in and opens the company detail
- * when a contact's company is selected. The company route arrives in a later
- * slice; the navigation target is already the canonical URL.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
+ * A contact's company opens its own record.
  */
 export function ContactsGate() {
   return <ContactsSession />;

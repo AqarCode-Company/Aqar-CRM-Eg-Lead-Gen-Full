@@ -6,7 +6,7 @@ import { LoadingState } from '@aqar/ui/primitives';
 import { useWorkspaceTimezone } from '../../../features/workspace/useWorkspaceTimezone';
 import { ChannelSyncView } from '../../../features/channels/ChannelSyncView';
 
-/** The legacy shell renders the channels route after sign-in; the gate keeps that contract. */
+/** Nothing data-backed before sign-in; the view after it. */
 export function ChannelsGate() {
   return (
     <ChannelsSession />

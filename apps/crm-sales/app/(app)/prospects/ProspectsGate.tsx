@@ -8,10 +8,8 @@ import { useWorkspaceTimezone } from '../../../features/crm/useWorkspaceTimezone
 import { ProspectsView } from '../../../features/prospects/ProspectsView';
 
 /**
- * The legacy shell renders /prospects after sign-in. This route keeps the same rule:
- * nothing data-backed before the session is ready, and the sign-in screen instead of a
- * business route when signed out. Providers stay scoped to this route so the existing
- * login and legal pages keep their own wiring.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
  */
 export function ProspectsGate() {
   return <ProspectsSession />;

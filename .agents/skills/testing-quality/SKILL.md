@@ -29,7 +29,7 @@ Owns which check a change needs and how it is run: the runner, the suite, the la
 
 **A test is not trusted until it is proved to fail against the wrong change.** For every test, provide a negative control: feed the test/guard a deliberately invalid fixture or mutation and assert that the actual test path fails, then assert that the valid behavior passes. Do not trust a test merely because the correct code makes it green. For a structural guard, the negative control must exercise the actual predicate/guard path, not a copied approximation.
 
-Match checks to the changed layer. Use the runner the tree carries: pnpm, pinned as `packageManager` in `package.json` with `pnpm-lock.yaml` as the only lockfile since #202 (`87a963a`), running the script names in `package.json` unchanged. Then use Vitest, isolated PostgreSQL integration, Puppeteer E2E, axe accessibility and TypeScript checks. Do not add Playwright without an approved migration. Keep tests and test fixtures under `tests/`, `src/`, `apps/<app>/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
+Match checks to the changed layer. Use the runner the tree carries: pnpm, pinned as `packageManager` in `package.json` with `pnpm-lock.yaml` as the only lockfile since #202 (`87a963a`), running the script names in `package.json` unchanged. Then use Vitest, isolated PostgreSQL integration, Playwright E2E (`e2e/next`), axe accessibility and TypeScript checks. Keep tests and test fixtures under `tests/`, `packages/<package>/`, `apps/<app>/`, `api/_lib/`, `e2e/`, or an appropriate fixture directory; keep scratch and one-off captures out of the repository root.
 
 Prefer the narrowest meaningful existing check. Use synthetic data and isolated databases. Tenant/security changes need applicable negative PostgreSQL cases; UI changes should cover loading, empty/error states, keyboard, RTL/LTR and responsive behavior. Common commands: `pnpm test`, `pnpm test:postgres`, `pnpm test:e2e`, `pnpm audit:a11y`, `pnpm typecheck`, `pnpm typecheck:server`, `pnpm check:docs`, `pnpm build`. Report exact checks run and blockers; never use production credentials or data.
 
@@ -49,12 +49,12 @@ For anything touching schema, SQL, migrations or a data-access path, load `datab
 
 ### Workspace verification (current)
 
-The workspace and seven `apps/` directories exist. Each directory is an application with its own Vercel project (D-017). Five of the seven declare a `test` script and so carry their own Vitest project (`commercial-hub`, `crm-sales`, `growth-operations`, `market-research`, `venture-studio`), while `delivery-success` and `solution-studio` declare none; CI runs each existing app test script with `pnpm --filter "./apps/*" --if-present run test`, so a directory with no test project is skipped rather than failed.
+The workspace and seven `apps/` directories exist. Each directory is an application with its own Vercel project (D-017). All seven declare a `test` script and carry their own Vitest project; CI runs them with `pnpm --filter "./apps/*" --if-present run test`.
 
 - **Install is the first gate.** `pnpm install --frozen-lockfile` on a clean checkout. A lockfile that had to be rewritten to install is a failed gate, not a fix.
 - **Run the ownership slice that changed.** Use `pnpm --filter <app> test` only where that directory declares a test script, plus the shared package's own tests. A shared-package change runs the dependent test projects. Production build verification follows what production actually builds. An
-application's production build is `pnpm --filter @aqar/<app> build`. The root `pnpm run build` is the
-legacy client and `aqar-api`, so run it for a change in `src/`. A change in `packages/` can reach both.
+application's production build is `pnpm --filter @aqar/<app> build`. The API has no
+build step; `pnpm run typecheck:server` and the API suites prove it. A change in `packages/` can reach every application.
 - **A build proves the application that changed.** A route that only works in dev, or a build that needs an unstated environment variable, is not migrated.
 - **The parity suite is per route, not per app.** For each moved route: the same API calls with the same payloads, the same authorization outcome, the same error, empty and loading states, the same accessibility result, the same locale and direction, and the same SEO metadata. A route counts as migrated when its parity record passes, not when the file exists.
 - **Server and client are tested where they run.** Client components in unit tests; server components, route handlers and server actions through contract or E2E tests, because shallow-rendering them proves nothing about production.
@@ -75,7 +75,7 @@ Where a test lives follows what it tests, and the layout below keeps the central
 | Cross-cutting repository guards (counts, style layer, static a11y, suite anti-skip) | `tests/` today, unchanged | The root project |
 | Handlers, SQL and tenant isolation | `api/_lib/*.test.ts`, `*.integration.test.ts`, `tests/integration/` | Central, unchanged |
 
-- **One Vitest project per app and per package.** `pnpm --filter <app> test` runs that project and nothing else, so a broken app cannot hide behind a green global run, and a green app cannot be blamed for another's failure. The two apps with no test project yet (`delivery-success`, `solution-studio`) are skipped by `--if-present`: the first test in one of them brings the project with it.
+- **One Vitest project per app and per package.** `pnpm --filter <app> test` runs that project and nothing else, so a broken app cannot hide behind a green global run, and a green app cannot be blamed for another's failure.
 - **Server components are not shallow-rendered.** They are covered through the route with a contract test against the real handler shape, or with E2E. A snapshot of a server component tests a render that never happens in production.
 - **Stub the contract, not the database.** An app test stubs the API client at the published contract boundary. Only the central integration suites touch a database.
 - **The database suites do not multiply.** Seven apps do not mean seven PostgreSQL services; `assert-db-suites.mjs` and the tenant-boundary suite stay exactly where they are.

@@ -24,7 +24,7 @@ configureApiClient({ getToken: () => user.getIdToken() });
 ```
 
 Nothing in the package reads `import.meta.env`, `process.env` or a cookie, which is why the same
-package serves the Vite app and the Next apps.
+package serves all seven applications.
 
 ## What it deliberately does not do
 

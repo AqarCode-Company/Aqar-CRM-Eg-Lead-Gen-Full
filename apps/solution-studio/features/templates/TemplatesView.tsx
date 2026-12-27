@@ -70,6 +70,8 @@ function formatDate(iso: string | null, locale: Locale): string | null {
   return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB', { dateStyle: 'medium' }).format(date);
 }
 
+const STATUS_AR: Record<string, string> = { draft: 'مسودة', published: 'منشورة', retired: 'متوقفة' };
+
 const COPY = {
   en: {
     eyebrow: 'Solution Studio',
@@ -77,7 +79,7 @@ const COPY = {
     subtitle: 'The solution shapes this workspace has defined, and which version of each is published.',
     count: (total: number, published: number) =>
       `${total} ${total === 1 ? 'template' : 'templates'} · ${published} published`,
-    empty: 'This workspace has no solution templates yet. They are created through the workflow API, and this screen lists them as soon as one exists.',
+    empty: 'This workspace has no solution templates yet. This screen lists them as soon as one exists.',
     noDescription: 'No description recorded.',
     key: 'Key',
     versions: 'Versions',
@@ -91,13 +93,13 @@ const COPY = {
     title: 'قوالب الحلول',
     subtitle: 'أشكال الحلول اللي مساحة العمل عرّفتها، وأنهي نسخة من كل واحد منشورة.',
     count: (total: number, published: number) => `${total} قالب · ${published} منشور`,
-    empty: 'مفيش قوالب حلول في مساحة العمل دي لسه. بتتعمل من خلال الـworkflow API، والشاشة دي هتعرضها أول ما يبقى فيه واحد.',
+    empty: 'مفيش قوالب حلول في مساحة العمل دي لسه. الشاشة دي هتعرضها أول ما يبقى فيه واحد.',
     noDescription: 'مفيش وصف مسجّل.',
     key: 'المفتاح',
     versions: 'النسخ',
     noVersions: 'لسه مفيش نسخة',
     versionLine: (versionNo: number, status: string, publishedAt: string | null) =>
-      `v${versionNo} ${status}${publishedAt ? ` (${formatDate(publishedAt, 'ar')})` : ''}`,
-    readOnly: 'قراءة فقط: الشاشة بتعرض الموجود. إنشاء أو نشر أو بدء workflow لسه مش جزء منها.',
+      `v${versionNo} ${STATUS_AR[status] ?? status}${publishedAt ? ` (${formatDate(publishedAt, 'ar')})` : ''}`,
+    readOnly: 'قراءة فقط: الشاشة بتعرض الموجود. إنشاء القوالب ونشرها وبدء الشغل منها لسه مش جزء من الشاشة دي.',
   },
 } as const;

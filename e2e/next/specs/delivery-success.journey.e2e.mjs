@@ -100,6 +100,19 @@ test.describe('delivery-success project journey', () => {
     expect(deliverable.kind).toBe('document');
     expect(deliverable.milestone_id).toBe(milestone.id);
 
+    //    The chain moves: the project starts and the milestone is reached, through the screen.
+    await page.getByRole('combobox', { name: 'الحالة', exact: true }).click();
+    await page.getByRole('option', { name: 'جاري' }).click();
+    await page.getByRole('button', { name: 'احفظ المشروع' }).click();
+    await expect
+      .poll(async () => (await findDeliveryProject(APP, PROJECT.name))?.status, { timeout: 20_000 })
+      .toBe('in_progress');
+    await page.getByRole('combobox', { name: `حالة المرحلة: ${MILESTONE}` }).click();
+    await page.getByRole('option', { name: 'تم الوصول' }).click();
+    await expect
+      .poll(async () => (await findDeliveryMilestone(APP, project.id, MILESTONE))?.status, { timeout: 20_000 })
+      .toBe('reached');
+
     // 9. The qualification checklist: a criterion added on the project's own screen is a row, and
     //    moving it to "met" changes that row rather than a client-side copy of it.
     await page.getByRole('textbox', { name: 'البند', exact: true }).fill(CRITERION);

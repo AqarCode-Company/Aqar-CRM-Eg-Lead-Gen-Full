@@ -2,9 +2,9 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
-import { formatAppError } from '@aqar/shared-utils';
+import { formatAppError, normalizeDigits } from '@aqar/shared-utils';
 
-import { createResearchOpportunity, getResearchReferences, searchResearchCompanies, type ResearchCompany, type ResearchReferences } from './researchCrm';
+import { createResearchOpportunity, getResearchReferences, searchResearchCompanies, stageName, type ResearchCompany, type ResearchReferences } from './researchCrm';
 
 import type { CompetitorFinding } from './types';
 import { useToast } from '@aqar/ui/toast';
@@ -68,10 +68,10 @@ export function ConvertFindingDialog({
     void getResearchReferences(user.uid).then((next) => {
       if (current) setRefs(next);
     }).catch((err) => {
-      if (current) setError(formatAppError(err, 'ar'));
+      if (current) setError(formatAppError(err, locale));
     });
     return () => { current = false; };
-  }, [open, user]);
+  }, [open, user, locale]);
 
   const searchCompanies = async () => {
     if (!user) return;
@@ -80,14 +80,20 @@ export function ConvertFindingDialog({
     try {
       setResults(await searchResearchCompanies(search.trim()));
     } catch (err) {
-      setError(formatAppError(err, 'ar'));
+      setError(formatAppError(err, locale));
     } finally {
       setBusy(false);
     }
   };
 
+  // An amount typed in Arabic digits is the same amount. Text that is not a number is refused in the
+  // form: stripping it down to nothing would have recorded the deal as worth zero.
+  const amount = normalizeDigits(value).replace(/[,٬\s]/g, '').replace('٫', '.');
+  const amountValid = !amount || /^\d+(\.\d+)?$/.test(amount);
+  const estimatedValue = amount ? Number(amount) : null;
+
   const submit = async () => {
-    if (!user || !finding || !company) return;
+    if (!user || !finding || !company || !amountValid) return;
     setBusy(true);
     setError(null);
     try {
@@ -101,7 +107,7 @@ export function ConvertFindingDialog({
         title: title.trim() || finding.title,
         stageCode: selectedStage?.code ?? '',
         stageId: selectedStage?.id ?? null,
-        estimatedValue: value.trim() ? Number(value.replace(/[^0-9.]/g, '')) : null,
+        estimatedValue,
         notes: notes.trim() || finding.detail,
       });
       showToast(t('competitors.convertDone'), 'success');
@@ -125,7 +131,7 @@ export function ConvertFindingDialog({
           <Button variant="ghost" onClick={onClose}>
             {t('common.cancel')}
           </Button>
-          <Button loading={busy} disabled={!company} onClick={submit}>
+          <Button loading={busy} disabled={!company || !amountValid} onClick={submit}>
             {t('competitors.convertAction')}
           </Button>
         </div>
@@ -164,7 +170,7 @@ export function ConvertFindingDialog({
                   {item.nameAr ?? item.nameEn ?? item.id}
                   {item.currentStageCode && (
                     <span className="ms-2 text-2xs text-[var(--muted-foreground)]">
-                      {item.currentStageCode}
+                      {stageName(refs, item.currentStageCode, locale)}
                     </span>
                   )}
                 </button>
@@ -205,8 +211,8 @@ export function ConvertFindingDialog({
             placeholder={finding?.title ?? ''}
           />
         </FormField>
-        <FormField label={t('competitors.convertValue')}>
-          <Input dir="ltr" value={value} onChange={(event) => setValue(event.target.value)} />
+        <FormField label={t('competitors.convertValue')} error={amountValid ? undefined : t('competitors.convertValueInvalid')}>
+          <Input dir="ltr" inputMode="decimal" value={value} onChange={(event) => setValue(event.target.value)} />
         </FormField>
         <FormField label={t('competitors.convertNotes')}>
           <Textarea rows={3} value={notes} onChange={(event) => setNotes(event.target.value)} />

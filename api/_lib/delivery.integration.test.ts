@@ -95,4 +95,78 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     const row = await pool.query('select workspace_id from crm.delivery_projects where id = $1', [id]);
     expect(row.rows[0]).toEqual({ workspace_id: wsA });
   });
+
+  it('starts one project from a won opportunity, with its name, client and links', async () => {
+    const { companyId, opportunityId: linked } = await linkedProject();
+    // Already linked to a project by hand, so the hand-over is refused once it is won.
+    await pool.query("update crm.opportunities set status = 'won' where id = $1", [linked]);
+    expect((await delivery.deliveryProjectSave(userA, { opportunityId: linked })).body).toMatchObject({ code: 'project_exists' });
+
+    const opportunityId = `opportunity-${randomUUID()}`;
+    await pool.query(
+      `insert into crm.opportunities (id, workspace_id, company_id, title, stage_code, sector_id)
+       values ($1, $2, $3, 'Hotel site', 'won', 'sector')`,
+      [opportunityId, wsA, companyId],
+    );
+    expect((await delivery.deliveryProjectSave(userA, { opportunityId })).body).toMatchObject({ code: 'opportunity_not_won' });
+    await pool.query("update crm.opportunities set status = 'won' where id = $1", [opportunityId]);
+    expect((await delivery.deliveryProjectSave(userB, { opportunityId })).body).toMatchObject({ code: 'bad_opportunity' });
+
+    const results = await Promise.all([
+      delivery.deliveryProjectSave(userA, { opportunityId }),
+      delivery.deliveryProjectSave(userA, { opportunityId }),
+    ]);
+    expect(results.map((result) => result.status).sort()).toEqual([200, 409]);
+    const created = results.find((result) => result.status === 200)?.body as { project: { id: string } };
+    const read = await delivery.deliveryProjectGet(userA, { id: created.project.id });
+    expect((read.body as { project: unknown }).project).toMatchObject({
+      name: 'Hotel site',
+      clientName: 'Client',
+      status: 'planned',
+      companyId,
+      opportunityId,
+    });
+  });
+
+  it('moves a milestone and a deliverable, keeps what was not named, and refuses another workspace', async () => {
+    const created = await delivery.deliveryProjectSave(userA, { name: 'Moves' });
+    const projectId = (created.body as { project: { id: string } }).project.id;
+    const milestone = await delivery.deliveryMilestoneSave(userA, { projectId, name: 'Kickoff', dueAt: '2027-01-10' });
+    const milestoneId = (milestone.body as { milestone: { id: string } }).milestone.id;
+    const moveMilestone = async (status: string) =>
+      (await delivery.deliveryMilestoneSave(userA, { projectId, id: milestoneId, status })).body as {
+        milestone: { name: string; status: string; dueAt: Date; reachedAt: Date | null };
+      };
+    const reached = await moveMilestone('reached');
+    expect(reached.milestone).toMatchObject({ name: 'Kickoff', status: 'reached', dueAt: new Date('2027-01-10') });
+    expect(reached.milestone.reachedAt).toBeInstanceOf(Date);
+    expect((await moveMilestone('reached')).milestone.reachedAt).toEqual(reached.milestone.reachedAt);
+    expect((await moveMilestone('missed')).milestone.reachedAt).toBeNull();
+
+    const deliverable = await delivery.deliveryDeliverableSave(userA, { projectId, milestoneId, name: 'Pack', kind: 'access' });
+    const id = (deliverable.body as { deliverable: { id: string } }).deliverable.id;
+    expect((await delivery.deliveryDeliverableSave(userA, { projectId, id, status: 'accepted' })).body).toMatchObject({
+      deliverable: { name: 'Pack', kind: 'access', status: 'accepted', milestoneId },
+    });
+    const shared = async () =>
+      (await pool.query('select shared_at from crm.delivery_deliverables where id = $1', [id])).rows[0].shared_at;
+    expect(await shared()).toBeInstanceOf(Date);
+    await delivery.deliveryDeliverableSave(userA, { projectId, id, status: 'pending' });
+    expect(await shared()).toBeNull();
+
+    expect((await delivery.deliveryMilestoneSave(userB, { projectId, id: milestoneId, status: 'reached' })).status).toBe(404);
+    expect((await delivery.deliveryDeliverableSave(userB, { projectId, id, status: 'accepted' })).status).toBe(404);
+    expect((await delivery.deliveryMilestoneSave(userA, { projectId, id: milestoneId, status: 'done' })).status).toBe(400);
+  });
+
+  it('keeps the note of a criterion when only its state moves', async () => {
+    const created = await delivery.deliveryProjectSave(userA, { name: 'Checklist' });
+    const projectId = (created.body as { project: { id: string } }).project.id;
+    const added = await delivery.deliveryChecklistSave(userA, { projectId, label: 'Contract', note: 'signed copy' });
+    const id = (added.body as { item: { id: string } }).item.id;
+    const save = (body: Record<string, unknown>) => delivery.deliveryChecklistSave(userA, { projectId, id, ...body });
+    expect((await save({ state: 'met' })).body).toMatchObject({ item: { state: 'met', note: 'signed copy' } });
+    expect((await save({ note: 'archived' })).body).toMatchObject({ item: { state: 'met', note: 'archived' } });
+    expect((await save({ state: 'finished' })).status).toBe(400);
+  });
 });

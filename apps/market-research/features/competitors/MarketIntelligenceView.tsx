@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
-import { formatAppError } from '@aqar/shared-utils';
+import { competitorLabel, formatAppError } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
 import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { detectFindings, newCandidatesOnly } from './competitorFindings';
@@ -37,7 +37,7 @@ import { PageHeader } from '@aqar/ui/page-header';
  */
 export function MarketIntelligenceView({ refreshTick }: { refreshTick: number }) {
   const { user } = useAuth();
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [data, setData] = useState<MarketInsights | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,12 +58,12 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
         if (guard.isCurrent(requestId)) setData(next);
       })
       .catch((err) => {
-        if (guard.isCurrent(requestId)) setError(formatAppError(err, 'ar'));
+        if (guard.isCurrent(requestId)) setError(formatAppError(err, locale));
       })
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, refreshTick, reload, guard]);
+  }, [user, refreshTick, reload, locale, guard]);
 
   const runDetection = async () => {
     if (!user) return;
@@ -89,7 +89,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
       );
       setReload((n) => n + 1);
     } catch (err) {
-      setNotice(formatAppError(err, 'ar'));
+      setNotice(formatAppError(err, locale));
     } finally {
       setDetecting(false);
     }
@@ -97,8 +97,13 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
 
   const setStatus = async (finding: CompetitorFinding, status: CompetitorFinding['status']) => {
     if (!user) return;
-    await reviewFinding(user.uid, finding.id, status, user.email ?? user.uid);
-    setReload((n) => n + 1);
+    setNotice(null);
+    try {
+      await reviewFinding(user.uid, finding.id, status, user.email ?? user.uid);
+      setReload((n) => n + 1);
+    } catch (err) {
+      setNotice(formatAppError(err, locale));
+    }
   };
 
   if (loading) return <LoadingState rows={7} />;
@@ -257,7 +262,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <h3 className="text-sm font-semibold">{pain.pain}</h3>
                   <span className="text-2xs text-[var(--muted-foreground)]">
-                    {pain.sourceType ?? '—'} · {formatNumber(pain.occurrences)}{' '}
+                    {competitorLabel('sourceType', pain.sourceType, t)} · {formatNumber(pain.occurrences)}{' '}
                     {t('competitors.intelOccurrences')}
                   </span>
                 </div>
@@ -289,7 +294,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.detectHint')}</span>
           </div>
-          {notice && <span className="text-xs text-[var(--accent-text)]">{notice}</span>}
+          {notice && <span role="status" className="text-xs text-[var(--accent-text)]">{notice}</span>}
         </div>
       )}
 
@@ -348,11 +353,6 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
                     <Button size="sm" onClick={() => setConvertTarget(finding)}>
                       {t('competitors.findingConvert')}
                     </Button>
-                  )}
-                  {finding.status === 'converted' && finding.convertedOpportunityId && (
-                    <span className="text-2xs text-[var(--muted-foreground)]">
-                      {t('competitors.findingConvertedTo')}: {finding.convertedOpportunityId}
-                    </span>
                   )}
                 </div>
               </Card>

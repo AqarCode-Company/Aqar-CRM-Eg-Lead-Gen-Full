@@ -135,7 +135,6 @@ export async function commitCompetitorImport(
           warningMessage: 'name already present in this workspace',
           entityType: 'competitor',
           createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
         });
         await skipBatch.commit();
       }
@@ -281,7 +280,6 @@ export async function commitCompetitorImport(
           warningMessage: null,
           entityType: 'competitor',
           createdAt: serverTimestamp(),
-          updatedAt: serverTimestamp(),
         });
       }
 

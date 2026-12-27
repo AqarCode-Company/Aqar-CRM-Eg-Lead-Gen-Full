@@ -98,4 +98,41 @@ describe('competitor import centre', () => {
     await waitFor(() => expect(commitCompetitorImport).toHaveBeenCalled());
     await waitFor(() => expect(commitCompetitorImport).toHaveBeenCalledTimes(1));
   });
+
+  it('names the rows that were not saved instead of announcing a finished import', async () => {
+    findCompetitorMappingTemplate.mockResolvedValue(null);
+    saveCompetitorMappingTemplate.mockResolvedValue(undefined);
+    const parsed = {
+      sourceType: 'csv',
+      fileName: 'competitors',
+      fileHash: 'abc',
+      sheetNames: ['competitors'],
+      activeSheet: 'competitors',
+      headers: ['المنافس'],
+      rows: [{ المنافس: 'وكالة جديدة' }],
+    };
+    switchWorkbookSheet.mockResolvedValue(parsed);
+    parsePastedTableText.mockResolvedValue(parsed);
+    commitCompetitorImport.mockResolvedValue({
+      created: 0, skipped: 0, services: 0, prices: 0, evidence: 0,
+      errors: [{ name: 'وكالة لم تُحفظ', message: 'write failed' }],
+    });
+    const onImported = vi.fn();
+    render(
+      <I18nProvider>
+        <ToastProvider>
+          <CompetitorImportView onImported={onImported} />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+    fireEvent.change(screen.getByPlaceholderText('انسخ الصفوف من الجدول والصقها هنا'), { target: { value: 'المنافس\nوكالة جديدة' } });
+    fireEvent.click(screen.getByText('استخدام الجدول الملصوق'));
+    fireEvent.click(await screen.findByText('تحليل الصفوف'));
+    fireEvent.click(await screen.findByText('اعتماد الاستيراد'));
+
+    expect(await screen.findByText('وكالة لم تُحفظ')).toBeTruthy();
+    expect(screen.getByText('الاستيراد خلص، وفيه صفوف ماتحفظتش')).toBeTruthy();
+    expect(screen.queryByText('تم الاستيراد')).toBeNull();
+    expect(onImported).not.toHaveBeenCalled();
+  });
 });

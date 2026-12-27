@@ -61,8 +61,8 @@ describe('the deployed smoke check', () => {
 
 describe('the one address smoke check', () => {
   const homes = appHomes();
-  const page = (missing = '') => async (target: string) => {
-    const { pathname } = new URL(target);
+  const page = (missing = '') => async (target: string | URL | Request) => {
+    const { pathname } = new URL(String(target));
     if (pathname.endsWith('.js')) return new Response('', { status: pathname.includes(missing || 'none') ? 404 : 200 });
     const app = Object.keys(homes).find((name) => homes[name] === pathname);
     return new Response(`<script src="/zones/${app}/_next/static/chunks/main.js"></script>`);

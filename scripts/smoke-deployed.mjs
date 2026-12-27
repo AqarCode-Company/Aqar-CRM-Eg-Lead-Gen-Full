@@ -20,6 +20,8 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 20_000;
+/** The address the showcase site reads its prices from; the default in its own repository. */
+const PUBLIC_PRICES = 'https://aqar-crm-pink.vercel.app/api/db/website-pricing-public';
 /** The one application whose sign-in route is not `/login`. */
 const SIGN_IN = { 'growth-operations': '/sign-in' };
 
@@ -113,6 +115,22 @@ export async function checkProduct({ origin, homes, authProjects, fetchImpl = fe
   return problems;
 }
 
+/**
+ * Every reason the showcase site cannot show prices. It reads this address on each page view and
+ * hides every price when the answer is not the four plans, so no application here shows the failure.
+ */
+export async function checkPublicPrices({ url, fetchImpl = fetch }) {
+  try {
+    const response = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const reason = response.headers.get('x-vercel-error') ?? response.headers.get('x-vercel-mitigated');
+    if (response.status !== 200) return [`HTTP ${response.status}${reason ? ` (${reason})` : ''}`];
+    const body = await response.json();
+    return body.version === 1 && body.plans?.length === 4 ? [] : ['did not answer the four plans of version 1'];
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+}
+
 async function main() {
   const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? '';
   const hosts = appHosts();
@@ -132,6 +150,10 @@ async function main() {
     product = await checkProduct({ origin: hosts['crm-sales'], homes: appHomes(), authProjects });
     console.log(`${product.length ? 'FAIL' : 'ok  '} one address ${hosts['crm-sales']}`);
     for (const problem of product) console.log(`     - ${problem}`);
+    const prices = await checkPublicPrices({ url: PUBLIC_PRICES });
+    console.log(`${prices.length ? 'FAIL' : 'ok  '} public prices ${PUBLIC_PRICES}`);
+    for (const problem of prices) console.log(`     - ${problem}`);
+    product.push(...prices);
   }
   if (product.length || results.some((result) => result.problems.length)) process.exitCode = 1;
 }

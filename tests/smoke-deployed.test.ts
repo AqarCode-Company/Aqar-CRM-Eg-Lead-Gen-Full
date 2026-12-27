@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { appHomes, appHosts, checkApp, checkProduct } from '../scripts/smoke-deployed.mjs';
+import { appHomes, appHosts, checkApp, checkProduct, checkPublicPrices } from '../scripts/smoke-deployed.mjs';
 
 const ORIGIN = 'https://sales.example';
 const API = 'https://api.example';
@@ -78,5 +78,19 @@ describe('the one address smoke check', () => {
     const problems = await checkProduct({ origin: 'https://one.test', homes, authProjects: { a: 'p', b: 'q' }, fetchImpl: page('venture-studio') });
     expect(problems).toHaveLength(2);
     expect(problems.join(' ')).toContain('/venture-studio');
+  });
+});
+
+describe('the public prices smoke check', () => {
+  const answer = (response: Response) => checkPublicPrices({ url: 'https://api.example/prices', fetchImpl: async () => response });
+
+  it('passes only the four plans the showcase site accepts', async () => {
+    expect(await answer(Response.json({ version: 1, plans: [{}, {}, {}, {}] }))).toEqual([]);
+    expect(await answer(Response.json({ version: 1, plans: [{}] }))).toHaveLength(1);
+  });
+
+  it('names the status and the reason the host gives', async () => {
+    const refused = new Response('', { status: 403, headers: { 'x-vercel-mitigated': 'challenge' } });
+    expect(await answer(refused)).toEqual(['HTTP 403 (challenge)']);
   });
 });

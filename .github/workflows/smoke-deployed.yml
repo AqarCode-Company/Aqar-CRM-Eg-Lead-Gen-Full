@@ -1,5 +1,6 @@
 # Asks the deployed applications whether they work: each host serves its own application, its sign-in
-# page renders, and the API accepts that origin and refuses a caller with no token.
+# page renders, and the API accepts that origin and refuses a caller with no token. A run of all seven also
+# reads the public prices the showcase site depends on.
 #
 # It signs nobody in, writes nothing and needs no secret. A failed scheduled run is the alert: GitHub
 # notifies the person who last changed the schedule. It does not run on a push, because Vercel builds

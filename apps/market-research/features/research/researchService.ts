@@ -100,8 +100,8 @@ export interface ProjectInput {
 /** What the workspace holds about one market and place, counted when it is asked for. */
 export interface ResearchBrief {
   clients: { total: number; needSite: number; siteUnknown: number; noPhone: number; contacted: number };
-  competitors: { total: number; noPrice: number; stalePrice: number; lastPriceAt: string | null };
-  sources: { total: number; stale: number };
+  competitors: { total: number; noPrice: number; stalePrice: number; changedPrice: number; lastPriceAt: string | null };
+  sources: { total: number; stale: number; changed: number };
 }
 
 export function getBrief(scope: { market: string; place: string }): Promise<ResearchBrief> {

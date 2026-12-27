@@ -206,6 +206,8 @@ export const DB_ACTIONS = [
   "evidence-source-save",
   "evidence-link-save",
   "evidence-link-delete",
+  "page-changes",
+  "page-change-review",
   "solution-brief-provenance",
   "solution-brief-link-proposal",
   "solution-features-page",

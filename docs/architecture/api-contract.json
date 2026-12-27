@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T19:38:56.348Z",
+  "generatedAt": "2026-12-27T20:25:20.927Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1994,6 +1994,26 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "page-changes",
+      "handler": "pageChanges",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "page-change-review",
+      "handler": "pageChangeReview",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "solution-brief-provenance",

@@ -849,6 +849,8 @@
     "priceAmount": "القيمة",
     "pricePeriod": "الدورة",
     "priceStatus": "حالة التحقق",
+    "pageChanged": "صفحته اتغيرت",
+    "pageGone": "صفحته اتشالت",
     "classDirect": "منافس مباشر",
     "classIndirect": "منافس غير مباشر",
     "classSubstitute": "بديل",

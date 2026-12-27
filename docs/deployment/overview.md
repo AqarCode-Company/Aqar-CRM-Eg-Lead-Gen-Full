@@ -135,7 +135,7 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 
 `vercel.json` holds the schedules that keep the app moving: `/api/cron/social` daily at 16:00,
 `/api/channels/feed` daily at 03:15 as the floor, and the `channel-sync-retry` schedule that calls the
-same feed route every fifteen minutes. The feed's retry arithmetic is in [channel-sync.md](../modules/channel-sync.md).
+same feed route every fifteen minutes. That route also re-reads the cited pages that are due. The feed's retry arithmetic is in [channel-sync.md](../modules/channel-sync.md).
 
 ## Containers and packages
 

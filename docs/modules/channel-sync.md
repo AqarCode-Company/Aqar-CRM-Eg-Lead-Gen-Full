@@ -58,6 +58,10 @@ Two entries in `vercel.json`, on purpose:
 - `crons` still holds `/api/channels/feed` at `15 3 * * *`. It is the floor: if the schedule stops
   firing, the feed is still pulled once a day.
 
+The same clock then opens the cited pages that are due again (`rereadDuePages` in
+`api/_lib/pageRereads.ts`, BR-56), after the calendars and in at most a minute. If that part fails, the
+answer carries `"pages": null` and the calendars are not affected.
+
 Both halves of the route are guarded by `CRON_SECRET`: Vercel sends it as
 `Authorization: Bearer $CRON_SECRET` on a cron or a schedule invocation, and a request with no token
 and no matching header is a 401.

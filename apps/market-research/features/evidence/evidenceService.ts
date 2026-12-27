@@ -31,6 +31,9 @@ export interface EvidenceSource {
   createdAt: string;
   updatedAt: string;
   citationCount: number;
+  /** Set while the page shows other figures than when a person last looked. */
+  pageChangedAt?: string | null;
+  pageError?: 'gone' | 'refused' | 'no_answer' | null;
   citations: EvidenceCitation[];
 }
 
@@ -102,4 +105,22 @@ export async function citeEvidence(input: EvidenceLinkInput): Promise<{ alreadyL
 
 export async function withdrawCitation(id: string): Promise<void> {
   await callApi('evidence-link-delete', { id });
+}
+
+/** A cited page whose figures moved, with what left it, what came, and the records that cite it. */
+export interface ChangedPage {
+  url: string;
+  changedAt: string;
+  before: string[];
+  now: string[];
+  records: { kind: 'price' | 'source'; name: string | null; competitorId: string | null }[];
+}
+
+export async function listPageChanges(): Promise<ChangedPage[]> {
+  const result = await callApi<{ pages?: ChangedPage[] }>('page-changes', {});
+  return result.pages ?? [];
+}
+
+export async function reviewPageChange(url: string): Promise<void> {
+  await callApi('page-change-review', { url });
 }

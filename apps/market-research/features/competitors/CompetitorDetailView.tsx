@@ -1,4 +1,5 @@
 'use client';
+import Link from 'next/link';
 import { useEffect, useMemo, useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 import { fetchCompanyCard } from '@aqar/api-client';
@@ -567,7 +568,7 @@ export function CompetitorDetailView({
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border)]">
-              {detail.pricingObservations.map((row) => (
+              {detail.pricingObservations.map((row, index, rows) => (
                 <tr key={row.id}>
                   <td >
                     {row.packageName ?? '—'}
@@ -601,6 +602,13 @@ export function CompetitorDetailView({
                   </td>
                   <td className="whitespace-nowrap text-[var(--muted-foreground)]">
                     {verifLabel(row.verificationStatus)}
+                    {/* Newest first: an older price of the same package is history, and its page has moved on. */}
+                    {(row.pageChanged || row.pageGone) &&
+                      !rows.slice(0, index).some((newer) => newer.packageName === row.packageName && newer.sourceUrl === row.sourceUrl) && (
+                        <StatusText tone="warning">
+                          <Link href="/evidence">{t(row.pageChanged ? 'competitors.pageChanged' : 'competitors.pageGone')}</Link>
+                        </StatusText>
+                      )}
                   </td>
                 </tr>
               ))}

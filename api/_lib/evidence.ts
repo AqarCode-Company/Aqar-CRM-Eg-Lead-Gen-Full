@@ -133,6 +133,8 @@ interface SourceRow {
   fetched_at: Date | null;
   created_at: Date;
   updated_at: Date;
+  page_changed_at?: Date | null;
+  page_error?: string | null;
   citation_count?: string;
 }
 
@@ -157,6 +159,8 @@ function toSource(row: SourceRow, citations: CitationRow[]) {
     fetchedAt: row.fetched_at,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
+    pageChangedAt: row.page_changed_at ?? null,
+    pageError: row.page_error ?? null,
     citationCount: Number(row.citation_count ?? citations.length),
     citations: citations.map((citation) => ({
       id: citation.id,
@@ -231,7 +235,7 @@ export async function evidenceLibraryPage(user: AuthUser, body: unknown): Promis
   const [sources, summary, byType] = await Promise.all([
     pool.query<SourceRow>(
       `select s.id, s.url, s.title, s.source_type, s.publisher, s.notes, s.fetched_at,
-              s.created_at, s.updated_at,
+              s.created_at, s.updated_at, s.page_changed_at, s.page_error,
               (select count(*) from crm.competitor_evidence_links c
                 where c.workspace_id = s.workspace_id and c.source_id = s.id) as citation_count
          from crm.evidence_sources s
@@ -332,6 +336,13 @@ export async function evidenceSourceSave(user: AuthUser, body: unknown): Promise
     if (has('sourceType')) push('source_type', sourceType || null);
     if (has('fetchedAt')) push('fetched_at', fetched.iso);
     if (!assignments.length) return fail(400, 'No source fields were supplied.', 'no_fields');
+    const changedFields = assignments.map((assignment) => assignment.split(' = ')[0]);
+    // Another address is another page: what the old one showed says nothing about it.
+    if (has('url')) {
+      for (const column of ['page_figures', 'page_figures_now', 'page_checked_at', 'page_changed_at', 'page_error']) {
+        assignments.push(`${column} = case when url = $${values.indexOf(url) + 1} then ${column} end`);
+      }
+    }
     assignments.push('updated_at = now()');
 
     const updated = await pool.query<SourceRow>(
@@ -348,10 +359,7 @@ export async function evidenceSourceSave(user: AuthUser, body: unknown): Promise
                 'evidence_sources', u.id, null,
                 jsonb_build_object('url', u.url, 'title', u.title, 'sourceType', u.source_type,
                                    'publisher', u.publisher, 'fetchedAt', u.fetched_at),
-                array[${assignments
-                  .filter((assignment) => assignment !== 'updated_at = now()')
-                  .map((assignment) => `'${assignment.split(' = ')[0]}'`)
-                  .join(', ')}]
+                array[${changedFields.map((field) => `'${field}'`).join(', ')}]
            from updated u
          returning id
        )

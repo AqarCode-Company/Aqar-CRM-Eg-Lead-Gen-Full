@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { getDbPool } from '../_lib/db.js';
 import { toIcs } from '../_lib/channelSync.js';
 import { syncStaleFeeds } from '../_lib/channelFeeds.js';
+import { rereadDuePages } from '../_lib/pageRereads.js';
 import { sendJson } from '../_lib/http.js';
 import { safeEqual } from '../_lib/secretBox.js';
 
@@ -17,7 +18,9 @@ import { safeEqual } from '../_lib/secretBox.js';
  * The same function carries the scheduled pull, because the deployment has a fixed budget of
  * twelve functions and the two halves are one feature: a call with no token but with
  * `Authorization: Bearer $CRON_SECRET` reads every stale inbound calendar and answers with a
- * summary. Without that header a call with no token is a 401 and nothing else.
+ * summary. Without that header a call with no token is a 401 and nothing else. The same clock reads
+ * the cited pages that are due again (`pageRereads.ts`), after the calendars, because a calendar that
+ * is late can double-book a room and a page that is late cannot.
  */
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
   const url = new URL(req.url ?? '/', 'https://placeholder.local');
@@ -75,7 +78,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
   }
 }
 
-/** The cron half: pull every calendar that is missing or stale, and say what happened. */
+/** The cron half: pull every calendar that is missing or stale, read the pages that are due, and say what happened. */
 async function runScheduledSync(req: IncomingMessage, res: ServerResponse) {
   const method = (req.method ?? 'GET').toUpperCase();
   if (method !== 'GET' && method !== 'POST') {
@@ -90,7 +93,11 @@ async function runScheduledSync(req: IncomingMessage, res: ServerResponse) {
   }
   try {
     const summary = await syncStaleFeeds();
-    sendJson(res, 200, summary);
+    const pages = await rereadDuePages().catch((error: unknown) => {
+      console.error('page re-reads failed', error instanceof Error ? error.name : 'unknown');
+      return null;
+    });
+    sendJson(res, 200, { ...summary, pages });
   } catch {
     sendJson(res, 503, { error: 'Channel sync is unavailable.' });
   }

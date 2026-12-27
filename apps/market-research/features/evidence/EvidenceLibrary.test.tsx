@@ -22,11 +22,18 @@ const collections: Record<string, Array<{ id: string; data: Record<string, unkno
   competitorPricingObservations: [{ id: 'p-1', data: { competitorId: 'c-1', packageName: 'Gold' } }],
 };
 let sources = [source];
+const changed = {
+  url: 'https://example.com/prices', changedAt: '2026-12-27T01:00:00Z', before: ['12000 EGP'], now: ['14500 EGP'],
+  records: [{ kind: 'price', name: 'Booking Agency · Gold', competitorId: 'c-1' }],
+};
+let changes: Array<typeof changed> = [];
 
 beforeEach(() => {
   sources = [source];
+  changes = [];
   callApi.mockReset().mockImplementation(async (action: string, body: { collection?: string }) => {
     if (action === 'evidence-library-page') return { sources, summary: { sources: sources.length } };
+    if (action === 'page-changes') return { pages: changes };
     if (action === 'query') return { docs: collections[body.collection ?? ''] ?? [] };
     return { alreadyLinked: false };
   });
@@ -55,6 +62,27 @@ describe('the evidence library', () => {
     await waitFor(() =>
       expect(callApi).toHaveBeenCalledWith('evidence-link-save', { sourceId: 'src-1', entityType: 'pricing', entityId: 'p-1', capabilityKey: undefined }),
     );
+  });
+
+  it('shows a page whose figures moved, and drops it once it was checked', async () => {
+    changes = [changed];
+    open('en');
+    expect(await screen.findByText('12,000 EGP')).toBeTruthy();
+    expect(screen.getByText('14,500 EGP')).toBeTruthy();
+    expect(screen.getByRole('link', { name: 'Booking Agency · Gold' }).getAttribute('href')).toContain('/competitors/c-1');
+    fireEvent.click(screen.getByRole('button', { name: 'I checked it' }));
+    await waitFor(() => expect(callApi).toHaveBeenCalledWith('page-change-review', { url: changed.url }));
+    await waitFor(() => expect(screen.queryByText('Pages that changed')).toBeNull());
+  });
+
+  it('keeps the page on the list when the review was refused', async () => {
+    changes = [changed];
+    open('en');
+    const check = await screen.findByRole('button', { name: 'I checked it' });
+    callApi.mockRejectedValueOnce(new Error('refused'));
+    fireEvent.click(check);
+    await waitFor(() => expect(callApi).toHaveBeenCalledWith('page-change-review', { url: changed.url }));
+    expect(await screen.findByText('14,500 EGP')).toBeTruthy();
   });
 
   it('shows the source type in Arabic, not the stored value', async () => {

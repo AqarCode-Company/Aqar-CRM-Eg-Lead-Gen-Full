@@ -103,6 +103,8 @@ flowchart TD
   I --> J[Recompute bucket / overview]
 ```
 
+A stage change moves the company and its opportunities together, except opportunities already won: those keep their stage and status, and are changed from the opportunities screen only.
+
 **Design note:** prospect buckets are a qualification view over stage codes. They should not be mistaken for an independent CRM entity or the proposed universal Workflow Engine.
 
 ## 4. Spreadsheet and bulk-import workflow

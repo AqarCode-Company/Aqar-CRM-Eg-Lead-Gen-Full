@@ -74,6 +74,46 @@ test.describe('crm-sales prospects journey', () => {
     expect(squeezed, 'panels shorter than what they hold').toEqual([]);
   });
 
+  test('excluding a client closes the deal in play and keeps the won one', async ({ page }) => {
+    // One won deal and one still open, on the same company.
+    await query(
+      `update crm.opportunities o
+          set stage_code = 'won', status = 'won',
+              stage_id = (select s.id from crm.pipeline_stages s
+                           where s.workspace_id = o.workspace_id and s.sector_id = o.sector_id and s.code = 'won')
+        where o.company_id = $1 and o.workspace_id = $2`,
+      [companyId, APP.workspaceId],
+    );
+    await query(
+      `insert into crm.opportunities (id, workspace_id, company_id, sector_id, title, stage_code, stage_id, status)
+       select 'e2e-open-deal', c.workspace_id, c.id, c.sector_id, 'Second deal', s.code, s.id, 'open'
+         from crm.companies c
+         join crm.pipeline_stages s
+           on s.workspace_id = c.workspace_id and s.sector_id = c.sector_id and s.code = 'qualified'
+        where c.id = $1 and c.workspace_id = $2`,
+      [companyId, APP.workspaceId],
+    );
+
+    await openSignedIn(page, APP, '/prospects');
+    const row = page.getByRole('row').filter({ hasText: HOTEL });
+    await choose(page, row.getByRole('combobox'), 'مستبعد');
+
+    const deals = () =>
+      query(
+        `select o.status, o.stage_code, s.code as stage
+           from crm.opportunities o
+           left join crm.pipeline_stages s on s.id = o.stage_id and s.workspace_id = o.workspace_id
+          where o.company_id = $1 and o.workspace_id = $2 order by o.status`,
+        [companyId, APP.workspaceId],
+      );
+    await expect.poll(deals).toEqual([
+      { status: 'lost', stage_code: 'lost', stage: 'lost' },
+      { status: 'won', stage_code: 'won', stage: 'won' },
+    ]);
+    const [company] = await query('select current_stage_code from crm.companies where id = $1', [companyId]);
+    expect(company.current_stage_code).toBe('lost');
+  });
+
   test('says so when the list cannot be read', async ({ page }) => {
     await openSignedIn(page, APP, '/prospects');
     await expect(page.getByRole('row').filter({ hasText: HOTEL })).toBeVisible();

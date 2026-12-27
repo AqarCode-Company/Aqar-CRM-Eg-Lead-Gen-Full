@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '@aqar/i18n';
 
 /**
  * The reminders bell belongs to the account that fetched it.
@@ -61,9 +62,11 @@ function bellLabel(): string {
 
 function renderShell() {
   return render(
-    <AppShellHost initialLocale="en">
-      <div>page</div>
-    </AppShellHost>,
+    <I18nProvider initialLocale="en">
+      <AppShellHost>
+        <div>page</div>
+      </AppShellHost>
+    </I18nProvider>,
   );
 }
 
@@ -91,9 +94,11 @@ describe('the reminders bell across an identity change', () => {
     mocks.fetchWorkspaceReminders.mockReturnValue(new Promise(() => {}));
     mocks.auth.current = { uid: 'ws-b', email: 'b@example.test', displayName: 'B' };
     rerender(
-      <AppShellHost initialLocale="en">
-        <div>page</div>
-      </AppShellHost>,
+      <I18nProvider initialLocale="en">
+        <AppShellHost>
+          <div>page</div>
+        </AppShellHost>
+      </I18nProvider>,
     );
 
     await waitFor(() => expect(bellLabel()).toMatch(/: 0$/));
@@ -108,9 +113,11 @@ describe('the reminders bell across an identity change', () => {
     mocks.fetchWorkspaceReminders.mockRejectedValue(new Error('offline'));
     mocks.auth.current = { uid: 'ws-b', email: 'b@example.test', displayName: 'B' };
     rerender(
-      <AppShellHost initialLocale="en">
-        <div>page</div>
-      </AppShellHost>,
+      <I18nProvider initialLocale="en">
+        <AppShellHost>
+          <div>page</div>
+        </AppShellHost>
+      </I18nProvider>,
     );
 
     await waitFor(() => expect(bellLabel()).toMatch(/: 0$/));

@@ -28,7 +28,6 @@ const ALLOWED: Record<string, string> = {
   'packages/ui/src/auth/AuthShell.tsx': 'the sign-in screen, which renders outside the shell',
   'packages/ui/src/shell/SignedOutFrame.tsx':
     'the frame the shell steps aside into, so a signed-out protected route still has one main',
-  'apps/venture-studio/app/venture-studio-home.tsx': 'venture-studio home renders without the shell',
   'apps/venture-studio/app/providers.tsx': 'the runtime status screen renders without the shell',
 };
 

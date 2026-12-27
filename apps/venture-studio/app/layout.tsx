@@ -27,7 +27,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         />
       </head>
       <body>
-        <AppProviders initialLocale={locale}>{children}</AppProviders>
+        <AppProviders initialLocale={locale} localeRecorded={store.has('locale')}>{children}</AppProviders>
       </body>
     </html>
   );

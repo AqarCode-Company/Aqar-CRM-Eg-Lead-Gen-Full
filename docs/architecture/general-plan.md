@@ -604,8 +604,8 @@ Start with Phase 0. Inspect the actual repository before changing anything. Then
 
 What changed since the section below, which is kept as the record of 2026-12-24. The per-row evidence is in [execution-backlog.md](./execution-backlog.md).
 
-- **Applications.** All seven have a live host (`packages/ui/src/shell/apps.ts`), each from its own Vercel project. That is not what D-009 decided, and the owner has not yet said which one stands. [deployment/overview.md](../deployment/overview.md) describes what runs.
-- **Database.** The ledger runs to 0054 and production has applied all of it (`db-migrations.yml` run 52041686006).
+- **Applications.** All seven have a live host (`packages/ui/src/shell/apps.ts`), each from its own Vercel project. That is not what D-009 decided. It is kept until the owner says otherwise (D-017, proposed). [deployment/overview.md](../deployment/overview.md) describes what runs.
+- **Database.** The ledger runs to 0055 and production has applied all of it (`db-migrations.yml` run 52046736098).
 - **Phase 3.** Idea evaluation, history and attachments (0044), the evidence library, and the research cycle (0053) with its report are on `main`.
 - **Phase 4.** The solution workspace, features, blueprint, versions and alternatives, the commercial catalogue and internal approval are on `main` (0045 to 0050). Proposal templates and the client's acceptance page followed (0055, D-016).
 - **Phase 6.** Handover from a won opportunity, onboarding (0052) and project documents are on `main`.

@@ -15,7 +15,7 @@
 
 ## What runs today (2026-12-27)
 
-This section describes the running deployment. The one after it is the decision of 2026-12-22 (D-009), which the running deployment does not follow: there is one Vercel project per application. The owner has not yet said which of the two stands, so neither is presented here as settled.
+This section describes the running deployment. The one after it is the decision of 2026-12-22 (D-009), which the running deployment does not follow: there is one Vercel project per application. The running shape is kept until the owner says otherwise ([D-017](../decisions/decision-log.md), proposed).
 
 | Vercel project | Serves | Root Directory |
 | --- | --- | --- |

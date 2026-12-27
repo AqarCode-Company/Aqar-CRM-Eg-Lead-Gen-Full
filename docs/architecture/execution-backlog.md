@@ -200,7 +200,7 @@ Moves Phase 8 (9 criteria). The first three rows wait on DEC-02; the last six ca
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-59 | Section 11: "Each application must have an independent deployment configuration", read under D-009 as one deployed application | Partly (2026-12-27) | Every app has its own `vercel.json` and Vercel project, which is what section 11 asked for and not what D-009 decided. The owner has to settle which one stands. See "What runs today" in `docs/deployment/overview.md` | See the evidence | DEC-02 | one file, one app dir |
+| B-59 | Section 11: "Each application must have an independent deployment configuration", read under D-009 as one deployed application | Partly (2026-12-27) | Every app has its own `vercel.json` and Vercel project, which is what section 11 asked for and not what D-009 decided. The running shape is kept for now (D-017, proposed), and the row closes when the owner confirms it. See "What runs today" in `docs/deployment/overview.md` | See the evidence | DEC-02 | one file, one app dir |
 | B-62 | Section 11: "preview deployments" | Met (2026-12-27) | No previews, on purpose, with the reason in `docs/deployment/overview.md` | Done | DEC-02 | in B-59 |
 | B-63 | Section 11: "production deployments" | Partly (2026-12-27) | All seven apps have a live production host. The latest `main` is not on them yet because the daily deployment limit was reached on this date | See the evidence | DEC-02 | in B-59 |
 | B-64 | Section 11: "smoke tests" | Met (2026-12-27) | `scripts/smoke-deployed.mjs`, run every six hours by `.github/workflows/smoke-deployed.yml` | Done | none | one script, one workflow step |

@@ -30,7 +30,7 @@ import {
 import { formatDateOnly, formatNumber } from '@aqar/ui/formatting';
 import { stageLabel } from '../crm/stageLabels';
 import { resolveCompanyLocation } from '../crm/location';
-import { buildTelUrl, buildWhatsAppUrl } from '../crm/phone';
+import { buildTelUrl, buildWhatsAppUrl } from '@aqar/shared-utils';
 import {
   bulkArchiveCompanies,
   bulkUpdateCompanyStage,

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./db-actions": "./src/db-actions.ts"
+    "./db-actions": "./src/db-actions.ts",
+    "./website-pricing": "./src/website-pricing.ts"
   }
 }

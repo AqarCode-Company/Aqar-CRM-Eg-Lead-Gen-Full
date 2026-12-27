@@ -18,7 +18,6 @@ import { pathToFileURL } from 'node:url';
 
 /** Files that must be identical wherever they exist. */
 const TRACKED = [
-  'phone.ts',
   'location.ts',
   'export-utils.ts',
   'firestoreErrors.ts',
@@ -33,9 +32,6 @@ const EXEMPT = {
   // The server's slice of the same helper: it wraps the admin SDK, so it is not a copy of the
   // browser one and cannot be held byte-identical to it.
   'src/services/firestoreHelpers.ts': 'the server slice wraps the admin SDK, not the client SDK',
-  // The app copies re-export the shared package; the root app still carries the local
-  // implementation it had before the extraction, so the two are not copies of one file.
-  'src/lib/phone.ts': 'the root app carries the pre-extraction implementation; the apps re-export @aqar/shared-utils',
 };
 
 /**

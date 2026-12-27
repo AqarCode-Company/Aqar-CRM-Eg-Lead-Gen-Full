@@ -1,5 +1,5 @@
 import { KIT } from './websitesData';
-import type { WebsiteAddon, WebsitePlan } from './types';
+import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 
 /**
  * One pricing function, and the only place a quote number is calculated.

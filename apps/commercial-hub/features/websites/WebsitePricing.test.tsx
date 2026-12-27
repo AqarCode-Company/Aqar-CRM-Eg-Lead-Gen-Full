@@ -9,7 +9,7 @@ vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) 
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: auth.uid ? { uid: auth.uid } : null }) }));
 
 import { PlanForm, WebsitePricing } from './WebsitePricing';
-import type { EditableWebsitePlan } from './types';
+import type { EditableWebsitePlan } from '@aqar/contracts/website-pricing';
 
 /** 'design' is the plan the editor opens on. */
 const plan = (version: number, priceEgp: number): EditableWebsitePlan => ({

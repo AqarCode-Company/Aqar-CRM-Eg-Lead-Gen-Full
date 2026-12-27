@@ -11,7 +11,7 @@ vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: auth.uid } }) }));
 vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en' }) }));
 
 import { AddonForm, WebsiteAddonsEditor } from './WebsiteAddonsEditor';
-import type { EditableWebsiteAddon } from './types';
+import type { EditableWebsiteAddon } from '@aqar/contracts/website-pricing';
 
 const addon = {
   id: 'extra-page',

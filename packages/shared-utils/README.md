@@ -12,10 +12,8 @@ digit normalisation, search matching, phone formatting, request sequencing, sele
 `buildSearchTokens`, `matchesNormalizedQuery`, `normalizeArabicText`, `normalizeDigits`,
 `AppError`, `ConflictAppError`, `NotFoundAppError`, `ValidationAppError`, `formatAppError`,
 `AppErrorCode`, `createAbortableRequestController`, `createRequestSequenceGuard`,
+`normalizePhoneNumber`, `buildWhatsAppUrl`, `buildTelUrl`, `extractPhoneCandidates`,
 `capabilityLabel`, `competitorLabel`, `humanizeKey`, `filterSelectOptions`, `selectOptionMatches`.
-
-`src/phone.ts` holds the phone helpers (`normalizePhoneNumber`, `buildWhatsAppUrl`, `buildTelUrl`,
-`extractPhoneCandidates`) and is imported by path, not through the barrel.
 
 ## How an app consumes it
 

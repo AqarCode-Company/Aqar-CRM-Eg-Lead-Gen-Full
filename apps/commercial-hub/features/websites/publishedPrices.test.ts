@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import kit from '../features/websites/data/kit.export.json';
-import { publishedTierFloors, publishedVat } from './websitePricing';
+import kit from './data/kit.export.json';
+import { publishedTierFloors, publishedVat } from '@aqar/contracts/website-pricing';
 
 /**
  * The API's copy of the published prices is the kit's copy.

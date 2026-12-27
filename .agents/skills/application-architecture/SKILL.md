@@ -72,7 +72,7 @@ Two checks, covering two different edges.
 grep -rn "from '\.\./\.\./src\|from '@/" api/ server.ts
 ```
 
-A pass is a short list, not an empty one: today the only hits are `api/_lib/websiteAddons.ts` and its integration test importing `src/types/websitePricing`, a types module with one helper and no server behaviour. Any other hit is a finding, and a hit that reaches a component, a hook or a service module is a defect whatever else it does. Run it before and after a change that moves code across that edge, and quote the output rather than saying the direction is intact.
+A pass is an empty list: the website pricing types the API used to take from `src/` live in `packages/contracts/src/website-pricing.ts`, which `api/` imports by relative path. Any hit is a finding, and a hit that reaches a component, a hook or a service module is a defect whatever else it does. Run it before and after a change that moves code across that edge, and quote the output rather than saying the direction is intact.
 
 ## The modular-monolith exit criteria
 

@@ -6,7 +6,7 @@ import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { dateInputInTimezone, dateTimeInTimezoneToUtc } from '../activities/timezone';
-import { normalizePhoneNumber } from '../crm/phone';
+import { normalizePhoneNumber } from '@aqar/shared-utils';
 import {
   createCompany,
   findPotentialDuplicates,

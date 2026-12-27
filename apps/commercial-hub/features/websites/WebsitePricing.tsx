@@ -9,7 +9,7 @@ import { useI18n } from '@aqar/i18n';
 import { formatDateTime } from '@aqar/ui/formatting';
 import { callApi } from '@aqar/api-client';
 import { WebsiteAddonsEditor } from './WebsiteAddonsEditor';
-import type { EditableWebsitePlan, WebsitePlanFields, WebsitePlanId, WebsitePricingChange } from './types';
+import type { EditableWebsitePlan, WebsitePlanFields, WebsitePlanId, WebsitePricingChange } from '@aqar/contracts/website-pricing';
 
 const words = {
   en: {

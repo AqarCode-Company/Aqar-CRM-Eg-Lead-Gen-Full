@@ -14,7 +14,7 @@ import { formatAppError } from '@aqar/shared-utils';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { buildContactExportRows, exportRowsToCsv } from '../crm/export-utils';
 import { formatNumber, formatVisibleOfTotal } from '@aqar/ui/formatting';
-import { buildTelUrl, buildWhatsAppUrl } from '../crm/phone';
+import { buildTelUrl, buildWhatsAppUrl } from '@aqar/shared-utils';
 import { listContactsPage } from '../crm/crmService';
 import type { Contact } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';

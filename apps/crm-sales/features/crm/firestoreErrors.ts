@@ -61,6 +61,9 @@ export function handleFirestoreError(
   operationType: OperationType,
   path: string | null,
 ): never {
+  // A caller that cancelled its own request has not failed. It is passed on as it came: not logged as
+  // an error, and not marked as a data-layer failure, which would let it blank a route.
+  if (typeof error === 'object' && error !== null && (error as { name?: unknown }).name === 'AbortError') throw error;
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
     authInfo: { providerInfo: [] },

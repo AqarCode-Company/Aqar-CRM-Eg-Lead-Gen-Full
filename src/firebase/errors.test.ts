@@ -77,4 +77,17 @@ describe('handleFirestoreError', () => {
     const en = formatAppError(thrown, 'en');
     expect(en).not.toContain('{');
   });
+
+  it('passes a cancelled request on untouched, without logging it as a failure', () => {
+    const aborted = new DOMException('signal is aborted without reason', 'AbortError');
+    let thrown: unknown;
+    try {
+      handleFirestoreError(aborted, OperationType.LIST, 'workspaces/x/companies');
+    } catch (error) {
+      thrown = error;
+    }
+
+    expect(thrown).toBe(aborted);
+    expect(console.error).not.toHaveBeenCalled();
+  });
 });

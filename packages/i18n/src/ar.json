@@ -159,6 +159,24 @@
         "idea_convert": "تحويل إلى فرصة",
         "idea_evaluated": "تقييم الفكرة",
         "attachment_uploaded": "إضافة مرفق"
+      },
+      "change": "من {from} إلى {to}",
+      "fields": {
+        "status": "الحالة",
+        "impact": "الأثر",
+        "confidence": "الثقة",
+        "effort": "الجهد",
+        "sector": "القطاع",
+        "notes": "ملاحظات التقييم",
+        "attachment": "المرفق",
+        "convertedTo": "محوّلة إلى",
+        "reason": "السبب",
+        "validationNotes": "ملاحظات التحقق"
+      },
+      "convertedTypes": {
+        "research_project": "مشروع بحث",
+        "solution": "حل",
+        "opportunity": "فرصة"
       }
     },
     "attachments": {

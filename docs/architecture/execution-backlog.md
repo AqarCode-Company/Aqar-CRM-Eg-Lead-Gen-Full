@@ -199,7 +199,7 @@ Moves Phase 8 (9 criteria). The first three rows wait on DEC-02; the last six ca
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
 | B-59 | Section 11: "Each application must have an independent deployment configuration", read under D-009 as one deployed application | Not met | `vercel.json` builds `pnpm run build` to `dist`, which is the legacy `src/`; no app has a `vercel.json`, a `Dockerfile` or an env file except `apps/market-research/.env.example` | The switchover commit: `vercel.json` `buildCommand` and `outputDirectory` point at the chosen app, and its `crons` and `rewrites` move into that app's directory | DEC-02 | one file, one app dir |
-| B-62 | Section 11: "preview deployments" | Not met | `vercel.json` sets `git.deploymentEnabled` to `{"*": false, "main": true}` | Part of the switchover, or a deliberate recorded "no previews" | DEC-02 | in B-59 |
+| B-62 | Section 11: "preview deployments" | Not met | `vercel.json` sets `git.deploymentEnabled` to `{"**": false, "main": true}` | Part of the switchover, or a deliberate recorded "no previews" | DEC-02 | in B-59 |
 | B-63 | Section 11: "production deployments" | Not met | Nothing is deployed. The Vercel free-tier cap is recorded on #354 (2026-12-23) | B-59, then the first deploy of the chosen app | DEC-02 | in B-59 |
 | B-64 | Section 11: "smoke tests" | Not met | None | One script per deployed app: health, then one authenticated route, run from the deploy workflow | none | one script, one workflow step |
 | B-65 | Section 11: "health checks" | Partly | `api/health.ts` covers the legacy app only | One health route for the deployed app, or the same route extended | none | one route |

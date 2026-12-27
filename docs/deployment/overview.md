@@ -76,7 +76,10 @@ resolve, and that the `channel-sync-retry` schedule fires. Until that is proved 
 Hobby allows 100 deployments per 86400 seconds; Pro allows 6000 per 86400 seconds. These are Vercel's published daily deployment limits, checked 2026-12-22 ([Vercel Limits](https://vercel.com/docs/limits)). The 86400-second duration is the enforced window, not a calendar-day reset. The rules that follow:
 
 - Production deployments come from `main` only. `vercel.json` already carries
-  `git.deploymentEnabled` with `"*": false, "main": true`, which is this rule in configuration.
+  `git.deploymentEnabled` with `"**": false, "main": true`, which is this rule in configuration, and so
+  does every `apps/*/vercel.json`, because a project reads the file in its own Root Directory. The
+  pattern is `**` and not `*`: Vercel matches with minimatch, where `*` stops at a slash and lets a
+  branch named `feat/x` through.
 - Preview deployments stay off for branches. A preview is worth a slot only when it is the thing
   being reviewed, and CI already builds and verifies the change.
 - A push that touches no code uses an Ignored Build Step to avoid running the build for identical
@@ -137,7 +140,7 @@ database suites, and the production build. Vercel builds and deploys. Do not cre
 commit has to carry every block into `apps/crm-sales/vercel.json`: filtered monorepo-root `buildCommand` (`cd ../.. && pnpm --filter @aqar/crm-sales build`), `outputDirectory` set to `.next` (never legacy Vite `dist`), and the existing `rewrites`, `headers`, `crons`, `schedules` and `git.deploymentEnabled`, or the deployment
 loses its schedules, its `/api` routing and its deployment gate. Two of those are easy to miss because they do not
 look like routing: `schedules` carries the fifteen-minute `channel-sync-retry` invocation of `/api/channels/feed`
-(the daily cron is only the floor), and `git.deploymentEnabled` (`"*": false, "main": true`) is what keeps
+(the daily cron is only the floor), and `git.deploymentEnabled` (`"**": false, "main": true`) is what keeps
 deployments to `main` alone. Dropping either removes the retry loop or opens every branch to a deployment. Moving them is part of the switchover,
 not a later cleanup.
 

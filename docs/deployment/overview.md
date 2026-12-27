@@ -44,7 +44,7 @@ It also opens every application on the one address and compares their Firebase p
 
 1. **The application.** In Vercel, open the project, Deployments, and promote the last good deployment. It is immediate and needs no build, so it also works when the daily limit is used up. Then revert the commit on `main`, or the next push brings the fault back.
 2. **The API** is its own project, `aqar-api`. Roll it back separately. An older API may not know an action a newer application calls, so go back to one commit on both.
-3. **The database** is not rolled back with the code. Migrations are written so that the previous code still runs after them, and leaving one in place is the normal answer. If it has to go, each file has a `.down.sql` beside it. Read what it drops first: a down that removes a table removes its rows. Take a Neon snapshot before running it, then run it by hand, because `db-migrations.yml` only goes forward. [backup-restore.md](../database/backup-restore.md) covers restoring a snapshot.
+3. **The database** is not rolled back with the code. Migrations are written so that the previous code still runs after them, and leaving one in place is the normal answer. If it has to go, each file has a `.down.sql` beside it. Read what it drops first: a down that removes a table removes its rows. Take a Neon snapshot before running it, then run it by hand with `psql -1 -v ON_ERROR_STOP=1 -f <file>`, because `db-migrations.yml` only goes forward and the file opens no transaction of its own: without `-1` a failure halfway leaves half of it applied. [backup-restore.md](../database/backup-restore.md) covers restoring a snapshot.
 
 These steps have not been rehearsed on production.
 

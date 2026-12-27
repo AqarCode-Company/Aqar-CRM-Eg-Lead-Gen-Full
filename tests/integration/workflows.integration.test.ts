@@ -188,6 +188,33 @@ integration('workspace workflow foundation (PostgreSQL)', () => {
     expect(snapshot.runs.filter((stageRun) => stageRun.status === 'active')).toHaveLength(1);
     expect(snapshot.events.filter((event) => event.eventType === 'transitioned')).toHaveLength(1);
   });
+
+  it('lists every started workflow by status, with the stage it waits in, for its own workspace only', async () => {
+    const seed = (await call('workflow-validation-template', {})).body as { versionId: string };
+    const start = async (title: string) => ((await call('workflow-start', {
+      templateVersionId: seed.versionId, title, idempotencyKey: `list-${run}-${title}`,
+    })).body as { instance: { id: string; version: number } }).instance;
+    const kept = await start('kept-open');
+    const dropped = await start('dropped-one');
+    await call('workflow-control', {
+      instanceId: dropped.id, operation: 'cancel', expectedVersion: dropped.version, idempotencyKey: `cancel-${run}-01`,
+    });
+
+    const list = async (payload: Record<string, unknown>, workspaceId = workspace) =>
+      (await call('workflow-instance-page', payload, workspaceId)).body as {
+        instances: Array<Record<string, unknown>>; hasMore: boolean; counts: Record<string, number>;
+      };
+    const open = await list({});
+    expect(open.instances).toContainEqual(expect.objectContaining({
+      id: kept.id, title: 'kept-open', status: 'active', stageName: expect.any(String), awaitingApproval: false,
+    }));
+    expect(open.instances.map((item) => item.id)).not.toContain(dropped.id);
+    expect((await list({ status: 'cancelled' })).instances.map((item) => item.id)).toContain(dropped.id);
+    expect(await list({ status: 'all', limit: 1 })).toMatchObject({ hasMore: true, instances: [expect.anything()] });
+    expect(open.counts.cancelled).toBeGreaterThanOrEqual(1);
+    expect(await list({ status: 'all' }, otherWorkspace)).toEqual({ instances: [], hasMore: false, counts: {} });
+    expect((await call('workflow-instance-page', { status: 'lost' })).status).toBe(400);
+  });
 });
 
 /**

@@ -274,6 +274,53 @@ async function instanceSnapshot(client: Pool | PoolClient, workspaceId: string, 
     events: events.rows, transitions: transitions.rows };
 }
 
+/** What each list filter means. `open` is the work still to do: running, or paused and waiting. */
+const INSTANCE_FILTERS: Record<string, readonly string[]> = {
+  open: ['active', 'paused'],
+  completed: ['completed'],
+  cancelled: ['cancelled'],
+  all: ['active', 'paused', 'completed', 'cancelled'],
+};
+
+/** Every started workflow, the longest-waiting stage first, so nothing started is ever lost from view. */
+async function listInstances(pool: Pool, workspaceId: string, payload: JsonRecord): Promise<DbApiResult> {
+  const filter = text(payload.status, 20) || 'open';
+  if (!Object.hasOwn(INSTANCE_FILTERS, filter)) throw new WorkflowError(400, 'validation', 'Unsupported workflow status filter.');
+  const requested = Number(payload.limit ?? 50);
+  const limit = Number.isFinite(requested) ? Math.min(200, Math.max(1, Math.floor(requested))) : 50;
+  const [rows, counts] = await Promise.all([
+    pool.query(
+      `select i.id, i.title, i.status, t.name as "templateName", v.version_no as "versionNo",
+              s.name as "stageName", i.started_at as "startedAt", r.entered_at as "stageEnteredAt", r.due_at as "dueAt",
+              exists (select 1 from crm.workflow_approvals a
+                       where a.workspace_id = i.workspace_id and a.stage_run_id = r.id and a.status = 'pending') as "awaitingApproval"
+         from crm.workflow_instances i
+         join crm.workflow_template_versions v on v.workspace_id = i.workspace_id and v.id = i.template_version_id
+         join crm.workflow_templates t on t.workspace_id = v.workspace_id and t.id = v.template_id
+         join crm.workflow_stage_definitions s on s.workspace_id = i.workspace_id
+          and s.template_version_id = i.template_version_id and s.id = i.current_stage_id
+         left join crm.workflow_stage_runs r on r.workspace_id = i.workspace_id
+          and r.workflow_instance_id = i.id and r.status = 'active'
+        where i.workspace_id = $1 and i.status = any($2::text[])
+        order by r.entered_at nulls last, i.started_at desc, i.id
+        limit $3`,
+      [workspaceId, INSTANCE_FILTERS[filter], limit + 1],
+    ),
+    pool.query<{ status: string; count: number }>(
+      'select status, count(*)::int as count from crm.workflow_instances where workspace_id = $1 group by status',
+      [workspaceId],
+    ),
+  ]);
+  return {
+    status: 200,
+    body: {
+      instances: rows.rows.slice(0, limit),
+      hasMore: rows.rows.length > limit,
+      counts: Object.fromEntries(counts.rows.map((row) => [row.status, row.count])),
+    },
+  };
+}
+
 async function createTemplate(pool: Pool, workspaceId: string, payload: JsonRecord): Promise<DbApiResult> {
   const templateKey = key(payload.templateKey);
   const name = text(payload.name, 160);
@@ -954,11 +1001,11 @@ async function reopenWorkflow(pool: Pool, workspaceId: string, payload: JsonReco
 }
 
 /** The workflow actions that only read; every other action is a write and must pass the guard. */
-const WORKFLOW_READ_ACTIONS = new Set(['workflow-template-list', 'workflow-instance-get']);
+const WORKFLOW_READ_ACTIONS = new Set(['workflow-template-list', 'workflow-instance-page', 'workflow-instance-get']);
 
 export async function handleWorkflowAction(pool: Pool, workspaceId: string, action: string, payload: JsonRecord): Promise<DbApiResult> {
   // The demo workspace is read-only, and a workflow action can start work or move a record, so it
-  // asks the shared guard first. The two reads stay open.
+  // asks the shared guard first. The reads stay open.
   if (!WORKFLOW_READ_ACTIONS.has(action)) {
     const readOnly = await assertWritableWorkspace(workspaceId);
     if (readOnly) return readOnly;
@@ -991,6 +1038,8 @@ export async function handleWorkflowAction(pool: Pool, workspaceId: string, acti
         return await assignWorkflow(pool, workspaceId, payload);
       case 'workflow-reopen':
         return await reopenWorkflow(pool, workspaceId, payload);
+      case 'workflow-instance-page':
+        return await listInstances(pool, workspaceId, payload);
       case 'workflow-instance-get': {
         const instanceId = text(payload.instanceId, 80);
         if (!instanceId) throw new WorkflowError(400, 'validation', 'A workflow instance id is required.');

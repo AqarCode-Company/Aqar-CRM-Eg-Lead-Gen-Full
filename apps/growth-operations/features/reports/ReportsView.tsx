@@ -9,6 +9,7 @@ import { createAbortableRequestController, createRequestSequenceGuard } from '@a
 import { formatDateTime } from '@aqar/ui/formatting';
 import { listAuditLogs } from '../crm/crmService';
 import { openApiDocumentUrl } from './apiDocUrl';
+import { OutgoingMessagesPanel } from './OutgoingMessagesPanel';
 import type { AuditLog } from '../crm/types';
 import {
   Card,
@@ -23,7 +24,7 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 export function ReportsView({ timezone }: { timezone: string }) {
   const { user } = useAuth();
   const { t, locale } = useI18n();
-  const [tab, setTab] = useState<'audit' | 'openapi'>('audit');
+  const [tab, setTab] = useState<'audit' | 'messages' | 'openapi'>('audit');
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [openApiJson, setOpenApiJson] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -80,6 +81,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
             onChange={setTab}
             options={[
               { value: 'audit', label: t('reports.auditLogTab') },
+              { value: 'messages', label: t('reports.messagesTab') },
               { value: 'openapi', label: t('reports.apiDocsTab') },
             ]}
           />
@@ -87,7 +89,9 @@ export function ReportsView({ timezone }: { timezone: string }) {
         }
       />
 
-      {loading ? (
+      {tab === 'messages' ? (
+        <OutgoingMessagesPanel timezone={timezone} />
+      ) : loading ? (
         <LoadingState rows={6} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />
@@ -144,14 +148,14 @@ export function ReportsView({ timezone }: { timezone: string }) {
               rel="noopener noreferrer"
               className="text-xs text-[var(--accent-text)] hover:underline"
             >
-              Open Raw JSON
+              {t('reports.openRaw')}
             </a>
           </div>
           <pre
             dir="ltr"
             className="max-h-[var(--dialog-max-block-compact)] crm-code-surface p-[var(--space-4)] text-xs font-mono-tech"
           >
-            {openApiJson || 'OpenAPI spec unavailable'}
+            {openApiJson || t('reports.specUnavailable')}
           </pre>
         </Card>
       )}

@@ -219,6 +219,7 @@
     "groupIntelligence": "استخبارات السوق",
     "competitors": "المنافسون",
     "evidence": "الأدلة",
+    "research": "مشاريع البحث",
     "assistant": "المساعد",
     "campaigns": "الحملات",
     "jobs": "المهام",
@@ -597,7 +598,10 @@
     "actor": "المنفّذ",
     "action": "الإجراء",
     "entity": "الكيان",
-    "changedFields": "الحقول المعدّلة"
+    "changedFields": "الحقول المعدّلة",
+    "messagesTab": "الرسايل الطالعة",
+    "openRaw": "افتح ملف JSON",
+    "specUnavailable": "مستند الـ API مش متاح."
   },
   "settings": {
     "title": "إعدادات النظام",
@@ -1890,6 +1894,40 @@
     "reject": "رفض",
     "fieldRequired": "الحقل ده مطلوب.",
     "fieldNumber": "اكتب رقم صحيح.",
-    "choose": "اختار"
+    "choose": "اختار",
+    "running": "اللي بدأ من سير العمل",
+    "filterLabel": "اعرض",
+    "filterOpen": "المفتوح",
+    "filterCompleted": "المكتمل",
+    "filterCancelled": "الملغي",
+    "filterAll": "الكل",
+    "noneOpen": "مفيش سير عمل مفتوح. ابدأ واحد من نسخة منشورة.",
+    "noneMatching": "مفيش سير عمل بالحالة دي.",
+    "open": "افتح",
+    "stageSince": "في المرحلة دي من {date}",
+    "startedOn": "بدأ {date}",
+    "overdue": "متأخر",
+    "awaitingApproval": "مستني موافقة",
+    "showMore": "اعرض أكتر",
+    "pause": "إيقاف مؤقت",
+    "resume": "استكمال",
+    "cancel": "إلغاء سير العمل",
+    "cancelTitle": "تلغي سير العمل ده؟",
+    "cancelBody": "مرحلته الحالية هتتقفل ومش هيظهر في المفتوح.",
+    "keep": "سيبه",
+    "close": "إغلاق",
+    "back": "رجوع للقائمة",
+    "stages": "المراحل",
+    "statuses": {
+      "draft": "مسودة",
+      "published": "منشورة",
+      "retired": "متقاعدة",
+      "active": "شغال",
+      "paused": "متوقف مؤقتًا",
+      "completed": "مكتمل",
+      "cancelled": "ملغي",
+      "rejected": "مرفوض",
+      "skipped": "اتخطى"
+    }
   }
 }

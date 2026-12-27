@@ -1,10 +1,13 @@
 'use client';
+import { CircleCheck } from 'lucide-react';
+import { EmptyState } from '@aqar/ui/primitives';
+import { DataCard, FactsGrid, RecordItem, RecordList, SectionCard } from '@aqar/ui/workspace';
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { formatDateTime, formatNumber } from '@aqar/ui/formatting';
-import { Card, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
+import { ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { AUTOMATIC_KINDS, automaticCopy, fetchAutomationMonitor, type AutomationMonitor } from './automaticWork';
 
 /** The work that runs on its own: whether each kind is keeping up, and what failed and why. */
@@ -30,34 +33,40 @@ export function AutomaticWorkPanel({ timezone }: { timezone: string }) {
     };
   }, [reload, locale]);
 
-  if (error) return <ErrorState message={error} onRetry={() => setReload((count) => count + 1)} retryLabel={t('common.retry')} />;
+  if (error)
+    return (
+      <ErrorState message={error} onRetry={() => setReload((count) => count + 1)} retryLabel={t('common.retry')} />
+    );
   if (!monitor) return <LoadingState rows={5} />;
 
   const at = (date: string) => formatDateTime(new Date(date), locale, timezone);
   return (
     <div className="crm-page-stack">
-      {AUTOMATIC_KINDS.map((kind) => {
-        const summary = monitor[kind];
-        const words = copy.kinds[kind];
-        return (
-          <Card className="crm-panel" key={kind}>
-            <section className="crm-stack" data-space="loose" aria-label={words.title}>
-              <div className="crm-row" data-justify="between">
-                <h2 className="crm-foundation-title">{words.title}</h2>
-                <Link className="text-xs text-[var(--accent-text)] underline" href={words.href} aria-label={`${copy.open}: ${words.title}`}>
+      <div className="crm-grid-3">
+        {AUTOMATIC_KINDS.map((kind) => {
+          const summary = monitor[kind];
+          const words = copy.kinds[kind];
+          return (
+            <SectionCard
+              key={kind}
+              title={words.title}
+              actions={
+                <Link
+                  className="text-xs text-[var(--accent-text)] underline"
+                  href={words.href}
+                  aria-label={`${copy.open}: ${words.title}`}
+                >
                   {copy.open}
                 </Link>
-              </div>
-              <dl className="crm-row" data-space="relaxed">
-                {([[words.total, summary.total], [copy.late, summary.late], [copy.failed, summary.failed]] as const).map(
-                  ([label, count]) => (
-                    <div key={label}>
-                      <dt className="text-xs text-[var(--muted-foreground)]">{label}</dt>
-                      <dd className="text-lg font-semibold tabular-nums">{formatNumber(count)}</dd>
-                    </div>
-                  ),
-                )}
-              </dl>
+              }
+            >
+              <FactsGrid
+                items={[
+                  { label: words.total, value: formatNumber(summary.total) },
+                  { label: copy.late, value: formatNumber(summary.late) },
+                  { label: copy.failed, value: formatNumber(summary.failed) },
+                ]}
+              />
               <p className="text-xs text-[var(--muted-foreground)]">
                 {[
                   summary.lastSuccessAt ? copy.lastSuccess(at(summary.lastSuccessAt)) : copy.never,
@@ -66,36 +75,36 @@ export function AutomaticWorkPanel({ timezone }: { timezone: string }) {
                   .filter(Boolean)
                   .join(' · ')}
               </p>
-            </section>
-          </Card>
-        );
-      })}
-      <Card className="crm-panel">
-        <section className="crm-stack" data-space="loose" aria-label={copy.problems}>
-          <h2 className="crm-foundation-title">{copy.problems}</h2>
-          {monitor.problems.length === 0 ? (
-            <p className="crm-foundation-text">{copy.noProblems}</p>
-          ) : (
-            <ul className="crm-stack" data-space="loose">
-              {monitor.problems.map((problem) => (
-                <li className="crm-stack" data-space="tight" key={`${problem.kind}-${problem.id}`}>
-                  <div className="crm-row" data-justify="between">
-                    <p className="break-words text-sm font-medium" dir="auto">
-                      {problem.name || copy.kinds[problem.kind].title}
-                    </p>
-                    <StatusText tone="error">{copy.failed}</StatusText>
-                  </div>
-                  <p className="break-words text-xs" dir="auto">{problem.error || copy.noReason}</p>
-                  <p className="text-xs text-[var(--muted-foreground)]">
-                    {[at(problem.at), problem.retryAt ? copy.retry(at(problem.retryAt)) : null].filter(Boolean).join(' · ')}
+            </SectionCard>
+          );
+        })}
+      </div>
+      <DataCard
+        title={copy.problems}
+        description={monitor.hasMore ? copy.more : undefined}
+        count={monitor.problems.length}
+        empty={monitor.problems.length === 0 ? <EmptyState icon={CircleCheck} title={copy.noProblems} /> : null}
+      >
+        <RecordList label={copy.problems}>
+          {monitor.problems.map((problem) => (
+            <RecordItem
+              key={`${problem.kind}-${problem.id}`}
+              title={<bdi>{problem.name || copy.kinds[problem.kind].title}</bdi>}
+              detail={
+                <>
+                  <p dir="auto">{problem.error || copy.noReason}</p>
+                  <p>
+                    {[at(problem.at), problem.retryAt ? copy.retry(at(problem.retryAt)) : null]
+                      .filter(Boolean)
+                      .join(' · ')}
                   </p>
-                </li>
-              ))}
-            </ul>
-          )}
-          {monitor.hasMore && <p className="text-xs text-[var(--muted-foreground)]">{copy.more}</p>}
-        </section>
-      </Card>
+                </>
+              }
+              status={<StatusText tone="error">{copy.failed}</StatusText>}
+            />
+          ))}
+        </RecordList>
+      </DataCard>
     </div>
   );
 }

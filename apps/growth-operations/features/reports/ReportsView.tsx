@@ -1,4 +1,6 @@
 'use client';
+import { DataPagination } from '@aqar/ui/data-workspace';
+import { DataCard, SectionCard, usePagedList } from '@aqar/ui/workspace';
 import { useEffect, useState } from 'react';
 import { FileCode2, Shield } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -11,13 +13,7 @@ import { listAuditLogs } from '../crm/crmService';
 import { openApiDocumentUrl } from './apiDocUrl';
 import { OutgoingMessagesPanel } from './OutgoingMessagesPanel';
 import type { AuditLog } from '../crm/types';
-import {
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  SegmentedControl,
-} from '@aqar/ui/primitives';
+import { EmptyState, ErrorState, LoadingState, SegmentedControl } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 
@@ -49,7 +45,9 @@ export function ReportsView({ timezone }: { timezone: string }) {
     try {
       const [auditItems, apiResp] = await Promise.all([
         listAuditLogs(user.uid, 120, signal),
-        fetch(openApiUrl, { signal }).then((r) => (r.ok ? r.json() : null)).catch(() => null),
+        fetch(openApiUrl, { signal })
+          .then((r) => (r.ok ? r.json() : null))
+          .catch(() => null),
       ]);
       if (!requestGuard.isCurrent(requestId)) return;
       setLogs(auditItems);
@@ -69,6 +67,8 @@ export function ReportsView({ timezone }: { timezone: string }) {
     };
   }, [user?.uid]);
 
+  const { rows, pagination } = usePagedList(logs);
+
   return (
     <div className="crm-page-stack">
       <PageHeader
@@ -76,15 +76,15 @@ export function ReportsView({ timezone }: { timezone: string }) {
         subtitle={t('reports.subtitle')}
         actions={
           <PageHeaderActions>
-          <SegmentedControl
-            value={tab}
-            onChange={setTab}
-            options={[
-              { value: 'audit', label: t('reports.auditLogTab') },
-              { value: 'messages', label: t('reports.messagesTab') },
-              { value: 'openapi', label: t('reports.apiDocsTab') },
-            ]}
-          />
+            <SegmentedControl
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'audit', label: t('reports.auditLogTab') },
+                { value: 'messages', label: t('reports.messagesTab') },
+                { value: 'openapi', label: t('reports.apiDocsTab') },
+              ]}
+            />
           </PageHeaderActions>
         }
       />
@@ -96,34 +96,70 @@ export function ReportsView({ timezone }: { timezone: string }) {
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />
       ) : tab === 'audit' ? (
-        logs.length === 0 ? (
-          <EmptyState icon={Shield} headingLevel={2} title={t('common.noData')} />
-        ) : (
-          <div className="crm-table-workspace">
-          <Card className="crm-table-frame overflow-hidden p-[var(--space-0)]">
+        <>
+          <DataCard
+            title={t('reports.auditLogTab')}
+            count={logs.length}
+            empty={
+              logs.length === 0 ? (
+                <EmptyState icon={Shield} title={t('common.noData')} description={t('reports.auditEmpty')} />
+              ) : null
+            }
+          >
             <Table
               className="text-start text-xs"
-              scroll="compact" containerClassName="rounded-none border-0 shadow-none"
+              scroll="compact"
+              containerClassName="rounded-none border-0 shadow-none"
             >
               <thead>
                 <tr className="border-b border-[var(--border)] text-[var(--muted-foreground)]">
-                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('common.createdAt')}</th>
-                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.actor')}</th>
-                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.action')}</th>
-                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.entity')}</th>
-                  <th scope="col" className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium">{t('reports.changedFields')}</th>
+                  <th
+                    scope="col"
+                    className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium"
+                  >
+                    {t('common.createdAt')}
+                  </th>
+                  <th
+                    scope="col"
+                    className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium"
+                  >
+                    {t('reports.actor')}
+                  </th>
+                  <th
+                    scope="col"
+                    className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium"
+                  >
+                    {t('reports.action')}
+                  </th>
+                  <th
+                    scope="col"
+                    className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium"
+                  >
+                    {t('reports.entity')}
+                  </th>
+                  <th
+                    scope="col"
+                    className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-start font-medium"
+                  >
+                    {t('reports.changedFields')}
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border)]">
-                {logs.map((log) => (
+                {rows.map((log) => (
                   <tr key={log.id} className="hover:bg-[var(--surface-muted)]">
                     <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech tabular-nums whitespace-nowrap text-[var(--muted-foreground)]">
                       {formatDateTime(log.createdAt, locale, timezone)}
                     </td>
-                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech">{log.actorLabel}</td>
-                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-[var(--accent-text)] font-medium">{log.action}</td>
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech">
+                      {log.actorLabel}
+                    </td>
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] text-[var(--accent-text)] font-medium">
+                      {log.action}
+                    </td>
                     <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)]">
-                      {log.entity} · <span className="font-mono-tech text-[var(--muted-foreground)]">{log.entityId.slice(0, 8)}</span>
+                      {log.entity} ·{' '}
+                      <span className="font-mono-tech text-[var(--muted-foreground)]">{log.entityId.slice(0, 8)}</span>
                     </td>
                     <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech text-[var(--muted-foreground)]">
                       {log.changedFields.join(', ') || '—'}
@@ -132,16 +168,14 @@ export function ReportsView({ timezone }: { timezone: string }) {
                 ))}
               </tbody>
             </Table>
-          </Card>
-          </div>
-        )
+          </DataCard>
+          {logs.length > 0 && <DataPagination {...pagination} locale={locale} />}
+        </>
       ) : (
-        <Card className="crm-panel">
-          <div className="flex items-center justify-between">
-            <div className="crm-row text-sm font-semibold" data-wrap="false">
-              <FileCode2 className="w-4 h-4 text-[var(--accent-text)]" />
-              <span>/api/v1/openapi.json</span>
-            </div>
+        <SectionCard
+          icon={FileCode2}
+          title={<bdi>/api/v1/openapi.json</bdi>}
+          actions={
             <a
               href={openApiUrl}
               target="_blank"
@@ -150,14 +184,15 @@ export function ReportsView({ timezone }: { timezone: string }) {
             >
               {t('reports.openRaw')}
             </a>
-          </div>
+          }
+        >
           <pre
             dir="ltr"
             className="max-h-[var(--dialog-max-block-compact)] crm-code-surface p-[var(--space-4)] text-xs font-mono-tech"
           >
             {openApiJson || t('reports.specUnavailable')}
           </pre>
-        </Card>
+        </SectionCard>
       )}
     </div>
   );

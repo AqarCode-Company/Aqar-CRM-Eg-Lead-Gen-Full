@@ -28,7 +28,7 @@ import {
 } from './competitorImportService';
 import { useToast } from '@aqar/ui/toast';
 import { Table } from '@aqar/ui/controls';
-import { Button, Card, LabelledCheckbox, EmptyState, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
+import { Button, Card, LabelledCheckbox, EmptyState, Input, Select, Textarea } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 
 const FIELDS: CompetitorImportField[] = [
@@ -237,14 +237,13 @@ export function CompetitorImportView({ onImported }: { onImported: () => void })
           />
         </SectionCard>
         <SectionCard title={t('competitors.importSheetUrl')}>
-          <FormField label={t('competitors.importSheetUrl')}>
-            <Input
-              dir="ltr"
-              value={url}
-              onChange={(event) => setUrl(event.target.value)}
-              placeholder="https://docs.google.com/spreadsheets/d/..."
-            />
-          </FormField>
+          <Input
+            aria-label={t('competitors.importSheetUrl')}
+            dir="ltr"
+            value={url}
+            onChange={(event) => setUrl(event.target.value)}
+            placeholder="https://docs.google.com/spreadsheets/d/..."
+          />
           <div>
             <Button size="sm" variant="secondary" loading={busy} disabled={!url.trim()} onClick={loadSheet}>
               {t('competitors.importFetch')}

@@ -1,6 +1,10 @@
+import { Alert } from '@aqar/ui/layout';
+import { Plus, Share2 } from 'lucide-react';
+import { EmptyState } from '@aqar/ui/primitives';
+import { DataCard, FormDialog, RecordItem, RecordList } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useState } from 'react';
 import { Link2, Unplug } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText, Textarea } from '@aqar/ui/primitives';
+import { Button, FormField, Input, Select, StatusText, Textarea } from '@aqar/ui/primitives';
 import { useI18n } from '@aqar/i18n';
 import { socialCopy } from './socialCopy';
 import { fetchCampaignSignals, type CompanySignalsRow } from '../campaigns/campaignService';
@@ -14,7 +18,6 @@ import {
   type SocialPlatform,
 } from './socialService';
 import { socialErrorText } from './socialErrors';
-import { SocialNotice } from './SocialNotice';
 
 /**
  * The accounts. A page is connected with a token, or through the OAuth route when the app is
@@ -25,9 +28,14 @@ export function AccountsPanel() {
   const { t, locale } = useI18n();
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [companies, setCompanies] = useState<CompanySignalsRow[]>([]);
-  const [meta, setMeta] = useState<{ encryptionConfigured: boolean; oauthConfigured: boolean; graphVersion: string } | null>(null);
+  const [meta, setMeta] = useState<{
+    encryptionConfigured: boolean;
+    oauthConfigured: boolean;
+    graphVersion: string;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -96,15 +104,21 @@ export function AccountsPanel() {
         brandVoice: {
           tone: tone || undefined,
           audience: audience || undefined,
-          facts: facts.split('\n').map((line) => line.trim()).filter(Boolean),
-          avoid: avoid.split('\n').map((line) => line.trim()).filter(Boolean),
+          facts: facts
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
+          avoid: avoid
+            .split('\n')
+            .map((line) => line.trim())
+            .filter(Boolean),
         },
       });
       setCreated(response.account.id);
       setNotice(t('social.accounts.saved'));
       await load();
     } catch (err) {
-      setError(socialErrorText(t, err));
+      throw new Error(socialErrorText(t, err));
     } finally {
       setBusy(false);
     }
@@ -120,7 +134,7 @@ export function AccountsPanel() {
       setNotice(t('social.accounts.connected'));
       await load();
     } catch (err) {
-      setError(socialErrorText(t, err));
+      throw new Error(socialErrorText(t, err));
     } finally {
       setBusy(false);
     }
@@ -149,75 +163,80 @@ export function AccountsPanel() {
   };
 
   return (
-    <div className="section-stack">
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
-      {meta && !meta.encryptionConfigured && (
-        <SocialNotice tone="warning">{t('social.accounts.encryptionMissing')}</SocialNotice>
-      )}
+    <div className="crm-page-stack">
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
+      {meta && !meta.encryptionConfigured && <Alert tone="warning">{t('social.accounts.encryptionMissing')}</Alert>}
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('social.accounts.listTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent className="card-rows">
-          {loading && <p className="text-sm text-[var(--muted-foreground)]">{t('common.loading')}</p>}
-          {!loading && accounts.length === 0 && (
-            <p className="text-sm text-[var(--muted-foreground)]">{t('social.accounts.empty')}</p>
-          )}
+      <DataCard
+        title={t('social.accounts.listTitle')}
+        count={loading ? null : accounts.length}
+        loading={loading}
+        loadingRows={3}
+        actions={
+          <Button size="sm" onClick={() => setAdding(true)}>
+            <Plus aria-hidden="true" />
+            <span>{t('social.accounts.newTitle')}</span>
+          </Button>
+        }
+        empty={
+          !loading && accounts.length === 0 ? <EmptyState icon={Share2} title={t('social.accounts.empty')} /> : null
+        }
+      >
+        <RecordList label={t('social.accounts.listTitle')}>
           {accounts.map((account) => (
-            <div
+            <RecordItem
               key={account.id}
-              className="flex flex-wrap items-center justify-between gap-[var(--space-3)] rounded-[var(--radius)] border border-[var(--border)] p-[var(--space-3)]"
-            >
-              <div className="space-y-[var(--space-1)]">
-                <div className="crm-row text-sm font-medium text-[var(--foreground)]">
-                  <span>{account.displayName || account.externalId || t('social.accounts.untitled')}</span>
-                  <span className="text-xs text-[var(--muted-foreground)]">
-                    {account.platform === 'facebook_page' ? t('social.accounts.facebook') : t('social.accounts.instagram')}
-                  </span>
-                </div>
-                <div className="crm-row text-xs text-[var(--muted-foreground)]" data-space="loose">
-                  {account.companyName && <span>{account.companyName}</span>}
-                  <StatusText tone={account.status === 'connected' ? 'success' : 'warning'}>
-                    {account.status === 'connected' ? t('social.accounts.connectedStatus') : t('social.accounts.notConnected')}
-                  </StatusText>
-                  <span>
-                    {t('social.accounts.published')}: {account.published ?? 0}
-                  </span>
-                  <span>
-                    {t('social.accounts.inbox')}: {account.inbox ?? 0}
-                  </span>
-                </div>
-              </div>
-              <div className="crm-row">
-                {meta?.oauthConfigured && (
-                  <Button size="sm" variant="secondary" onClick={() => void startOauth(account.id)}>
-                    <Link2 className="w-4 h-4" />
-                    {t('social.accounts.oauth')}
-                  </Button>
-                )}
-                {account.hasToken ? (
-                  <Button size="sm" variant="ghost" onClick={() => void disconnect(account.id)} loading={busy}>
-                    <Unplug className="w-4 h-4" />
-                    {t('social.accounts.disconnect')}
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="secondary" onClick={() => setCreated(account.id)}>
-                    {t('social.accounts.connect')}
-                  </Button>
-                )}
-              </div>
-            </div>
+              title={<bdi>{account.displayName || account.externalId || t('social.accounts.untitled')}</bdi>}
+              detail={[
+                account.platform === 'facebook_page' ? t('social.accounts.facebook') : t('social.accounts.instagram'),
+                account.companyName,
+                `${t('social.accounts.published')}: ${account.published ?? 0}`,
+                `${t('social.accounts.inbox')}: ${account.inbox ?? 0}`,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
+              status={
+                <StatusText tone={account.status === 'connected' ? 'success' : 'warning'}>
+                  {account.status === 'connected'
+                    ? t('social.accounts.connectedStatus')
+                    : t('social.accounts.notConnected')}
+                </StatusText>
+              }
+              actions={
+                <>
+                  {meta?.oauthConfigured && (
+                    <Button size="sm" variant="secondary" onClick={() => void startOauth(account.id)}>
+                      <Link2 className="w-4 h-4" />
+                      {t('social.accounts.oauth')}
+                    </Button>
+                  )}
+                  {account.hasToken ? (
+                    <Button size="sm" variant="ghost" onClick={() => void disconnect(account.id)} loading={busy}>
+                      <Unplug className="w-4 h-4" />
+                      {t('social.accounts.disconnect')}
+                    </Button>
+                  ) : (
+                    <Button size="sm" variant="secondary" onClick={() => setCreated(account.id)}>
+                      {t('social.accounts.connect')}
+                    </Button>
+                  )}
+                </>
+              }
+            />
           ))}
-        </CardContent>
-      </Card>
+        </RecordList>
+      </DataCard>
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('social.accounts.newTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent className="crm-grid-2">
+      <FormDialog
+        open={adding}
+        onClose={() => setAdding(false)}
+        title={t('social.accounts.newTitle')}
+        submitLabel={t('social.accounts.save')}
+        submitDisabled={!displayName && !companyId}
+        onSubmit={create}
+      >
+        <div className="crm-grid-2">
           <FormField label={t('social.accounts.platform')}>
             <Select value={platform} onValueChange={(value) => setPlatform(value as SocialPlatform)}>
               <option value="facebook_page">{t('social.accounts.facebook')}</option>
@@ -235,55 +254,69 @@ export function AccountsPanel() {
             </Select>
           </FormField>
           <FormField label={t('social.accounts.name')}>
-            <Input value={displayName} onChange={(event) => setDisplayName(event.target.value)} placeholder={socialCopy(locale).accountExample} />
+            <Input
+              value={displayName}
+              onChange={(event) => setDisplayName(event.target.value)}
+              placeholder={socialCopy(locale).accountExample}
+            />
           </FormField>
           <FormField label={t('social.accounts.tone')}>
-            <Input value={tone} onChange={(event) => setTone(event.target.value)} placeholder={t('social.accounts.toneHint')} />
+            <Input
+              value={tone}
+              onChange={(event) => setTone(event.target.value)}
+              placeholder={t('social.accounts.toneHint')}
+            />
           </FormField>
           <FormField label={t('social.accounts.audience')}>
-            <Input value={audience} onChange={(event) => setAudience(event.target.value)} placeholder={t('social.accounts.audienceHint')} />
+            <Input
+              value={audience}
+              onChange={(event) => setAudience(event.target.value)}
+              placeholder={t('social.accounts.audienceHint')}
+            />
           </FormField>
-          <FormField label={t('social.accounts.facts')}>
-            <Textarea rows={3} value={facts} onChange={(event) => setFacts(event.target.value)} placeholder={t('social.accounts.factsHint')} />
-          </FormField>
-          <FormField label={t('social.accounts.avoid')}>
-            <Textarea rows={3} value={avoid} onChange={(event) => setAvoid(event.target.value)} placeholder={t('social.accounts.avoidHint')} />
-          </FormField>
-          <div className="flex items-end">
-            <Button onClick={() => void create()} loading={busy} disabled={!displayName && !companyId}>
-              {t('social.accounts.save')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+        </div>
+        <FormField label={t('social.accounts.facts')}>
+          <Textarea
+            rows={3}
+            value={facts}
+            onChange={(event) => setFacts(event.target.value)}
+            placeholder={t('social.accounts.factsHint')}
+          />
+        </FormField>
+        <FormField label={t('social.accounts.avoid')}>
+          <Textarea
+            rows={3}
+            value={avoid}
+            onChange={(event) => setAvoid(event.target.value)}
+            placeholder={t('social.accounts.avoidHint')}
+          />
+        </FormField>
+      </FormDialog>
 
-      {created && (
-        <Card className="crm-panel">
-          <CardHeader>
-            <CardTitle>{t('social.accounts.connectTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent className="card-rows">
-            <p className="text-xs text-[var(--muted-foreground)]">{t('social.accounts.tokenHint')}</p>
-            <FormField label={t('social.accounts.externalId')}>
-              <Input value={externalId} onChange={(event) => setExternalId(event.target.value)} placeholder="1234567890" />
-            </FormField>
-            <FormField label={t('social.accounts.token')}>
-              <Input
-                type="password"
-                autoComplete="off"
-                spellCheck={false}
-                value={token}
-                onChange={(event) => setToken(event.target.value)}
-                placeholder="EAAG..."
-              />
-            </FormField>
-            <Button onClick={() => void connect(created)} loading={busy} disabled={!token || !externalId}>
-              {t('social.accounts.connectNow')}
-            </Button>
-            {meta && <p className="text-xs text-[var(--muted-foreground)]">Graph {meta.graphVersion}</p>}
-          </CardContent>
-        </Card>
-      )}
+      <FormDialog
+        open={created !== null}
+        onClose={() => setCreated(null)}
+        title={t('social.accounts.connectTitle')}
+        subtitle={t('social.accounts.tokenHint')}
+        submitLabel={t('social.accounts.connectNow')}
+        submitDisabled={!token || !externalId}
+        onSubmit={() => (created ? connect(created) : undefined)}
+      >
+        <FormField label={t('social.accounts.externalId')}>
+          <Input value={externalId} onChange={(event) => setExternalId(event.target.value)} placeholder="1234567890" />
+        </FormField>
+        <FormField label={t('social.accounts.token')}>
+          <Input
+            type="password"
+            autoComplete="off"
+            spellCheck={false}
+            value={token}
+            onChange={(event) => setToken(event.target.value)}
+            placeholder="EAAG..."
+          />
+        </FormField>
+        {meta && <p className="text-xs text-[var(--muted-foreground)]">Graph {meta.graphVersion}</p>}
+      </FormDialog>
     </div>
   );
 }

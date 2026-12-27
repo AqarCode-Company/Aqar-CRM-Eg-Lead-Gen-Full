@@ -1,10 +1,10 @@
-import React, { useEffect, useId, useState } from 'react';
+import React, { useCallback, useEffect, useId, useState } from 'react';
 import { ChevronLeft, ChevronRight, Settings } from 'lucide-react';
 import { cn, formatAppError } from '@aqar/shared-utils';
 import { useOptionalI18n } from '@aqar/i18n';
 import { Form } from './Form';
 import { Alert, Page, Stat } from './Layout';
-import { Button, Dialog, ErrorState, LoadingState } from './Primitives';
+import { Button, ConfirmationDialog, Dialog, ErrorState, LoadingState } from './Primitives';
 
 /**
  * The regions of a workspace screen, in the order a reader meets them.
@@ -457,6 +457,44 @@ export function FormDialog({
   );
 }
 
+interface ConfirmRequest {
+  title: string;
+  description: string;
+  confirmLabel: string;
+  danger?: boolean;
+}
+
+/**
+ * Asks before a step that cannot be taken back, in the app's own dialog instead of the browser's.
+ * `confirm` resolves to the answer, so a handler reads as it did with `window.confirm`; render
+ * `confirmation` once, anywhere in the screen.
+ */
+export function useConfirm() {
+  const { t } = useOptionalI18n();
+  const [request, setRequest] = useState<(ConfirmRequest & { answer: (yes: boolean) => void }) | null>(null);
+  const confirm = useCallback(
+    (next: ConfirmRequest) => new Promise<boolean>((resolve) => setRequest({ ...next, answer: resolve })),
+    [],
+  );
+  const settle = (yes: boolean) => {
+    request?.answer(yes);
+    setRequest(null);
+  };
+  const confirmation = (
+    <ConfirmationDialog
+      open={request !== null}
+      onClose={() => settle(false)}
+      onConfirm={() => settle(true)}
+      title={request?.title ?? ''}
+      description={request?.description ?? ''}
+      confirmLabel={request?.confirmLabel ?? ''}
+      cancelLabel={t('common.cancel')}
+      danger={request?.danger ?? true}
+    />
+  );
+  return { confirm, confirmation };
+}
+
 /** Label and value pairs in the shared tracks: the facts of a record or of a workspace. */
 export function FactsGrid({ items }: { items: Array<{ label: React.ReactNode; value: React.ReactNode }> }) {
   return (
@@ -478,7 +516,7 @@ export function SummaryLine({ label, value, total = false }: { label: React.Reac
   return (
     <div className="crm-summary-line" data-total={total ? 'true' : undefined}>
       <span>{label}</span>
-      <bdi>{value}</bdi>
+      <bdi className="tabular-nums">{value}</bdi>
     </div>
   );
 }

@@ -1,3 +1,14 @@
+import { DataPagination } from '@aqar/ui/data-workspace';
+import {
+  DataCard,
+  FilterCard,
+  RecordItem,
+  RecordList,
+  SummaryCard,
+  SummaryGrid,
+  useConfirm,
+  usePagedList,
+} from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { BriefcaseBusiness, ClipboardPaste, Flag, Plus, ShieldAlert, Sparkles, Trash2 } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -21,8 +32,6 @@ import {
 } from './workMatchingService';
 import {
   Button,
-  Card,
-  CardContent,
   Dialog,
   EmptyState,
   ErrorState,
@@ -57,6 +66,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
   const [data, setData] = useState<WorkMatchingOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { confirm, confirmation } = useConfirm();
   const [filter, setFilter] = useState<'all' | Verdict | 'shortlisted'>('all');
   const [pasteOpen, setPasteOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -149,7 +159,14 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
   };
 
   const remove = async (post: ScoredPost) => {
-    if (!window.confirm(t('workMatch.confirmRemove'))) return;
+    if (
+      !(await confirm({
+        title: post.title,
+        description: t('workMatch.confirmRemove'),
+        confirmLabel: t('workMatch.remove'),
+      }))
+    )
+      return;
     setBusyId(post.id);
     try {
       await removeWorkPost(post.id);
@@ -188,6 +205,8 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
     <StatusText tone={VERDICT_TONE[verdict]}>{t(`workMatch.verdict.${verdict}`)}</StatusText>
   );
 
+  const { rows, pagination } = usePagedList(visible, 10, filter);
+
   return (
     <div className="crm-page-stack">
       <PageHeader
@@ -224,48 +243,33 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
 
       {!loading && !error && data && (
         <>
-          <div className="crm-grid-4">
-            {[
-              { label: t('workMatch.statPosts'), value: String(data.counts.total) },
-              { label: t('workMatch.statTake'), value: String(data.counts.take), tone: 'success' },
-              { label: t('workMatch.statAsk'), value: String(data.counts.ask), tone: 'warning' },
-              { label: t('workMatch.statShortlisted'), value: String(data.counts.shortlisted) },
-            ].map((stat) => (
-              <Card key={stat.label}>
-                <CardContent className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))]">
-                  <div className="text-2xs leading-snug text-[var(--muted-foreground)]">{stat.label}</div>
-                  <div
-                    className={`mt-[calc(var(--space-1)/2)] text-sm font-semibold tabular-nums leading-tight sm:text-base ${
-                      stat.tone === 'success'
-                        ? 'text-[var(--success-text)]'
-                        : stat.tone === 'warning'
-                          ? 'text-[var(--warning-text)]'
-                          : 'text-[var(--foreground)]'
-                    }`}
-                  >
-                    {stat.value}
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+          <SummaryGrid label={t('workMatch.title')}>
+            <SummaryCard label={t('workMatch.statPosts')} value={String(data.counts.total)} />
+            <SummaryCard label={t('workMatch.statTake')} value={String(data.counts.take)} tone="success" />
+            <SummaryCard label={t('workMatch.statAsk')} value={String(data.counts.ask)} tone="warning" />
+            <SummaryCard label={t('workMatch.statShortlisted')} value={String(data.counts.shortlisted)} />
+          </SummaryGrid>
 
-          <div className="flex flex-wrap items-center justify-between gap-[var(--space-3)]">
-            <SegmentedControl
-              value={filter}
-              onChange={setFilter}
-              options={[
-                { value: 'all', label: t('workMatch.filterAll') },
-                { value: 'take', label: t('workMatch.verdict.take') },
-                { value: 'ask', label: t('workMatch.verdict.ask') },
-                { value: 'pass', label: t('workMatch.verdict.pass') },
-                { value: 'shortlisted', label: t('workMatch.filterShortlisted') },
-              ]}
-            />
-            <div className="text-2xs text-[var(--muted-foreground)]">
-              {t('workMatch.profileCount')} {data.skills.length}
-            </div>
-          </div>
+          <FilterCard
+            search={
+              <SegmentedControl
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  { value: 'all', label: t('workMatch.filterAll') },
+                  { value: 'take', label: t('workMatch.verdict.take') },
+                  { value: 'ask', label: t('workMatch.verdict.ask') },
+                  { value: 'pass', label: t('workMatch.verdict.pass') },
+                  { value: 'shortlisted', label: t('workMatch.filterShortlisted') },
+                ]}
+              />
+            }
+            actions={
+              <span className="text-xs text-[var(--muted-foreground)]">
+                {t('workMatch.profileCount')} <bdi className="tabular-nums">{data.skills.length}</bdi>
+              </span>
+            }
+          />
 
           {visible.length === 0 ? (
             <EmptyState
@@ -280,42 +284,48 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
               }
             />
           ) : (
-            <ul className="space-y-[calc(var(--space-2)+var(--space-px)+var(--space-px))]">
-              {visible.map((post) => (
-                <li key={post.id}>
-                  <Card>
-                    <CardContent className="space-y-[var(--space-3)] py-[var(--space-3)]">
-                      <div className="flex flex-wrap items-start justify-between gap-[var(--space-3)]">
-                        <div className="min-w-0">
-                          <div className="crm-row">
-                            <h2 className="text-sm font-semibold text-[var(--foreground)]">{post.title}</h2>
-                            {verdictChip(post.verdict)}
-                            {post.status !== 'new' && (
-                              <span className="rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface-secondary)] px-[calc(var(--space-1)+var(--space-px)+var(--space-px))] py-[calc(var(--space-1)/2)] text-2xs text-[var(--muted-foreground)]">
-                                {t(`workMatch.status.${post.status}`)}
-                              </span>
-                            )}
-                          </div>
-                          <div className="mt-[var(--space-1)] flex flex-wrap items-center gap-x-[var(--space-3)] gap-y-[var(--space-1)] text-2xs text-[var(--muted-foreground)]">
-                            {post.budget && <span>{post.budget}</span>}
-                            <span>{formatDateTime(new Date(post.createdAt), locale, timezone)}</span>
-                            {post.sourceUrl && (
-                              <span dir="ltr" className="font-mono-tech">
+            <>
+              <DataCard title={t('workMatch.statPosts')} count={visible.length}>
+                <RecordList label={t('workMatch.statPosts')}>
+                  {rows.map((post) => (
+                    <RecordItem
+                      key={post.id}
+                      title={<h3>{post.title}</h3>}
+                      detail={
+                        <>
+                          {post.budget && (
+                            <>
+                              <bdi>{post.budget}</bdi> ·{' '}
+                            </>
+                          )}
+                          <bdi>{formatDateTime(new Date(post.createdAt), locale, timezone)}</bdi>
+                          {post.sourceUrl && (
+                            <>
+                              {' '}
+                              ·{' '}
+                              <bdi className="font-mono-tech">
                                 {post.sourceUrl.replace(/^https?:\/\//, '').slice(0, 40)}
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <div className="crm-fact-row min-w-[var(--control-compact-width)]">
-                          <span className="text-3xs text-[var(--muted-foreground)]">{t('workMatch.fit')}</span>
-                          <span dir="ltr" className="text-lg font-semibold tabular-nums text-[var(--foreground)]">
-                            {post.score}%
+                              </bdi>
+                            </>
+                          )}
+                        </>
+                      }
+                      status={
+                        <>
+                          {post.status !== 'new' && (
+                            <StatusText tone="neutral">{t(`workMatch.status.${post.status}`)}</StatusText>
+                          )}
+                          {verdictChip(post.verdict)}
+                          <span className="text-xs text-[var(--muted-foreground)]">
+                            {t('workMatch.fit')}{' '}
+                            <bdi className="text-lg font-semibold tabular-nums text-[var(--foreground)]">
+                              {post.score}%
+                            </bdi>
                           </span>
-                        </div>
-                      </div>
-
+                        </>
+                      }
+                    >
                       <Progress value={post.score} label={`${t('workMatch.fit')} ${post.score}%`} />
-
                       <div className="flex flex-wrap items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))]">
                         {post.matched.map((skill) => (
                           <span
@@ -343,7 +353,10 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                           </div>
                           <ul className="space-y-[calc(var(--space-1)/2)]">
                             {post.redFlags.map((flag) => (
-                              <li key={flag.code} className="flex items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))] text-2xs text-[var(--error-text)]">
+                              <li
+                                key={flag.code}
+                                className="flex items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))] text-2xs text-[var(--error-text)]"
+                              >
                                 <Flag className="h-3 w-3" />
                                 {flag.detail}
                               </li>
@@ -352,7 +365,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                         </div>
                       )}
 
-                      <div className="flex flex-wrap items-center gap-[calc(var(--space-1)+var(--space-px)+var(--space-px))]">
+                      <div className="crm-row" data-space="tight">
                         <Button
                           size="sm"
                           variant="outline"
@@ -388,11 +401,12 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                           <Trash2 className="h-4 w-4" />
                         </Button>
                       </div>
-                    </CardContent>
-                  </Card>
-                </li>
-              ))}
-            </ul>
+                    </RecordItem>
+                  ))}
+                </RecordList>
+              </DataCard>
+              <DataPagination {...pagination} locale={locale} />
+            </>
           )}
         </>
       )}
@@ -433,7 +447,10 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
             <Input dir="ltr" value={sourceUrl} onChange={(event) => setSourceUrl(event.target.value)} />
           </FormField>
           {formError && (
-            <div role="alert" className="rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--error-muted)] p-[calc(var(--space-2)+var(--space-px)+var(--space-px))] text-xs text-[var(--error-text)]">
+            <div
+              role="alert"
+              className="rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--error-muted)] p-[calc(var(--space-2)+var(--space-px)+var(--space-px))] text-xs text-[var(--error-text)]"
+            >
               {formError}
             </div>
           )}
@@ -513,12 +530,16 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
             </Button>
           </div>
           {formError && (
-            <div role="alert" className="rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--error-muted)] p-[calc(var(--space-2)+var(--space-px)+var(--space-px))] text-xs text-[var(--error-text)]">
+            <div
+              role="alert"
+              className="rounded-[var(--radius)] border border-[var(--error)]/40 bg-[var(--error-muted)] p-[calc(var(--space-2)+var(--space-px)+var(--space-px))] text-xs text-[var(--error-text)]"
+            >
               {formError}
             </div>
           )}
         </div>
       </Dialog>
+      {confirmation}
     </div>
   );
 }

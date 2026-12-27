@@ -1,4 +1,5 @@
 'use client';
+import { SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Radar } from 'lucide-react';
@@ -136,16 +137,11 @@ export function CompetitorsOverviewView({
     <div className="crm-page-stack">
       <PageHeader title={t('competitors.viewOverview')} />
 
-      <div className="crm-grid-5">
+      <SummaryGrid label={t('competitors.viewOverview')}>
         {tiles.map((tile) => (
-          <Card key={tile.label} className="crm-stat">
-            <p className="crm-stat-label">{tile.label}</p>
-            <p className="crm-stat-value font-mono-tech tabular-nums">
-              {formatNumber(tile.value)}
-            </p>
-          </Card>
+          <SummaryCard key={tile.label} label={tile.label} value={formatNumber(tile.value)} />
         ))}
-      </div>
+      </SummaryGrid>
 
       <div className="crm-grid-2">
         <Card className="crm-panel">

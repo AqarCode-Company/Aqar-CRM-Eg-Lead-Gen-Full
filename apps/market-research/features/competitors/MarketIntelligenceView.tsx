@@ -1,4 +1,5 @@
 'use client';
+import { SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -19,14 +20,7 @@ import type { CompetitorFinding, MarketInsights } from './types';
 import { ConvertFindingDialog } from './ConvertFindingDialog';
 import { Table } from '@aqar/ui/controls';
 import { TabNav } from '@aqar/ui/tab-nav';
-import {
-  Button,
-  Card,
-  EmptyState,
-  ErrorState,
-  LoadingState,
-  StatusText,
-} from '@aqar/ui/primitives';
+import { Button, Card, EmptyState, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 
 /**
@@ -135,40 +129,12 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
     <div className="crm-page-stack">
       <PageHeader title={t('competitors.viewIntel')} />
 
-      <div className="crm-grid-4">
-        <Card className="crm-stat">
-          <p className="crm-stat-label">
-            {t('competitors.intelOpenNeeds')}
-          </p>
-          <p className="crm-stat-value font-mono-tech tabular-nums">
-            {formatNumber(data.coverage.openNeeds)}
-          </p>
-        </Card>
-        <Card className="crm-stat">
-          <p className="crm-stat-label">
-            {t('competitors.intelPains')}
-          </p>
-          <p className="crm-stat-value font-mono-tech tabular-nums">
-            {formatNumber(data.coverage.pains)}
-          </p>
-        </Card>
-        <Card className="crm-stat">
-          <p className="crm-stat-label">
-            {t('competitors.intelOpenFindings')}
-          </p>
-          <p className="crm-stat-value font-mono-tech tabular-nums">
-            {formatNumber(data.coverage.openFindings)}
-          </p>
-        </Card>
-        <Card className="crm-stat">
-          <p className="crm-stat-label">
-            {t('competitors.intelConverted')}
-          </p>
-          <p className="crm-stat-value font-mono-tech tabular-nums">
-            {formatNumber(data.coverage.convertedFindings)}
-          </p>
-        </Card>
-      </div>
+      <SummaryGrid label={t('competitors.viewIntel')}>
+        <SummaryCard label={t('competitors.intelOpenNeeds')} value={formatNumber(data.coverage.openNeeds)} />
+        <SummaryCard label={t('competitors.intelPains')} value={formatNumber(data.coverage.pains)} />
+        <SummaryCard label={t('competitors.intelOpenFindings')} value={formatNumber(data.coverage.openFindings)} />
+        <SummaryCard label={t('competitors.intelConverted')} value={formatNumber(data.coverage.convertedFindings)} />
+      </SummaryGrid>
 
       <TabNav
         ariaLabel={t('competitors.intelTabs')}
@@ -214,15 +180,9 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
                 {data.needs.map((need) => (
                   <tr key={need.id}>
                     <td className="font-medium">{need.need}</td>
-                    <td className="text-[var(--muted-foreground)]">
-                      {need.requestedBy ?? '—'}
-                    </td>
-                    <td className="text-[var(--muted-foreground)]">
-                      {need.evidenceQuote ?? '—'}
-                    </td>
-                    <td className="text-[var(--muted-foreground)]">
-                      {need.coveredBy ?? '—'}
-                    </td>
+                    <td className="text-[var(--muted-foreground)]">{need.requestedBy ?? '—'}</td>
+                    <td className="text-[var(--muted-foreground)]">{need.evidenceQuote ?? '—'}</td>
+                    <td className="text-[var(--muted-foreground)]">{need.coveredBy ?? '—'}</td>
                     <td>
                       {/* The gap is a sentence, not a status: it stays in text colour and the
                           severity, which is a state, carries the one mark. */}
@@ -294,7 +254,11 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
             </Button>
             <span className="text-xs text-[var(--muted-foreground)]">{t('competitors.detectHint')}</span>
           </div>
-          {notice && <span role="status" className="text-xs text-[var(--accent-text)]">{notice}</span>}
+          {notice && (
+            <span role="status" className="text-xs text-[var(--accent-text)]">
+              {notice}
+            </span>
+          )}
         </div>
       )}
 
@@ -329,9 +293,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
                   </div>
                 </div>
                 {finding.detail && (
-                  <p className="mt-1 whitespace-pre-line text-xs text-[var(--muted-foreground)]">
-                    {finding.detail}
-                  </p>
+                  <p className="mt-1 whitespace-pre-line text-xs text-[var(--muted-foreground)]">{finding.detail}</p>
                 )}
                 <div className="mt-2 flex flex-wrap items-center gap-2">
                   {finding.status === 'new' && (

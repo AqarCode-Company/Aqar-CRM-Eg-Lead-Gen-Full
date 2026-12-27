@@ -17,9 +17,11 @@ const auth = vi.hoisted(() => ({
   value: {
     authReady: true,
     authConfigured: true,
-    user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' } as
-      | { uid: string; email: string | null; displayName: string | null }
-      | null,
+    user: { uid: 'owner-1', email: 'owner@aqar.dev', displayName: 'Owner One' } as {
+      uid: string;
+      email: string | null;
+      displayName: string | null;
+    } | null,
   },
 }));
 
@@ -62,7 +64,7 @@ describe('the Growth & Operations home gate', () => {
 
     expect(() => renderGate()).toThrow('redirect:/sign-in');
     expect(nav.redirect).toHaveBeenCalledWith('/sign-in');
-    expect(screen.queryByText('This workspace has no activity yet')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Growth & Operations screens' })).toBeNull();
   });
 
   it('renders nothing before authentication settles', () => {
@@ -72,13 +74,13 @@ describe('the Growth & Operations home gate', () => {
 
     expect(container.textContent).toBe('');
     expect(nav.redirect).not.toHaveBeenCalled();
-    expect(screen.queryByText('This workspace has no activity yet')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Growth & Operations screens' })).toBeNull();
   });
 
   it('renders the screen for a signed-in visitor', () => {
     renderGate();
 
-    expect(screen.getByText('This workspace has no activity yet')).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Growth & Operations screens' })).toBeTruthy();
     expect(nav.redirect).not.toHaveBeenCalled();
   });
 
@@ -87,7 +89,7 @@ describe('the Growth & Operations home gate', () => {
 
     renderGate();
 
-    expect(screen.queryByText('This workspace has no activity yet')).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Growth & Operations screens' })).toBeNull();
     expect(nav.redirect).not.toHaveBeenCalled();
   });
 });

@@ -1,6 +1,9 @@
+import { Alert } from '@aqar/ui/layout';
+import { EmptyState } from '@aqar/ui/primitives';
+import { SectionCard } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@aqar/ui/primitives';
+import { Button } from '@aqar/ui/primitives';
 import { useI18n } from '@aqar/i18n';
 import {
   approvePosts,
@@ -11,7 +14,6 @@ import {
   type SocialPost,
 } from './socialService';
 import { socialErrorText } from './socialErrors';
-import { SocialNotice } from './SocialNotice';
 import { PostEditor } from './PostEditor';
 
 /**
@@ -65,7 +67,9 @@ export function ApprovalPanel() {
         setNotice(t('social.approval.approvedOne'));
         setPosts((current) => current.filter((post) => post.id !== id));
       } else {
-        setError(result.refused[0]?.reason === 'empty' ? t('social.approval.refusedEmpty') : t('social.approval.refused'));
+        setError(
+          result.refused[0]?.reason === 'empty' ? t('social.approval.refusedEmpty') : t('social.approval.refused'),
+        );
       }
     } catch (err) {
       setError(socialErrorText(t, err));
@@ -105,16 +109,15 @@ export function ApprovalPanel() {
   };
 
   return (
-    <div className="section-stack">
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+    <div className="crm-page-stack">
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('social.approval.months')}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-[var(--space-2)]">
-          {calendars.length === 0 && <p className="text-sm text-[var(--muted-foreground)]">{t('social.approval.empty')}</p>}
+      <SectionCard title={t('social.approval.months')}>
+        <div className="crm-row">
+          {calendars.length === 0 && (
+            <p className="text-sm text-[var(--muted-foreground)]">{t('social.approval.empty')}</p>
+          )}
           {calendars.map((calendar) => (
             <Button
               key={calendar.id}
@@ -126,35 +129,33 @@ export function ApprovalPanel() {
               {t('social.approval.approveAll')} · {calendar.month}
             </Button>
           ))}
-        </CardContent>
-      </Card>
+        </div>
+      </SectionCard>
 
       {posts.length === 0 ? (
-        <Card className="crm-panel">
-          <CardContent className="p-[var(--space-6)] text-sm text-[var(--muted-foreground)]">{t('social.approval.nothing')}</CardContent>
-        </Card>
+        <EmptyState icon={Check} headingLevel={2} title={t('social.approval.nothing')} />
       ) : (
         posts.map((post) => (
-          <Card key={post.id}>
-            <CardHeader>
-              <CardTitle>
+          <SectionCard
+            key={post.id}
+            title={
+              <>
                 {post.date} · {post.time} · {t(`social.formats.${post.format}`)}
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows">
-              <PostEditor post={post} onSaved={onSaved} />
-              <div className="flex flex-wrap gap-[var(--space-2)]">
-                <Button size="sm" loading={busy === post.id} onClick={() => void approve(post.id)}>
-                  <Check className="w-4 h-4" />
-                  {t('social.post.approve')}
-                </Button>
-                <Button size="sm" variant="danger" loading={busy === post.id} onClick={() => void reject(post.id)}>
-                  <X className="w-4 h-4" />
-                  {t('social.post.reject')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
+              </>
+            }
+          >
+            <PostEditor post={post} onSaved={onSaved} />
+            <div className="flex flex-wrap gap-[var(--space-2)]">
+              <Button size="sm" loading={busy === post.id} onClick={() => void approve(post.id)}>
+                <Check className="w-4 h-4" />
+                {t('social.post.approve')}
+              </Button>
+              <Button size="sm" variant="danger" loading={busy === post.id} onClick={() => void reject(post.id)}>
+                <X className="w-4 h-4" />
+                {t('social.post.reject')}
+              </Button>
+            </div>
+          </SectionCard>
         ))
       )}
     </div>

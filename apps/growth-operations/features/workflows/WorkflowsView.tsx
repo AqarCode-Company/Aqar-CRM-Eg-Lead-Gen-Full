@@ -1,4 +1,6 @@
 'use client';
+import { Alert } from '@aqar/ui/layout';
+import { DataCard, RecordItem, RecordList, SectionCard, SplitLayout } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AutomaticWorkPanel } from './AutomaticWorkPanel';
 import { WorkflowInstancesPanel } from './WorkflowInstancesPanel';
@@ -7,7 +9,6 @@ import { formatAppError } from '@aqar/shared-utils';
 import { useI18n } from '@aqar/i18n';
 import {
   Button,
-  Card,
   EmptyState,
   ErrorState,
   FormField,
@@ -66,9 +67,7 @@ export function WorkflowsView({ timezone }: { timezone: string }) {
   }, [load]);
 
   const published = templates.flatMap((template) =>
-    template.versions
-      .filter((version) => version.status === 'published')
-      .map((version) => ({ template, version })),
+    template.versions.filter((version) => version.status === 'published').map((version) => ({ template, version })),
   );
 
   const seed = async () => {
@@ -135,11 +134,8 @@ export function WorkflowsView({ timezone }: { timezone: string }) {
         <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />
       ) : (
         <>
-          {(templates.length > 0 || openedId) && (
-            <WorkflowInstancesPanel openedId={openedId} onOpen={setOpenedId} timezone={timezone} />
-          )}
-          {startError && <p role="alert" className="text-xs text-[var(--error-text)]">{startError}</p>}
-          {templates.length === 0 ? (
+          {startError && <Alert tone="error">{startError}</Alert>}
+          {templates.length === 0 && (
             <EmptyState
               icon={GitBranch}
               headingLevel={2}
@@ -151,54 +147,56 @@ export function WorkflowsView({ timezone }: { timezone: string }) {
                 </Button>
               }
             />
+          )}
+          {openedId ? (
+            <WorkflowInstancesPanel openedId={openedId} onOpen={setOpenedId} timezone={timezone} />
           ) : (
-            <Card className="crm-panel">
-              <h2 className="crm-foundation-title">{t('workflows.templates')}</h2>
-              <ul className="crm-stack">
-                {templates.map((template) => (
-                  <li className="crm-row" data-justify="between" key={template.id}>
-                    <span className="crm-foundation-text" dir="auto">
-                      {template.name}
-                    </span>
-                    <span className="crm-row">
-                      {template.versions.map((version) => (
-                        <StatusText
-                          key={version.id}
-                          tone={version.status === 'published' ? 'success' : 'info'}
-                        >
-                          {`v${version.versionNo} · ${t(`workflows.statuses.${version.status}`)}`}
-                        </StatusText>
-                      ))}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </Card>
+            templates.length > 0 && (
+              <SplitLayout
+                main={<WorkflowInstancesPanel openedId={null} onOpen={setOpenedId} timezone={timezone} />}
+                aside={
+                  <>
+                    {published.length > 0 && (
+                      <SectionCard title={t('workflows.start')}>
+                        <div className="crm-stack">
+                          <FormField label={t('workflows.version')} required>
+                            <Select value={versionId} onChange={(event) => setVersionId(event.target.value)}>
+                              {published.map(({ template, version }) => (
+                                <option key={version.id} value={version.id}>
+                                  {template.name} · v{version.versionNo}
+                                </option>
+                              ))}
+                            </Select>
+                          </FormField>
+                          <FormField label={t('workflows.instanceTitle')} required>
+                            <Input value={title} onChange={(event) => setTitle(event.target.value)} />
+                          </FormField>
+                          <Button disabled={busy || !title.trim()} onClick={() => void start()}>
+                            {t('workflows.startAction')}
+                          </Button>
+                        </div>
+                      </SectionCard>
+                    )}
+                    <DataCard title={t('workflows.templates')} count={templates.length}>
+                      <RecordList label={t('workflows.templates')}>
+                        {templates.map((template) => (
+                          <RecordItem
+                            key={template.id}
+                            title={<bdi>{template.name}</bdi>}
+                            status={template.versions.map((version) => (
+                              <StatusText key={version.id} tone={version.status === 'published' ? 'success' : 'info'}>
+                                {`v${version.versionNo} · ${t(`workflows.statuses.${version.status}`)}`}
+                              </StatusText>
+                            ))}
+                          />
+                        ))}
+                      </RecordList>
+                    </DataCard>
+                  </>
+                }
+              />
+            )
           )}
-
-          {published.length > 0 && (
-            <Card className="crm-panel">
-              <h2 className="crm-foundation-title">{t('workflows.start')}</h2>
-              <div className="crm-stack">
-                <FormField label={t('workflows.version')} required>
-                  <Select value={versionId} onChange={(event) => setVersionId(event.target.value)}>
-                    {published.map(({ template, version }) => (
-                      <option key={version.id} value={version.id}>
-                        {template.name} · v{version.versionNo}
-                      </option>
-                    ))}
-                  </Select>
-                </FormField>
-                <FormField label={t('workflows.instanceTitle')} required>
-                  <Input value={title} onChange={(event) => setTitle(event.target.value)} />
-                </FormField>
-                <Button disabled={busy || !title.trim()} onClick={() => void start()}>
-                  {t('workflows.startAction')}
-                </Button>
-              </div>
-            </Card>
-          )}
-
         </>
       )}
     </div>

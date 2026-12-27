@@ -253,7 +253,11 @@ export function FormField({
         )}
       </label>
       <FieldLabelContext.Provider value={direct ? null : labelId}>{child}</FieldLabelContext.Provider>
-      {error && <span className="text-xs text-[var(--error-text)]">{error}</span>}
+      {error ? (
+        <span className="text-xs text-[var(--error-text)]">{error}</span>
+      ) : (
+        hint && <span className="text-xs text-[var(--muted-foreground)]">{hint}</span>
+      )}
     </div>
   );
 }

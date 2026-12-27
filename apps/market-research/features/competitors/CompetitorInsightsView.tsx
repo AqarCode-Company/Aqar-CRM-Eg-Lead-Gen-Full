@@ -1,4 +1,5 @@
 'use client';
+import { SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { TrendingUp } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
@@ -95,21 +96,11 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
     <div className="crm-page-stack">
       <PageHeader title={t('competitors.viewInsights')} />
 
-      <div className="crm-grid-4">
+      <SummaryGrid label={t('competitors.viewInsights')}>
         {cards.map((card) => (
-          <Card key={card.label} className="crm-stat">
-            <p className="crm-stat-label">{card.label}</p>
-            <p
-              className={`crm-stat-value font-mono-tech tabular-nums ${
-                card.tone === 'warning' ? 'text-[var(--warning-text)]' : ''
-              }`}
-            >
-              {formatNumber(card.value)}
-            </p>
-            <p className="mt-1 text-2xs text-[var(--muted-foreground)]">{card.note}</p>
-          </Card>
+          <SummaryCard key={card.label} label={card.label} value={formatNumber(card.value)} note={card.note} tone={card.tone} />
         ))}
-      </div>
+      </SummaryGrid>
 
       <Card className="crm-panel">
         <h3 className="text-sm font-semibold">{t('competitors.insightsGapsTitle')}</h3>

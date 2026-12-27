@@ -347,6 +347,7 @@ export function Stat({
   unit,
   share,
   hint,
+  note,
   tone,
   icon: Icon,
   onClick,
@@ -358,6 +359,8 @@ export function Stat({
   unit?: React.ReactNode;
   share?: number;
   hint?: React.ReactNode;
+  /** One quiet line under the figure that says what it means. */
+  note?: React.ReactNode;
   tone?: Tone | 'accent';
   icon?: React.ComponentType<{ className?: string }>;
   onClick?: () => void;
@@ -384,6 +387,7 @@ export function Stat({
           </span>
         )}
       </span>
+      {note && <span className="crm-stat-note">{note}</span>}
       {typeof share === 'number' && <Meter value={share} tone={tone} />}
     </>
   );

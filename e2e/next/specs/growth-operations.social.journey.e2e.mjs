@@ -29,7 +29,7 @@ test.describe('growth-operations social journey', () => {
       if (/social-(publish|tick)$/.test(request.url())) published.push(request.url());
     });
     await openScreen(page, '/social');
-    await page.getByRole('button', { name: 'التقويم', exact: true }).click();
+    await page.getByRole('tab', { name: 'التقويم', exact: true }).click();
     await page.getByRole('button', { name: 'اعمل خطة الشهر' }).click();
     await expect(page.getByText('خطة الشهر جاهزة، اكتبها دلوقتي.')).toBeVisible();
 
@@ -42,11 +42,11 @@ test.describe('growth-operations social journey', () => {
     await page.getByRole('button', { name: 'احفظ التعديل' }).click();
     await expect(page.getByText('التعديل اتحفظ.')).toBeVisible();
 
-    await page.getByRole('button', { name: 'طابور الاعتماد' }).click();
+    await page.getByRole('tab', { name: 'طابور الاعتماد' }).click();
     await page.getByRole('button', { name: 'اعتمد', exact: true }).click();
     await expect(page.getByText('البوست اتاعتمد.')).toBeVisible();
 
-    await page.getByRole('button', { name: 'التقويم', exact: true }).click();
+    await page.getByRole('tab', { name: 'التقويم', exact: true }).click();
     await page.getByRole('button', { name: /صفحة اختبار الرحلة/ }).click();
     await page.getByRole('button', { name: 'جدول النشر' }).click();
     await expect(page.getByText('البوست اتجدول')).toBeVisible();

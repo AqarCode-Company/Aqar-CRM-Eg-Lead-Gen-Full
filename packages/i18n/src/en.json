@@ -199,8 +199,15 @@
   "home": {
     "title": "Overview",
     "subtitle": "Campaign performance, channel status and the social calendar.",
-    "emptyTitle": "This workspace has no activity yet",
-    "emptyBody": "Campaign results, channel sync status and the social calendar appear here once the first campaign runs. Until then, start from one of these screens."
+    "destinations": "Growth & Operations screens",
+    "screens": {
+      "campaigns": "Pick the audience, write the messages, approve the campaign",
+      "channels": "Calendars and rates for every unit on each booking channel",
+      "social": "The month plan, approvals, inbox and results",
+      "assistant": "Ask about your data and review what it proposes",
+      "workflows": "What stage the work is in and what waits for approval",
+      "reports": "The audit log and the messages going out"
+    }
   },
   "nav": {
     "dashboard": "Dashboard",
@@ -604,7 +611,8 @@
     "changedFields": "Changed Fields",
     "messagesTab": "Outgoing messages",
     "openRaw": "Open the raw JSON",
-    "specUnavailable": "The API document is not available."
+    "specUnavailable": "The API document is not available.",
+    "auditEmpty": "Every record added, changed or removed in this workspace is written here, with who did it and when."
   },
   "settings": {
     "title": "System Settings",
@@ -1294,7 +1302,8 @@
       "done": "Done",
       "failed": "Failed",
       "skipped": "Skipped"
-    }
+    },
+    "sites": "Sites"
   },
   "social": {
     "title": "Social media",

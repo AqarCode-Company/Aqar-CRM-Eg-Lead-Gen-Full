@@ -36,8 +36,8 @@ test.describe('growth-operations matching journey', () => {
     await page.reload();
     await expect(post.getByRole('button', { name: 'شيله من القائمة' })).toBeVisible();
 
-    page.once('dialog', (confirmation) => void confirmation.accept());
     await post.locator('button').last().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'حذف البوست' }).click();
     await expect(post).toHaveCount(0);
     expect(await stored()).toEqual([]);
   });

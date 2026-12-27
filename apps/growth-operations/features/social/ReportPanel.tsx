@@ -1,6 +1,8 @@
+import { Alert } from '@aqar/ui/layout';
+import { FactsGrid, FilterCard, SectionCard, SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select } from '@aqar/ui/primitives';
+import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
 import { MonthField } from '@aqar/ui/month-field';
 import { useI18n } from '@aqar/i18n';
 import {
@@ -12,7 +14,6 @@ import {
   type SocialReport,
 } from './socialService';
 import { socialErrorText } from './socialErrors';
-import { SocialNotice } from './SocialNotice';
 
 function lastMonth(): string {
   const now = new Date();
@@ -94,38 +95,20 @@ export function ReportPanel() {
     }
   };
 
-  const published = report?.posts.filter((entry) => entry.status === 'published').reduce((sum, entry) => sum + entry.count, 0) ?? 0;
-  const scheduled = report?.posts.filter((entry) => entry.status === 'scheduled').reduce((sum, entry) => sum + entry.count, 0) ?? 0;
+  const published =
+    report?.posts.filter((entry) => entry.status === 'published').reduce((sum, entry) => sum + entry.count, 0) ?? 0;
+  const scheduled =
+    report?.posts.filter((entry) => entry.status === 'scheduled').reduce((sum, entry) => sum + entry.count, 0) ?? 0;
 
   return (
-    <div className="section-stack">
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+    <div className="crm-page-stack">
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
-      <Card className="crm-panel">
-        <CardHeader>
-          <CardTitle>{t('social.report.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="crm-grid-4">
-          <FormField label={t('social.calendar.account')}>
-            <Select value={accountId} onValueChange={setAccountId}>
-              <option value="">{t('common.none')}</option>
-              {accounts.map((account) => (
-                <option key={account.id} value={account.id}>
-                  {account.displayName ?? account.externalId ?? account.id}
-                </option>
-              ))}
-            </Select>
-          </FormField>
-          <FormField label={t('social.calendar.month')}>
-            <MonthField value={month} onChange={setMonth} />
-          </FormField>
-          {adsEnabled && (
-            <FormField label={t('social.report.adAccount')}>
-              <Input value={adAccountId} onChange={(event) => setAdAccountId(event.target.value)} placeholder="act_1234567890" />
-            </FormField>
-          )}
-          <div className="crm-row" data-wrap="false" data-align="end">
+      <FilterCard
+        label={t('social.report.title')}
+        actions={
+          <>
             <Button variant="secondary" loading={busy === 'metrics'} onClick={() => void pull()} disabled={!accountId}>
               <RefreshCw className="w-4 h-4" />
               {t('social.report.sync')}
@@ -135,126 +118,99 @@ export function ReportPanel() {
                 {t('social.report.ads')}
               </Button>
             )}
-          </div>
-        </CardContent>
-      </Card>
+          </>
+        }
+      >
+        <FormField label={t('social.calendar.account')}>
+          <Select value={accountId} onValueChange={setAccountId}>
+            <option value="">{t('common.none')}</option>
+            {accounts.map((account) => (
+              <option key={account.id} value={account.id}>
+                {account.displayName ?? account.externalId ?? account.id}
+              </option>
+            ))}
+          </Select>
+        </FormField>
+        <FormField label={t('social.calendar.month')}>
+          <MonthField value={month} onChange={setMonth} />
+        </FormField>
+        {adsEnabled && (
+          <FormField label={t('social.report.adAccount')}>
+            <Input
+              value={adAccountId}
+              onChange={(event) => setAdAccountId(event.target.value)}
+              placeholder="act_1234567890"
+            />
+          </FormField>
+        )}
+      </FilterCard>
 
       {report && (
-        <div className="crm-grid-2">
-          <Card className="crm-panel">
-            <CardHeader>
-              <CardTitle>{t('social.report.posts')}</CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows text-sm">
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.publishedCount')}</span>
-                <span className="font-medium">{published}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.status.scheduled')}</span>
-                <span className="font-medium">{scheduled}</span>
-              </div>
-              {report.posts.map((entry) => (
-                <div key={`${entry.status}-${entry.format}`} className="flex justify-between text-xs">
-                  <span className="text-[var(--muted-foreground)]">
-                    {t(`social.status.${entry.status}`)} · {t(`social.formats.${entry.format}`)}
-                  </span>
-                  <span>{entry.count}</span>
-                </div>
-              ))}
-            </CardContent>
-          </Card>
-
-          <Card className="crm-panel">
-            <CardHeader>
-              <CardTitle>{t('social.report.replies')}</CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows text-sm">
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.received')}</span>
-                <span className="font-medium">{report.replies.received}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.inbox.sent')}</span>
-                <span className="font-medium">{report.replies.sent}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.waiting')}</span>
-                <span className="font-medium">{report.replies.waiting}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.median')}</span>
-                <span className="font-medium">
-                  {report.replies.median_minutes === null ? t('common.none') : Math.round(report.replies.median_minutes)}
-                </span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="crm-panel">
-            <CardHeader>
-              <CardTitle>{t('social.report.reach')}</CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows text-sm">
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.reachLabel')}</span>
-                <span className="font-medium">{report.metrics.reach}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.impressions')}</span>
-                <span className="font-medium">{report.metrics.impressions}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.engagement')}</span>
-                <span className="font-medium">{report.metrics.engagements}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.days')}</span>
-                <span className="font-medium">{report.metrics.days}</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card className="crm-panel">
-            <CardHeader>
-              <CardTitle>{t('social.report.adsTitle')}</CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows text-sm">
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.spend')}</span>
-                <span className="font-medium">{(report.ads.spend_minor / 100).toFixed(2)}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.impressions')}</span>
-                <span className="font-medium">{report.ads.impressions}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.clicks')}</span>
-                <span className="font-medium">{report.ads.clicks}</span>
-              </div>
-              <div className="card-label">
-                <span className="text-[var(--muted-foreground)]">{t('social.report.results')}</span>
-                <span className="font-medium">{report.ads.results}</span>
-              </div>
-              {!adsEnabled && (
-                <p className="pt-[var(--space-1)] text-xs text-[var(--muted-foreground)]">{t('social.report.adsNotEnabled')}</p>
+        <>
+          <SummaryGrid label={t('social.report.title')}>
+            <SummaryCard label={t('social.report.publishedCount')} value={published} />
+            <SummaryCard label={t('social.status.scheduled')} value={scheduled} />
+            <SummaryCard label={t('social.report.reachLabel')} value={report.metrics.reach} />
+            <SummaryCard label={t('social.report.waiting')} value={report.replies.waiting} />
+          </SummaryGrid>
+          <div className="crm-grid-2">
+            <SectionCard title={t('social.report.posts')}>
+              <FactsGrid
+                items={report.posts.map((entry) => ({
+                  label: `${t(`social.status.${entry.status}`)} · ${t(`social.formats.${entry.format}`)}`,
+                  value: entry.count,
+                }))}
+              />
+              {report.posts.length === 0 && (
+                <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
               )}
-            </CardContent>
-          </Card>
-
-          <Card className="card-anatomy md:col-span-2">
-            <CardHeader>
-              <CardTitle>{t('social.report.gapsTitle')}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="list-disc space-y-[var(--space-1)] ps-[calc(var(--space-4)+var(--space-1))] text-sm text-[var(--muted-foreground)]">
-                {report.gaps.map((gap) => (
-                  <li key={gap}>{gap}</li>
-                ))}
-              </ul>
-            </CardContent>
-          </Card>
-        </div>
+            </SectionCard>
+            <SectionCard title={t('social.report.replies')}>
+              <FactsGrid
+                items={[
+                  { label: t('social.report.received'), value: report.replies.received },
+                  { label: t('social.inbox.sent'), value: report.replies.sent },
+                  {
+                    label: t('social.report.median'),
+                    value:
+                      report.replies.median_minutes === null
+                        ? t('common.none')
+                        : Math.round(report.replies.median_minutes),
+                  },
+                ]}
+              />
+            </SectionCard>
+            <SectionCard title={t('social.report.reach')}>
+              <FactsGrid
+                items={[
+                  { label: t('social.report.impressions'), value: report.metrics.impressions },
+                  { label: t('social.report.engagement'), value: report.metrics.engagements },
+                  { label: t('social.report.days'), value: report.metrics.days },
+                ]}
+              />
+            </SectionCard>
+            <SectionCard
+              title={t('social.report.adsTitle')}
+              description={adsEnabled ? undefined : t('social.report.adsNotEnabled')}
+            >
+              <FactsGrid
+                items={[
+                  { label: t('social.report.spend'), value: (report.ads.spend_minor / 100).toFixed(2) },
+                  { label: t('social.report.impressions'), value: report.ads.impressions },
+                  { label: t('social.report.clicks'), value: report.ads.clicks },
+                  { label: t('social.report.results'), value: report.ads.results },
+                ]}
+              />
+            </SectionCard>
+          </div>
+          <SectionCard title={t('social.report.gapsTitle')}>
+            <ul className="list-disc ps-[var(--space-5)] text-sm text-[var(--muted-foreground)]">
+              {report.gaps.map((gap) => (
+                <li key={gap}>{gap}</li>
+              ))}
+            </ul>
+          </SectionCard>
+        </>
       )}
     </div>
   );

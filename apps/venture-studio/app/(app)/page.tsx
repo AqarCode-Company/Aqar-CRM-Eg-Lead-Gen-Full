@@ -1,6 +1,6 @@
-import { HomeGate } from './HomeGate';
+import { redirect } from 'next/navigation';
 
-/** Venture Studio's front page: the workspace entrance, inside the shell like every other screen. */
-export default function HomePage() {
-  return <HomeGate />;
+/** `/` belongs to CRM & Sales on the product's address, so this application's home has a path of its own. */
+export default function RootPage() {
+  redirect('/venture-studio');
 }

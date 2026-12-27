@@ -1,4 +1,5 @@
 import type { NextConfig } from 'next';
+import { assetPrefixFor } from '../../packages/ui/src/shell/apps';
 
 /**
  * The browser harness (`e2e/next`) runs this app on its own port and the platform API on another.
@@ -26,6 +27,9 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+
+  // Served through the product's one address, where another build already owns /_next.
+  assetPrefix: assetPrefixFor('commercial-hub'),
 
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { cookies } from 'next/headers';
 import { Providers } from './providers';
 import './globals.css';
-import { THEME_COOKIE, resolveTheme } from '@aqar/ui/shell';
+import { THEME_COOKIE, resolveTheme, oneAddressScript } from '@aqar/ui/shell';
 
 export const metadata: Metadata = {
   title: 'AqarCode Commercial Hub',
@@ -21,6 +21,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} dir={locale === 'ar' ? 'rtl' : 'ltr'} className={theme === 'dark' ? 'dark' : undefined} suppressHydrationWarning>
       <head>
+        <script dangerouslySetInnerHTML={{ __html: oneAddressScript('commercial-hub') }} />
         <script
           dangerouslySetInnerHTML={{
             __html: "(function(){try{var pair=document.cookie.split('; ').find(function(value){return value.indexOf('aqar_theme=')===0;});var mode=pair?pair.slice(11):null;if(!mode){var saved=localStorage.getItem('aqar.theme');if(saved==='dark'||saved==='light'){mode=saved;document.cookie='aqar_theme='+mode+'; path=/; max-age=31536000; samesite=lax';}}if(mode){document.documentElement.classList.toggle('dark',mode==='dark');document.documentElement.style.colorScheme=mode;}}catch(_){}})();",

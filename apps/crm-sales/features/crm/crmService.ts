@@ -542,7 +542,9 @@ export async function fetchReferenceData(ownerId: string): Promise<ReferenceData
       referenceSnapshot(reference.tags),
     ];
 
+    // Businesses and niches share the table; a company is only ever filed under a type.
     const sectors: Sector[] = secSnap.docs
+      .filter((s) => (s.data().level ?? 'type') === 'type')
       .map((s) => {
         const d = s.data();
         return {

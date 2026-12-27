@@ -135,7 +135,7 @@ export function PageHeader({
           <h1 className="crm-page-title break-words">{title}</h1>
           {badge}
           {meta && (
-            <span className="min-w-0 text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+            <span className="min-w-0 text-xs tabular-nums text-[var(--muted-foreground)]">
               {meta}
             </span>
           )}

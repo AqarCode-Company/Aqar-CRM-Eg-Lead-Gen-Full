@@ -1,7 +1,7 @@
 'use client';
 import { FilterCard, FormDialog } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
-import { Archive, Building2, SquareArrowOutUpRight } from 'lucide-react';
+import { Archive, Building2, Plus, SquareArrowOutUpRight } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError, createRequestSequenceGuard } from '@aqar/shared-utils';
@@ -150,7 +150,12 @@ export function CompetitorsView({
         subtitle={t('competitors.subtitle')}
         actions={
           <PageHeaderActions
-            primary={<Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>}
+            primary={
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t('competitors.addCompetitor')}
+              </Button>
+            }
           />
         }
       />
@@ -230,7 +235,10 @@ export function CompetitorsView({
                 {t('common.resetFilters')}
               </Button>
             ) : (
-              <Button onClick={() => setCreateOpen(true)}>{t('competitors.addCompetitor')}</Button>
+              <Button size="sm" onClick={() => setCreateOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {t('competitors.addCompetitor')}
+              </Button>
             )
           }
         />
@@ -305,7 +313,7 @@ export function CompetitorsView({
                       {statusLabel(competitor.status)}
                     </StatusText>
                   </td>
-                  <td className="hidden whitespace-nowrap px-3 py-2.5 font-mono-tech text-[var(--muted-foreground)] sm:table-cell">
+                  <td className="hidden whitespace-nowrap px-3 py-2.5 tabular-nums text-[var(--muted-foreground)] sm:table-cell">
                     {competitor.lastVerifiedAt
                       ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-GB-u-nu-latn').format(
                           competitor.lastVerifiedAt,

@@ -3,6 +3,8 @@ import { useEffect, useState } from 'react';
 import type { AppShellProps } from './AppShell';
 import type { ShellNotificationSnapshot } from './ShellNotifications';
 import { DEFAULT_APP_URLS } from './apps';
+import { syncScope } from './scope';
+import type { ScopeOptions } from './ScopeFields';
 import { useShellRecordSearch, type ShellSearch } from './useShellRecordSearch';
 
 /** A screen that changed a follow-up fires this, and the bell counts again. */
@@ -17,8 +19,8 @@ function openInCrm(path: string): void {
 }
 
 /**
- * The header controls that need the workspace's data: the reminders bell, the palette's record
- * search and quick add. Every application has them on every screen.
+ * The header controls that need the workspace's data: the market and place, the reminders bell, the
+ * palette's record search and quick add. Every application has them on every screen.
  *
  * The records all live in CRM & Sales. That application passes its own router and its own quick add;
  * the other six leave both out and the reader is sent to CRM & Sales by address.
@@ -33,6 +35,7 @@ export function useWorkspaceHeader({
   t,
   search,
   fetchReminders,
+  fetchScope,
   open = openInCrm,
   onQuickAdd,
 }: {
@@ -42,9 +45,11 @@ export function useWorkspaceHeader({
   t: (path: string) => string;
   search: ShellSearch;
   fetchReminders: (signal: AbortSignal) => Promise<ShellNotificationSnapshot>;
+  /** The market tree and the places the header's picker offers. */
+  fetchScope: () => Promise<ScopeOptions>;
   open?: (path: string) => void;
   onQuickAdd?: () => void;
-}): Required<Pick<AppShellProps, 'notifications' | 'palette' | 'quickAdd'>> {
+}): Required<Pick<AppShellProps, 'notifications' | 'palette' | 'quickAdd' | 'scope'>> {
   const [reminders, setReminders] = useState<{ owner: string; snapshot: ShellNotificationSnapshot } | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
@@ -60,6 +65,13 @@ export function useWorkspaceHeader({
       if (companyId) open(`/companies/${encodeURIComponent(companyId)}`);
       else open(record.type === 'contact' ? '/contacts' : '/opportunities');
     },
+  });
+
+  // After every render, because the host renders on each navigation and the page it lands on has no
+  // market or place of its own. It changes nothing when the two already agree.
+  useEffect(() => {
+    if (ownerId === null) return;
+    syncScope(ownerId);
   });
 
   useEffect(() => {
@@ -88,6 +100,7 @@ export function useWorkspaceHeader({
   }, [ownerId, refreshTick, fetchReminders]);
 
   return {
+    scope: { load: ownerId === null ? null : fetchScope },
     notifications: {
       snapshot: reminders && reminders.owner === ownerId ? reminders.snapshot : null,
       loading,

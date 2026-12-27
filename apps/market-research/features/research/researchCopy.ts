@@ -1,6 +1,6 @@
 import { formatAppError } from '@aqar/shared-utils';
 import type { Locale } from '@aqar/i18n';
-import type { Certainty, ItemKind, ResearchStatus } from './researchService';
+import type { Certainty, ItemKind, ResearchProject, ResearchStatus } from './researchService';
 
 /** Every word the research screens say, in both languages. */
 const en = {
@@ -14,7 +14,7 @@ const en = {
   emptyTitle: 'No research project yet',
   emptyBody: 'Start with one question you need the market to answer.',
   noMatchTitle: 'No project matches',
-  noMatchBody: 'Clear the search or choose another status.',
+  noMatchBody: 'Clear the search, choose another status, or widen the market and place in the header.',
   showMore: 'Show more',
   retry: 'Try again',
   back: 'Back to projects',
@@ -38,6 +38,9 @@ const en = {
   companySearch: 'Type a company name',
   companyNone: 'No company matches.',
   companyChoose: 'Choose the company',
+  market: 'Market',
+  place: 'Place',
+  scopeFailed: 'The market and place list could not be loaded, so what is stored stays as it is.',
   idea: 'Started from idea',
   noIdea: 'No idea',
   startsOn: 'Starts',
@@ -110,6 +113,8 @@ const en = {
     not_found: 'This record is no longer there.',
     too_long: 'That is too long. Shorten it and save again.',
     bad_company: 'That company is no longer available. Choose another.',
+    bad_market: 'That market is no longer available. Choose another.',
+    bad_place: 'That place is no longer available. Choose another.',
     bad_source: 'One of the sources is no longer in the library. Choose again.',
   } as Record<string, string>,
 };
@@ -127,7 +132,7 @@ const ar: ResearchCopy = {
   emptyTitle: 'مفيش مشاريع بحث لسه',
   emptyBody: 'ابدأ بسؤال واحد محتاج السوق يجاوبه.',
   noMatchTitle: 'مفيش مشروع مطابق',
-  noMatchBody: 'امسح البحث أو اختار حالة تانية.',
+  noMatchBody: 'امسح البحث، أو اختار حالة تانية، أو وسّع السوق والمكان من فوق.',
   showMore: 'اعرض أكتر',
   retry: 'حاول تاني',
   back: 'رجوع للمشاريع',
@@ -151,6 +156,9 @@ const ar: ResearchCopy = {
   companySearch: 'اكتب اسم الشركة',
   companyNone: 'مفيش شركة مطابقة.',
   companyChoose: 'اختار الشركة',
+  market: 'السوق',
+  place: 'المكان',
+  scopeFailed: 'قايمة السوق والمكان ماحمّلتش، فاللي متسجل هيفضل زي ما هو.',
   idea: 'بدأ من فكرة',
   noIdea: 'من غير فكرة',
   startsOn: 'البداية',
@@ -222,6 +230,8 @@ const ar: ResearchCopy = {
     not_found: 'السجل ده مابقاش موجود.',
     too_long: 'النص أطول من المسموح. قصّره واحفظ تاني.',
     bad_company: 'الشركة دي مابقتش متاحة. اختار غيرها.',
+    bad_market: 'السوق ده مابقاش متاح. اختار غيره.',
+    bad_place: 'المكان ده مابقاش متاح. اختار غيره.',
     bad_source: 'واحد من المصادر مابقاش في المكتبة. اختار تاني.',
   },
 };
@@ -235,6 +245,19 @@ export function researchError(error: unknown, locale: Locale): string {
   const code = (error as { code?: unknown } | null)?.code;
   const known = typeof code === 'string' ? researchCopy(locale).errors[code] : undefined;
   return known ?? formatAppError(error, locale);
+}
+
+/** The market and the place of a study in the reader's language, or null for the one it does not name. */
+export function studiedIn(
+  project: ResearchProject,
+  locale: Locale,
+  t: (key: string) => string,
+): { market: string | null; place: string | null } {
+  const place = locale === 'ar' ? project.placeAr : project.placeEn;
+  return {
+    market: locale === 'ar' ? project.marketAr : project.marketEn,
+    place: project.direction ? [t(`scope.directions.${project.direction}`), place].filter(Boolean).join(' · ') : place,
+  };
 }
 
 const DAY = { ar: 'ar-EG-u-nu-latn', en: 'en-GB-u-nu-latn' };

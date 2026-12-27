@@ -355,7 +355,7 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
                   </>
                 }
                 status={
-                  <time dateTime={entry.createdAt} className="font-mono-tech text-2xs tabular-nums text-[var(--muted-foreground)]">
+                  <time dateTime={entry.createdAt} className="text-2xs tabular-nums text-[var(--muted-foreground)]">
                     {formatDateTime(new Date(entry.createdAt), locale)}
                   </time>
                 }

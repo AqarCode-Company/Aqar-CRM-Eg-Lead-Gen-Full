@@ -3,15 +3,18 @@ import { DataCard, FilterCard, LoadMoreCard, RecordItem, RecordList } from '@aqa
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { FlaskConical } from 'lucide-react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
+import { FlaskConical, Plus } from 'lucide-react';
 import { useI18n } from '@aqar/i18n';
 import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
+import { useScope } from '@aqar/ui/shell/scope';
 import { Button, EmptyState, SearchInput, Select, StatusText } from '@aqar/ui/primitives';
 import { ProjectDialog } from './ProjectDialog';
-import { formatDay, researchCopy, researchError, toneOf } from './researchCopy';
+import { formatDay, researchCopy, researchError, studiedIn, toneOf } from './researchCopy';
 import { listProjects, type ResearchProject, type ResearchStatus } from './researchService';
 
 const STATUSES: ResearchStatus[] = ['draft', 'active', 'concluded', 'archived'];
@@ -19,9 +22,10 @@ const STATUSES: ResearchStatus[] = ['draft', 'active', 'concluded', 'archived'];
 const PAGE = 50;
 const MAX = 200;
 
-/** Every research project of the workspace, newest change first. */
+/** The research projects of the market and place in the header, newest change first. */
 export function ResearchView() {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
+  const scope = useScope();
   const copy = researchCopy(locale);
   const router = useRouter();
   const [searchInput, setSearchInput] = useState('');
@@ -44,22 +48,31 @@ export function ResearchView() {
   useEffect(() => {
     const request = guard.begin();
     setError(null);
-    listProjects(query)
+    listProjects({ ...query, ...scope })
       .then((next) => {
         if (guard.isCurrent(request)) setPage(next);
       })
       .catch((err) => {
         if (guard.isCurrent(request)) setError(err);
       });
-  }, [query, reload, guard]);
+  }, [query, scope, reload, guard]);
 
-  const filtered = Boolean(query.search || query.status);
+  const filtered = Boolean(query.search || query.status || scope.market || scope.place);
   return (
     <div className="crm-page-stack">
       <PageHeader
         title={copy.title}
         subtitle={copy.subtitle}
-        actions={<PageHeaderActions primary={<Button onClick={() => setCreating(true)}>{copy.create}</Button>} />}
+        actions={
+          <PageHeaderActions
+            primary={
+              <Button size="sm" onClick={() => setCreating(true)}>
+                <Plus className="h-4 w-4" />
+                {copy.create}
+              </Button>
+            }
+          />
+        }
       />
       <FilterCard search={<SearchInput value={searchInput} onChange={setSearchInput} placeholder={copy.search} />}>
         <Select
@@ -93,28 +106,51 @@ export function ResearchView() {
         }
       >
         <RecordList label={copy.title}>
-          {page?.projects.map((project) => (
-            <RecordItem
-              key={project.id}
-              title={
-                <Link href={`/research/${encodeURIComponent(project.id)}`} dir="auto">
-                  {project.title}
-                </Link>
-              }
-              detail={[
-                copy.counts(
-                  formatNumber(project.questionCount),
-                  formatNumber(project.openQuestionCount),
-                  formatNumber(project.findingCount),
-                ),
-                project.companyName && `${copy.company}: ${project.companyName}`,
-                project.dueOn && `${copy.dueOn}: ${formatDay(project.dueOn, locale)}`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-              status={<StatusText tone={toneOf(project.status)}>{copy.statuses[project.status]}</StatusText>}
-            />
-          ))}
+          {page?.projects.map((project) => {
+            const studied = studiedIn(project, locale, t);
+            return (
+              <RecordItem
+                key={project.id}
+                title={
+                  <Link href={`/research/${encodeURIComponent(project.id)}`} dir="auto">
+                    {project.title}
+                  </Link>
+                }
+                detail={
+                  <>
+                    <p>
+                      {copy.counts(
+                        formatNumber(project.questionCount),
+                        formatNumber(project.openQuestionCount),
+                        formatNumber(project.findingCount),
+                      )}
+                    </p>
+                    <p>
+                      {[
+                        studied.market && `${copy.market}: ${studied.market}`,
+                        studied.place && `${copy.place}: ${studied.place}`,
+                        project.dueOn && `${copy.dueOn}: ${formatDay(project.dueOn, locale)}`,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </p>
+                    {project.companyId && project.companyName && (
+                      <p>
+                        {copy.company}:{' '}
+                        <ClientName
+                          companyId={project.companyId}
+                          name={project.companyName}
+                          load={fetchCompanyCard}
+                          className="hover:text-[var(--accent-text)] hover:underline"
+                        />
+                      </p>
+                    )}
+                  </>
+                }
+                status={<StatusText tone={toneOf(project.status)}>{copy.statuses[project.status]}</StatusText>}
+              />
+            );
+          })}
         </RecordList>
       </DataCard>
       {!error && page && page.projects.length > 0 && (

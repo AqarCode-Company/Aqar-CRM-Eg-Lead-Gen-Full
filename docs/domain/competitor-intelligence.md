@@ -40,6 +40,7 @@ The workbook is the source of truth, read through the repo's own analyser
 - prices stay prose in `raw_text`; numbers are parsed only where the sheet states them;
 - a capability cell is tri-state plus note: `عربون فقط` is partial, `غير معلن` is unknown, not no;
 - a name that already exists is reported for review, never merged;
+- a linked cell gives its address a column of its own, `<header> (رابط)`, because the cell itself holds only the title. A source with no web address leaves the website empty and keeps its words in the notes;
 - `findEmptyMappedFields` fails an import whose mapped column came back empty on every row, because
   a whole column that is empty is a mapping bug, not a fact about the market.
 

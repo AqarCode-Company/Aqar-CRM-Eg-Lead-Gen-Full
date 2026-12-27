@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T02:34:45.144Z",
+  "generatedAt": "2026-12-27T14:23:11.090Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -81,11 +81,6 @@
     {
       "method": "POST",
       "path": "/api/email/send",
-      "adapter": "server.ts (Express)"
-    },
-    {
-      "method": "GET",
-      "path": "*",
       "adapter": "server.ts (Express)"
     }
   ],
@@ -1053,8 +1048,40 @@
       "literalStatus": null
     },
     {
+      "action": "prospects-coverage",
+      "handler": "prospectsCoverage",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
       "action": "prospects-list",
       "handler": "prospectsList",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "company-card",
+      "handler": "companyCard",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "followups-list",
+      "handler": "followupsList",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "followup-restart",
+      "handler": "followupRestart",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

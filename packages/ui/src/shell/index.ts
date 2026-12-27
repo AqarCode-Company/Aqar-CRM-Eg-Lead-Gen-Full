@@ -14,6 +14,8 @@ export type {
   ShellNotificationsOptions,
   ShellPaletteOptions,
 } from './AppShell';
+export { ClientName } from './ClientName';
+export type { ClientNameProps, ClientSummary } from './ClientName';
 export { ShellCommandPalette, SHELL_PALETTE_ID } from './ShellCommandPalette';
 export type { ShellPaletteItem } from './ShellCommandPalette';
 export { ShellLocaleSwitch } from './ShellLocaleSwitch';
@@ -21,6 +23,11 @@ export { MainLandmarkScope, SignedOutFrame, useInsideMainLandmark } from './Sign
 export { ShellNotifications } from './ShellNotifications';
 export type { ShellNotificationItem, ShellNotificationSnapshot } from './ShellNotifications';
 export { ShellQuickAdd } from './ShellQuickAdd';
+export { ShellScope } from './ShellScope';
+export { ScopeFields } from './ScopeFields';
+export type { ScopeNode, ScopeOptions } from './ScopeFields';
+export { setScope, useScope } from './scope';
+export type { Scope } from './scope';
 export { ShellSearchTrigger } from './ShellSearchTrigger';
 export { ShellSignOut } from './ShellSignOut';
 export { ShellThemeToggle } from './ShellThemeToggle';

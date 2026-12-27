@@ -1,0 +1,8 @@
+# Its own root, so an install here does not touch the repository's workspace.
+packages: []
+# The adapter reads each application's own Next.js.
+autoInstallPeers: false
+strictPeerDependencies: false
+allowBuilds:
+  esbuild: true
+  workerd: true

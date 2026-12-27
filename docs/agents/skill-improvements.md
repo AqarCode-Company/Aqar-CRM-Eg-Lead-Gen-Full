@@ -8,6 +8,11 @@ Durable changes to the project skills, newest first, each with its evidence. Ent
 - `frontend-design` now has "The page anatomy" in both languages: the five regions and their components, how to choose the shape of a list, a record, a home and a form, and what is rejected. `docs/engineering/spacing.md` points at it instead of describing an older kit.
 - `tests/page-anatomy.test.ts` holds the parts a script can see: no browser confirm box, no retired class, and no hand-made summary card in a feature.
 
+## 2026-12-27 (market-research: a new skill)
+
+- The owner asked for a skill and focused guidance for studying a market, starting with hotels. `research` owns how one fact is proved and says nothing about which market, which place, which questions or where each answer is stored, so extending it would have put two subjects in one file.
+- Its rules come from the first study made with it. Three of the owner's competitor records had changed since their file was written, which broke one sales answer. About a quarter to a third of the listings marked "no website" were graded down once a person reviewed them. A press figure had lost the comparison it was made against. The competitor import had stored page titles as website addresses.
+
 ## 2026-12-27 (deployment: one Vercel project per application)
 
 - The owner approved the running shape as D-017, which replaces D-009. Seven skills still told agents to treat `apps/` as one deployable and never to connect seven projects: `devops-vercel`, `workspace-architecture`, `application-architecture`, `nextjs-app-router`, `testing-quality`, `tenant-boundaries` and `backend-api`. Both languages now state D-017.

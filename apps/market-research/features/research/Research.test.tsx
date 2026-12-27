@@ -7,17 +7,22 @@ import type { ReactNode } from 'react';
 
 const callApi = vi.hoisted(() => vi.fn());
 const push = vi.hoisted(() => vi.fn());
-vi.mock('@aqar/api-client', () => ({ callApi }));
+const fetchScopeOptions = vi.hoisted(() => vi.fn());
+vi.mock('@aqar/api-client', () => ({ callApi, fetchScopeOptions }));
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: 'ws-1' } }) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
 
+import { setScope } from '@aqar/ui/shell/scope';
 import { ResearchProjectView } from './ResearchProjectView';
 import { ResearchReportView } from './ResearchReportView';
 import { ResearchView } from './ResearchView';
 
 const project = {
   id: 'p-1', title: 'Clinics market', summary: 'Who buys', scope: 'internal', status: 'active',
-  companyId: null, companyName: null, ideaId: null, ideaTitle: null, startsOn: '2026-12-01', dueOn: null,
+  companyId: null, companyName: null, ideaId: null, ideaTitle: null,
+  market: null as string | null, marketAr: null as string | null, marketEn: null as string | null,
+  place: null as string | null, direction: null as string | null, placeAr: null as string | null, placeEn: null as string | null,
+  startsOn: '2026-12-01', dueOn: null,
   concludedAt: null as string | null, createdAt: '2026-12-01', updatedAt: '2026-12-01',
   questionCount: 1, openQuestionCount: 1, findingCount: 1,
 };
@@ -40,6 +45,11 @@ beforeEach(() => {
     'evidence-library-page': { sources: [source], summary: {} },
     'ideas-page': { ideas: [] },
   };
+  fetchScopeOptions.mockReset().mockResolvedValue({
+    markets: [{ id: 'hotels', nameAr: 'فنادق', nameEn: 'Hotels', parentId: null }],
+    countries: [{ id: 'eg', nameAr: 'مصر', nameEn: 'Egypt', parentId: null }],
+    regions: [{ id: 'sinai', nameAr: 'جنوب سيناء', nameEn: 'South Sinai', parentId: null, countryId: 'eg', direction: 'east' }],
+  });
   push.mockReset();
   callApi.mockReset().mockImplementation(async (action: string) => {
     const answer = answers[action];
@@ -47,7 +57,10 @@ beforeEach(() => {
     return answer ?? { id: 'new-1' };
   });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  setScope({ market: '', place: '' });
+});
 
 const open = (node: ReactNode, locale: 'ar' | 'en' = 'en') =>
   render(<I18nProvider initialLocale={locale}><ToastProvider>{node}</ToastProvider></I18nProvider>);
@@ -69,7 +82,41 @@ describe('the research list', () => {
     await waitFor(() => expect(push).toHaveBeenCalledWith('/research/p%202'));
     expect(callApi).toHaveBeenCalledWith('research-project-save', {
       title: 'Schools', summary: '', scope: 'internal', companyId: null, ideaId: null, startsOn: null, dueOn: null,
+      market: '', place: '',
     });
+  });
+
+  it('reads the market and place in the header, and starts a new study on them', async () => {
+    setScope({ market: 'hotels', place: 'eg:east' });
+    answers['research-projects-page'] = {
+      projects: [{ ...project, market: 'hotels', marketEn: 'Hotels', place: 'eg:east', direction: 'east', placeEn: 'Egypt' }],
+      hasMore: false,
+    };
+    open(<ResearchView />);
+    expect(await screen.findByText('Market: Hotels · Place: East · Egypt')).toBeTruthy();
+    expect(callApi).toHaveBeenCalledWith('research-projects-page', expect.objectContaining({ market: 'hotels', place: 'eg:east' }));
+
+    fireEvent.click(screen.getByRole('button', { name: 'New project' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Title/ }), { target: { value: 'Dahab' } });
+    await pick(dialog, 'Governorate', 'South Sinai');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(callApi).toHaveBeenCalledWith('research-project-save', expect.objectContaining({ market: 'hotels', place: 'sinai' })),
+    );
+  });
+
+  it('keeps what a project stored when the market and place list cannot be read', async () => {
+    fetchScopeOptions.mockRejectedValue(new Error('offline'));
+    answers['research-project-get'] = { ...record, project: { ...project, market: 'hotels', place: 'sinai' } };
+    open(<ResearchProjectView projectId="p-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit project' }));
+    const dialog = await screen.findByRole('dialog');
+    await within(dialog).findByText(/could not be loaded/);
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() =>
+      expect(callApi).toHaveBeenCalledWith('research-project-save', expect.objectContaining({ id: 'p-1', market: 'hotels', place: 'sinai' })),
+    );
   });
 
   it('tells an empty workspace from a filter that found nothing', async () => {

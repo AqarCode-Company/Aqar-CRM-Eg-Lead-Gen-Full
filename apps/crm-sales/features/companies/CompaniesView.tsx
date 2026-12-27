@@ -79,6 +79,7 @@ import {
 } from '@aqar/ui/primitives';
 import { Tooltip } from '@aqar/ui';
 import { PageHeader } from '@aqar/ui/page-header';
+import { useScope } from '@aqar/ui/shell/scope';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 import { CompanyFormDialog } from './CompanyFormDialog';
@@ -109,6 +110,7 @@ export function CompaniesView({
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const scope = useScope();
 
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
   const [searchInput, setSearchInput] = useState(initialFilters.search ?? '');
@@ -175,7 +177,7 @@ export function CompaniesView({
     setError(null);
     try {
       const result = await listCompaniesPage(user.uid, {
-        filters: { ...filters, search: debouncedSearch },
+        filters: { ...filters, ...scope, search: debouncedSearch },
         page,
         pageSize,
         sortBy,
@@ -202,7 +204,7 @@ export function CompaniesView({
       requestGuard.invalidate();
     };
   }, [
-    user?.uid, refreshTick, filters, debouncedSearch, page, pageSize, sortBy, sortDir, locale,
+    user?.uid, refreshTick, filters, scope, debouncedSearch, page, pageSize, sortBy, sortDir, locale,
   ]);
 
   useEffect(() => {
@@ -236,6 +238,7 @@ export function CompaniesView({
     setSelectedIds([]);
   }, [
     debouncedSearch,
+    scope,
     filters.includeDeleted,
     filters.propertyType,
     filters.areaId,
@@ -1104,7 +1107,7 @@ export function CompaniesView({
                             {c.roomCount !== null && (
                               <>
                                 <span>·</span>
-                                <span className="font-mono-tech tabular-nums">
+                                <span className="tabular-nums">
                                   {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
                                 </span>
                               </>
@@ -1295,12 +1298,14 @@ export function CompaniesView({
                       </td>
                       <td className="text-[var(--muted-foreground)]">
                         <div className="crm-cell-line max-w-28">{c.propertyType || '—'}</div>
-                        <div className="text-2xs font-mono-tech tabular-nums">
+                        <div className="text-2xs tabular-nums">
                           {formatNumber(c.roomCount)} {t('companies.roomsUnit')}
                         </div>
                       </td>
-                      <td className="font-mono-tech tabular-nums whitespace-nowrap" dir="ltr">
-                        {c.phoneE164 || c.phone || '—'}
+                      <td className="whitespace-nowrap">
+                        <bdi dir="ltr" className="font-mono-tech tabular-nums">
+                          {c.phoneE164 || c.phone || '—'}
+                        </bdi>
                       </td>
                       <td>
                         <div className="flex flex-col gap-[var(--space-1)]">
@@ -1347,9 +1352,7 @@ export function CompaniesView({
                         {stageLabel(c.currentStageCode, stageObj ? [stageObj] : [], locale)}
                       </td>
                       <td className="text-[var(--muted-foreground)]">
-                        <div className="text-2xs font-mono-tech tabular-nums">
-                          {formatDateOnly(c.lastContactAt, locale, timezone)}
-                        </div>
+                        <div className="text-2xs tabular-nums">{formatDateOnly(c.lastContactAt, locale, timezone)}</div>
                         <div className="crm-cell-line max-w-28 text-2xs">{c.nextAction || '—'}</div>
                       </td>
                     </tr>

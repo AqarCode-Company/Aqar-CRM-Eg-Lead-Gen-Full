@@ -166,14 +166,14 @@ export function evaluateIdea(input: {
   return callApi('idea-evaluate', input);
 }
 
-/** The sector taxonomy, read through the generic collection query. */
+/** The types an idea can be filed under. Businesses and niches share the table and are left out. */
 export async function listSectors(): Promise<SectorRef[]> {
-  const result = await callApi<{ docs: Array<{ id: string; data: { nameAr?: string; nameEn?: string } }> }>('query', {
+  const result = await callApi<{ docs: Array<{ id: string; data: { nameAr?: string; nameEn?: string; level?: string } }> }>('query', {
     collection: 'sectors',
     orderBy: [{ field: 'sortOrder', direction: 'asc' }],
     limit: 200,
   });
-  return result.docs.map((doc) => ({
+  return result.docs.filter((doc) => (doc.data.level ?? 'type') === 'type').map((doc) => ({
     id: doc.id,
     nameAr: String(doc.data.nameAr ?? doc.data.nameEn ?? doc.id),
     nameEn: String(doc.data.nameEn ?? doc.data.nameAr ?? doc.id),

@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { FormRows, Page, PanelCard, RecordRow, Row, Stack } from '@aqar/ui/layout';
 import { Form } from '@aqar/ui/form';
 import {
@@ -38,6 +40,7 @@ import {
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
+import { FollowupsCard } from './FollowupsCard';
 import { dateTimeInTimezoneToUtc, startOfDayInTimezone } from './timezone';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 
@@ -315,6 +318,10 @@ export function ActivitiesView({
         }
       />
 
+      {mode === 'follow-ups' && (
+        <FollowupsCard timezone={timezone} revision={refreshTick} onSelectCompany={onSelectCompany} onMoved={onDataChanged} />
+      )}
+
       {/* Search, Type, Status & Sort Toolbar */}
       <PanelCard>
         <div className="crm-filter-grid">
@@ -402,13 +409,7 @@ export function ActivitiesView({
               <RecordRow key={act.id}>
                 <Stack space="tight" className="min-w-0 flex-1">
                   <div className="crm-row text-xs">
-                    <button
-                      type="button"
-                      onClick={() => onSelectCompany(act.companyId)}
-                      className="font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-                    >
-                      {act.companyName}
-                    </button>
+                    <ClientName companyId={act.companyId} name={act.companyName} load={fetchCompanyCard} onOpen={onSelectCompany} className="font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer" />
                     <span className="text-[var(--muted-foreground)]">·</span>
                     <span className="text-[var(--accent-text)]">{t(`activities.types.${act.type}`)}</span>
                     <span className="text-[var(--muted-foreground)]">·</span>
@@ -417,7 +418,7 @@ export function ActivitiesView({
                     </StatusText>
                   </div>
                   <div className="text-sm text-[var(--foreground)]">{act.summary}</div>
-                  <Row space="loose" className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <Row space="loose" className="text-xs tabular-nums text-[var(--muted-foreground)]">
                     <span>{formatDateTime(act.occurredAt, locale, timezone)}</span>
                     {act.dueAt && (
                       <span className="text-[var(--warning-text)]">

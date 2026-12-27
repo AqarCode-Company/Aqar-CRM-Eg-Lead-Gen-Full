@@ -72,7 +72,8 @@ Package manifests stay at `0.0.0`, so there is no second number to keep in step.
 
 To release:
 
-1. Write `docs/releases/<tag>.md` and merge it. A final version needs it; a pre-release can go out
+1. Write `docs/releases/<tag>.md`, add the version to `CHANGELOG.md` in two or three lines with a link to it,
+   and merge both. A final version needs it; a pre-release can go out
    with GitHub's generated list alone.
 2. Wait for CI on that `main` commit, then run the **Prepare GitHub release** workflow with the tag.
 3. Read the draft and publish it. Publishing deploys nothing and applies no migration.

@@ -30,8 +30,15 @@ export const ZONES: Record<Exclude<AppSlug, 'crm-sales'>, string[]> = {
   ],
 };
 
+/** The application that owns a path of the product's address, or null when CRM & Sales does. */
+export function zoneOf(pathname: string): keyof typeof ZONES | null {
+  const [, first = '', second] = pathname.split('/');
+  const owner = first === 'zones' ? second : Object.entries(ZONES).find(([, segments]) => segments.includes(first))?.[0];
+  return owner && Object.hasOwn(ZONES, owner) ? (owner as keyof typeof ZONES) : null;
+}
+
 /** The API project's own host. */
-export const API_HOST = 'https://aqar-crm-pink.vercel.app';
+export const API_HOST = 'https://api-aqar-crm.vercel.app';
 
 type Rewrite = { source: string; destination: string };
 

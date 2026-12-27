@@ -81,7 +81,6 @@ export function SolutionsView({
       )}
 
       <DataCard
-        title={copy.heading}
         empty={
           solutions.length === 0 ? (
             <EmptyState icon={Layers} title={copy.empty} action={newSolution} />

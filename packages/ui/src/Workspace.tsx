@@ -385,7 +385,7 @@ export function LoadMoreCard({
   const ar = locale === 'ar';
   return (
     <nav className="crm-card crm-data-pagination" aria-label={ar ? 'باقي القائمة' : 'Rest of the list'}>
-      <span className="font-mono-tech tabular-nums">
+      <span className="tabular-nums">
         {ar ? `معروض ${shown}` : `Showing ${shown}`}
         {!hasMore && (ar ? '، ودي آخر القائمة' : ', the end of the list')}
       </span>

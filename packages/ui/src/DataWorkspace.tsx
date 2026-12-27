@@ -195,7 +195,7 @@ export function DataPagination({
       aria-label={locale === 'ar' ? 'ترقيم الصفحات' : 'Pagination'}
     >
       <div className="crm-row" data-space="loose">
-        <span className="font-mono-tech tabular-nums">
+        <span className="tabular-nums">
           {locale === 'ar'
             ? `عرض ${formatNumber(startIdx)}–${formatNumber(endIdx)} من ${formatNumber(totalItems)}`
             : `Showing ${formatNumber(startIdx)}–${formatNumber(endIdx)} of ${formatNumber(totalItems)}`}

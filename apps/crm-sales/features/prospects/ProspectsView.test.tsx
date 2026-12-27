@@ -48,6 +48,8 @@ vi.mock('@aqar/ui/primitives', async (importOriginal) => ({
   ),
 }));
 
+vi.mock('./CoverageCard', () => ({ CoverageCard: () => null }));
+
 import { ProspectsView } from './ProspectsView';
 
 function deferred<T>() {
@@ -101,9 +103,7 @@ describe('ProspectsView request ordering', () => {
   it('keeps the latest filter response when an earlier request finishes later', async () => {
     const firstPage = deferred<ReturnType<typeof prospectPage>>();
     const filteredPage = deferred<ReturnType<typeof prospectPage>>();
-    fetchProspects
-      .mockImplementationOnce(() => firstPage.promise)
-      .mockImplementationOnce(() => filteredPage.promise);
+    fetchProspects.mockImplementationOnce(() => firstPage.promise).mockImplementationOnce(() => filteredPage.promise);
 
     render(<ProspectsView timezone="Africa/Cairo" onSelectCompany={() => {}} />);
 

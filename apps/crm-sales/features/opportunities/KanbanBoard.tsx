@@ -2,6 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motion } from 'motion/react';
 import { ArrowRight, Building2, ChevronDown } from 'lucide-react';
 import type { Country, Opportunity, PipelineStage, Region, Sector } from '../crm/types';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { cn } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
 import {
@@ -484,13 +486,7 @@ function OpportunityCard({
 
       <div className="relative flex items-start justify-between gap-[var(--space-2)]">
         <div className="crm-stack min-w-0 flex-1">
-          <button
-            type="button"
-            onClick={() => onSelectCompany(opp.companyId)}
-            className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer block w-full truncate"
-          >
-            {opp.companyName || opp.title}
-          </button>
+          <ClientName companyId={opp.companyId} name={opp.companyName || opp.title} load={fetchCompanyCard} onOpen={onSelectCompany} className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer block w-full truncate" />
           <div className="w-full truncate text-xs text-[var(--muted-foreground)]">{opp.title}</div>
         </div>
 

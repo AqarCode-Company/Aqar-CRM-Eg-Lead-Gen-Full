@@ -617,9 +617,7 @@ export function CompanyDetailView({
               </div>
               <div className="crm-stack" data-space="tight">
                 <div className="text-xs text-[var(--muted-foreground)]">{t('companies.lastContact')}</div>
-                <div className="font-mono-tech tabular-nums">
-                  {formatDateTime(company.lastContactAt, locale, timezone)}
-                </div>
+                <div className="tabular-nums">{formatDateTime(company.lastContactAt, locale, timezone)}</div>
               </div>
               <div className="crm-stack sm:col-span-2" data-space="tight">
                 <div className="text-xs text-[var(--muted-foreground)]">{t('companies.address')}</div>
@@ -638,7 +636,7 @@ export function CompanyDetailView({
                   <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nextAction')}</div>
                   <div className="text-sm font-medium">{company.nextAction || '—'}</div>
                   {company.nextActionDueAt && (
-                    <div className="mt-[var(--space-1)] text-xs font-mono-tech text-[var(--warning-text)]">
+                    <div className="mt-[var(--space-1)] text-xs tabular-nums text-[var(--warning-text)]">
                       {formatDateOnly(company.nextActionDueAt, locale, timezone)}
                     </div>
                   )}
@@ -855,7 +853,7 @@ export function CompanyDetailView({
                     </>
                   }
                   status={
-                    <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                    <span className="text-xs tabular-nums text-[var(--muted-foreground)]">
                       {formatDateTime(act.occurredAt, locale, timezone)}
                     </span>
                   }
@@ -926,7 +924,7 @@ export function CompanyDetailView({
                 title={`${log.action} · ${log.entity}`}
                 detail={`${log.actorLabel} · ${log.changedFields.join(', ')}`}
                 status={
-                  <span className="text-xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <span className="text-xs tabular-nums text-[var(--muted-foreground)]">
                     {formatDateTime(log.createdAt, locale, timezone)}
                   </span>
                 }

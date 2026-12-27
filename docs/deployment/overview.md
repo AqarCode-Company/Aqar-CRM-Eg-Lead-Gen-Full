@@ -101,7 +101,9 @@ So the decision is made before a deployment exists, in `scripts/deploy-changed.m
 
 ### Old addresses
 
-The Vite client that these applications replaced was removed on 2026-12-27 (D-018). Its host, `aqar-crm-pink.vercel.app`, is the `aqar-api` project: it still serves the API, the schedules, the webhooks and the OAuth return, and the root `vercel.json` redirects every old page address to the application that owns it now. `tests/old-addresses.test.ts` holds that list to `packages/ui/src/shell/nav.ts`. Rolling back never means going back to the old client; it means promoting an earlier deployment of the application.
+The Vite client that these applications replaced was removed on 2026-12-27 (D-018). The API project, `aqar-api`, answers on `api-aqar-crm.vercel.app`: it serves the API, the schedules, the webhooks and the OAuth return, and the root `vercel.json` redirects every old page address to the application that owns it now. `tests/old-addresses.test.ts` holds that list to `packages/ui/src/shell/nav.ts`. Rolling back never means going back to the old client; it means promoting an earlier deployment of the application.
+
+The API used to answer on `aqar-crm-pink.vercel.app`. That domain was removed, and on 2026-12-27 it answered `DEPLOYMENT_NOT_FOUND`. Changing the API's domain means changing, together: `API_HOST` in `apps/crm-sales/zones.ts`, `NEXT_PUBLIC_API_BASE_URL` on the seven applications, `APP_URL` on `aqar-api`, the webhook and OAuth return addresses at Meta, Telegram and Resend, and the price address in the showcase site's repository. The scheduled smoke test fails when the public prices stop answering.
 
 ### Division of responsibility
 

@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, Plus } from 'lucide-react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { callApi } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
 import { DataPagination } from '@aqar/ui/data-workspace';
@@ -171,7 +173,6 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
       )}
 
       <DataCard
-        title={ar ? 'العروض' : 'Saved proposals'}
         description={
           all.some((proposal) => proposal.status === 'draft')
             ? ar
@@ -201,7 +202,13 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
           {rows.map((proposal) => (
             <RecordItem
               key={proposal.id}
-              title={<bdi>{proposal.clientName}</bdi>}
+              title={
+                proposal.companyId ? (
+                  <ClientName companyId={proposal.companyId} name={proposal.clientName} load={fetchCompanyCard} />
+                ) : (
+                  <bdi>{proposal.clientName}</bdi>
+                )
+              }
               detail={
                 <>
                   <span className="font-mono-tech tabular-nums text-[var(--foreground)]">

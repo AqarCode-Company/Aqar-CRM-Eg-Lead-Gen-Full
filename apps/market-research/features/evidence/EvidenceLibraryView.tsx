@@ -9,7 +9,7 @@ import {
   SummaryGrid,
 } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
-import { Library, Link2Off, Quote } from 'lucide-react';
+import { Library, Link2Off, Plus, Quote } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { bareDomain, createRequestSequenceGuard, formatAppError } from '@aqar/shared-utils';
@@ -292,7 +292,16 @@ export function EvidenceLibraryView() {
       <PageHeader
         title={copy.title}
         subtitle={copy.subtitle}
-        actions={<PageHeaderActions primary={<Button onClick={() => setAddOpen(true)}>{copy.add}</Button>} />}
+        actions={
+          <PageHeaderActions
+            primary={
+              <Button size="sm" onClick={() => setAddOpen(true)}>
+                <Plus className="h-4 w-4" />
+                {copy.add}
+              </Button>
+            }
+          />
+        }
       />
 
       {summary && (

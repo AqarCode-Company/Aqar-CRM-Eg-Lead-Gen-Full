@@ -1,5 +1,7 @@
 import { Alert } from '@aqar/ui/layout';
 import { Plus, Share2 } from 'lucide-react';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { EmptyState } from '@aqar/ui/primitives';
 import { DataCard, FormDialog, RecordItem, RecordList } from '@aqar/ui/workspace';
 import { useCallback, useEffect, useState } from 'react';
@@ -188,14 +190,25 @@ export function AccountsPanel() {
             <RecordItem
               key={account.id}
               title={<bdi>{account.displayName || account.externalId || t('social.accounts.untitled')}</bdi>}
-              detail={[
-                account.platform === 'facebook_page' ? t('social.accounts.facebook') : t('social.accounts.instagram'),
-                account.companyName,
-                `${t('social.accounts.published')}: ${account.published ?? 0}`,
-                `${t('social.accounts.inbox')}: ${account.inbox ?? 0}`,
-              ]
-                .filter(Boolean)
-                .join(' · ')}
+              detail={
+                <>
+                  {account.platform === 'facebook_page'
+                    ? t('social.accounts.facebook')
+                    : t('social.accounts.instagram')}
+                  {account.companyId && account.companyName && (
+                    <>
+                      {' · '}
+                      <ClientName
+                        companyId={account.companyId}
+                        name={account.companyName}
+                        load={fetchCompanyCard}
+                        className="hover:text-[var(--accent-text)] hover:underline"
+                      />
+                    </>
+                  )}
+                  {` · ${t('social.accounts.published')}: ${account.published ?? 0} · ${t('social.accounts.inbox')}: ${account.inbox ?? 0}`}
+                </>
+              }
               status={
                 <StatusText tone={account.status === 'connected' ? 'success' : 'warning'}>
                   {account.status === 'connected'

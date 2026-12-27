@@ -71,7 +71,7 @@ export function RevenueForecastWidget({
             <div className="text-xl font-semibold font-mono-tech tabular-nums text-[var(--accent-text)]">
               {formatNumber(forecast.weightedForecast)} {primaryCurrency}
             </div>
-            <div className="text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+            <div className="text-2xs tabular-nums text-[var(--muted-foreground)]">
               {t('dashboard.forecastAvgProbability')}: {formatNumber(forecast.avgWinProbability)}% ·{' '}
               {formatNumber(forecast.openDealCount)} {t('dashboard.forecastOpenDeals')}
             </div>
@@ -90,7 +90,7 @@ export function RevenueForecastWidget({
             <div className="text-xl font-semibold font-mono-tech tabular-nums text-[var(--foreground)]">
               {formatNumber(forecast.expectedTotalWithWon)} {primaryCurrency}
             </div>
-            <div className="text-2xs font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+            <div className="text-2xs tabular-nums text-[var(--muted-foreground)]">
               {t('dashboard.forecastBestCase')}: {formatNumber(forecast.bestCaseForecast)} {primaryCurrency}
             </div>
           </div>
@@ -198,7 +198,7 @@ export function RevenueForecastWidget({
             {formatNumber(forecast.valuedOpenDealCount)} / {formatNumber(forecast.openDealCount)}
           </strong>
         </span>
-        <span className="font-mono-tech tabular-nums">
+        <span className="tabular-nums">
           {t('dashboard.wonRevenue')}: {formatNumber(metrics.wonRevenue)} {primaryCurrency}
         </span>
       </CardFooter>

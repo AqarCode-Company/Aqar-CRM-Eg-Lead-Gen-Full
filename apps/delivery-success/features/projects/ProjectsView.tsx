@@ -2,11 +2,22 @@
 import { useState } from 'react';
 import { FolderKanban, Plus } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { matchesNormalizedQuery } from '@aqar/shared-utils';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { Page } from '@aqar/ui/layout';
 import { Button, EmptyState, FormField, Input, SearchInput, Select, StatusText } from '@aqar/ui/primitives';
-import { DataCard, FilterCard, FormDialog, RecordItem, RecordList, SummaryCard, SummaryGrid, usePagedList } from '@aqar/ui/workspace';
+import {
+  DataCard,
+  FilterCard,
+  FormDialog,
+  RecordItem,
+  RecordList,
+  SummaryCard,
+  SummaryGrid,
+  usePagedList,
+} from '@aqar/ui/workspace';
 import {
   projectHealthLabel,
   projectHealthOptions,
@@ -44,7 +55,9 @@ export function ProjectsView({
 
   const shown = projects
     .filter((project) => (!status || project.status === status) && (!health || project.health === health))
-    .filter((project) => matchesNormalizedQuery([project.name, project.clientName, project.companyName].join(' '), search))
+    .filter((project) =>
+      matchesNormalizedQuery([project.name, project.clientName, project.companyName].join(' '), search),
+    )
     .sort((a, b) => {
       if (sort === 'name') return a.name.localeCompare(b.name, locale);
       // A project with no due date comes after every one that has a day to meet.
@@ -78,13 +91,17 @@ export function ProjectsView({
             <Select value={status} onValueChange={setStatus} aria-label={copy.statusFilter}>
               <option value="">{copy.allStatuses}</option>
               {projectStatusOptions(locale).map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
               ))}
             </Select>
             <Select value={health} onValueChange={setHealth} aria-label={copy.healthFilter}>
               <option value="">{copy.allHealth}</option>
               {projectHealthOptions(locale).map((option) => (
-                <option key={option.value} value={option.value}>{option.label}</option>
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
               ))}
             </Select>
             <Select value={sort} onValueChange={(value) => setSort(value as Sort)} aria-label={copy.sort}>
@@ -97,7 +114,6 @@ export function ProjectsView({
       )}
 
       <DataCard
-        title={copy.projectsHeading}
         empty={
           projects.length === 0 ? (
             <EmptyState icon={FolderKanban} title={copy.noProjects} action={newProject} />
@@ -113,14 +129,27 @@ export function ProjectsView({
               title={<span dir="auto">{project.name}</span>}
               detail={
                 <>
-                  <span dir="auto">{project.clientName || project.companyName || copy.notRecorded}</span>
+                  {project.companyId && project.companyName ? (
+                    <ClientName
+                      companyId={project.companyId}
+                      name={project.companyName}
+                      load={fetchCompanyCard}
+                      className="hover:text-[var(--accent-text)] hover:underline"
+                    />
+                  ) : (
+                    <span dir="auto">{project.clientName || copy.notRecorded}</span>
+                  )}
                   {project.dueAt && ` · ${copy.dueOn} ${dayOf(project.dueAt)}`}
                 </>
               }
               status={
                 <>
-                  <StatusText tone={projectStatusTone(project.status)}>{projectStatusLabel(project.status, locale)}</StatusText>
-                  <StatusText tone={projectHealthTone(project.health)}>{projectHealthLabel(project.health, locale)}</StatusText>
+                  <StatusText tone={projectStatusTone(project.status)}>
+                    {projectStatusLabel(project.status, locale)}
+                  </StatusText>
+                  <StatusText tone={projectHealthTone(project.health)}>
+                    {projectHealthLabel(project.health, locale)}
+                  </StatusText>
                 </>
               }
               actions={

@@ -37,6 +37,7 @@ Skills are in `.agents/skills`. Each has an English `SKILL.md`, which is the one
 | Work | Skills |
 |---|---|
 | Large or unclear initiative, evidence, unresolved choice | `wayfinder`, `research`, `grilling` |
+| Studying a market, its clients, competitors and prices | `market-research`, `research` |
 | Domain boundaries, throwaway experiment | `domain-modeling`, `prototype` |
 | Interface design and build | `frontend-design`, `ui-ux-pro-max`, `impeccable`, `react-best-practices`, `nextjs-app-router` |
 | Journeys, routes and screen structure | `frontend-product-flow-architect` |

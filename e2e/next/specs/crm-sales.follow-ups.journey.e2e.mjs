@@ -71,9 +71,11 @@ test.describe('crm-sales follow-ups journey', () => {
     await page.getByRole('button', { name: 'تأكيد' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
 
-    // The first one left the queue and the next one took its place.
-    await expect(page.getByText(NEXT)).toBeVisible();
-    await expect(page.getByText(FIRST)).toHaveCount(0);
+    // The first one left the queue and the next one took its place. The contact rounds table above
+    // the queue still names the finished one, as the client's last attempt.
+    const queued = page.locator('#crm-main :not(table *)');
+    await expect(page.getByText(NEXT).and(queued)).toBeVisible();
+    await expect(page.getByText(FIRST).and(queued)).toHaveCount(0);
     expect(await readFollowUp(FIRST)).toMatchObject({ is_completed: true, outcome: 'اتأكد الميعاد' });
     expect(await readFollowUp(NEXT)).toMatchObject({ is_completed: false, due: `${nextDue} 10:00` });
   });

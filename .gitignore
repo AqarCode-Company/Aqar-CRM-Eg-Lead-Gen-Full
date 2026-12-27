@@ -12,6 +12,7 @@ coverage/
 
 # Next.js
 .next/
+.open-next/
 next-env.d.ts
 
 # npm and yarn lockfiles are not used; this repo installs with pnpm (pnpm-lock.yaml)

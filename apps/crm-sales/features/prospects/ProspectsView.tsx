@@ -1,7 +1,10 @@
 import { DataCard, FilterCard, RecordItem, RecordList, SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { Building2 } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { EmptyState, Input, Select } from '@aqar/ui/primitives';
+import { useScope } from '@aqar/ui/shell/scope';
 import { Table } from '@aqar/ui/controls';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { useI18n } from '@aqar/i18n';
@@ -9,6 +12,7 @@ import { socialErrorText } from '../social/socialErrors';
 import { Alert } from '@aqar/ui/layout';
 import { PageHeader } from '@aqar/ui/page-header';
 import { formatDateOnly } from '@aqar/ui/formatting';
+import { CoverageCard } from './CoverageCard';
 import {
   fetchProspectOverview,
   fetchProspects,
@@ -63,6 +67,7 @@ interface ProspectsViewProps {
 
 export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps) {
   const { t, locale } = useI18n();
+  const scope = useScope();
   const [filters, setFilters] = useState<ProspectFilters>(EMPTY_FILTERS);
   const [overview, setOverview] = useState<ProspectOverview | null>(null);
   const [page, setPage] = useState(1);
@@ -72,6 +77,8 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [moving, setMoving] = useState<string | null>(null);
+  // A move changes what counts as contacted, so the coverage above the list is read again.
+  const [moves, setMoves] = useState(0);
   const latestRequest = useRef(0);
 
   const load = useCallback(async () => {
@@ -80,8 +87,8 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     setError(null);
     try {
       const [summary, list] = await Promise.all([
-        fetchProspectOverview(filters),
-        fetchProspects(filters, page, pageSize),
+        fetchProspectOverview({ ...filters, ...scope }),
+        fetchProspects({ ...filters, ...scope }, page, pageSize),
       ]);
       if (latestRequest.current !== requestId) return;
       setOverview(summary);
@@ -91,7 +98,10 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     } finally {
       if (latestRequest.current === requestId) setLoading(false);
     }
-  }, [filters, page, pageSize, t]);
+  }, [filters, scope, page, pageSize, t]);
+
+  // Another market or place is another list, so it starts from its first page.
+  useEffect(() => setPage(1), [scope]);
 
   useEffect(() => {
     void load();
@@ -115,6 +125,7 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     setNotice(null);
     try {
       await setProspectStage(row.id, choice.code);
+      setMoves((count) => count + 1);
       setNotice(`${row.name} → ${t(`prospects.buckets.${choice.bucket}`)}`);
       await load();
     } catch (err) {
@@ -156,6 +167,8 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
           );
         })}
       </SummaryGrid>
+
+      <CoverageCard revision={moves} />
 
       <FilterCard
         search={
@@ -252,13 +265,13 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
               {items.map((row) => (
                 <tr key={row.id} className="border-t border-[var(--border)]">
                   <td>
-                    <button
-                      type="button"
-                      onClick={() => onSelectCompany(row.id)}
+                    <ClientName
+                      companyId={row.id}
+                      name={row.name}
+                      load={fetchCompanyCard}
+                      onOpen={onSelectCompany}
                       className="text-start text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-                    >
-                      {row.name}
-                    </button>
+                    />
                   </td>
                   <td className="text-[var(--muted-foreground)]">{row.region ?? '—'}</td>
                   <td className="text-[var(--muted-foreground)] whitespace-nowrap">{row.source ?? '—'}</td>
@@ -295,9 +308,13 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
               <RecordItem
                 key={row.id}
                 title={
-                  <button type="button" onClick={() => onSelectCompany(row.id)} className="text-start cursor-pointer">
-                    {row.name}
-                  </button>
+                  <ClientName
+                    companyId={row.id}
+                    name={row.name}
+                    load={fetchCompanyCard}
+                    onOpen={onSelectCompany}
+                    className="text-start cursor-pointer"
+                  />
                 }
                 detail={[
                   row.region,

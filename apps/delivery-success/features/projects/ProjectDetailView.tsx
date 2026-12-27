@@ -2,6 +2,8 @@
 import { useState } from 'react';
 import { CalendarDays, Flag, PackageCheck, Timer } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { Alert, Page } from '@aqar/ui/layout';
 import { Button, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
 import { DataCard, FactsGrid, RecordItem, RecordList, SectionCard, SplitLayout, SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
@@ -207,7 +209,20 @@ export function ProjectDetailView({
               <FactsGrid
                 items={[
                   { label: copy.client, value: project.clientName || copy.notRecorded },
-                  { label: copy.company, value: project.companyName || copy.notLinked },
+                  {
+                    label: copy.company,
+                    value:
+                      project.companyId && project.companyName ? (
+                        <ClientName
+                          companyId={project.companyId}
+                          name={project.companyName}
+                          load={fetchCompanyCard}
+                          className="hover:text-[var(--accent-text)] hover:underline"
+                        />
+                      ) : (
+                        copy.notLinked
+                      ),
+                  },
                   { label: copy.opportunity, value: project.opportunityName || copy.notLinked },
                 ]}
               />

@@ -41,7 +41,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Database
 
-- [Overview](database/overview.md): access and the 57 paired migrations (`0000` to `0056`)
+- [Overview](database/overview.md): access and the 60 paired migrations (`0000` to `0059`)
 - [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
 - [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
 - [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)
@@ -72,7 +72,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Working on the repository
 
-- [Code review checklist](contributing/code-review-checklist.md), [versions and releases](engineering/versioning.md), [v2.0.1 notes](releases/v2.0.1.md), [v2.0.0 notes](releases/v2.0.0.md)
+- [Code review checklist](contributing/code-review-checklist.md), [versions and releases](engineering/versioning.md), [changelog](../CHANGELOG.md), [v2.0.1 notes](releases/v2.0.1.md), [v2.0.0 notes](releases/v2.0.0.md)
 - Agents: [skills catalog](agents/skills-catalog.md), [skills index](agents/skills-index.md) (generated), [improvement log](agents/skill-improvements.md), [domain terms](agents/domain.md), [issue tracker](agents/issue-tracker.md), [labels](agents/pr-labels.md)
 
 ## Keeping it clean

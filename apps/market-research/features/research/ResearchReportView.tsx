@@ -6,7 +6,7 @@ import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { Button, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { SourceList } from './ResearchProjectView';
-import { formatDay, researchCopy, researchError } from './researchCopy';
+import { formatDay, researchCopy, researchError, studiedIn } from './researchCopy';
 import { useResearchRecord } from './useResearchRecord';
 
 /**
@@ -16,7 +16,7 @@ import { useResearchRecord } from './useResearchRecord';
  * is and what it rests on, so an assumption never leaves here looking like a fact.
  */
 export function ResearchReportView({ projectId }: { projectId: string }) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const copy = researchCopy(locale);
   const router = useRouter();
   const { record, error, load } = useResearchRecord(projectId);
@@ -34,7 +34,10 @@ export function ResearchReportView({ projectId }: { projectId: string }) {
 
   const { project, items, findings, validations } = record;
   const of = (kind: string) => items.filter((item) => item.kind === kind);
+  const studied = studiedIn(project, locale, t);
   const facts = [
+    studied.market && `${copy.market}: ${studied.market}`,
+    studied.place && `${copy.place}: ${studied.place}`,
     project.companyName && `${copy.company}: ${project.companyName}`,
     project.startsOn && `${copy.startsOn}: ${formatDay(project.startsOn, locale)}`,
     project.dueOn && `${copy.dueOn}: ${formatDay(project.dueOn, locale)}`,
@@ -46,7 +49,15 @@ export function ResearchReportView({ projectId }: { projectId: string }) {
       <PageHeader
         title={copy.reportTitle}
         back={back}
-        actions={<PageHeaderActions primary={<Button onClick={() => window.print()}>{copy.print}</Button>} />}
+        actions={
+          <PageHeaderActions
+            primary={
+              <Button size="sm" onClick={() => window.print()}>
+                {copy.print}
+              </Button>
+            }
+          />
+        }
       />
       <article className="proposal-paper crm-card crm-panel" aria-label={project.title}>
         <div className="crm-stack" data-space="section">

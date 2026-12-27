@@ -1,4 +1,6 @@
 import type { Opportunity, PipelineStage } from '../crm/types';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { formatDateOnly, formatNumber } from '@aqar/ui/formatting';
 import { cn } from '@aqar/shared-utils';
 import { SortableTableHead, type SortDir } from '@aqar/ui/data-workspace';
@@ -152,13 +154,7 @@ export function OpportunitiesTable({
               <tr key={opp.id} className="group">
                 <td className="sticky start-[var(--space-0)] z-10 border-b border-[var(--border)] bg-[var(--surface)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center">
-                    <button
-                      type="button"
-                      onClick={() => onSelectCompany(opp.companyId)}
-                      className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer"
-                    >
-                      {opp.companyName}
-                    </button>
+                    <ClientName companyId={opp.companyId} name={opp.companyName} load={fetchCompanyCard} onOpen={onSelectCompany} className="w-full truncate text-start font-medium text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer" />
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
@@ -189,7 +185,7 @@ export function OpportunitiesTable({
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
-                  <div className="flex h-11 items-center whitespace-nowrap font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <div className="flex h-11 items-center whitespace-nowrap tabular-nums text-[var(--muted-foreground)]">
                     {formatDateOnly(opp.updatedAt, locale, timezone)}
                   </div>
                 </td>

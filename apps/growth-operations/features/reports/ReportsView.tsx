@@ -147,7 +147,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
               <tbody className="divide-y divide-[var(--border)]">
                 {rows.map((log) => (
                   <tr key={log.id} className="hover:bg-[var(--surface-muted)]">
-                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech tabular-nums whitespace-nowrap text-[var(--muted-foreground)]">
+                    <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] tabular-nums whitespace-nowrap text-[var(--muted-foreground)]">
                       {formatDateTime(log.createdAt, locale, timezone)}
                     </td>
                     <td className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] px-[var(--space-3)] font-mono-tech">

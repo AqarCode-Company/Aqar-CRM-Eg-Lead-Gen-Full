@@ -217,6 +217,7 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
             secondary={
               <Button
                 variant="secondary"
+                size="sm"
                 disabled={!profileReady || loading}
                 onClick={() => {
                   if (!profileReady || !data) return;
@@ -224,13 +225,13 @@ export function WorkMatchView({ timezone }: { timezone: string }) {
                   setProfileOpen(true);
                 }}
               >
-                <Sparkles className="me-[calc(var(--space-1)+var(--space-px)+var(--space-px))] h-4 w-4" />
+                <Sparkles className="h-4 w-4" />
                 {t('workMatch.editProfile')}
               </Button>
             }
             primary={
-              <Button onClick={() => setPasteOpen(true)}>
-                <Plus className="me-[calc(var(--space-1)+var(--space-px)+var(--space-px))] h-4 w-4" />
+              <Button size="sm" onClick={() => setPasteOpen(true)}>
+                <Plus className="h-4 w-4" />
                 {t('workMatch.pastePost')}
               </Button>
             }

@@ -22,8 +22,8 @@ export type { DbAction } from '@aqar/contracts';
 export { isDataLayerRejection, markDataLayerRejection } from './dataLayerRejection';
 
 /** The shared header's two reads: due reminders, and the palette's record search. */
-export { fetchWorkspaceReminders, searchGlobalRecords } from './workspaceHeader';
-export type { GlobalSearchResult, WorkspaceReminders } from './workspaceHeader';
+export { fetchCompanyCard, fetchScopeOptions, fetchWorkspaceReminders, searchGlobalRecords } from './workspaceHeader';
+export type { CompanyCardData, GlobalSearchResult, ScopeRow, WorkspaceReminders } from './workspaceHeader';
 
 /**
  * What the host application provides: how to get the current ID token, and how a data-layer
@@ -305,10 +305,16 @@ async function post<T>(action: DbAction, body: unknown, signal?: AbortSignal): P
     if (!response.ok) {
       const errorBody = parsed && typeof parsed === 'object' ? (parsed as { error?: unknown; code?: unknown }) : null;
       const message = errorBody && 'error' in errorBody ? String(errorBody.error) : `Data API error (HTTP ${response.status})`;
+      const code = errorBody && typeof errorBody.code === 'string' ? errorBody.code : null;
+      // A journey that fails in a browser test is read from the job log, and a refusal used to leave
+      // no trace there: the run could not tell "the API refused" from "the screen never asked". The
+      // action, the status, the code and the message are what identify it. Nothing is logged on a
+      // response that succeeded, and nothing here changes what the caller receives.
+      console.error(`api ${action} refused: HTTP ${response.status}${code ? ` ${code}` : ''} - ${message}`);
       const error = new Error(message) as Error & { code?: string; status?: number; body?: unknown };
       // A refusal carries a code so the screen can say it in the owner's language; the English
       // message stays for the logs.
-      if (errorBody && typeof errorBody.code === 'string') error.code = errorBody.code;
+      if (code) error.code = code;
       error.status = response.status;
       // The refusal body travels with the error: a rate limit answers with the quota left, and a
       // caller that only sees status and code cannot show it.

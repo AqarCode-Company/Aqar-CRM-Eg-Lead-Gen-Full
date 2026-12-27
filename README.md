@@ -15,7 +15,7 @@ Arabic (RTL) by default · English (LTR) · light and dark
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 
-[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Contributing](.github/CONTRIBUTING.md)
+[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dashboard-dark.jpg">
@@ -84,7 +84,7 @@ apps/          the seven Next.js applications
 packages/      ui, design-tokens, auth, api-client, contracts, i18n, permissions and more
 api/           the API: Vercel functions, and the shared handlers in api/_lib
 server.ts      the same API under Express, for local work
-db/            versioned SQL migrations (0000–0056), each with a rollback
+db/            versioned SQL migrations (0000–0059), each with a rollback
 e2e/ tests/    browser journeys, and unit and contract tests
 scripts/       checks, generators, seeds and the local rig
 docs/          documentation, indexed in docs/README.md

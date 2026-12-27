@@ -744,7 +744,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       {step === 4 && (
         <Card className="crm-panel">
           <div className="flex flex-wrap items-center justify-between gap-[var(--space-4)]">
-            <div className="flex flex-wrap items-center gap-[var(--space-4)] text-xs font-mono-tech tabular-nums">
+            <div className="flex flex-wrap items-center gap-[var(--space-4)] text-xs tabular-nums">
               <span className="text-[var(--accent-text)]">
                 {t('imports.newRecords')}: {counts.newCount}
               </span>
@@ -1014,7 +1014,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                   <div className="font-medium text-[var(--foreground)]">
                     {batch.fileName} · {batch.sourceType}
                   </div>
-                  <div className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
+                  <div className="tabular-nums text-[var(--muted-foreground)]">
                     +{batch.createdCount} / ~{batch.updatedCount} / {copy.skipped} {batch.skippedCount} / {copy.errors}{' '}
                     {batch.errorCount} · {formatDateTime(batch.createdAt, locale, timezone)}
                   </div>

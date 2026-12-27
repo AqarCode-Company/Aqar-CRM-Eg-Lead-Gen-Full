@@ -3,6 +3,8 @@ import { Grid } from '@aqar/ui/layout';
 import { DataCard, FactsGrid, RecordItem, RecordList, SectionCard } from '@aqar/ui/workspace';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
+import { fetchCompanyCard } from '@aqar/api-client';
+import { ClientName } from '@aqar/ui/shell';
 import { useI18n } from '@aqar/i18n';
 import { useToast } from '@aqar/ui/toast';
 import { PageHeader } from '@aqar/ui/page-header';
@@ -10,7 +12,7 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { Button, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { ProjectDialog } from './ProjectDialog';
 import { FindingDialog, ItemDialog, RemoveDialog, TestDialog } from './RecordDialogs';
-import { formatDay, researchCopy, researchError, toneOf } from './researchCopy';
+import { formatDay, researchCopy, researchError, studiedIn, toneOf } from './researchCopy';
 import {
   moveProject,
   type ItemKind,
@@ -38,7 +40,7 @@ type Open =
 
 /** One research project: what it asks, what it found, what was tested, and what it concluded. */
 export function ResearchProjectView({ projectId }: { projectId: string }) {
-  const { locale } = useI18n();
+  const { t, locale } = useI18n();
   const copy = researchCopy(locale);
   const router = useRouter();
   const { showToast } = useToast();
@@ -57,6 +59,7 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
   if (!record) return <LoadingState rows={6} />;
 
   const { project, items, findings, validations } = record;
+  const studied = studiedIn(project, locale, t);
   const editable = project.status === 'draft' || project.status === 'active';
   const questions = items.filter((item) => item.kind === 'question');
   const wordingOf = (id: string | null) => questions.find((question) => question.id === id)?.body;
@@ -161,7 +164,7 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
         actions={
           <PageHeaderActions
             primary={
-              <Button loading={moving} onClick={() => void move(forward)}>
+              <Button size="sm" loading={moving} onClick={() => void move(forward)}>
                 {copy.transitions[forward]}
               </Button>
             }
@@ -169,17 +172,24 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
               <>
                 <Button
                   variant="secondary"
+                  size="sm"
                   onClick={() => router.push(`/research/${encodeURIComponent(projectId)}/report`)}
                 >
                   {copy.report}
                 </Button>
                 {editable && (
-                  <Button variant="secondary" onClick={() => setOpen({ on: 'project' })}>
+                  <Button variant="secondary" size="sm" onClick={() => setOpen({ on: 'project' })}>
                     {copy.edit}
                   </Button>
                 )}
                 {others.map((transition) => (
-                  <Button key={transition} variant="ghost" disabled={moving} onClick={() => void move(transition)}>
+                  <Button
+                    key={transition}
+                    variant="ghost"
+                    size="sm"
+                    disabled={moving}
+                    onClick={() => void move(transition)}
+                  >
                     {copy.transitions[transition]}
                   </Button>
                 ))}
@@ -193,12 +203,30 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
           {project.status === 'archived' ? copy.archivedNote : copy.closedNote}
         </StatusText>
       )}
-      {(project.companyName || project.ideaTitle || project.startsOn || project.dueOn || project.concludedAt) && (
+      {(studied.market ||
+        studied.place ||
+        project.companyName ||
+        project.ideaTitle ||
+        project.startsOn ||
+        project.dueOn ||
+        project.concludedAt) && (
         <SectionCard>
           <FactsGrid
             items={(
               [
-                [copy.company, project.companyName],
+                [copy.market, studied.market],
+                [copy.place, studied.place],
+                [
+                  copy.company,
+                  project.companyId && project.companyName && (
+                    <ClientName
+                      companyId={project.companyId}
+                      name={project.companyName}
+                      load={fetchCompanyCard}
+                      className="hover:text-[var(--accent-text)] hover:underline"
+                    />
+                  ),
+                ],
                 [copy.idea, project.ideaTitle],
                 [copy.startsOn, project.startsOn && formatDay(project.startsOn, locale)],
                 [copy.dueOn, project.dueOn && formatDay(project.dueOn, locale)],

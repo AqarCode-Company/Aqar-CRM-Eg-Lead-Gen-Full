@@ -630,11 +630,21 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
 
 export const CHECKLIST_STATES = ['pending', 'met', 'waived'] as const;
 
-/** The checklist of one project, in the order the criteria were written. */
+/**
+ * The two lists a project keeps: what a handover is judged against, and what brings the client on
+ * board. A request that names neither means the first, which was the only one before 0052.
+ */
+export const CHECKLIST_KINDS = ['qualification', 'onboarding'] as const;
+
+/** One checklist of one project, in the order its lines were written. */
 export async function deliveryChecklistPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const projectId = text(payload.projectId, 80);
   if (!projectId) return fail(400, 'Which project?', 'no_project');
+  if (invalidChoices(payload, { kind: CHECKLIST_KINDS }).length) {
+    return fail(400, 'Invalid value for kind.', 'invalid_field');
+  }
+  const kind = oneOf(payload.kind, CHECKLIST_KINDS, 'qualification');
   const result = await getDbPool().query<{
     id: string;
     label: string;
@@ -644,9 +654,9 @@ export async function deliveryChecklistPage(user: AuthUser, body: unknown): Prom
   }>(
     `select id, label, state, note, position
        from crm.delivery_checklist_items
-      where workspace_id = $1 and project_id = $2
+      where workspace_id = $1 and project_id = $2 and kind = $3
       order by position asc, created_at asc`,
-    [user.uid, projectId],
+    [user.uid, projectId, kind],
   );
   return {
     status: 200,
@@ -669,7 +679,8 @@ export async function deliveryChecklistPage(user: AuthUser, body: unknown): Prom
  * the record: the update and its `crm.audit_logs` insert go together, which is the rule every
  * mutating action in this repository follows. A supplied id updates that row in this workspace; no
  * id appends one at the end, with the position allocated under the same lock the milestones use so
- * two adds cannot take the same number.
+ * two adds cannot take the same number. The kind decides which list a new line joins; an existing
+ * line stays in the list it was written in.
  */
 export async function deliveryChecklistSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
@@ -682,9 +693,9 @@ export async function deliveryChecklistSave(user: AuthUser, body: unknown): Prom
   if (!id && !label) return fail(400, 'A criterion needs a label.', 'label_required');
   if (overlong(payload.label, 200)) return fail(400, 'Too long: label.', 'too_long');
   if (overlong(payload.note, 2000)) return fail(400, 'Too long: note.', 'too_long');
-  if (invalidChoices(payload, { state: CHECKLIST_STATES }).length) {
-    return fail(400, 'Invalid value for state.', 'invalid_field');
-  }
+  const invalid = invalidChoices(payload, { state: CHECKLIST_STATES, kind: CHECKLIST_KINDS });
+  if (invalid.length) return fail(400, `Invalid value for ${invalid.join(', ')}.`, 'invalid_field');
+  const kind = oneOf(payload.kind, CHECKLIST_KINDS, 'qualification');
   const state = oneOf(payload.state, CHECKLIST_STATES, 'pending');
   const note = text(payload.note, 2000);
 
@@ -735,14 +746,14 @@ export async function deliveryChecklistSave(user: AuthUser, body: unknown): Prom
       }
     } else {
       const next = await client.query<{ position: number }>(
-        'select coalesce(max(position), -1) + 1 as position from crm.delivery_checklist_items where workspace_id = $1 and project_id = $2',
-        [user.uid, projectId],
+        'select coalesce(max(position), -1) + 1 as position from crm.delivery_checklist_items where workspace_id = $1 and project_id = $2 and kind = $3',
+        [user.uid, projectId, kind],
       );
       const inserted = await client.query<{ id: string; label: string; state: string; note: string; position: number }>(
         `with added as (
-           insert into crm.delivery_checklist_items (id, workspace_id, project_id, label, state, note, position, created_by_uid)
-           values ($1, $2, $3, $4, $5, $6, $7, $2)
-           returning id, label, state, note, position
+           insert into crm.delivery_checklist_items (id, workspace_id, project_id, label, state, note, position, kind, created_by_uid)
+           values ($1, $2, $3, $4, $5, $6, $7, $10, $2)
+           returning id, label, state, note, position, kind
          ), recorded as (
            insert into crm.audit_logs
              (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
@@ -753,7 +764,7 @@ export async function deliveryChecklistSave(user: AuthUser, body: unknown): Prom
            returning id
          )
          select * from added`,
-        [randomUUID(), user.uid, projectId, label, state, note, next.rows[0]?.position ?? 0, actor, randomUUID()],
+        [randomUUID(), user.uid, projectId, label, state, note, next.rows[0]?.position ?? 0, actor, randomUUID(), kind],
       );
       row = inserted.rows[0];
     }
@@ -764,6 +775,76 @@ export async function deliveryChecklistSave(user: AuthUser, body: unknown): Prom
         item: { id: row.id, label: row.label, state: row.state, note: row.note, position: row.position },
       },
     };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
+/** Enough for a real onboarding, and a bound on what one request can write. */
+const MAX_ONBOARDING_STEPS = 20;
+
+/**
+ * Start a client's onboarding with its first list of steps.
+ *
+ * The steps arrive together or not at all, each with its audit row. The project is locked while the
+ * check and the insert run, so a double click or two people starting at once leaves one list: the
+ * second is told it has started. Steps added later go through `deliveryChecklistSave`.
+ */
+export async function deliveryOnboardingStart(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const projectId = text(payload.projectId, 80);
+  if (!projectId) return fail(400, 'Which project?', 'no_project');
+  const supplied: unknown[] = Array.isArray(payload.steps) ? payload.steps : [];
+  if (supplied.some((step) => overlong(step, 200))) return fail(400, 'Too long: steps.', 'too_long');
+  const steps = supplied.map((step) => text(step, 200));
+  if (!steps.length || steps.length > MAX_ONBOARDING_STEPS || steps.some((step) => !step)) {
+    return fail(400, `Onboarding starts with 1 to ${MAX_ONBOARDING_STEPS} named steps.`, 'invalid_steps');
+  }
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const project = await client.query(
+      'select 1 from crm.delivery_projects where id = $1 and workspace_id = $2 for update',
+      [projectId, user.uid],
+    );
+    if (!project.rowCount) {
+      await client.query('rollback');
+      return fail(404, 'No such project.', 'not_found');
+    }
+    const started = await client.query(
+      `select 1 from crm.delivery_checklist_items
+        where workspace_id = $1 and project_id = $2 and kind = 'onboarding' limit 1`,
+      [user.uid, projectId],
+    );
+    if (started.rowCount) {
+      await client.query('rollback');
+      return fail(409, 'Onboarding has already started for this project.', 'onboarding_started');
+    }
+    const inserted = await client.query<{ id: string; label: string; state: string; note: string; position: number }>(
+      `with added as (
+         insert into crm.delivery_checklist_items (workspace_id, project_id, label, position, kind, created_by_uid)
+         select $1, $2, step.label, step.ordinality - 1, 'onboarding', $1
+           from unnest($3::text[]) with ordinality as step (label, ordinality)
+         returning id, label, state, note, position, kind
+       ), recorded as (
+         insert into crm.audit_logs
+           (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+            previous_values, new_values, changed_fields)
+         select gen_random_uuid()::text, $1, 'user', $4, 'delivery_checklist_item_added', 'delivery_checklist_items',
+                added.id, null, to_jsonb(added), array['delivery_checklist_items']::text[]
+           from added
+         returning id
+       )
+       select id, label, state, note, position from added order by position`,
+      [user.uid, projectId, steps, user.email ?? user.uid],
+    );
+    await client.query('commit');
+    return { status: 200, body: { items: inserted.rows } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
     throw error;

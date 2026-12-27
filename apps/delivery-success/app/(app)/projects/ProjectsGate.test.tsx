@@ -35,6 +35,7 @@ const service = vi.hoisted(() => ({
   linkProject: vi.fn(),
   fetchChecklist: vi.fn(),
   saveChecklistItem: vi.fn(),
+  startOnboarding: vi.fn(),
 }));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => auth.value }));
@@ -99,6 +100,7 @@ beforeEach(() => {
   service.fetchChecklist.mockReset().mockResolvedValue([]);
   documents.listProjectDocuments.mockReset().mockResolvedValue({ documents: [], maxBytes: 5 * 1024 * 1024 });
   documents.uploadProjectDocument.mockReset();
+  service.startOnboarding.mockReset().mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -280,6 +282,23 @@ describe('the delivery projects route', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
 
     expect((await screen.findByRole('alert')).textContent).toBe('The documents could not be loaded.');
+  });
+
+  it('starts onboarding from the usual steps and counts what is settled, apart from the other checklist', async () => {
+    const step = (id: string, state: string) => ({ id, label: `Step ${id}`, state, note: '', position: 0 });
+    let steps: ReturnType<typeof step>[] = [];
+    service.fetchChecklist.mockImplementation(async (_id: string, kind: string) => (kind === 'onboarding' ? steps : []));
+    service.startOnboarding.mockImplementation(async () => {
+      steps = [step('a', 'met'), step('b', 'waived'), step('c', 'pending')];
+    });
+    renderGate();
+    fireEvent.click(await screen.findByRole('button', { name: 'Open' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Start with the usual steps' }));
+
+    expect(await screen.findByText('2 of 3 settled')).toBeTruthy();
+    expect(service.startOnboarding).toHaveBeenCalledWith(project.id, expect.arrayContaining(['Hold the kickoff meeting']));
+    expect(screen.queryByRole('button', { name: 'Start with the usual steps' })).toBeNull();
+    expect(screen.getByText('No criterion recorded yet.')).toBeTruthy();
   });
 
   it('sends only the project fields the reader changed', async () => {

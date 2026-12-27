@@ -24,6 +24,11 @@ import { QuickAddDialog } from '../features/quick-add/QuickAddDialog';
  */
 interface QuickAddContextValue {
   openQuickAdd: () => void | Promise<void>;
+  /**
+   * Goes up by one for every record quick add saves. The views fetch on the client, so
+   * `router.refresh()` alone never reaches them: a gate passes this into its view's `refreshTick`.
+   */
+  dataVersion: number;
 }
 
 const QuickAddContext = createContext<QuickAddContextValue | null>(null);
@@ -45,6 +50,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   const { showToast } = useToast();
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [dataVersion, setDataVersion] = useState(0);
   const [refs, setRefs] = useState<ReferenceDataBundle | null>(null);
 
   useEffect(() => {
@@ -85,7 +91,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
     setOpen(true);
   }, [user, refs, showToast, locale]);
 
-  const value = useMemo(() => ({ openQuickAdd }), [openQuickAdd]);
+  const value = useMemo(() => ({ openQuickAdd, dataVersion }), [openQuickAdd, dataVersion]);
 
   return (
     <QuickAddContext.Provider value={value}>
@@ -96,6 +102,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
           refs={refs}
           onClose={() => setOpen(false)}
           onCreated={(companyId, openDetail) => {
+            setDataVersion((current) => current + 1);
             if (openDetail) {
               router.push(`/companies/${encodeURIComponent(companyId)}`);
               return;

@@ -22,7 +22,7 @@ The taxonomy is namespaced `axis: value`, defined once in `.github/labels.json` 
 
 ## Release workflow guardrails
 
-The workflow is deliberately manual and creates a draft release. The maintainer supplies the first version at dispatch time, so the repository's `0.0.0` placeholder is not treated as a baseline. It refuses non-main dispatches, stale main commits, missing successful CI for the exact SHA, invalid SemVer, and an existing tag. It creates an annotated tag and generated draft GitHub Release; publishing the draft remains a maintainer action. It does not publish to npm or deploy production.
+The workflow is deliberately manual and creates a draft release, marked as a pre-release for `-alpha.N`, `-beta.N` and `-rc.N` tags. The maintainer supplies the first version at dispatch time, so the repository's `0.0.0` placeholder is not treated as a baseline. It refuses non-main dispatches, stale main commits, missing successful CI for the exact SHA, invalid SemVer, and an existing tag. It creates an annotated tag and generated draft GitHub Release; publishing the draft remains a maintainer action. It does not publish to npm or deploy production.
 
 ## Docker decision
 

@@ -7,6 +7,7 @@ import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { ProposalSheet } from '../websites/ProposalSheet';
 import { snapshotFromProposal } from '../websites/proposalSnapshot';
+import { useWorkspaceTimezone } from '../workspace/useWorkspaceTimezone';
 import { proposalClient, type Proposal } from './proposalService';
 
 /**
@@ -22,6 +23,7 @@ import { proposalClient, type Proposal } from './proposalService';
 export function IssuedPrintView({ proposalId, load }: { proposalId: string; load?: (id: string) => Promise<Proposal> }) {
   const { authReady, user } = useAuth();
   const { locale } = useI18n();
+  const timeZone = useWorkspaceTimezone(user?.uid);
   const [proposal, setProposal] = useState<Proposal | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -67,6 +69,8 @@ export function IssuedPrintView({ proposalId, load }: { proposalId: string; load
     );
   }
 
+  if (!timeZone) return <LoadingState rows={4} />;
+
   return (
     <div className="crm-stack flex w-full justify-center p-[var(--space-6)]">
       <div className="flex items-center justify-between gap-[var(--space-3)] print:hidden">
@@ -75,7 +79,7 @@ export function IssuedPrintView({ proposalId, load }: { proposalId: string; load
           {proposal.language === 'ar' ? 'طباعة' : 'Print'}
         </Button>
       </div>
-      <ProposalSheet snapshot={snapshotFromProposal(proposal)} />
+      <ProposalSheet snapshot={snapshotFromProposal(proposal, timeZone)} />
     </div>
   );
 }

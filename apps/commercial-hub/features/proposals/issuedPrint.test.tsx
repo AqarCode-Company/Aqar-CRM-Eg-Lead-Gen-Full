@@ -1,9 +1,13 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@aqar/auth', () => ({ useAuth: () => ({ authReady: true, user: { uid: 'ws-1' } }) }));
+// One session object, as the provider hands out: a new user per render would re-read the proposal forever.
+const session = vi.hoisted(() => ({ authReady: true, user: { uid: 'ws-1' } }));
+vi.mock('@aqar/auth', () => ({ useAuth: () => session }));
 vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'ar', t: (key: string) => key }) }));
+const timezone = vi.hoisted(() => ({ value: 'Africa/Cairo' as string | null }));
+vi.mock('../workspace/useWorkspaceTimezone', () => ({ useWorkspaceTimezone: () => timezone.value }));
 vi.mock('@aqar/auth/login-screen', () => ({ LoginScreen: () => null }));
 
 import { KIT } from '../websites/websitesData';
@@ -76,7 +80,10 @@ const issuedRow: Proposal = {
   vat: { ratePercent: 12, lineApplies: false, registrationNumber: null },
 };
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  timezone.value = 'Africa/Cairo';
+});
 
 /** What a reader sees: the whole rendered text of the sheet, whitespace collapsed. */
 function printedText(container: HTMLElement): string {
@@ -85,7 +92,7 @@ function printedText(container: HTMLElement): string {
 
 describe('the issued document does not move when its old sources do', () => {
   it('prints the same paper before and after the kit changes under it', () => {
-    const before = render(<ProposalSheet snapshot={snapshotFromProposal(issuedRow)} />);
+    const before = render(<ProposalSheet snapshot={snapshotFromProposal(issuedRow, 'Africa/Cairo')} />);
     const first = printedText(before.container);
     expect(first).toContain('CP-20261224-8F14E4');
     expect(first).toContain('10,500');
@@ -99,7 +106,7 @@ describe('the issued document does not move when its old sources do', () => {
     tier!.name_ar = 'اسم تغيّر في الكتالوج';
     tier!.includes_ar = ['نطاق تغيّر في الكتالوج'];
     try {
-      const after = render(<ProposalSheet snapshot={snapshotFromProposal(issuedRow)} />);
+      const after = render(<ProposalSheet snapshot={snapshotFromProposal(issuedRow, 'Africa/Cairo')} />);
       const second = printedText(after.container);
       after.unmount();
 
@@ -122,6 +129,7 @@ describe('the issued document does not move when its old sources do', () => {
             clientName: 'شركة النور',
             lang: 'ar',
             workspaceId: 'ws-1',
+            timeZone: 'Africa/Cairo',
           })}
         />,
       );
@@ -134,7 +142,7 @@ describe('the issued document does not move when its old sources do', () => {
   });
 
   it('says the payment schedule was not stored rather than reading the kit for one', () => {
-    const view = render(<ProposalSheet snapshot={snapshotFromProposal(issuedRow)} />);
+    const view = render(<ProposalSheet snapshot={snapshotFromProposal(issuedRow, 'Africa/Cairo')} />);
     // The issue stores no payment split, so a reprint has nothing to print and says so. The kit's
     // split for this tier is 50/40/10 and must not appear.
     expect(printedText(view.container)).toContain('جدول الدفع لم يُحفظ');
@@ -148,6 +156,24 @@ describe('the reprint route', () => {
     render(<IssuedPrintView proposalId="p-1" load={async () => issuedRow} />);
     await waitFor(() => expect(screen.getAllByText(/CP-20261224-8F14E4/).length).toBeGreaterThan(0));
     expect(screen.getAllByText(/10,500/).length).toBeGreaterThan(0);
+  });
+
+  it('prints the issue date in the workspace zone, and nothing before that zone is known', async () => {
+    // 22:30 UTC on the 24th is the 24th in London and the 25th in Cairo.
+    const lateIssue: Proposal = { ...issuedRow, language: 'en', issuedAt: '2026-12-24T22:30:00.000Z' };
+    const load = async () => lateIssue;
+    timezone.value = null;
+    const { rerender } = render(<IssuedPrintView proposalId="p-1" load={load} />);
+    await act(async () => {});
+    expect(screen.queryByText(/CP-20261224-8F14E4/)).toBeNull();
+
+    timezone.value = 'Europe/London';
+    rerender(<IssuedPrintView proposalId="p-1" load={load} />);
+    expect((await screen.findAllByText('24 December 2026')).length).toBeGreaterThan(0);
+
+    timezone.value = 'Africa/Cairo';
+    rerender(<IssuedPrintView proposalId="p-1" load={load} />);
+    expect(screen.getAllByText('25 December 2026').length).toBeGreaterThan(0);
   });
 
   it('refuses to print a draft as an issued document', async () => {

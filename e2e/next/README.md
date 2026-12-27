@@ -4,7 +4,8 @@ A real browser, against the real Next.js runtime, in CI: one journey per app thr
 screens, and visual baselines for the screens those journeys touch.
 
 ```bash
-# CI: the `next-runtime` job in .github/workflows/e2e.yml - nightly and on demand.
+# CI: the `next-runtime` job in .github/workflows/e2e.yml - on a pull request that
+#     touches its paths, nightly, and on demand.
 # Locally, against a throwaway stack:
 scripts/rig-up.sh                    # Postgres, schema, Auth emulator, seeded workspace, API
 pnpm exec playwright test --config e2e/next/playwright.config.mjs
@@ -15,15 +16,19 @@ seeds each app's fixed workspace in `global-setup.mjs`, and closes everything wh
 one thing it does not start is the Auth emulator, which needs its own session; `scripts/rig-up.sh`
 starts it locally and the workflow starts it in CI.
 
-## Which apps, and why
+## Which apps
 
-| App | Port | Why this one |
+| App | Port | What its journey proves |
 | --- | --- | --- |
 | `apps/market-research` | 3100 | The most complete journeys of the seven: eight competitor routes behind one auth gate, real write paths, and the same token-scoped API every other app uses. |
-| `apps/venture-studio` | 3200 | The only app whose screen is a lifecycle rather than a list: ideas move through server-enforced transitions, so a journey here proves a state change reaches the database, not just an insert. |
+| `apps/venture-studio` | 3200 | A screen that is a lifecycle rather than a list: ideas move through server-enforced transitions, so a journey here proves a state change reaches the database, not just an insert. |
+| `apps/crm-sales` | 3105 | The seeded companies directory, and a company added through the header's quick add. |
+| `apps/commercial-hub` | 3104 | A proposal is saved and issued, and the row holds the number the database gave it. |
+| `apps/delivery-success` | 3106 | A project with a milestone and a deliverable, all three read back as rows. |
+| `apps/solution-studio` | 3103 | A solution is created, edited, moved to review, and given a requirement and a risk. |
+| `apps/growth-operations` | 3107 | Sign-in, then the reports screen. It writes nothing. |
 
-Two apps is the scope of this slice. `crm-sales` and the rest follow once this is merged; the harness
-is built so that adding one is a config entry, a spec and a baseline, not a new harness.
+All seven apps have a journey; adding another surface is a spec and, for a visual one, a baseline.
 
 ## What it covers
 
@@ -33,9 +38,11 @@ is built so that adding one is a config entry, a spec and a baseline, not a new 
 | `specs/competitors.visual.e2e.mjs` | The seeded directory at 1440x900 and at 390x844, and one seeded competitor record at 1440x900. |
 | `specs/competitors.surfaces.e2e.mjs` | Settings, insights, intelligence and compare each render what PostgreSQL holds for the seeded workspace: the directory count, the never-verified count, the open needs and recorded pains, and the two competitors the compare table was asked for. |
 | `specs/ideas.journey.e2e.mjs` | Signed out, `/ideas` shows the sign-in form. Signing in lands on the seeded ideas. Creating an idea through the dialog writes a draft row; submitting it with the screen's own button moves that row to `submitted` in PostgreSQL, and a reload shows what the row holds. |
-| `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844. |
+| `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844, and one seeded idea at 1440x900. |
+| `specs/shell-sidebar.visual.e2e.mjs` | The shell sidebar's seven sections as they first render, and with a collapsed section opened. |
+| `specs/{crm-sales,commercial-hub,delivery-success,solution-studio,growth-operations}.journey.e2e.mjs` | One journey per app, described in the table above. |
 
-Both journeys end in the database. A test that stops at "the screen shows the new value" proves the
+The writing journeys end in the database. A test that stops at "the screen shows the new value" proves the
 optimistic update, not the product: the write can be rejected, the proxy can drop it, and the screen
 still looks right. The ideas journey goes one step further than the competitor one, because a
 transition is the part of that screen that can be wrong while every row still exists.
@@ -133,13 +140,12 @@ that some `<main>` somewhere is visible.
 
 ## What this does not cover yet
 
-* The other five apps. `crm-sales` is next: it needs its own workspace entry in `lib/config.mjs`, a
-  journey spec, a visual spec, and the two app-side hooks the two covered apps already have (a
-  `public/fonts` directory and the harness-only `/api` rewrite).
-* English LTR baselines. Issue #262 asks for both directions; the migrated apps render Arabic
-  regardless of the `locale` cookie today (`app/layout.tsx` reads the cookie for `<html lang/dir>`,
-  but `providers.tsx` never passes it to `I18nProvider`, so the client falls back to `ar`), and a
-  baseline of a screen whose direction depends on an unresolved defect would lock the defect in.
+* Most surfaces outside those journeys. In `crm-sales`, `/prospects`, `/contacts`, `/opportunities`,
+  `/activities` and `/follow-ups` have none; nor do the pricing editor and the quote builder in
+  `commercial-hub`, or the import flow.
+* Visual baselines for the apps other than `market-research` and `venture-studio`, beyond the shell
+  sidebar.
+* English LTR baselines. Issue #262 asks for both directions; every baseline here is Arabic RTL.
 * Route-level error and empty states, mobile gestures, and the import journey's file upload.
-* A required check. The job is nightly and on demand until it has been green on the exact head a few
-  times running; only then does it belong in the pull-request gate.
+* A required check. The job runs on pull requests that touch its paths, but the ruleset does not
+  require it, so a red run does not block a merge by itself.

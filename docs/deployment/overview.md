@@ -158,7 +158,8 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 | `labels.yml` | Push to `main` that changes `.github/labels.json` or the workflow itself, and manual | Applies the label taxonomy: renames the legacy names in place, then creates or updates the rest. Never deletes a label |
 | `pr-labeler.yml` | Pull request | Adds `type:*` from the title's conventional-commit prefix, `area:*` from the changed paths and `size:*` from the diff. See [pr-labels](../agents/pr-labels.md) |
 | `skills-index.yml` | Push to `main` that changes a skill, the catalog or the generator, and manual | Regenerates `docs/agents/skills-index.json` and `.md` and commits them as `github-actions[bot]` when they differ |
-| `release.yml` | Manual dispatch with a version | Requires a green CI run on the exact `main` commit, tags it and drafts a GitHub release |
+| `release.yml` | Manual dispatch with a version | Requires a green CI run on the exact `main` commit, tags it and drafts a GitHub release. `-beta.N` and `-rc.N` tags are marked as pre-releases. See [versioning](../engineering/versioning.md) |
+| `branch-cleanup.yml` | Manual dispatch | Lists branches whose pull request was merged into `main` and that have not moved since, and deletes them when the mode is `delete`. Never touches a protected branch or one an open pull request uses |
 
 ## Scheduled work
 

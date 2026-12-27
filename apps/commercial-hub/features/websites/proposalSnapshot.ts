@@ -91,9 +91,11 @@ export function snapshotFromQuote(input: {
   clientName: string;
   lang: Lang;
   workspaceId?: string;
+  /** The workspace's timezone: the issue and validity dates are civil dates in it. */
+  timeZone: string;
   vat?: StoredVat | null;
 }): ProposalSnapshot {
-  const { quote, tierId, addonIds, extraPages, clientName, lang, workspaceId } = input;
+  const { quote, tierId, addonIds, extraPages, clientName, lang, workspaceId, timeZone } = input;
   const copy = copyFor(lang);
   const doc = buildProposal({
     quote,
@@ -102,6 +104,7 @@ export function snapshotFromQuote(input: {
     extraPages,
     issuedOn: new Date(),
     clientKey: clientName,
+    timeZone,
     ...(workspaceId ? { workspaceId } : {}),
   });
   const tier = KIT.tiers.find((entry) => entry.id === tierId);
@@ -145,7 +148,7 @@ export interface StoredProposal {
 }
 
 /** ISO date in a zone, so a reprint does not shift a day across UTC midnight. */
-function isoDateInZone(date: Date, timeZone = 'Africa/Cairo'): string {
+function isoDateInZone(date: Date, timeZone: string): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date);
 }
 
@@ -163,10 +166,13 @@ function addDays(iso: string, days: number): string {
  * Every figure here comes from the row. The quote is the jsonb the client saw, the reference and the
  * issue date are the columns the issue wrote, and the tax line is the 0043 snapshot. Nothing is
  * resolved from the kit or the price list, so the document cannot move under the client.
+ *
+ * The row stores the issue as an instant and not the zone it was issued in, so the caller passes the
+ * workspace's zone to turn it into the civil date the draft showed.
  */
-export function snapshotFromProposal(proposal: StoredProposal): ProposalSnapshot {
+export function snapshotFromProposal(proposal: StoredProposal, timeZone: string): ProposalSnapshot {
   const lang = proposal.language;
-  const issuedOn = proposal.issuedAt ? isoDateInZone(new Date(proposal.issuedAt)) : null;
+  const issuedOn = proposal.issuedAt ? isoDateInZone(new Date(proposal.issuedAt), timeZone) : null;
   const tierLine = proposal.quote.lines.find((line) => line.kind === 'tier');
   const items = (lang === 'ar' ? tierLine?.includesAr : tierLine?.includesEn) ?? [];
   return {

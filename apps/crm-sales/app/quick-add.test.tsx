@@ -56,7 +56,7 @@ function Consumer() {
   const quickAdd = useQuickAdd();
   return (
     <button type="button" onClick={() => void quickAdd?.openQuickAdd()}>
-      quick-add
+      {`quick-add v${quickAdd?.dataVersion ?? 'none'}`}
     </button>
   );
 }
@@ -83,7 +83,7 @@ describe('the quick-add provider', () => {
     await waitFor(() => expect(mocks.fetchReferenceData).toHaveBeenCalledWith('ws-1'));
     expect(screen.queryByRole('dialog')).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: 'quick-add' }));
+    fireEvent.click(screen.getByRole('button', { name: /^quick-add v/ }));
 
     expect(await screen.findByRole('dialog')).toBeTruthy();
     expect(screen.getByText('sectors:2')).toBeTruthy();
@@ -94,11 +94,21 @@ describe('the quick-add provider', () => {
     expect(mocks.push).toHaveBeenCalledWith('/companies/cmp_new');
   });
 
+  it('tells the open screen that its data changed, once per saved record', async () => {
+    renderProvider(<Consumer />);
+    await waitFor(() => expect(mocks.fetchReferenceData).toHaveBeenCalled());
+    expect(screen.getByRole('button', { name: 'quick-add v0' })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^quick-add v/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'stay' }));
+    expect(screen.getByRole('button', { name: 'quick-add v1' })).toBeTruthy();
+  });
+
   it('re-reads the current route when the operator saves without opening the record', async () => {
     renderProvider(<Consumer />);
     await waitFor(() => expect(mocks.fetchReferenceData).toHaveBeenCalled());
 
-    fireEvent.click(screen.getByRole('button', { name: 'quick-add' }));
+    fireEvent.click(screen.getByRole('button', { name: /^quick-add v/ }));
     fireEvent.click(await screen.findByRole('button', { name: 'stay' }));
 
     expect(mocks.refresh).toHaveBeenCalled();
@@ -110,7 +120,7 @@ describe('the quick-add provider', () => {
     mocks.fetchReferenceData.mockReturnValue(new Promise((resolve) => { resolveFetch = resolve; }));
 
     renderProvider(<Consumer />);
-    fireEvent.click(screen.getByRole('button', { name: 'quick-add' }));
+    fireEvent.click(screen.getByRole('button', { name: /^quick-add v/ }));
 
     // The click is not swallowed: nothing opens until the data is there, then the dialog appears.
     expect(screen.queryByRole('dialog')).toBeNull();

@@ -46,6 +46,14 @@ describe('Commercial Hub pricing route', () => {
     expect(await screen.findByText('Pricing timezone: Africa/Cairo')).toBeTruthy();
   });
 
+  it('falls back to the documented default when the saved timezone is not one Intl knows', async () => {
+    state.authReady = true;
+    state.user = { uid: 'user-1' };
+    getDoc.mockResolvedValue({ exists: () => true, data: () => ({ timezone: 'Mars/Olympus' }) });
+    render(<WebsitesPricingGate />);
+    expect(await screen.findByText('Pricing timezone: Africa/Cairo')).toBeTruthy();
+  });
+
   it('never renders the previous account timezone after switching accounts', async () => {
     state.authReady = true;
     state.user = { uid: 'user-1' };

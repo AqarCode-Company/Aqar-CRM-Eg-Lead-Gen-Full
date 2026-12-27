@@ -1,0 +1,44 @@
+name: Clean up merged branches
+
+# Deletes branches whose pull request was merged into main and that nobody has pushed to since.
+# It runs by hand only and lists what it would delete unless the mode says otherwise. A branch that
+# is protected, or is the source or the target of an open pull request, is always kept.
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "list shows the branches; delete removes them"
+        required: true
+        type: choice
+        options: [list, delete]
+        default: list
+      also_delete:
+        description: "Reviewed branches with no merged pull request, separated by spaces"
+        required: false
+        type: string
+
+permissions:
+  contents: write
+  pull-requests: read
+
+concurrency:
+  group: branch-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Find and delete merged branches
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          MODE: ${{ inputs.mode }}
+          ALSO_DELETE: ${{ inputs.also_delete }}
+        run: bash scripts/clean-merged-branches.sh

@@ -12,6 +12,7 @@ describe('buildProposal', () => {
     addonIds: [] as string[],
     extraPages: 0,
     issuedOn,
+    timeZone: 'Africa/Cairo',
   };
 
   it('issues no number for a document nobody has issued', () => {
@@ -57,11 +58,22 @@ describe('buildProposal', () => {
       addonIds: [],
       extraPages: 0,
       issuedOn,
+      timeZone: 'Africa/Cairo',
       clientKey: 'Acme',
     });
     expect(doc.issuedOn).toBe('2026-12-17');
     expect(doc.validUntil).toBe('2026-12-31');
     expect(doc.validUntil > doc.issuedOn).toBe(true);
+  });
+
+  it('dates the document in the workspace zone it is given', () => {
+    // 22:30 UTC on the 17th is already the 18th in Riyadh and in Cairo, and still the 17th in London.
+    const lateEvening = new Date('2026-12-17T22:30:00.000Z');
+    const at = (timeZone: string) => buildProposal({ ...base, issuedOn: lateEvening, clientKey: 'Acme', timeZone });
+    expect(at('Asia/Riyadh').issuedOn).toBe('2026-12-18');
+    expect(at('Asia/Riyadh').validUntil).toBe('2027-01-01');
+    expect(at('Europe/London').issuedOn).toBe('2026-12-17');
+    expect(at('Europe/London').validUntil).toBe('2026-12-31');
   });
 
   it('keeps validity as a pure civil-date offset even near UTC midnight', () => {
@@ -87,6 +99,7 @@ describe('buildProposal', () => {
       addonIds: [],
       extraPages: 0,
       issuedOn,
+      timeZone: 'Africa/Cairo',
       clientKey: 'Acme',
     });
     expect(two.paymentStages.map((stage) => stage.percent)).toEqual([50, 50]);
@@ -96,6 +109,7 @@ describe('buildProposal', () => {
       addonIds: [],
       extraPages: 0,
       issuedOn,
+      timeZone: 'Africa/Cairo',
       clientKey: 'Acme',
     });
     expect(three.paymentStages.map((stage) => stage.percent)).toEqual([50, 40, 10]);
@@ -108,6 +122,7 @@ describe('buildProposal', () => {
       addonIds: [],
       extraPages: 0,
       issuedOn,
+      timeZone: 'Africa/Cairo',
       clientKey: 'Acme',
     });
     expect(doc.vatApplies).toBe(false);

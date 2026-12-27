@@ -42,6 +42,7 @@ function renderSheet(lang: 'ar' | 'en', quote: Quote = publishedQuote) {
         clientName: 'Acme',
         lang,
         workspaceId: 'ws-1',
+        timeZone: 'Africa/Cairo',
       })}
     />,
   );
@@ -167,6 +168,7 @@ describe('the tax line an issued proposal carries', () => {
           clientName: 'Acme',
           lang: 'en',
           workspaceId: 'ws-1',
+        timeZone: 'Africa/Cairo',
           vat: { ratePercent: 12, lineApplies: false, registrationNumber: null },
         })}
       />,
@@ -186,6 +188,7 @@ describe('the tax line an issued proposal carries', () => {
           clientName: 'Acme',
           lang: 'en',
           workspaceId: 'ws-1',
+        timeZone: 'Africa/Cairo',
           vat: { ratePercent: 14, lineApplies: true, registrationNumber: 'EG-123-456' },
         })}
       />,

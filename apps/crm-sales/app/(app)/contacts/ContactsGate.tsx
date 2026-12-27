@@ -5,6 +5,7 @@ import { LoginScreen } from '@aqar/auth/login-screen';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { LoadingState } from '@aqar/ui/primitives';
 import { ContactsView } from '../../../features/contacts/ContactsView';
+import { useQuickAdd } from '../../quick-add';
 
 /**
  * The legacy shell renders /contacts after sign-in and opens the company detail
@@ -18,6 +19,7 @@ export function ContactsGate() {
 function ContactsSession() {
   const { authReady, user } = useAuth();
   const router = useRouter();
+  const quickAdd = useQuickAdd();
   const gate = resolveSessionGate({ authReady, user });
   if (gate.state === 'loading') return <LoadingState rows={6} />;
   // Signed out, and the unconfigured state this app never reports: either way the route
@@ -26,7 +28,7 @@ function ContactsSession() {
   if (gate.state !== 'ready') return <LoginScreen />;
   return (
     <ContactsView
-      refreshTick={0}
+      refreshTick={quickAdd?.dataVersion ?? 0}
       onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
     />
   );

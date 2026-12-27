@@ -31,9 +31,9 @@ It does not audit every screen. The browser journeys under `e2e/next` add an Eng
 ## 3. Language
 
 - Arabic and English hold the same keys, no message is empty and placeholders match. `tests/translation-parity.test.ts` now fails when that stops being true.
-- **Fixed:** the notice that replaces a broken dashboard section was Arabic for everyone, the select-all box on the companies table was named in English for everyone, and percentages and lists used Arabic marks in the English assistant and competitor screens.
+- **Fixed:** the issued copy of a proposal gave its two notices in English for everyone, the notice that replaces a broken dashboard section was Arabic for everyone, the select-all box on the companies table was named in English for everyone, and percentages and lists used Arabic marks in the English assistant and competitor screens.
 - About 40 screens keep some of their words beside the component instead of in the shared files. Each one chooses by language, so a reader sees the right one, but a translator has to look in two places. The largest are `ProjectsView.tsx` in delivery-success and `EvidenceLibraryView.tsx` in market-research.
-- The public legal pages (`packages/ui/src/legal`) and the printed website quote are Arabic only.
+- The public legal pages (`packages/ui/src/legal`) are Arabic only.
 
 ## 4. Loading
 

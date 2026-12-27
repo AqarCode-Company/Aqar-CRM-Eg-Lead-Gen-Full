@@ -20,8 +20,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 20_000;
-/** The address the showcase site reads its prices from; the default in its own repository. */
-const PUBLIC_PRICES = 'https://aqar-crm-pink.vercel.app/api/db/website-pricing-public';
+/** The API's own host, read from the map the product's address uses. */
+export function apiHost(source = readFileSync(join(ROOT, 'apps/crm-sales/zones.ts'), 'utf8')) {
+  const host = /export const API_HOST = '(https:\/\/[^']+)'/.exec(source)?.[1];
+  if (!host) throw new Error('No API host found in apps/crm-sales/zones.ts.');
+  return host;
+}
 /** The one application whose sign-in route is not `/login`. */
 const SIGN_IN = { 'growth-operations': '/sign-in' };
 
@@ -150,8 +154,9 @@ async function main() {
     product = await checkProduct({ origin: hosts['crm-sales'], homes: appHomes(), authProjects });
     console.log(`${product.length ? 'FAIL' : 'ok  '} one address ${hosts['crm-sales']}`);
     for (const problem of product) console.log(`     - ${problem}`);
-    const prices = await checkPublicPrices({ url: PUBLIC_PRICES });
-    console.log(`${prices.length ? 'FAIL' : 'ok  '} public prices ${PUBLIC_PRICES}`);
+    const pricesUrl = `${apiHost()}/api/db/website-pricing-public`;
+    const prices = await checkPublicPrices({ url: pricesUrl });
+    console.log(`${prices.length ? 'FAIL' : 'ok  '} public prices ${pricesUrl}`);
     for (const problem of prices) console.log(`     - ${problem}`);
     product.push(...prices);
   }

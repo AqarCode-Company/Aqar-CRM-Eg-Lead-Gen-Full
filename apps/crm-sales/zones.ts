@@ -38,7 +38,7 @@ export function zoneOf(pathname: string): keyof typeof ZONES | null {
 }
 
 /** The API project's own host. */
-export const API_HOST = 'https://aqar-crm-pink.vercel.app';
+export const API_HOST = 'https://api-aqar-crm.vercel.app';
 
 type Rewrite = { source: string; destination: string };
 

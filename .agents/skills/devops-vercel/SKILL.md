@@ -136,7 +136,7 @@ Docker is conditional, not a checkbox:
 - **A green merge is not a deployment.** Vercel can refuse the build and keep serving the old commit. Prove it with `node scripts/smoke-deployed.mjs --commit=<sha>`.
 - **Roll an application and the API back to the same commit.** They are separate projects, and an older API may not know an action a newer application calls.
 
-**Old addresses.** The Vite client was removed on 2026-12-27 (D-018). `aqar-crm-pink.vercel.app` is the API project; the root `vercel.json` redirects the old page addresses, and `tests/old-addresses.test.ts` holds the list.
+**Old addresses.** The Vite client was removed on 2026-12-27 (D-018). The API project answers on `api-aqar-crm.vercel.app`, and `aqar-crm-pink.vercel.app` no longer exists; the root `vercel.json` redirects the old page addresses, and `tests/old-addresses.test.ts` holds the list.
 
 **The split of responsibility.** CI is the gate and already builds everything: install, type checks, the migration replay, the database suites, and the production build. Vercel builds and serves. `deploy-changed-apps.yml` asks for a deployment only when that project's Git integration is off for `main`, so nothing is deployed twice.
 

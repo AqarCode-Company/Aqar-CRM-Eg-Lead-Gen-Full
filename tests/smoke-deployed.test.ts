@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { existsSync } from 'node:fs';
-import { appHomes, appHosts, checkApp, checkProduct, checkPublicPrices } from '../scripts/smoke-deployed.mjs';
+import { apiHost, appHomes, appHosts, checkApp, checkProduct, checkPublicPrices } from '../scripts/smoke-deployed.mjs';
 
 const ORIGIN = 'https://sales.example';
 const API = 'https://api.example';
@@ -83,6 +83,8 @@ describe('the one address smoke check', () => {
 
 describe('the public prices smoke check', () => {
   const answer = (response: Response) => checkPublicPrices({ url: 'https://api.example/prices', fetchImpl: async () => response });
+
+  it('reads the API host from the product map', () => expect(apiHost()).toMatch(/^https:\/\/[^/]+$/));
 
   it('passes only the four plans the showcase site accepts', async () => {
     expect(await answer(Response.json({ version: 1, plans: [{}, {}, {}, {}] }))).toEqual([]);

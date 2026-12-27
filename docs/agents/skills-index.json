@@ -4,8 +4,8 @@
   "skill_count": 44,
   "catalogued_count": 44,
   "totals": {
-    "english_lines": 7884,
-    "arabic_lines": 6798,
+    "english_lines": 7846,
+    "arabic_lines": 6762,
     "without_arabic": 0
   },
   "skills": [
@@ -50,12 +50,12 @@
       "english": {
         "path": ".agents/skills/application-architecture/SKILL.md",
         "lines": 126,
-        "bytes": 11113
+        "bytes": 11016
       },
       "arabic": {
         "path": ".agents/skills/application-architecture/SKILL.ar.md",
         "lines": 124,
-        "bytes": 13892
+        "bytes": 13772
       },
       "catalogued": true,
       "catalog_use": "Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app"
@@ -101,12 +101,12 @@
       "english": {
         "path": ".agents/skills/backend-api/SKILL.md",
         "lines": 127,
-        "bytes": 13211
+        "bytes": 13195
       },
       "arabic": {
         "path": ".agents/skills/backend-api/SKILL.ar.md",
         "lines": 130,
-        "bytes": 16826
+        "bytes": 16787
       },
       "catalogued": true,
       "catalog_use": "The server path: adapters, shared handlers, SQL placement, retries and conflicts, and the central API when several apps call it"
@@ -270,13 +270,13 @@
       "description": "Run the Aqar CRM delivery pipeline - CI, release and versioning, container strategy, supply chain, scheduled jobs, observability, backup and governance - against what the repository actually configures.",
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
-        "lines": 251,
-        "bytes": 28349
+        "lines": 217,
+        "bytes": 20609
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
-        "lines": 247,
-        "bytes": 34743
+        "lines": 213,
+        "bytes": 24206
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"
@@ -475,12 +475,12 @@
       "english": {
         "path": ".agents/skills/nextjs-app-router/SKILL.md",
         "lines": 146,
-        "bytes": 14260
+        "bytes": 14227
       },
       "arabic": {
         "path": ".agents/skills/nextjs-app-router/SKILL.ar.md",
         "lines": 144,
-        "bytes": 18331
+        "bytes": 18307
       },
       "catalogued": true,
       "catalog_use": "Route files, the Server and Client Component boundary, metadata, caching, and the states a route ships, in the seven App Router apps"
@@ -645,12 +645,12 @@
       "english": {
         "path": ".agents/skills/tenant-boundaries/SKILL.md",
         "lines": 124,
-        "bytes": 13083
+        "bytes": 12828
       },
       "arabic": {
         "path": ".agents/skills/tenant-boundaries/SKILL.ar.md",
         "lines": 122,
-        "bytes": 16632
+        "bytes": 16275
       },
       "catalogued": true,
       "catalog_use": "Workspace isolation, record-level access, relationship integrity"
@@ -661,13 +661,13 @@
       "description": "Match the check to the changed layer - the runner the tree carries, the suites that exist, and the evidence a change needs before it is called tested.",
       "english": {
         "path": ".agents/skills/testing-quality/SKILL.md",
-        "lines": 121,
-        "bytes": 11727
+        "lines": 119,
+        "bytes": 11292
       },
       "arabic": {
         "path": ".agents/skills/testing-quality/SKILL.ar.md",
         "lines": 120,
-        "bytes": 15722
+        "bytes": 14897
       },
       "catalogued": true,
       "catalog_use": "Match the check to the changed layer: the pnpm runner, the suites, and what counts as evidence"
@@ -746,16 +746,16 @@
       "description": "Decide where code lives in the Aqar CRM workspace - app, shared package, central backend or database - and hold the current-versus-target stack contract that every other skill points at.",
       "english": {
         "path": ".agents/skills/workspace-architecture/SKILL.md",
-        "lines": 166,
-        "bytes": 18687
+        "lines": 164,
+        "bytes": 18577
       },
       "arabic": {
         "path": ".agents/skills/workspace-architecture/SKILL.ar.md",
-        "lines": 169,
-        "bytes": 24141
+        "lines": 167,
+        "bytes": 23879
       },
       "catalogued": true,
-      "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, one deployable app / one Vercel project with seven ownership directories, and the current/target stack contract"
+      "catalog_use": "Where code lives: app vs shared package vs backend, dependency direction, one Vercel project per application, and the current/target stack contract"
     }
   ],
   "drift": {

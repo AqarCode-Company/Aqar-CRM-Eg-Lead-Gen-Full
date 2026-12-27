@@ -22,7 +22,7 @@ Owns the framework in `apps/**`: which file renders which URL, what runs on the 
 Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24, not a description of the framework in general.
 
 - **Next.js 16.5.3 in all seven apps**, each with `dev`, `build`, `start` and `typecheck` scripts, and `test` in five of them. Every app has `app/layout.tsx`, `app/error.tsx`, `app/loading.tsx` and `app/not-found.tsx`, and its own `next.config.ts`.
-- **One deployable application, one Vercel project** (D-009). The seven directories are ownership boundaries inside one build, not seven deployments. `vercel.json` still builds the legacy `src/`, so a route in `apps/` is not yet the production surface for its URL; the legacy route keeps serving until its parity record passes.
+- **One Vercel project per application** (D-017). Each directory under `apps/` builds and deploys on its own, over one shared API. The legacy client still serves people until the owner sets a date, so keep a legacy route working until its parity record passes.
 - **The root layout is a Server Component that reads the locale cookie** and writes `<html lang dir>` from it, and exports `metadata` with `robots: { index: false, follow: false }` in all seven apps.
 - **`apps/crm-sales` keeps the authenticated product in the `(app)` route group**: `apps/crm-sales/app/(app)/layout.tsx` is a Server Component that reads the cookie and renders `AppShellHost`; the sign-in route and the four legal routes sit outside the group and bring their own chrome.
 - **The client boundary is one file, not scattered.** Five apps mount their providers in `app/providers.tsx`; in `apps/crm-sales` that file carries `'use client'` and mounts the Firebase session, the API client configuration, i18n and toasts. Route pages stay server components and delegate to a feature gate.
@@ -112,7 +112,7 @@ Keep it typed (`NextConfig`) and keep it empty of production rewrites, redirects
 - `generateMetadata` missing, or present in one language only, on a route that has a title today.
 - A route handler that verifies the token itself or decides the workspace.
 - A production rewrite added to `next.config.ts` because it was easier than `vercel.json`.
-- Treating an app directory as its own deployment (D-009).
+- Assuming another application shares this one's origin, session or deployed commit (D-017).
 - Writing the synchronous `params` shape from an older Next version.
 
 ## Security considerations

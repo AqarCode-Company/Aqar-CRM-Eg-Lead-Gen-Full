@@ -411,8 +411,8 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
                             >
                               {ct.fullName}
                               {ct.isPrimary && (
-                                <span className="ms-[var(--space-2)] text-2xs font-normal text-[var(--accent-text)]">
-                                  · {t('contacts.isPrimary')}
+                                <span className="block text-2xs font-normal text-[var(--accent-text)]">
+                                  {t('contacts.isPrimary')}
                                 </span>
                               )}
                             </button>

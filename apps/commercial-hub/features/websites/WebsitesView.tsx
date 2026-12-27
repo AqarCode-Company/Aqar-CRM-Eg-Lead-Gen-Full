@@ -172,7 +172,7 @@ export function WebsitesView({ actions }: { actions?: React.ReactNode }) {
       subtitle={t('websites.subtitle')}
       actions={actions}
       headerChildren={
-        <p className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
+        <p className="w-fit text-2xs text-[var(--muted-foreground)]" dir="ltr">
           kit {stamp.version} · {stamp.checksum.slice(0, 12)}
         </p>
       }

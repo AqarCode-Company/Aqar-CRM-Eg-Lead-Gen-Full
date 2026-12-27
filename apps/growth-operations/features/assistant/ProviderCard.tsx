@@ -140,7 +140,7 @@ export function ProviderCard({
                   {provider.label}{' '}
                   <Badge>{provider.kind === 'openrouter' ? 'OpenRouter' : 'OpenAI-compatible'}</Badge>
                 </p>
-                <p className="text-2xs text-[var(--muted-foreground)]" dir="ltr">
+                <p className="w-fit text-2xs text-[var(--muted-foreground)]" dir="ltr">
                   {`${provider.baseUrl} · ${provider.modelsCount} ${t('assistant.modelsWord')} · ${provider.keyHint ?? ''}`}
                 </p>
                 <p className="text-2xs text-[var(--muted-foreground)]">

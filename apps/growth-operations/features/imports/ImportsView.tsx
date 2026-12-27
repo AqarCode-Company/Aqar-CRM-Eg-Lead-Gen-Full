@@ -808,11 +808,13 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         </div>
                       ))}
                     </td>
-                    <td className="font-mono-tech tabular-nums" dir="ltr">
-                      <div>{row.phoneE164 || row.phoneRaw || '—'}</div>
+                    <td className="tabular-nums">
+                      <div>
+                        <bdi dir="ltr" className="font-mono-tech">{row.phoneE164 || row.phoneRaw || '—'}</bdi>
+                      </div>
                       {row.mobileE164 && row.mobileE164 !== row.phoneE164 && (
                         <div className="text-2xs text-[var(--accent-text)]">
-                          WA: {row.mobileE164}
+                          <bdi dir="ltr">WA: {row.mobileE164}</bdi>
                         </div>
                       )}
                     </td>

@@ -19,7 +19,7 @@ import {
 } from './projectLabels';
 import { PROJECT_COPY } from './projectCopy';
 import type { ProjectDetail, ProjectPatch } from './projectService';
-import { ProjectRecord, dayOf } from './ProjectRecord';
+import { ProjectRecord, dayText } from './ProjectRecord';
 import { ProjectLinks } from './ProjectLinks';
 import { ProjectChecklist } from './ProjectChecklist';
 import { ProjectDocuments } from './ProjectDocuments';
@@ -79,7 +79,7 @@ export function ProjectDetailView({
       <SummaryGrid label={project.name}>
         <SummaryCard icon={Flag} label={copy.milestonesReached} value={`${reached} / ${milestones.length}`} share={share(reached, milestones.length)} />
         <SummaryCard icon={PackageCheck} label={copy.deliverablesAccepted} value={`${accepted} / ${deliverables.length}`} share={share(accepted, deliverables.length)} />
-        <SummaryCard icon={CalendarDays} label={copy.dueDate} value={dayOf(project.dueAt) || '—'} />
+        <SummaryCard icon={CalendarDays} label={copy.dueDate} value={dayText(project.dueAt, locale) || '—'} />
         <SummaryCard icon={Timer} label={copy.sla} value={project.slaTargetDays === null ? '—' : copy.days(project.slaTargetDays)} />
       </SummaryGrid>
 

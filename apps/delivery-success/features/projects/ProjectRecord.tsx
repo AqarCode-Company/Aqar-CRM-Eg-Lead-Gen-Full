@@ -1,6 +1,7 @@
 'use client';
 import { useState } from 'react';
 import type { Locale } from '@aqar/i18n';
+import { formatDateOnly } from '@aqar/ui/formatting';
 import { FormGrid } from '@aqar/ui/layout';
 import { SectionCard } from '@aqar/ui/workspace';
 import { Button, DatePicker, FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
@@ -10,6 +11,11 @@ import type { DeliveryProject, ProjectPatch } from './projectService';
 /** The calendar day of a stored date. The API keeps a due day as midnight UTC, so it is read as UTC. */
 export function dayOf(iso: string | null): string {
   return iso ? iso.slice(0, 10) : '';
+}
+
+/** The same day as the reader sees it: written in words, so it cannot turn around inside Arabic text. */
+export function dayText(iso: string | null, locale: Locale): string {
+  return iso ? formatDateOnly(new Date(iso), locale, 'UTC') : '';
 }
 
 /**

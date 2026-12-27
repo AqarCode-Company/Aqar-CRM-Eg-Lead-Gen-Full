@@ -187,12 +187,14 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
           all.length === 0 ? (
             <EmptyState
               icon={FileText}
+              headingLevel={2}
               title={ar ? 'مفيش عروض محفوظة لسه.' : 'No proposals saved yet.'}
               action={newProposal}
             />
           ) : shown.length === 0 ? (
             <EmptyState
               icon={FileText}
+              headingLevel={2}
               title={ar ? 'مفيش عرض مطابق للفلاتر دي.' : 'No proposal matches these filters.'}
             />
           ) : null

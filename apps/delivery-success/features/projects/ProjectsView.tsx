@@ -28,7 +28,7 @@ import {
 } from './projectLabels';
 import { PROJECT_COPY } from './projectCopy';
 import type { DeliveryProject } from './projectService';
-import { dayOf } from './ProjectRecord';
+import { dayText } from './ProjectRecord';
 import { WonOpportunities } from './WonOpportunities';
 
 type Sort = 'recent' | 'due' | 'name';
@@ -116,9 +116,9 @@ export function ProjectsView({
       <DataCard
         empty={
           projects.length === 0 ? (
-            <EmptyState icon={FolderKanban} title={copy.noProjects} action={newProject} />
+            <EmptyState icon={FolderKanban} headingLevel={2} title={copy.noProjects} action={newProject} />
           ) : shown.length === 0 ? (
-            <EmptyState icon={FolderKanban} title={copy.noMatch} />
+            <EmptyState icon={FolderKanban} headingLevel={2} title={copy.noMatch} />
           ) : null
         }
       >
@@ -139,7 +139,7 @@ export function ProjectsView({
                   ) : (
                     <span dir="auto">{project.clientName || copy.notRecorded}</span>
                   )}
-                  {project.dueAt && ` · ${copy.dueOn} ${dayOf(project.dueAt)}`}
+                  {project.dueAt && ` · ${copy.dueOn} ${dayText(project.dueAt, locale)}`}
                 </>
               }
               status={

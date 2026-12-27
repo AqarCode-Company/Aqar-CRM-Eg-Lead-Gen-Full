@@ -498,26 +498,28 @@ export function CompanyDetailView({
               </div>
               <div className="crm-stack" data-space="tight">
                 <div className="text-xs text-[var(--muted-foreground)]">{t('companies.nameEn')}</div>
-                <div className="font-medium" dir="ltr">
-                  {company.nameEn || '—'}
+                <div className="font-medium">
+                  <bdi>{company.nameEn || '—'}</bdi>
                 </div>
               </div>
               <div className="crm-stack" data-space="tight">
                 <div className="text-xs text-[var(--muted-foreground)]">{t('companies.phoneE164')}</div>
-                <div className="font-mono-tech tabular-nums" dir="ltr">
-                  {company.phoneE164 || company.phone || '—'}
+                <div>
+                  <bdi dir="ltr" className="font-mono-tech tabular-nums">
+                    {company.phoneE164 || company.phone || '—'}
+                  </bdi>
                 </div>
               </div>
               <div className="crm-stack" data-space="tight">
                 <div className="text-xs text-[var(--muted-foreground)]">{t('companies.email')}</div>
-                <div className="font-mono-tech" dir="ltr">
+                <div>
                   {company.email ? (
                     <button
                       type="button"
                       onClick={() => openEmailComposer(company.email)}
                       className="inline-flex items-center gap-[var(--space-2)] text-[var(--accent-text)] hover:underline cursor-pointer"
                     >
-                      <span>{company.email}</span>
+                      <bdi dir="ltr">{company.email}</bdi>
                       <Mail className="w-3.5 h-3.5" />
                     </button>
                   ) : (

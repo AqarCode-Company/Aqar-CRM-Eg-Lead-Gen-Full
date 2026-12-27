@@ -83,9 +83,9 @@ export function SolutionsView({
       <DataCard
         empty={
           solutions.length === 0 ? (
-            <EmptyState icon={Layers} title={copy.empty} action={newSolution} />
+            <EmptyState icon={Layers} headingLevel={2} title={copy.empty} action={newSolution} />
           ) : shown.length === 0 ? (
-            <EmptyState icon={Layers} title={copy.noMatch} />
+            <EmptyState icon={Layers} headingLevel={2} title={copy.noMatch} />
           ) : null
         }
       >

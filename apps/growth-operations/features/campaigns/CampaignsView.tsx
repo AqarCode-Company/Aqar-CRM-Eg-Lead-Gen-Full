@@ -679,7 +679,7 @@ export function CampaignsView() {
                       <span className="min-w-0">
                         <span className="font-medium">{source.competitor}</span>
                         {source.package_name ? ` · ${source.package_name}` : ''}
-                        <span className="block text-2xs text-[var(--muted-foreground)]" dir="ltr">
+                        <span className="block w-fit text-2xs text-[var(--muted-foreground)]" dir="ltr">
                           {`${source.amount_min ?? '—'}${source.amount_max ? `–${source.amount_max}` : ''} ${source.currency ?? ''}`}
                           {citable ? ` · ${source.source_url}` : ` · ${t('campaigns.noSource')}`}
                         </span>

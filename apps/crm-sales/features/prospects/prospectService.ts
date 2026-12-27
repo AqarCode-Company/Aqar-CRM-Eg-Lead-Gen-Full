@@ -69,8 +69,14 @@ export interface CoveragePart {
   nameEn: string | null;
   total: number;
   contacted: number;
+  /** Has no site of its own, or one that is out of date. */
+  need: number;
   /** Not spoken to yet, needs a site, and has a phone. */
   ready: number;
+  /** Recorded competitors that work there, or null for a place that was only typed as text. */
+  competitors: number | null;
+  /** How promising it is beside the other parts, out of 100. */
+  score: number;
 }
 
 export interface ProspectCoverage {

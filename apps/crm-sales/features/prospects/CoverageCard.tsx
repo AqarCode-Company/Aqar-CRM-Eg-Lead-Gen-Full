@@ -84,9 +84,12 @@ export function CoverageCard({ revision }: { revision: number }) {
             <thead>
               <tr className="text-xs text-[var(--muted-foreground)]">
                 <th scope="col" className="text-start font-medium">{text('part')}</th>
+                <th scope="col" className="text-start font-medium">{text('score')}</th>
                 <th scope="col" className="text-start font-medium">{text('share')}</th>
                 <th scope="col" className="text-start font-medium">{text('ready')}</th>
-                <th scope="col" className="text-start font-medium">{text('days')}</th>
+                <th scope="col" className="hidden text-start font-medium md:table-cell">{text('need')}</th>
+                <th scope="col" className="hidden text-start font-medium md:table-cell">{text('competitors')}</th>
+                <th scope="col" className="hidden text-start font-medium sm:table-cell">{text('days')}</th>
               </tr>
             </thead>
             <tbody>
@@ -114,6 +117,7 @@ export function CoverageCard({ revision }: { revision: number }) {
                         </div>
                       )}
                     </td>
+                    <td className="font-medium">{part.score}</td>
                     <td className="whitespace-nowrap">
                       {sharePercent(part)}%{' '}
                       <span className="hidden text-xs text-[var(--muted-foreground)] sm:inline">
@@ -121,7 +125,11 @@ export function CoverageCard({ revision }: { revision: number }) {
                       </span>
                     </td>
                     <td>{part.ready.toLocaleString('en-US')}</td>
-                    <td>{days(part, 50)}</td>
+                    <td className="hidden md:table-cell">
+                      {sharePercent({ total: part.total, contacted: part.need })}%
+                    </td>
+                    <td className="hidden md:table-cell">{part.competitors?.toLocaleString('en-US') ?? '—'}</td>
+                    <td className="hidden sm:table-cell">{days(part, 50)}</td>
                   </tr>
                 );
               })}

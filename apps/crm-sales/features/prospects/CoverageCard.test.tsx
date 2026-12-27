@@ -23,7 +23,10 @@ const part = (place: string | null, nameEn: string, total: number, contacted: nu
   nameEn,
   total,
   contacted,
+  need: total / 2,
   ready,
+  competitors: place ? 7 : null,
+  score: ready,
 });
 
 afterEach(cleanup);
@@ -55,6 +58,12 @@ describe('CoverageCard', () => {
     expect(setScope).toHaveBeenCalledWith({ market: 'hotels', place: 'giza' });
     expect(screen.queryByRole('button', { name: /Typed town/ })).toBeNull();
     expect(screen.getAllByText('prospects.coverage.start')).toHaveLength(1);
+  });
+
+  it('shows why a part is promising', async () => {
+    render(<CoverageCard revision={0} />);
+    const row = (await screen.findByRole('button', { name: /Giza/ })).closest('tr');
+    expect([...(row?.cells ?? [])].slice(1).map((cell) => cell.textContent)).toEqual(['40', '8% (5/60)', '40', '50%', '7', '2']);
   });
 
   it('reads again after a prospect moves', async () => {

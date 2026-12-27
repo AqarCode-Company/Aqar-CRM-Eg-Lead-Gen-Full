@@ -204,8 +204,8 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     expect(everywhere).toMatchObject({ total: 3, contacted: 1 });
     // The south is untouched and the north is already at half, so the south comes first.
     expect(everywhere.parts).toEqual([
-      { place: `${id('eg')}:south`, direction: 'south', nameAr: 'مصر', nameEn: 'Egypt', total: 1, contacted: 0, ready: 1 },
-      { place: `${id('eg')}:north`, direction: 'north', nameAr: 'مصر', nameEn: 'Egypt', total: 2, contacted: 1, ready: 1 },
+      { place: `${id('eg')}:south`, direction: 'south', nameAr: 'مصر', nameEn: 'Egypt', total: 1, contacted: 0, need: 1, ready: 1, competitors: 2, score: 100 },
+      { place: `${id('eg')}:north`, direction: 'north', nameAr: 'مصر', nameEn: 'Egypt', total: 2, contacted: 1, need: 2, ready: 1, competitors: 3, score: 100 },
     ]);
 
     expect((await parts(`${id('eg')}:north`)).parts).toMatchObject([{ place: id('alex'), direction: null, total: 2, contacted: 1 }]);
@@ -213,8 +213,8 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     // A city typed as text is a part with a name and nothing to open.
     await pool.query("update crm.companies set region_label = ' وسط ' where id = $1", [id('c1')]);
     expect((await parts(id('alex'))).parts).toMatchObject([
-      { place: id('montaza'), total: 1, contacted: 0, ready: 1 },
-      { place: null, nameAr: 'وسط', total: 1, contacted: 1, ready: 0 },
+      { place: id('montaza'), total: 1, contacted: 0, ready: 1, competitors: 3 },
+      { place: null, nameAr: 'وسط', total: 1, contacted: 1, ready: 0, competitors: null, score: 0 },
     ]);
     expect((await parts(id('montaza'))).parts).toMatchObject([{ place: id('mamoura'), total: 1 }]);
 

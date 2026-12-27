@@ -205,6 +205,7 @@ export function FormField({
   label,
   required,
   error,
+  hint,
   children,
   className = '',
   ...props
@@ -212,6 +213,8 @@ export function FormField({
   label: string;
   required?: boolean;
   error?: string | null;
+  /** One quiet line under the control: what a good value looks like. An error takes its place. */
+  hint?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
 } & React.HTMLAttributes<HTMLDivElement>) {

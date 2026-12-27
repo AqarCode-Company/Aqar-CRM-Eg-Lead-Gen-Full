@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const auth = vi.hoisted(() => ({ uid: 'first-account' }));
 
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: auth.uid } }) }));
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ locale: 'en', t: (key: string) => key });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 const timezone = vi.hoisted(() => ({ value: 'Africa/Cairo' as string | null }));
 vi.mock('../workspace/useWorkspaceTimezone', () => ({ useWorkspaceTimezone: () => timezone.value }));
 

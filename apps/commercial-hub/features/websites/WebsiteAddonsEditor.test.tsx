@@ -8,7 +8,10 @@ const auth = vi.hoisted(() => ({ uid: 'first-account' }));
 
 vi.mock('@aqar/api-client', () => ({ callApi }));
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: { uid: auth.uid } }) }));
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en' }) }));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ locale: 'en' });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 
 import { AddonForm, WebsiteAddonsEditor } from './WebsiteAddonsEditor';
 import type { EditableWebsiteAddon } from '@aqar/contracts/website-pricing';

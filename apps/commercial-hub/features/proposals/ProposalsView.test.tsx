@@ -2,7 +2,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ locale: 'en', t: (key: string) => key });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 
 import { ProposalsView } from './ProposalsView';
 import type { Proposal, ProposalClient } from './proposalService';
@@ -95,6 +98,7 @@ describe('the proposals screen', () => {
       saveTemplate,
       templates: async () => [{ id: 't-1', name: 'Small hotel', tierId: 'start', addonIds: ['gone'], extraPages: 3, language: 'ar' }],
     })} />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New proposal' }));
     await screen.findAllByText(/12,900|12900/);
     fireEvent.click(await screen.findByRole('button', { name: 'Use: Small hotel' }));
     expect(await screen.findByText(/no longer on the price list/)).toBeTruthy();

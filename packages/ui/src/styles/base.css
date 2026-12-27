@@ -19,6 +19,8 @@ html { scrollbar-gutter: stable; }
   .crm-table thead th { position: sticky; top: 0; z-index: 5; background: var(--table-head-bg); box-shadow: var(--shadow-hairline); }
   .crm-table[data-scrolled='true'] thead th { box-shadow: var(--shadow-hairline), var(--shadow-table-head); }
   .font-mono-tech { font-family: var(--font-code); font-variant-numeric: var(--numeric-tabular); }
+  /* An icon a control was given without a size takes the control size, not Lucide's 24px default. */
+  :where(button, .crm-tile) :where(svg.lucide[width='24']) { width: var(--icon-control); height: var(--icon-control); flex-shrink: 0; }
   .tabular-nums { font-variant-numeric: var(--numeric-tabular); }
   *:focus-visible { outline: var(--border-width) solid var(--accent); outline-offset: var(--focus-ring-offset); }
 }

@@ -5,7 +5,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 const callApi = vi.hoisted(() => vi.fn());
 const auth = vi.hoisted(() => ({ uid: 'ws-1' as string | null }));
 vi.mock('@aqar/api-client', () => ({ callApi }));
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ locale: 'en', t: (key: string) => key });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 vi.mock('@aqar/auth', () => ({ useAuth: () => ({ user: auth.uid ? { uid: auth.uid } : null }) }));
 
 import { PlanForm, WebsitePricing } from './WebsitePricing';

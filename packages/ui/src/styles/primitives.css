@@ -297,6 +297,7 @@
     border: var(--border-width) solid var(--border);
     border-radius: var(--radius);
     min-inline-size: 0;
+    align-content: start;
   }
   .crm-inset[data-surface='canvas'] { background: var(--canvas); }
   .crm-inset[data-surface='muted'] { background: color-mix(in oklab, var(--surface-muted) 40%, transparent); }
@@ -444,6 +445,9 @@
     font-weight: var(--font-weight-semibold);
     color: var(--foreground);
   }
+  /* A figure is set large; words in the same place are read, not scanned. */
+  .crm-stat-value[data-text='true'] { font-size: var(--text-base); line-height: var(--leading-snug); }
+  .crm-stat-unit { font-size: var(--text-xs); font-weight: var(--font-weight-normal); color: var(--muted-foreground); }
 
 
   .crm-stat-value[data-tone='success'] { color: var(--success-text); }
@@ -708,6 +712,26 @@
   }
 
   /* The record, and what surrounds it. One column until there is room for two. */
+  /* A line of a priced summary, and the total that closes it. */
+  .crm-summary-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-inline-size: 0;
+    font-size: var(--text-sm);
+  }
+  .crm-summary-line > :first-child { min-inline-size: 0; color: var(--muted-foreground); overflow-wrap: anywhere; }
+  .crm-summary-line > bdi { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+  .crm-summary-line[data-total='true'] {
+    padding-block-start: var(--space-2);
+    border-block-start: var(--border-width) solid var(--border);
+    font-size: var(--text-base);
+    font-weight: var(--font-weight-semibold);
+  }
+  .crm-summary-line[data-total='true'] > :first-child { color: inherit; }
+  .crm-summary-line[data-total='true'] > bdi { color: var(--accent-text); }
+
   .crm-split {
     display: grid;
     grid-template-columns: minmax(0, 1fr);

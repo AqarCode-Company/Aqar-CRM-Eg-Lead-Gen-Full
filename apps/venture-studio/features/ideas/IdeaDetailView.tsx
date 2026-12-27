@@ -243,7 +243,8 @@ export function IdeaDetailView({ ideaId }: { ideaId: string }) {
         <SummaryCard
           icon={Gauge}
           label={t('ideas.evaluation.current')}
-          value={evaluation ? <>{evaluation.score}<span className="text-sm text-[var(--muted-foreground)]"> / 100</span></> : '—'}
+          value={evaluation?.score ?? '—'}
+          unit={evaluation ? '/ 100' : undefined}
           tone={verdict?.tone}
           hint={verdict?.label}
         />

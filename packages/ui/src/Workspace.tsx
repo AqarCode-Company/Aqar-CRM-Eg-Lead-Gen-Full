@@ -473,6 +473,16 @@ export function FactsGrid({ items }: { items: Array<{ label: React.ReactNode; va
   );
 }
 
+/** One line of a priced summary: its label at the start, its figure at the end. */
+export function SummaryLine({ label, value, total = false }: { label: React.ReactNode; value: React.ReactNode; total?: boolean }) {
+  return (
+    <div className="crm-summary-line" data-total={total ? 'true' : undefined}>
+      <span>{label}</span>
+      <bdi>{value}</bdi>
+    </div>
+  );
+}
+
 /** A wide column and a narrow one beside it: the record, and what surrounds it. */
 export function SplitLayout({ main, aside }: { main: React.ReactNode; aside: React.ReactNode }) {
   return (

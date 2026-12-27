@@ -1548,6 +1548,8 @@
   "websites": {
     "title": "Websites",
     "subtitle": "Tiers, stacks, per-discipline skills, an error library and a prompt generator, all from one source.",
+    "discipline": "Discipline",
+    "sections": "Websites kit sections",
     "egp": "EGP",
     "pages": "pages",
     "days": "days",
@@ -1590,6 +1592,7 @@
     "knownErrors": "known errors",
     "client": {
       "tax": "VAT",
+      "contracts": "Contracts",
       "lawyerReview": "This contract needs a lawyer review before signing.",
       "competitors": "Competitors in the same band"
     },

@@ -59,7 +59,7 @@ export function ProposalClientLink({ proposal, client }: { proposal: Proposal; c
 
   return (
     <div className="crm-stack">
-      <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+      <div className="crm-row">
         <Button size="sm" variant="secondary" disabled={busy} onClick={create}>
           {link ? (ar ? 'رابط جديد بدل القديم' : 'Replace the client link') : (ar ? 'رابط للعميل' : 'Client link')}
         </Button>
@@ -74,7 +74,7 @@ export function ProposalClientLink({ proposal, client }: { proposal: Proposal; c
       </div>
       {address && (
         <>
-          <div className="flex flex-wrap items-center gap-[var(--space-2)]">
+          <div className="crm-row">
             <Input readOnly dir="ltr" value={address} aria-label={ar ? 'رابط العميل' : 'Client link address'} onFocus={(event) => event.target.select()} />
             <Button size="sm" onClick={copy}>{copied ? (ar ? 'اتنسخ' : 'Copied') : (ar ? 'نسخ' : 'Copy')}</Button>
           </div>

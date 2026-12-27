@@ -1,12 +1,24 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
+import { Button, FormField, Input, Select, StatusText } from '@aqar/ui/primitives';
 import { Checkbox } from '@aqar/ui/choice';
+import { FormGrid, Grid } from '@aqar/ui/layout';
+import { SectionCard, SplitLayout, SummaryLine } from '@aqar/ui/workspace';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 import { lineLabel } from './proposal';
 import { formatNumber } from '@aqar/ui/formatting';
-import { PricingError, bareAddonId, buildQuote, promoEligible, promos, tierFloor, type PricingErrorCode, type Promo, MAX_EXTRA_PAGES } from './pricing';
+import {
+  PricingError,
+  bareAddonId,
+  buildQuote,
+  promoEligible,
+  promos,
+  tierFloor,
+  type PricingErrorCode,
+  type Promo,
+  MAX_EXTRA_PAGES,
+} from './pricing';
 import { pricingCatalogueUrl } from './pricingCatalogue';
 import { ProposalSheet } from './ProposalSheet';
 import { snapshotFromQuote } from './proposalSnapshot';
@@ -72,9 +84,16 @@ export function QuoteBuilder() {
       .then(async (res) => {
         if (!res.ok) throw new Error('Pricing unavailable');
         const payload = await res.json();
-        if (payload.version !== 1 || !Array.isArray(payload.plans) || !Array.isArray(payload.addons)) throw new Error('Pricing unavailable');
-        if (!controller.signal.aborted) { setPublished(payload); setPriceError(false); }
-      }).catch(() => { if (!controller.signal.aborted) setPriceError(true); });
+        if (payload.version !== 1 || !Array.isArray(payload.plans) || !Array.isArray(payload.addons))
+          throw new Error('Pricing unavailable');
+        if (!controller.signal.aborted) {
+          setPublished(payload);
+          setPriceError(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) setPriceError(true);
+      });
     return () => controller.abort();
   }, [priceRetry]);
   const [tierId, setTierId] = useState(tiers[0]?.id ?? '');
@@ -121,15 +140,17 @@ export function QuoteBuilder() {
     if (addon.priceEgp === null) return locale === 'ar' ? 'حسب عرض السعر' : 'Quoted separately';
     const suffix = addonUnitSuffix(addon.unit, locale);
     const band = addonPriceRange(KIT.addons.find(({ id }) => id === addon.id) ?? {});
-    const range = band.low === null || band.high === null ? '' : ` · ${formatNumber(band.low)}–${formatNumber(band.high)}`;
+    const range =
+      band.low === null || band.high === null ? '' : ` · ${formatNumber(band.low)}–${formatNumber(band.high)}`;
     return `${formatNumber(addon.priceEgp)} ${currency}${suffix ? ` ${suffix}` : ''}${range}`;
   };
 
   const availableAddons = useMemo(
-    () => (published?.addons ?? []).filter((addon) => {
-      const allowed = KIT.addons.find(({ id }) => id === addon.id)?.applies_to_tier_ids;
-      return !allowed?.length || allowed.includes(tierId);
-    }),
+    () =>
+      (published?.addons ?? []).filter((addon) => {
+        const allowed = KIT.addons.find(({ id }) => id === addon.id)?.applies_to_tier_ids;
+        return !allowed?.length || allowed.includes(tierId);
+      }),
     [tierId, published],
   );
 
@@ -201,229 +222,316 @@ export function QuoteBuilder() {
     () =>
       quote.value && timeZone
         ? snapshotFromQuote({
-        quote: quote.value,
-        tierId,
-        addonIds,
-        extraPages: Number(extraPages) || 0,
-        clientName,
-        lang: proposalLang,
-        timeZone,
-        ...(user?.uid ? { workspaceId: user.uid } : {}),
+            quote: quote.value,
+            tierId,
+            addonIds,
+            extraPages: Number(extraPages) || 0,
+            clientName,
+            lang: proposalLang,
+            timeZone,
+            ...(user?.uid ? { workspaceId: user.uid } : {}),
           })
         : null,
     [quote.value, tierId, addonIds, extraPages, clientName, proposalLang, user?.uid, timeZone],
   );
 
-  if (!published) return <div className="crm-stack" role={priceError ? 'alert' : 'status'}>
-    <p>{priceError ? (locale === 'ar' ? 'الأسعار المنشورة مش متاحة دلوقتي.' : 'Published prices are temporarily unavailable.') : (locale === 'ar' ? 'جاري تحميل الأسعار المنشورة' : 'Loading published prices')}</p>
-    {priceError && <Button type="button" variant="outline" onClick={() => { setPriceError(false); setPriceRetry((n) => n + 1); }}>{locale === 'ar' ? 'جرّب تاني' : 'Try again'}</Button>}
-  </div>;
+  if (!published)
+    return (
+      <div className="crm-stack" role={priceError ? 'alert' : 'status'}>
+        <p>
+          {priceError
+            ? locale === 'ar'
+              ? 'الأسعار المنشورة مش متاحة دلوقتي.'
+              : 'Published prices are temporarily unavailable.'
+            : locale === 'ar'
+              ? 'جاري تحميل الأسعار المنشورة'
+              : 'Loading published prices'}
+        </p>
+        {priceError && (
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              setPriceError(false);
+              setPriceRetry((n) => n + 1);
+            }}
+          >
+            {locale === 'ar' ? 'جرّب تاني' : 'Try again'}
+          </Button>
+        )}
+      </div>
+    );
 
   return (
-    <div className="section-stack">
-      <Card className="card-anatomy print:hidden">
-        <CardHeader>
-          <CardTitle>{t('websites.quote.title')}</CardTitle>
-        </CardHeader>
-        <CardContent className="card-rows">
-          <div className="crm-stack">
-            <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.presets')}</div>
-            <div className="flex flex-wrap gap-[var(--space-2)]" role="group" aria-label={t('websites.quote.presets')}>
-              {PRESETS.map((preset) => (
-                <Button key={preset.id} size="sm" variant="outline" onClick={() => applyPreset(preset)}>
-                  {locale === 'ar' ? preset.name_ar ?? preset.name_en : preset.name_en ?? preset.name_ar}
-                </Button>
-              ))}
-            </div>
-          </div>
-          <div className="crm-form-rows">
-            <FormField label={t('websites.quote.tier')}>
-              <Select value={tierId} onValueChange={(next) => { setTierId(next); setAddonIds([]); }}>
-                {tiers.map((tier) => (
-                  <option key={tier.id} value={tier.id}>
-                    {locale === 'ar' ? tier.name_ar ?? tier.name : tier.name ?? tier.name_ar}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-            <FormField label={t('websites.quote.extraPages')}>
-              {/* A page count is one or two digits: the control takes the width its content needs and
-                  stays on the same grid line as every other field. */}
-              <Input
-                className="crm-control-compact"
-                type="number"
-                min={0}
-                max={MAX_EXTRA_PAGES}
-                value={extraPages}
-                onChange={(event) => setExtraPages(event.target.value)}
-              />
-            </FormField>
-          </div>
-
-          <div className="crm-stack" data-space="loose">
-            <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
-            <div className="crm-grid-2">
-              {availableAddons.map((addon) => (
-                <Checkbox
-                  key={addon.id}
-                  checked={addonIds.includes(addon.id)}
-                  disabled={addon.priceEgp === null}
-                  onChange={(event) =>
-                    setAddonIds((prev) =>
-                      event.target.checked ? [...prev, addon.id] : prev.filter((id) => id !== addon.id),
-                    )
-                  }
-                  label={locale === 'ar' ? addon.nameAr : addon.nameEn}
-                  hint={addonHint(addon, quote.value?.currency ?? 'EGP')}
-                />
-              ))}
-            </div>
-          </div>
-
-          <div className="crm-form-rows">
-            <FormField label={t('websites.quote.catalogue')}>
-              <Select
-                value=""
-                onValueChange={(next) => {
-                  const promo = catalogue.find((entry) => entry.id === next);
-                  if (!promo) return;
-                  // The price list states which add-ons a promotion needs. A percentage discount carries
-                  // no such memory, so an ineligible one would price exactly like an eligible one.
-                  if (!promoEligible(promo, addonIds)) {
-                    setPromoNotice(promoRequirement(promo, locale, published?.addons ?? []));
-                    setNoticePromoId(promo.id);
-                    return;
-                  }
-                  setPromoNotice(null);
-                  setNoticePromoId(null);
-                  setAppliedPromoId(promo.id);
-                  setDiscountKind('percent');
-                  setDiscountValue(String(promo.percent));
-                  setDiscountReason(promo.name_ar);
-                  setDiscountActor(t('websites.quote.catalogueActor'));
-                }}
-              >
-                <option value="">{t('websites.quote.pickPromo')}</option>
-                {catalogue.map((promo) => (
-                  <option key={promo.id} value={promo.id}>
-                    {`${promo.name_ar} · ${promo.percent}%`}
-                  </option>
-                ))}
-              </Select>
-            </FormField>
-            {promoNotice && <StatusText tone="error">{promoNotice}</StatusText>}
-            <FormField label={t('websites.quote.discountKind')}>
-              <Select value={discountKind} onValueChange={(next) => { setAppliedPromoId(null); setPromoNotice(null); setNoticePromoId(null); setDiscountKind(next as 'none' | 'percent' | 'amount'); }}>
-                <option value="none">{t('websites.quote.noDiscount')}</option>
-                <option value="percent">{t('websites.quote.percent')}</option>
-                <option value="amount">{t('websites.quote.amount')}</option>
-              </Select>
-            </FormField>
-            {discountKind !== 'none' && (
-              <>
-                <FormField label={t('websites.quote.discountValue')}>
+    <>
+      <div className="print:hidden">
+        <SplitLayout
+          main={
+            <SectionCard title={t('websites.quote.title')}>
+              <div className="crm-stack">
+                <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.presets')}</div>
+                <div
+                  className="flex flex-wrap gap-[var(--space-2)]"
+                  role="group"
+                  aria-label={t('websites.quote.presets')}
+                >
+                  {PRESETS.map((preset) => (
+                    <Button key={preset.id} size="sm" variant="outline" onClick={() => applyPreset(preset)}>
+                      {locale === 'ar' ? (preset.name_ar ?? preset.name_en) : (preset.name_en ?? preset.name_ar)}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+              <FormGrid>
+                <FormField label={t('websites.quote.tier')}>
+                  <Select
+                    value={tierId}
+                    onValueChange={(next) => {
+                      setTierId(next);
+                      setAddonIds([]);
+                    }}
+                  >
+                    {tiers.map((tier) => (
+                      <option key={tier.id} value={tier.id}>
+                        {locale === 'ar' ? (tier.name_ar ?? tier.name) : (tier.name ?? tier.name_ar)}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+                <FormField label={t('websites.quote.extraPages')}>
                   <Input
                     type="number"
                     min={0}
-                    value={discountValue}
-                    onChange={(event) => { setAppliedPromoId(null); setDiscountValue(event.target.value); }}
+                    max={MAX_EXTRA_PAGES}
+                    value={extraPages}
+                    onChange={(event) => setExtraPages(event.target.value)}
                   />
                 </FormField>
-                <FormField label={t('websites.quote.discountReason')}>
-                  <Input value={discountReason} onChange={(event) => { setAppliedPromoId(null); setDiscountReason(event.target.value); }} />
-                </FormField>
-                <FormField label={t('websites.quote.discountActor')}>
-                  <Input value={discountActor} onChange={(event) => { setAppliedPromoId(null); setDiscountActor(event.target.value); }} />
-                </FormField>
-              </>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+              </FormGrid>
 
-      <Card className="card-anatomy print:hidden">
-        <CardHeader>
-          <CardTitle>{t('websites.quote.summaryTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent className="card-rows">
-          {quote.error ? (
-            <StatusText tone="error">{quote.error}</StatusText>
-          ) : quote.value ? (
+              <div className="crm-stack" data-space="loose">
+                <div className="text-xs font-medium text-[var(--muted-foreground)]">{t('websites.quote.addons')}</div>
+                <Grid columns={2} density="compact">
+                  {availableAddons.map((addon) => (
+                    <Checkbox
+                      key={addon.id}
+                      checked={addonIds.includes(addon.id)}
+                      disabled={addon.priceEgp === null}
+                      onChange={(event) =>
+                        setAddonIds((prev) =>
+                          event.target.checked ? [...prev, addon.id] : prev.filter((id) => id !== addon.id),
+                        )
+                      }
+                      label={locale === 'ar' ? addon.nameAr : addon.nameEn}
+                      hint={addonHint(addon, quote.value?.currency ?? 'EGP')}
+                    />
+                  ))}
+                </Grid>
+              </div>
+
+              <FormGrid>
+                <FormField label={t('websites.quote.catalogue')}>
+                  <Select
+                    value=""
+                    onValueChange={(next) => {
+                      const promo = catalogue.find((entry) => entry.id === next);
+                      if (!promo) return;
+                      // The price list states which add-ons a promotion needs. A percentage discount carries
+                      // no such memory, so an ineligible one would price exactly like an eligible one.
+                      if (!promoEligible(promo, addonIds)) {
+                        setPromoNotice(promoRequirement(promo, locale, published?.addons ?? []));
+                        setNoticePromoId(promo.id);
+                        return;
+                      }
+                      setPromoNotice(null);
+                      setNoticePromoId(null);
+                      setAppliedPromoId(promo.id);
+                      setDiscountKind('percent');
+                      setDiscountValue(String(promo.percent));
+                      setDiscountReason(promo.name_ar);
+                      setDiscountActor(t('websites.quote.catalogueActor'));
+                    }}
+                  >
+                    <option value="">{t('websites.quote.pickPromo')}</option>
+                    {catalogue.map((promo) => (
+                      <option key={promo.id} value={promo.id}>
+                        {`${promo.name_ar} · ${promo.percent}%`}
+                      </option>
+                    ))}
+                  </Select>
+                </FormField>
+                {promoNotice && <StatusText tone="error">{promoNotice}</StatusText>}
+                <FormField label={t('websites.quote.discountKind')}>
+                  <Select
+                    value={discountKind}
+                    onValueChange={(next) => {
+                      setAppliedPromoId(null);
+                      setPromoNotice(null);
+                      setNoticePromoId(null);
+                      setDiscountKind(next as 'none' | 'percent' | 'amount');
+                    }}
+                  >
+                    <option value="none">{t('websites.quote.noDiscount')}</option>
+                    <option value="percent">{t('websites.quote.percent')}</option>
+                    <option value="amount">{t('websites.quote.amount')}</option>
+                  </Select>
+                </FormField>
+                {discountKind !== 'none' && (
+                  <>
+                    <FormField label={t('websites.quote.discountValue')}>
+                      <Input
+                        type="number"
+                        min={0}
+                        value={discountValue}
+                        onChange={(event) => {
+                          setAppliedPromoId(null);
+                          setDiscountValue(event.target.value);
+                        }}
+                      />
+                    </FormField>
+                    <FormField label={t('websites.quote.discountReason')}>
+                      <Input
+                        value={discountReason}
+                        onChange={(event) => {
+                          setAppliedPromoId(null);
+                          setDiscountReason(event.target.value);
+                        }}
+                      />
+                    </FormField>
+                    <FormField label={t('websites.quote.discountActor')}>
+                      <Input
+                        value={discountActor}
+                        onChange={(event) => {
+                          setAppliedPromoId(null);
+                          setDiscountActor(event.target.value);
+                        }}
+                      />
+                    </FormField>
+                  </>
+                )}
+              </FormGrid>
+            </SectionCard>
+          }
+          aside={
             <>
-              {quote.value.lines.map((line) => (
-                <div key={line.id} className="flex items-center justify-between gap-[var(--space-3)] text-sm">
-                  <span className="text-[var(--foreground)]">{lineLabel(line, locale)}</span>
-                  <span className="font-mono-tech tabular-nums text-[var(--foreground)]">{money(line.amount)} {addonUnitSuffix(line.unit, locale)}</span>
-                </div>
-              ))}
-              <div className="flex items-center justify-between gap-[var(--space-3)] border-t border-[var(--border)] pt-[var(--space-2)] text-sm">
-                <span className="text-[var(--muted-foreground)]">{t('websites.quote.subtotal')}</span>
-                <span className="font-mono-tech tabular-nums">{money(quote.value.subtotal)}</span>
-              </div>
-              {quote.value.discount && (
-                <div className="flex items-center justify-between gap-[var(--space-3)] text-sm">
-                  <span className="text-[var(--muted-foreground)]">
-                    {t('websites.quote.discount')} · {quote.value.discount.reason} · {quote.value.discount.actor}
-                  </span>
-                  <span className="font-mono-tech tabular-nums text-[var(--error-text)]">− {money(quote.value.discount.amount)}</span>
-                </div>
+              <SectionCard title={t('websites.quote.summaryTitle')}>
+                {quote.error ? (
+                  <StatusText tone="error">{quote.error}</StatusText>
+                ) : quote.value ? (
+                  <>
+                    {quote.value.lines.map((line) => (
+                      <SummaryLine
+                        key={line.id}
+                        label={lineLabel(line, locale)}
+                        value={
+                          <>
+                            {money(line.amount)} {addonUnitSuffix(line.unit, locale)}
+                          </>
+                        }
+                      />
+                    ))}
+                    <SummaryLine label={t('websites.quote.subtotal')} value={money(quote.value.subtotal)} />
+                    {quote.value.discount && (
+                      <SummaryLine
+                        label={
+                          <>
+                            {t('websites.quote.discount')} · {quote.value.discount.reason} ·{' '}
+                            {quote.value.discount.actor}
+                          </>
+                        }
+                        value={<>− {money(quote.value.discount.amount)}</>}
+                      />
+                    )}
+                    <SummaryLine
+                      total
+                      label={locale === 'ar' ? 'إجمالي المشروع (مرة واحدة)' : 'One-time project total'}
+                      value={money(quote.value.total)}
+                    />
+                    {!!quote.value.monthlyTotal && (
+                      <SummaryLine
+                        total
+                        label={locale === 'ar' ? 'الإجمالي الشهري' : 'Monthly total'}
+                        value={
+                          <>
+                            {money(quote.value.monthlyTotal)} {addonUnitSuffix('per_month', locale)}
+                          </>
+                        }
+                      />
+                    )}
+                    {!!quote.value.yearlyTotal && (
+                      <SummaryLine
+                        total
+                        label={locale === 'ar' ? 'الإجمالي السنوي' : 'Yearly total'}
+                        value={
+                          <>
+                            {money(quote.value.yearlyTotal)} {addonUnitSuffix('per_year', locale)}
+                          </>
+                        }
+                      />
+                    )}
+                    {quote.value.lines.some((line) => line.unit === 'per_hour') && (
+                      <p className="text-xs text-[var(--muted-foreground)]">
+                        {locale === 'ar'
+                          ? 'أسعار الساعة خارج الإجماليات؛ التكلفة حسب عدد الساعات.'
+                          : 'Hourly rates are excluded from totals; the charge depends on hours used.'}
+                      </p>
+                    )}
+                    <div className="text-xs text-[var(--muted-foreground)]">
+                      {t('websites.quote.validity')} {quote.value.validityDays} {t('websites.days')}
+                    </div>
+                    {floor !== null && (
+                      <div className="text-xs text-[var(--muted-foreground)]">
+                        {t('websites.quote.floor')} {money(floor)}
+                      </div>
+                    )}
+                    {quote.value.notes.map((note) => (
+                      <div key={note} className="text-xs text-[var(--muted-foreground)]">
+                        {note}
+                      </div>
+                    ))}
+                  </>
+                ) : null}
+              </SectionCard>
+              {quote.value && (
+                <SectionCard title={t('websites.proposal.title')}>
+                  <FormField label={t('websites.proposal.client')}>
+                    <Input
+                      value={clientName}
+                      onChange={(event) => setClientName(event.target.value)}
+                      placeholder={t('websites.proposal.clientPlaceholder')}
+                    />
+                  </FormField>
+                  <div
+                    className="flex items-center gap-[var(--space-2)]"
+                    role="group"
+                    aria-label={t('websites.proposal.language')}
+                  >
+                    <Button
+                      variant={proposalLang === 'ar' ? 'primary' : 'outline'}
+                      size="sm"
+                      onClick={() => setProposalLang('ar')}
+                    >
+                      {t('websites.proposal.arabic')}
+                    </Button>
+                    <Button
+                      variant={proposalLang === 'en' ? 'primary' : 'outline'}
+                      size="sm"
+                      onClick={() => setProposalLang('en')}
+                    >
+                      {t('websites.proposal.english')}
+                    </Button>
+                    {/* window.print with print styles: the sheet that lands on the page is the sheet on screen. */}
+                    <Button size="sm" variant="secondary" onClick={() => window.print()}>
+                      {t('websites.proposal.print')}
+                    </Button>
+                  </div>
+                </SectionCard>
               )}
-              <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
-                <span>{locale === 'ar' ? 'إجمالي المشروع (مرة واحدة)' : 'One-time project total'}</span>
-                <span className="font-mono-tech tabular-nums text-[var(--accent-text)]">{money(quote.value.total)}</span>
-              </div>
-              {!!quote.value.monthlyTotal && <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
-                <span>{locale === 'ar' ? 'الإجمالي الشهري' : 'Monthly total'}</span>
-                <span className="font-mono-tech tabular-nums">{money(quote.value.monthlyTotal)} {addonUnitSuffix('per_month', locale)}</span>
-              </div>}
-              {!!quote.value.yearlyTotal && <div className="flex items-center justify-between gap-[var(--space-3)] text-base font-semibold">
-                <span>{locale === 'ar' ? 'الإجمالي السنوي' : 'Yearly total'}</span>
-                <span className="font-mono-tech tabular-nums">{money(quote.value.yearlyTotal)} {addonUnitSuffix('per_year', locale)}</span>
-              </div>}
-              {quote.value.lines.some((line) => line.unit === 'per_hour') && <p className="text-xs text-[var(--muted-foreground)]">{locale === 'ar' ? 'أسعار الساعة خارج الإجماليات؛ التكلفة حسب عدد الساعات.' : 'Hourly rates are excluded from totals; the charge depends on hours used.'}</p>}
-              <div className="text-xs text-[var(--muted-foreground)]">
-                {t('websites.quote.validity')} {quote.value.validityDays} {t('websites.days')}
-              </div>
-              {floor !== null && (
-                <div className="text-xs text-[var(--muted-foreground)]">
-                  {t('websites.quote.floor')} {money(floor)}
-                </div>
-              )}
-              {quote.value.notes.map((note) => (
-                <div key={note} className="text-xs text-[var(--muted-foreground)]">{note}</div>
-              ))}
             </>
-          ) : null}
-        </CardContent>
-      </Card>
-
-      {quote.value ? (
-        <>
-          <Card className="card-anatomy print:hidden">
-            <CardHeader>
-              <CardTitle>{t('websites.proposal.title')}</CardTitle>
-            </CardHeader>
-            <CardContent className="card-rows">
-              <FormField label={t('websites.proposal.client')}>
-                <Input value={clientName} onChange={(event) => setClientName(event.target.value)} placeholder={t('websites.proposal.clientPlaceholder')} />
-              </FormField>
-              <div className="flex items-center gap-[var(--space-2)]" role="group" aria-label={t('websites.proposal.language')}>
-                <Button variant={proposalLang === 'ar' ? 'primary' : 'outline'} size="sm" onClick={() => setProposalLang('ar')}>
-                  {t('websites.proposal.arabic')}
-                </Button>
-                <Button variant={proposalLang === 'en' ? 'primary' : 'outline'} size="sm" onClick={() => setProposalLang('en')}>
-                  {t('websites.proposal.english')}
-                </Button>
-                {/* window.print with print styles: the sheet that lands on the page is the sheet on screen. */}
-                <Button size="sm" variant="secondary" onClick={() => window.print()}>
-                  {t('websites.proposal.print')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-          {sheetSnapshot ? <ProposalSheet snapshot={sheetSnapshot} /> : null}
-        </>
-      ) : null}
-    </div>
+          }
+        />
+      </div>
+      {quote.value && sheetSnapshot && <ProposalSheet snapshot={sheetSnapshot} />}
+    </>
   );
 }

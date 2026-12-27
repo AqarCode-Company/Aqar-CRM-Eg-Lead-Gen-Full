@@ -67,7 +67,7 @@ describe('the Commercial Hub home gate', () => {
     expect(() => renderGate()).toThrow('redirect:/login');
     expect(nav.redirect).toHaveBeenCalledWith('/login');
     expect(proposals.list).not.toHaveBeenCalled();
-    expect(screen.queryByText('Proposals needing action')).toBeNull();
+    expect(screen.queryByText('Waiting on the client')).toBeNull();
   });
 
   it('renders nothing before authentication settles', () => {
@@ -83,7 +83,7 @@ describe('the Commercial Hub home gate', () => {
   it('renders the screen and reads the proposals for a signed-in visitor', async () => {
     renderGate();
 
-    expect(await screen.findByText('Proposals needing action')).toBeTruthy();
+    expect(await screen.findByText('Waiting on the client')).toBeTruthy();
     expect(proposals.list).toHaveBeenCalledTimes(1);
     expect(nav.redirect).not.toHaveBeenCalled();
   });

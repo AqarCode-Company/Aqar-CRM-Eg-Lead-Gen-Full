@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const callApi = vi.hoisted(() => vi.fn());
 vi.mock('@aqar/api-client', () => ({ callApi }));
-vi.mock('@aqar/i18n', () => ({ useI18n: () => ({ locale: 'en', t: (key: string) => key }) }));
+vi.mock('@aqar/i18n', () => {
+  const useI18n = () => ({ locale: 'en', t: (key: string) => key });
+  return { useI18n, useOptionalI18n: useI18n };
+});
 
 import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 

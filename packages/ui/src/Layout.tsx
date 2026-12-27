@@ -303,16 +303,20 @@ const ALERT_ROLE: Record<Tone, 'status' | 'alert'> = {
 export function Alert({
   tone = 'neutral',
   title,
+  actions,
   children,
 }: {
   tone?: Tone;
   title?: React.ReactNode;
+  /** What the reader can do about it, such as a retry. */
+  actions?: React.ReactNode;
   children?: React.ReactNode;
 }) {
   return (
     <div className="crm-alert" data-tone={tone === 'neutral' ? undefined : tone} role={ALERT_ROLE[tone]}>
       {title && <span className="crm-alert-title">{title}</span>}
       {children}
+      {actions && <div className="crm-row">{actions}</div>}
     </div>
   );
 }
@@ -340,6 +344,7 @@ export function Meter({ value, tone = 'accent' }: { value: number; tone?: Tone |
 export function Stat({
   label,
   value,
+  unit,
   share,
   hint,
   tone,
@@ -349,6 +354,8 @@ export function Stat({
 }: {
   label: React.ReactNode;
   value: React.ReactNode;
+  /** What the figure counts, set small beside it. */
+  unit?: React.ReactNode;
   share?: number;
   hint?: React.ReactNode;
   tone?: Tone | 'accent';
@@ -362,8 +369,15 @@ export function Stat({
         <span>{label}</span>
         {hint && <span>{hint}</span>}
       </span>
-      <span className="crm-stat-value" data-tone={tone === 'accent' || tone === 'neutral' ? undefined : tone}>
-        <span>{value}</span>
+      <span
+        className="crm-stat-value"
+        data-tone={tone === 'accent' || tone === 'neutral' ? undefined : tone}
+        data-text={typeof value === 'string' && value.length > 1 && !/\d/.test(value) ? 'true' : undefined}
+      >
+        <span>
+          {value}
+          {unit && <span className="crm-stat-unit"> {unit}</span>}
+        </span>
         {Icon && (
           <span className="crm-icon-tile" data-size="small" data-tone={tone === 'accent' ? undefined : (tone ?? 'muted')} aria-hidden="true">
             <Icon />

@@ -222,10 +222,24 @@ export async function researchProjectGet(user: AuthUser, body: unknown): Promise
   };
 }
 
+/** The columns a project update may name, and the payload key each one comes from. */
+const PROJECT_UPDATE_COLUMNS: ReadonlyArray<readonly [key: string, column: string]> = [
+  ['title', 'title'],
+  ['summary', 'summary'],
+  ['scope', 'scope'],
+  ['companyId', 'company_id'],
+  ['ideaId', 'idea_id'],
+  ['startsOn', 'starts_on'],
+  ['dueOn', 'due_on'],
+];
+
 export async function researchProjectSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   return transaction(user, async (client) => {
     const id = text(payload.id);
+    const named = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
+    if (id) return await updateProject(client, user, id, payload, named);
+
     const title = text(payload.title);
     if (!title) refuse(400, 'A title is required.', 'title_required');
     const summary = text(payload.summary);
@@ -254,16 +268,6 @@ export async function researchProjectSave(user: AuthUser, body: unknown): Promis
     }
 
     const values = [title, summary, scope, companyId || null, ideaId || null, startsOn, dueOn];
-    if (id) {
-      await lockOpenProject(client, user, { projectId: id });
-      await client.query(
-        `update crm.research_projects
-            set title = $3, summary = $4, scope = $5, company_id = $6, idea_id = $7, starts_on = $8, due_on = $9
-          where workspace_id = $1 and id = $2`,
-        [user.uid, id, ...values],
-      );
-      return { id };
-    }
     const created = randomUUID();
     await client.query(
       `insert into crm.research_projects
@@ -274,6 +278,114 @@ export async function researchProjectSave(user: AuthUser, body: unknown): Promis
     await audit(client, user, created, 'research_created', null, { title, scope });
     return { id: created };
   });
+}
+
+/**
+ * Update the fields the request names, and nothing else.
+ *
+ * The update used to write every column from the payload with '' and null standing in for an absent
+ * field, so `{ id, title }` cleared the summary, both dates, the idea and the company, and reset the
+ * scope to internal. The rules are applied to the stored row for the same reason: a request that
+ * does not mention the scope is not a request to leave client research, so the client-scope guard
+ * now sees what is stored rather than a default it just wrote.
+ *
+ * The row and its audit entry go in one statement: a research log that cannot say an item was
+ * rewritten or a finding was promoted is not a log.
+ */
+async function updateProject(
+  client: PoolClient,
+  user: AuthUser,
+  id: string,
+  payload: Record<string, unknown>,
+  named: (key: string) => boolean,
+): Promise<unknown> {
+  await lockOpenProject(client, user, { projectId: id });
+  const found = await client.query<{
+    title: string; summary: string; scope: string; company_id: string | null;
+    idea_id: string | null; starts_on: string | null; due_on: string | null;
+  }>(
+    `select title, summary, scope, company_id, idea_id,
+            to_char(starts_on, 'YYYY-MM-DD') as starts_on, to_char(due_on, 'YYYY-MM-DD') as due_on
+       from crm.research_projects where workspace_id = $1 and id = $2`,
+    [user.uid, id],
+  );
+  const stored = found.rows[0];
+  if (!stored) refuse(404, 'No such research project.', 'not_found');
+
+  const assignments: string[] = [];
+  const values: unknown[] = [user.uid, id];
+  const changed: string[] = [];
+  const set = (key: string, column: string, value: unknown): void => {
+    values.push(value);
+    assignments.push(`${column} = $${values.length}`);
+    changed.push(key);
+  };
+
+  const title = named('title') ? text(payload.title) : stored.title;
+  if (!title) refuse(400, 'A title is required.', 'title_required');
+  const summary = named('summary') ? text(payload.summary) : stored.summary;
+  if (title.length > 160 || summary.length > 4000) refuse(400, 'The title or the summary is too long.', 'too_long');
+  const scope = named('scope') ? text(payload.scope) : stored.scope;
+  if (!(SCOPES as readonly string[]).includes(scope)) refuse(400, 'Unsupported scope.', 'invalid_scope');
+  const companyId = scope === 'client'
+    ? (named('companyId') ? text(payload.companyId) : (stored.company_id ?? ''))
+    : '';
+  if (scope === 'client' && !companyId) refuse(400, 'Client research names its company.', 'company_required');
+  if (companyId) {
+    const company = await client.query(
+      'select 1 from crm.companies where workspace_id = $1 and id = $2 and not is_deleted',
+      [user.uid, companyId],
+    );
+    if (!company.rowCount) refuse(400, 'Unknown company.', 'bad_company');
+  }
+  const ideaId = named('ideaId') ? text(payload.ideaId) : (stored.idea_id ?? '');
+  if (named('ideaId') && ideaId) {
+    const idea = await client.query('select 1 from crm.ideas where workspace_id = $1 and id = $2', [user.uid, ideaId]);
+    if (!idea.rowCount) refuse(400, 'Unknown idea.', 'bad_idea');
+  }
+  const startsOn = named('startsOn') ? calendarDay(payload.startsOn) : stored.starts_on;
+  const dueOn = named('dueOn') ? calendarDay(payload.dueOn) : stored.due_on;
+  if (startsOn === undefined || dueOn === undefined) refuse(400, 'That is not a date.', 'invalid_date');
+  if (startsOn && dueOn && dueOn < startsOn) refuse(400, 'The due date is before the start.', 'invalid_dates');
+
+  if (named('title')) set('title', 'title', title);
+  if (named('summary')) set('summary', 'summary', summary);
+  if (named('scope')) set('scope', 'scope', scope);
+  // A project that is not client research carries no company, which is the rule the create path
+  // applies; naming either field is what re-states the pair.
+  if (named('scope') || named('companyId')) set('companyId', 'company_id', companyId || null);
+  if (named('ideaId')) set('ideaId', 'idea_id', ideaId || null);
+  if (named('startsOn')) set('startsOn', 'starts_on', startsOn);
+  if (named('dueOn')) set('dueOn', 'due_on', dueOn);
+  if (!assignments.length) {
+    refuse(400, `No project fields were supplied. Name any of ${PROJECT_UPDATE_COLUMNS.map(([key]) => key).join(', ')}.`, 'no_fields');
+  }
+
+  values.push(randomUUID(), user.email ?? user.uid, changed);
+  const auditId = values.length - 2;
+  const actor = values.length - 1;
+  const fields = values.length;
+  await client.query(
+    `with previous as (
+       select title, summary, scope, company_id, idea_id, starts_on, due_on
+         from crm.research_projects where workspace_id = $1 and id = $2
+     ), updated as (
+       update crm.research_projects set ${assignments.join(', ')}, updated_at = now()
+        where workspace_id = $1 and id = $2
+        returning id, title, summary, scope, company_id, idea_id, starts_on, due_on
+     ), logged as (
+       insert into crm.audit_logs
+         (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+          previous_values, new_values, changed_fields)
+       select $${auditId}, $1, 'user', $${actor}, 'research_updated', 'research_project', updated.id,
+              to_jsonb(previous), to_jsonb(updated), $${fields}::text[]
+         from updated left join previous on true
+       returning id
+     )
+     select id from updated`,
+    values,
+  );
+  return { id };
 }
 
 export async function researchProjectTransition(user: AuthUser, body: unknown): Promise<DbApiResult> {
@@ -337,19 +449,48 @@ export async function researchItemSave(user: AuthUser, body: unknown): Promise<D
     }
 
     if (id) {
+      // The item and its audit row go in one statement: an item's wording can be rewritten, and a
+      // research log that cannot say so is not a log.
       await client.query(
-        `update crm.research_items set body = $4, state = $5, note = $6, updated_at = now()
-          where workspace_id = $1 and project_id = $2 and id = $3`,
-        [user.uid, projectId, id, wording, state, note],
+        `with previous as (
+           select kind, body, state, note from crm.research_items
+            where workspace_id = $1 and project_id = $2 and id = $3
+         ), updated as (
+           update crm.research_items set body = $4, state = $5, note = $6, updated_at = now()
+            where workspace_id = $1 and project_id = $2 and id = $3
+            returning id, kind, body, state, note
+         ), logged as (
+           insert into crm.audit_logs
+             (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+              previous_values, new_values, changed_fields)
+           select $7, $1, 'user', $8, 'research_item_updated', 'research_project', $2,
+                  to_jsonb(previous), to_jsonb(updated), array['body', 'state', 'note']::text[]
+             from updated left join previous on true
+           returning id
+         )
+         select id from updated`,
+        [user.uid, projectId, id, wording, state, note, randomUUID(), user.email ?? user.uid],
       );
       return { id };
     }
     const created = randomUUID();
     await client.query(
-      `insert into crm.research_items (workspace_id, project_id, id, kind, body, state, note, position, created_by_uid)
-       select $1, $2, $3, $4, $5, $6, $7, coalesce(max(position), -1) + 1, $1
-         from crm.research_items where workspace_id = $1 and project_id = $2 and kind = $4`,
-      [user.uid, projectId, created, kind, wording, state, note],
+      `with inserted as (
+         insert into crm.research_items (workspace_id, project_id, id, kind, body, state, note, position, created_by_uid)
+         select $1, $2, $3, $4, $5, $6, $7, coalesce(max(position), -1) + 1, $1
+           from crm.research_items where workspace_id = $1 and project_id = $2 and kind = $4
+         returning id, kind, body, state, note
+       ), logged as (
+         insert into crm.audit_logs
+           (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+            previous_values, new_values, changed_fields)
+         select $8, $1, 'user', $9, 'research_item_added', 'research_project', $2,
+                null, to_jsonb(inserted), array['body', 'state', 'note']::text[]
+           from inserted
+         returning id
+       )
+       select id from inserted`,
+      [user.uid, projectId, created, kind, wording, state, note, randomUUID(), user.email ?? user.uid],
     );
     return { id: created };
   });
@@ -420,16 +561,45 @@ export async function researchFindingSave(user: AuthUser, body: unknown): Promis
 
     const requested = text(payload.id);
     const id = requested || randomUUID();
+    // A finding moving from assumption to verified is the one change a research log exists to keep,
+    // so the row and its audit entry are written together.
     const saved = requested
       ? await client.query(
-          `update crm.research_findings set body = $4, certainty = $5, question_id = $6, updated_at = now()
-            where workspace_id = $1 and project_id = $2 and id = $3`,
-          [user.uid, projectId, id, wording, certainty, questionId || null],
+          `with previous as (
+             select body, certainty, question_id from crm.research_findings
+              where workspace_id = $1 and project_id = $2 and id = $3
+           ), updated as (
+             update crm.research_findings set body = $4, certainty = $5, question_id = $6, updated_at = now()
+              where workspace_id = $1 and project_id = $2 and id = $3
+              returning id, body, certainty, question_id
+           ), logged as (
+             insert into crm.audit_logs
+               (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+                previous_values, new_values, changed_fields)
+             select $7, $1, 'user', $8, 'research_finding_updated', 'research_project', $2,
+                    to_jsonb(previous), to_jsonb(updated), array['body', 'certainty', 'question_id']::text[]
+               from updated left join previous on true
+             returning id
+           )
+           select id from updated`,
+          [user.uid, projectId, id, wording, certainty, questionId || null, randomUUID(), user.email ?? user.uid],
         )
       : await client.query(
-          `insert into crm.research_findings (workspace_id, project_id, id, body, certainty, question_id, created_by_uid)
-           values ($1, $2, $3, $4, $5, $6, $1)`,
-          [user.uid, projectId, id, wording, certainty, questionId || null],
+          `with inserted as (
+             insert into crm.research_findings (workspace_id, project_id, id, body, certainty, question_id, created_by_uid)
+             values ($1, $2, $3, $4, $5, $6, $1)
+             returning id, body, certainty, question_id
+           ), logged as (
+             insert into crm.audit_logs
+               (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+                previous_values, new_values, changed_fields)
+             select $7, $1, 'user', $8, 'research_finding_added', 'research_project', $2,
+                    null, to_jsonb(inserted), array['body', 'certainty', 'question_id']::text[]
+               from inserted
+             returning id
+           )
+           select id from inserted`,
+          [user.uid, projectId, id, wording, certainty, questionId || null, randomUUID(), user.email ?? user.uid],
         );
     if (!saved.rowCount) refuse(404, 'No such finding in this project.', 'not_found');
     await client.query(

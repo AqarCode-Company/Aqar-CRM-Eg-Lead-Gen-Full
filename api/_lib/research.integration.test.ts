@@ -97,10 +97,40 @@ describe.skipIf(!databaseUrl)('research projects (PostgreSQL)', () => {
     expect(reopened.validations[0]).toMatchObject({ outcome: 'supported', findingId: null });
 
     const trail = await pool.query("select action from crm.audit_logs where workspace_id = $1 and entity = 'research_project' and entity_id = $2 order by created_at", [wsA, id]);
+    // Every write that can change what the log says leaves a row: the three items and the finding
+    // are in it now, not only the project's own moves.
     expect(trail.rows.map((row) => row.action)).toEqual([
-      'research_created', 'research_start', 'research_validated', 'research_validated',
-      'research_conclude', 'research_reopen', 'research_finding_removed',
+      'research_created', 'research_item_added', 'research_item_added', 'research_item_added',
+      'research_start', 'research_finding_added', 'research_validated', 'research_validated',
+      'research_item_added', 'research_conclude', 'research_reopen', 'research_finding_removed',
     ]);
+  });
+
+  it('updates only the fields a project save names, and reads the client rule off the stored row', async () => {
+    const companyId = `company-${randomUUID()}`;
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, name_en, sector_id, country_id) values ($1, $2, 'Client', 'sector', 'eg')`,
+      [companyId, wsA],
+    );
+    const id = idOf(await research.researchProjectSave(userA, {
+      title: 'Client research', summary: 'Kept summary', scope: 'client', companyId,
+      startsOn: '2026-12-01', dueOn: '2026-12-31',
+    }));
+    expect(idOf(await research.researchProjectSave(userA, { id, title: 'Renamed' }))).toBe(id);
+    const afterTitle = await read(id);
+    // The title moved; nothing the request did not name did.
+    expect(afterTitle.project).toMatchObject({
+      title: 'Renamed', summary: 'Kept summary', scope: 'client', companyId,
+      startsOn: '2026-12-01', dueOn: '2026-12-31',
+    });
+    // Client research still names its company, so clearing it is refused rather than silently kept.
+    expect(refusal(await research.researchProjectSave(userA, { id, companyId: '' }))).toEqual([400, 'company_required']);
+    expect(refusal(await research.researchProjectSave(userA, { id }))).toEqual([400, 'no_fields']);
+    const auditRow = await pool.query<{ changed_fields: string[] }>(
+      "select changed_fields from crm.audit_logs where workspace_id = $1 and entity_id = $2 and action = 'research_updated' order by created_at limit 1",
+      [wsA, id],
+    );
+    expect(auditRow.rows[0].changed_fields).toEqual(['title']);
   });
 
   it('calls a finding verified only while it cites a source, and moves a hypothesis only by a test', async () => {

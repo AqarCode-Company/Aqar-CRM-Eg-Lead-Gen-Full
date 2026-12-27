@@ -28,7 +28,10 @@ export interface DeliveryProject {
   opportunityName?: string | null;
 }
 
-/** One line of the qualification checklist a handover is judged against. */
+/** What a handover is judged against, or what brings the client on board. */
+export type ChecklistKind = 'qualification' | 'onboarding';
+
+/** One line of a project's checklist. */
 export interface ChecklistItem {
   id: string;
   label: string;
@@ -166,13 +169,19 @@ export async function linkProject(input: {
   return result.project;
 }
 
-export async function fetchChecklist(projectId: string): Promise<ChecklistItem[]> {
-  const result = await callApi<{ items?: unknown }>('delivery-checklist-page', { projectId });
+export async function fetchChecklist(projectId: string, kind: ChecklistKind): Promise<ChecklistItem[]> {
+  const result = await callApi<{ items?: unknown }>('delivery-checklist-page', { projectId, kind });
   return Array.isArray(result.items) ? (result.items as ChecklistItem[]) : [];
+}
+
+/** Write the first onboarding steps of a project, all of them or none. */
+export async function startOnboarding(projectId: string, steps: readonly string[]): Promise<void> {
+  await callApi('delivery-onboarding-start', { projectId, steps });
 }
 
 export async function saveChecklistItem(input: {
   projectId: string;
+  kind?: ChecklistKind;
   id?: string;
   label?: string;
   state?: string;

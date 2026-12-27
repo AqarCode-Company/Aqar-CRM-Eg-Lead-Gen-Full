@@ -206,4 +206,36 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     expect((await save({ note: 'archived' })).body).toMatchObject({ item: { state: 'met', note: 'archived' } });
     expect((await save({ state: 'finished' })).status).toBe(400);
   });
+
+  it('starts onboarding once, apart from the qualification criteria', async () => {
+    const created = await delivery.deliveryProjectSave(userA, { name: 'Onboarding' });
+    const projectId = (created.body as { project: { id: string } }).project.id;
+    const list = async (kind?: string) => {
+      const page = await delivery.deliveryChecklistPage(userA, { projectId, ...(kind ? { kind } : {}) });
+      return (page.body as { items: Array<{ label: string; state: string; position: number }> }).items;
+    };
+    await delivery.deliveryChecklistSave(userA, { projectId, label: 'Contract' });
+    expect((await delivery.deliveryOnboardingStart(userB, { projectId, steps: ['Theirs'] })).status).toBe(404);
+
+    // Two people press it at once: one list, not two.
+    const starts = await Promise.all(
+      [1, 2].map(() => delivery.deliveryOnboardingStart(userA, { projectId, steps: ['Kickoff', 'Access'] })),
+    );
+    expect(starts.map((start) => start.status).sort((a, b) => a - b)).toEqual([200, 409]);
+    await delivery.deliveryChecklistSave(userA, { projectId, kind: 'onboarding', label: 'Training' });
+
+    expect((await list('onboarding')).map((item) => [item.position, item.label])).toEqual([
+      [0, 'Kickoff'],
+      [1, 'Access'],
+      [2, 'Training'],
+    ]);
+    expect((await list()).map((item) => item.label)).toEqual(['Contract']);
+    const audited = await pool.query(
+      `select count(*)::int as count from crm.audit_logs a
+         join crm.delivery_checklist_items i on i.workspace_id = a.workspace_id and i.id = a.entity_id
+        where i.workspace_id = $1 and i.project_id = $2 and i.kind = 'onboarding'`,
+      [wsA, projectId],
+    );
+    expect(audited.rows[0].count).toBe(3);
+  });
 });

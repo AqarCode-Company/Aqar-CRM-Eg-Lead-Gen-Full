@@ -96,6 +96,7 @@ export function DataCard({
   error,
   onRetry,
   empty,
+  footer,
   flush = true,
   className,
   children,
@@ -111,6 +112,8 @@ export function DataCard({
   onRetry?: () => void;
   /** What to show instead of the records: pass it only when there are none. */
   empty?: React.ReactNode;
+  /** A row under the records that belongs to them, such as the field that adds one. */
+  footer?: React.ReactNode;
   flush?: boolean;
   className?: string;
   children?: React.ReactNode;
@@ -130,6 +133,7 @@ export function DataCard({
       <div className="crm-data-card-body">
         {error ? <ErrorState message={error} onRetry={onRetry} /> : loading ? <LoadingState rows={loadingRows} /> : (empty || children)}
       </div>
+      {footer && <div className="crm-data-card-footer">{footer}</div>}
     </section>
   );
 }

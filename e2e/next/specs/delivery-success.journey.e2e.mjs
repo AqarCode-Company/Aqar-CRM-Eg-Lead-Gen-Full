@@ -55,6 +55,7 @@ test.describe('delivery-success project journey', () => {
     //    the control actually has are two different strings. getByRole reads the name. Do not
     //    "simplify" these back to getByLabel: they would match on the asterisk and stop meaning
     //    what they say.
+    await page.getByRole('button', { name: 'مشروع جديد' }).first().click();
     await page.getByRole('textbox', { name: 'اسم المشروع', exact: true }).fill(PROJECT.name);
     await page.getByRole('textbox', { name: 'العميل', exact: true }).fill(PROJECT.client);
     await page.getByRole('button', { name: 'أنشئ المشروع' }).click();
@@ -67,11 +68,9 @@ test.describe('delivery-success project journey', () => {
     expect(project.workspace_id).toBe(APP.workspaceId);
     expect(project.client_name).toBe(PROJECT.client);
 
-    // 6. The create leaves the project open; if it is not, open it the way a reader would.
+    // 6. The create opens the project.
     const milestoneField = page.getByRole('textbox', { name: 'المرحلة', exact: true });
-    if (!(await milestoneField.isVisible())) {
-      await page.getByRole('button', { name: 'افتح' }).first().click();
-    }
+    await expect(milestoneField).toBeVisible();
 
     // 7. The first milestone.
     await milestoneField.fill(MILESTONE);

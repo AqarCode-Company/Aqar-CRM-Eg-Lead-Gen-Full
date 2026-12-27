@@ -579,6 +579,11 @@
     padding: var(--card-padding);
   }
   .crm-data-card[data-flush='true'] > .crm-data-card-body { padding: 0; }
+  .crm-data-card-footer {
+    min-inline-size: 0;
+    padding: var(--space-3) var(--card-padding);
+    border-block-start: var(--border-width) solid var(--border);
+  }
 
   .crm-record-list {
     display: grid;
@@ -629,6 +634,9 @@
     align-items: center;
     gap: var(--space-2) var(--space-3);
   }
+
+  /* A state picker at the end of a record row: as wide as its words, not as the row. */
+  .crm-row-select { inline-size: auto; min-inline-size: var(--filter-min); }
 
   .crm-launch-grid {
     display: grid;

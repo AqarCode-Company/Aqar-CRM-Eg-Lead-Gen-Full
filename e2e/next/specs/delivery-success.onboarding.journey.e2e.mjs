@@ -35,6 +35,7 @@ test.describe('delivery-success client onboarding', () => {
     await page.goto('/projects');
     await signIn(page, APP);
     await page.goto('/projects');
+    await page.getByRole('button', { name: 'مشروع جديد' }).first().click();
     await page.getByRole('textbox', { name: 'اسم المشروع', exact: true }).fill(PROJECT);
     await page.getByRole('button', { name: 'أنشئ المشروع' }).click();
 

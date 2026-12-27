@@ -50,3 +50,9 @@ export const projectHealthOptions = optionsOf(PROJECT_HEALTH);
 export const milestoneStatusOptions = optionsOf(MILESTONE_STATUS);
 export const deliverableKindOptions = optionsOf(DELIVERABLE_KIND);
 export const deliverableStatusOptions = optionsOf(DELIVERABLE_STATUS);
+
+type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'error';
+export const projectStatusTone = (value: string): Tone =>
+  value === 'in_progress' ? 'info' : value === 'blocked' ? 'error' : value === 'delivered' ? 'success' : 'neutral';
+export const projectHealthTone = (value: string): Tone =>
+  value === 'green' ? 'success' : value === 'amber' ? 'warning' : value === 'red' ? 'error' : 'neutral';

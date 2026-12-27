@@ -1678,7 +1678,10 @@ export function Dialog({
     };
   }, [modalActive]);
 
-  return (
+  // Rendered on the body, over the whole shell: inside the page the overlay sat under the sidebar,
+  // which stayed lit beside a dimmed screen.
+  if (typeof document === 'undefined') return null;
+  return createPortal(
     <AnimatePresence initial={false} onExitComplete={() => setIsExiting(false)}>
       {open && (
         <motion.div
@@ -1732,7 +1735,8 @@ export function Dialog({
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   );
 }
 

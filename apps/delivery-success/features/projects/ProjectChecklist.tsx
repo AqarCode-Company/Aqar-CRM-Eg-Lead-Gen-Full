@@ -1,6 +1,8 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, Input, LoadingState } from '@aqar/ui/primitives';
+import { Alert } from '@aqar/ui/layout';
+import { Button, Input, StatusText } from '@aqar/ui/primitives';
+import { DataCard, RecordItem, RecordList } from '@aqar/ui/workspace';
 import {
   fetchChecklist,
   saveChecklistItem,
@@ -22,7 +24,6 @@ export function ProjectChecklist({
   kind,
   copy,
   starter,
-  onError,
 }: {
   projectId: string;
   kind: ChecklistKind;
@@ -40,24 +41,24 @@ export function ProjectChecklist({
   };
   /** The usual steps, offered while the list is empty. */
   starter?: { label: string; steps: readonly string[] };
-  onError: (message: string | null) => void;
 }) {
   const [items, setItems] = useState<ChecklistItem[]>([]);
   const [label, setLabel] = useState('');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
     try {
       setItems(await fetchChecklist(projectId, kind));
-      onError(null);
+      setError(null);
     } catch {
-      onError(copy.failed);
+      setError(copy.failed);
     } finally {
       setLoading(false);
     }
-  }, [projectId, kind, copy.failed, onError]);
+  }, [projectId, kind, copy.failed]);
 
   useEffect(() => {
     void load();
@@ -69,7 +70,7 @@ export function ProjectChecklist({
       await saveChecklistItem({ projectId, id: item.id, state });
       await load();
     } catch {
-      onError(copy.failed);
+      setError(copy.failed);
     } finally {
       setBusy(false);
     }
@@ -83,7 +84,7 @@ export function ProjectChecklist({
       setLabel('');
       await load();
     } catch {
-      onError(copy.failed);
+      setError(copy.failed);
     } finally {
       setBusy(false);
     }
@@ -98,7 +99,7 @@ export function ProjectChecklist({
     } catch {
       // Someone else may have started it: show what is stored before saying this start failed.
       await load();
-      onError(copy.failed);
+      setError(copy.failed);
     } finally {
       setBusy(false);
     }
@@ -107,59 +108,67 @@ export function ProjectChecklist({
   // A waived line is settled: nobody is waiting on it.
   const settled = items.filter((item) => item.state !== 'pending').length;
 
+  const moves = [
+    ['met', copy.markMet],
+    ['waived', copy.markWaived],
+    ['pending', copy.markPending],
+  ] as const;
+
   return (
-    <div className="crm-stack">
-      <h3 className="crm-foundation-title">{copy.title}</h3>
-      {loading ? (
-        <LoadingState rows={2} />
-      ) : items.length === 0 ? (
+    <DataCard
+      title={copy.title}
+      description={items.length > 0 ? copy.progress(settled, items.length) : undefined}
+      loading={loading && items.length === 0}
+      loadingRows={2}
+      empty={
+        items.length === 0 ? (
+          <div className="crm-stack" data-space="loose">
+            <p className="crm-card-heading-note">{copy.empty}</p>
+            {starter && (
+              <div className="crm-row">
+                <Button variant="secondary" size="sm" disabled={busy} onClick={() => void start()}>
+                  {starter.label}
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : null
+      }
+      footer={
         <div className="crm-stack">
-          <p className="crm-foundation-text">{copy.empty}</p>
-          {starter && (
-            <div className="crm-row">
-              <Button variant="secondary" size="sm" disabled={busy} onClick={() => void start()}>
-                {starter.label}
-              </Button>
-            </div>
-          )}
+          {error && <Alert tone="error">{error}</Alert>}
+          <div className="crm-row" data-wrap="false">
+            <Input
+              aria-label={copy.labelField}
+              placeholder={copy.labelField}
+              value={label}
+              onChange={(event) => setLabel(event.target.value)}
+            />
+            <Button size="sm" variant="secondary" disabled={busy || !label.trim()} onClick={() => void add()}>
+              {copy.add}
+            </Button>
+          </div>
         </div>
-      ) : (
-        <>
-          <p className="crm-foundation-text">{copy.progress(settled, items.length)}</p>
-          <ul className="crm-stack">
-            {items.map((item) => (
-              <li className="crm-row" key={item.id} data-justify="between">
-                <span className="crm-foundation-text" dir="auto">
-                  {item.label}
-                  <span className="crm-foundation-text"> · {copy.states[item.state] ?? item.state}</span>
-                </span>
-                <span className="crm-row">
-                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => void move(item, 'met')}>
-                    {copy.markMet}
-                  </Button>
-                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => void move(item, 'waived')}>
-                    {copy.markWaived}
-                  </Button>
-                  <Button variant="ghost" size="sm" disabled={busy} onClick={() => void move(item, 'pending')}>
-                    {copy.markPending}
-                  </Button>
-                </span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <div className="crm-row">
-        <Input
-          aria-label={copy.labelField}
-          placeholder={copy.labelField}
-          value={label}
-          onChange={(event) => setLabel(event.target.value)}
-        />
-        <Button size="sm" disabled={busy || !label.trim()} onClick={() => void add()}>
-          {copy.add}
-        </Button>
-      </div>
-    </div>
+      }
+    >
+      <RecordList label={copy.title}>
+        {items.map((item) => (
+          <RecordItem
+            key={item.id}
+            title={<span dir="auto">{item.label}</span>}
+            detail={
+              <StatusText tone={item.state === 'met' ? 'success' : 'neutral'}>{copy.states[item.state] ?? item.state}</StatusText>
+            }
+            actions={moves
+              .filter(([state]) => state !== item.state)
+              .map(([state, words]) => (
+                <Button key={state} variant="ghost" size="sm" disabled={busy} onClick={() => void move(item, state)}>
+                  {words}
+                </Button>
+              ))}
+          />
+        ))}
+      </RecordList>
+    </DataCard>
   );
 }

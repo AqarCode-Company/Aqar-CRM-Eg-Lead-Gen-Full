@@ -7,6 +7,7 @@ import { resolveSessionGate } from '@aqar/permissions/session-gate';
 import { formatAppError } from '@aqar/shared-utils';
 import { ErrorState, LoadingState } from '@aqar/ui/primitives';
 import { SetupNotice } from '@aqar/ui/workspace';
+import { ProjectDetailView } from '../../../features/projects/ProjectDetailView';
 import { ProjectsView } from '../../../features/projects/ProjectsView';
 import {
   addDeliverable,
@@ -122,12 +123,17 @@ export function ProjectsGate() {
       return false;
     }
   };
-  const create = (input: { name?: string; clientName?: string; opportunityId?: string }) =>
-    attempt(async (forUid) => {
+  // A refused create is the dialog's to show, beside the fields that sent it.
+  const create = async (input: { name?: string; clientName?: string; opportunityId?: string }) => {
+    if (!uid) return;
+    try {
       const project = await saveProject(input);
       setReload((count) => count + 1);
-      await open(project.id, forUid);
-    });
+      await open(project.id, uid);
+    } catch (error) {
+      throw new Error(describeRefusal(error, locale));
+    }
+  };
   const write = (save: (projectId: string) => Promise<unknown>, refreshList = false) =>
     attempt(async (forUid) => {
       const projectId = detail && detail.uid === forUid ? detail.data.project.id : null;
@@ -137,29 +143,42 @@ export function ProjectsGate() {
       await open(projectId, forUid);
     });
 
+  const opened = detail && detail.uid === uid ? detail.data : null;
+  if (opened) {
+    return (
+      <ProjectDetailView
+        // Drafts and pickers belong to one project, so another project starts from its own values.
+        key={opened.project.id}
+        detail={opened}
+        locale={locale}
+        actionError={actionError}
+        onBack={() => {
+          setActionError(null);
+          setDetail(null);
+        }}
+        onLinkProject={async (links) => {
+          if (!uid) return;
+          await linkProject({ id: opened.project.id, ...links });
+          await open(opened.project.id, uid);
+        }}
+        onSaveProject={(patch) => write((projectId) => saveProject({ ...patch, id: projectId }), true)}
+        onMilestoneStatus={(id, status) => write((projectId) => updateMilestone({ projectId, id, status }))}
+        onDeliverableStatus={(id, status) => write((projectId) => updateDeliverable({ projectId, id, status }))}
+        onAddMilestone={(input) => write((projectId) => addMilestone({ ...input, projectId }))}
+        onAddDeliverable={(input) => write((projectId) => addDeliverable({ ...input, projectId }))}
+      />
+    );
+  }
+
   return (
     <ProjectsView
       projects={loaded}
-      detail={detail && detail.uid === uid ? detail.data : null}
       locale={locale}
       onOpenProject={(id) => {
         if (!uid) return;
         void open(id, uid).catch(setFailure);
       }}
-      actionError={actionError}
       onCreateProject={create}
-      onStartFromOpportunity={(opportunityId) => create({ opportunityId })}
-      onLinkProject={async (links) => {
-        const openProjectId = detail && detail.uid === uid ? detail.data.project.id : null;
-        if (!openProjectId || !uid) return;
-        await linkProject({ id: openProjectId, ...links });
-        await open(openProjectId, uid);
-      }}
-      onSaveProject={(patch) => write((projectId) => saveProject({ ...patch, id: projectId }), true)}
-      onMilestoneStatus={(id, status) => write((projectId) => updateMilestone({ projectId, id, status }))}
-      onDeliverableStatus={(id, status) => write((projectId) => updateDeliverable({ projectId, id, status }))}
-      onAddMilestone={(input) => write((projectId) => addMilestone({ ...input, projectId }))}
-      onAddDeliverable={(input) => write((projectId) => addDeliverable({ ...input, projectId }))}
     />
   );
 }

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T20:33:19.049Z",
+  "generatedAt": "2026-12-27T21:16:10.617Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1694,6 +1694,36 @@
     {
       "action": "research-brief",
       "handler": "researchBrief",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "market-systems-map",
+      "handler": "marketSystemsMap",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "company-pains-get",
+      "handler": "companyPainsGet",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "company-pain-set",
+      "handler": "companyPainSet",
       "auth": "session",
       "requestBody": null,
       "documentedStatuses": [

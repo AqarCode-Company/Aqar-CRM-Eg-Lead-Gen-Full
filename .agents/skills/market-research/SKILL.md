@@ -82,6 +82,10 @@ Read each competitor page again, and list what changed next to what the older fi
 
 In the product, start from the project's own brief: it counts prices and sources older than 90 days for the chosen market and place, and links each gap to the screen that closes it (BR-55). Then open "Pages that changed" in the evidence library: cited pages are read again daily, and those whose prices or percentages moved wait there for a person (BR-56). A changed page is a reason to read it, not a new price. Record the new price yourself, with its date. "Found on the web" on the project lists pages a search brought (BR-57): open each one before you keep it, because an extract is not evidence.
 
+### From a pain to a service
+
+"Systems and pains" (`/systems`) is the market's map: each system it runs on, our decision (build, connect, later), the plan or add-on that delivers it, how many reviewed competitors offer it, and the pains filed under it by size (BR-58). Size is impact times spread, each out of 5, and stays an estimate until clients answer. On a client's record, "Likely pains" puts first what its record points to: ask about those, and record the answer as confirmed or denied. Those answers are what corrects a size, not a new guess. A large pain with no service of ours is an idea, not a gap to hide.
+
 ### Testing the idea with people
 
 Records and pages show what exists, not whether anyone will pay. Before an offer is priced:

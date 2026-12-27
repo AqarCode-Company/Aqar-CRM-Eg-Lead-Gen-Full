@@ -20,7 +20,7 @@ const FAILED = /forced failure|تعذ|مش قادر أقرأ|حصل خطأ/;
 
 /** `table` holds the records the screen at `record` opens by id. */
 const SCREENS = {
-  'market-research': { english: ['/competitors', '/competitors/import', '/research', '/evidence'], list: '/competitors', table: 'crm.competitors', record: '/competitors' },
+  'market-research': { english: ['/competitors', '/competitors/import', '/research', '/evidence', '/systems'], list: '/competitors', table: 'crm.competitors', record: '/competitors' },
   'venture-studio': { english: ['/ideas', '/opportunity-discovery'], list: '/ideas', table: 'crm.ideas', record: '/ideas' },
   'commercial-hub': { english: ['/websites', '/websites/pricing', '/proposals'], list: '/proposals' },
   'solution-studio': { english: ['/solutions', '/briefs', '/templates'], list: '/solutions' },

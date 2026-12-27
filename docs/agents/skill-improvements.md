@@ -106,3 +106,7 @@ Durable changes to the project skills, newest first, each with its evidence. Ent
 ## 2026-12-23 (UI research and critique)
 
 - Route structured design research to `ui-ux-pro-max` and focused critique to `impeccable` when relevant. Keep Aqar tokens, shared primitives, product behavior and RTL/LTR checks authoritative.
+
+## 2026-12-27 (market-research: from a pain to a service)
+
+- A study listed pains, competitors and our prices side by side, and nothing said which service answers which pain. Migration 0061 and `/systems` join them through the market's systems (BR-58, D-026). Added "From a pain to a service" to `market-research` in both languages: read the map, ask a client about the pains its record points to, and let recorded answers, not a new guess, correct a pain's size.

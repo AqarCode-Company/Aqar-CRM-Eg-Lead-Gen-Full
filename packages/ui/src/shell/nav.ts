@@ -2,6 +2,7 @@ import type { ComponentType } from 'react';
 import {
   Activity as ActivityIcon,
   BarChart3,
+  Boxes,
   Brain,
   BriefcaseBusiness,
   Building2,
@@ -86,6 +87,7 @@ export const SHELL_ROUTES: ShellRouteGroup[] = [
       { id: 'competitors-compare', labelKey: 'nav.competitorsCompare', icon: Scale, owner: 'market-research', path: '/competitors/compare' },
       { id: 'competitors-insights', labelKey: 'nav.competitorsInsights', icon: TrendingUp, owner: 'market-research', path: '/competitors/insights' },
       { id: 'market-intelligence', labelKey: 'nav.marketIntelligence', icon: Brain, owner: 'market-research', path: '/competitors/intelligence' },
+      { id: 'market-systems', labelKey: 'nav.marketSystems', icon: Boxes, owner: 'market-research', path: '/systems' },
       { id: 'evidence', labelKey: 'nav.evidence', icon: Library, owner: 'market-research', path: '/evidence' },
       { id: 'research', labelKey: 'nav.research', icon: FlaskConical, owner: 'market-research', path: '/research' },
       { id: 'opportunity-discovery', labelKey: 'nav.opportunityDiscovery', icon: Telescope, owner: 'venture-studio', path: '/opportunity-discovery' },
@@ -176,6 +178,7 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/competitors/settings',
     '/evidence',
     '/research',
+    '/systems',
   ],
   'venture-studio': ['/', '/venture-studio', '/ideas', '/opportunity-discovery'],
   'commercial-hub': ['/', '/commercial-hub', '/websites', '/websites/pricing', '/proposals'],

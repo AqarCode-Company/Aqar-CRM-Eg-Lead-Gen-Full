@@ -9,7 +9,7 @@ import { APP_HOSTS, DEV_PORTS, assetPrefixFor, type AppSlug } from '@aqar/ui/she
  * to the page files.
  */
 export const ZONES: Record<Exclude<AppSlug, 'crm-sales'>, string[]> = {
-  'market-research': ['competitors', 'evidence', 'research'],
+  'market-research': ['competitors', 'evidence', 'research', 'systems'],
   'venture-studio': ['venture-studio', 'ideas', 'opportunity-discovery'],
   'solution-studio': ['solution-studio', 'briefs', 'solutions', 'templates'],
   'commercial-hub': ['commercial-hub', 'offer', 'proposals', 'websites'],

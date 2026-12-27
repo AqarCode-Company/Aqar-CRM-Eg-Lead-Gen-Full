@@ -151,6 +151,9 @@ enforces it before the job installs anything: assert `#crm-main`. The id is the 
 (`ShellFrame`, `mainId`), which is also the stronger assertion - it says the shell rendered, not
 that some `<main>` somewhere is visible.
 
+After opening a route, wait with `waitForShell` from `lib/session.mjs`, not `toBeVisible`: while a
+streamed route is being revealed, the id itself is in the document twice, one copy hidden.
+
 ## What this does not cover yet
 
 * Most surfaces outside those journeys. In `crm-sales`, `/prospects`, `/contacts`, `/opportunities`,

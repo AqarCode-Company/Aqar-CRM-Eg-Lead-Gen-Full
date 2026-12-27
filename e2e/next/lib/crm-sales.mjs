@@ -6,7 +6,7 @@ import { expect } from '@playwright/test';
 import pg from 'pg';
 import { pgConnectionOptions } from '../../../api/_lib/pgConnectionOptions.js';
 import { DATABASE_URL } from './config.mjs';
-import { signIn } from './session.mjs';
+import { signIn, waitForShell } from './session.mjs';
 
 /** The two seeded hotels the journeys work on: the seed gives pipeline stages to that sector only. */
 export const HOTEL = 'فندق أزور بلو الغردقة';
@@ -37,7 +37,7 @@ export async function openSignedIn(page, app, path) {
   await page.goto(path);
   await signIn(page, app);
   await page.goto(path);
-  await expect(page.locator('#crm-main')).toBeVisible();
+  await waitForShell(page);
 }
 
 /** The shared Select is a button that opens a listbox, so `selectOption` does not apply to it. */

@@ -10,7 +10,7 @@ import { expect } from '@playwright/test';
 import pg from 'pg';
 import { pgConnectionOptions } from '../../../api/_lib/pgConnectionOptions.js';
 import { DATABASE_URL, appFor } from './config.mjs';
-import { settle, signIn } from './session.mjs';
+import { settle, signIn, waitForShell } from './session.mjs';
 import { seedWorkspace, setJourneyWorkspaceProfile } from './workspace.mjs';
 
 export const APP = appFor('growth-operations');
@@ -41,7 +41,7 @@ export async function openScreen(page, path) {
   // Signing in always lands on the app's first screen, whatever was asked for.
   await page.waitForURL((url) => url.pathname !== '/sign-in');
   await page.goto(path);
-  await expect(page.locator('#crm-main')).toBeVisible();
+  await waitForShell(page);
   await settle(page);
 }
 

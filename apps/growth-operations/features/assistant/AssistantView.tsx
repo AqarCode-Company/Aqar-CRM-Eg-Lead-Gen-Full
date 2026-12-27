@@ -13,6 +13,8 @@ import {
   Select,
   Switch,
 } from '@aqar/ui/primitives';
+import { useWorkspaceTimezone } from '../workspace/useWorkspaceTimezone';
+import { AssistantDesk } from './AssistantDesk';
 import { ProviderCard } from './ProviderCard';
 import { SkillsPanel } from './SkillsPanel';
 
@@ -45,6 +47,7 @@ import {
  */
 export function AssistantView() {
   const { t, locale } = useI18n();
+  const timezone = useWorkspaceTimezone();
   const [settings, setSettings] = useState<AssistantSettings | null>(null);
   const [catalogue, setCatalogue] = useState<AssistantCatalogue | null>(null);
   const [loading, setLoading] = useState(true);
@@ -120,7 +123,8 @@ export function AssistantView() {
     }
   };
 
-  if (loading) return <LoadingState />;
+  // A reload after a provider is saved keeps the screen, and the conversation on it.
+  if (loading && !settings) return <LoadingState />;
 
   const models = catalogue?.groups.flatMap((group) =>
     group.models.map((model) => ({ ...model, providerLabel: group.providerLabel })),
@@ -135,6 +139,8 @@ export function AssistantView() {
           {error}
         </p>
       )}
+
+      <AssistantDesk settings={settings} catalogue={catalogue} timezone={timezone} />
 
       <ProviderCard providers={settings?.providers ?? []} onChanged={() => void load()} />
 

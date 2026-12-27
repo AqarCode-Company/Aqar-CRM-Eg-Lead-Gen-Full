@@ -18,6 +18,7 @@ import {
   type ChannelFeed,
   type ChannelOverview,
 } from './channelService';
+import { feedAddress, upcomingDays } from './channelCalendar';
 import {
   Button,
   Card,
@@ -43,23 +44,12 @@ const CHANNEL_LABEL: Record<ChannelCode, string> = {
   other: 'channels.channelOther',
 };
 
-/** The next 28 days, as the days a property would look at before quoting a stay. */
-function upcomingDays(count = 28): string[] {
-  const days: string[] = [];
-  const cursor = new Date();
-  cursor.setUTCHours(0, 0, 0, 0);
-  for (let index = 0; index < count; index += 1) {
-    days.push(cursor.toISOString().slice(0, 10));
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-  }
-  return days;
-}
-
-/** The feed address on whatever host the app is actually served from. */
-function feedAddress(path: string | null): string | null {
-  if (!path) return null;
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  return path.startsWith('http') ? path : `${origin}${path}`;
+function publishedAddress(path: string | null): string | null {
+  return feedAddress(
+    path,
+    process.env.NEXT_PUBLIC_API_BASE_URL,
+    typeof window === 'undefined' ? '' : window.location.origin,
+  );
 }
 
 function dayLabel(day: string, locale: 'ar' | 'en'): { weekday: string; day: string } {
@@ -131,6 +121,8 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
     [inbound, selectedId],
   );
   const heldNights = useMemo(() => new Set(selected?.upcomingNights ?? []), [selected]);
+  const days = upcomingDays(timezone);
+  const heldInView = days.filter((day) => heldNights.has(day)).length;
   const totalNights = inbound.reduce((sum, feed) => sum + feed.takenNights, 0);
   const failed = inbound.filter((feed) => feed.lastStatus === 'failed').length;
   const lastSync = inbound
@@ -146,7 +138,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
       if (result.ok) {
         showToast(`${t('channels.syncDone')}: +${result.added.length} / -${result.removed.length}`, 'success');
       } else {
-        showToast(`${t('channels.syncFailed')} ${result.error ?? ''}`.trim(), 'error');
+        showToast(`${t('channels.syncFailed')} ${errorText(result.error ?? null) ?? ''}`.trim(), 'error');
       }
       await load(true);
     } catch (err) {
@@ -313,7 +305,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         dir="ltr"
                         className="crm-cell-line w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--surface)] px-[var(--space-3)] py-[var(--space-2)] text-start font-mono-tech text-xs text-[var(--muted-foreground)]"
                       >
-                        {feedAddress(feed.outPath) ?? '—'}
+                        {publishedAddress(feed.outPath) ?? '—'}
                       </code>
                       <div className="sm:flex sm:flex-wrap sm:gap-2 crm-grid-3">
                         <Button
@@ -321,7 +313,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                           className="min-w-0 px-[var(--space-1)] sm:px-3"
                           variant="outline"
                           onClick={() => {
-                            const address = feedAddress(feed.outPath);
+                            const address = publishedAddress(feed.outPath);
                             if (address) void copy(address);
                           }}
                           disabled={!feed.outPath}
@@ -562,7 +554,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         {t('channels.legendFree')}
                       </span>
                       <span className="tabular-nums">
-                        {heldNights.size} / {upcomingDays().length}
+                        {heldInView} / {days.length}
                       </span>
                     </div>
                   </div>
@@ -577,7 +569,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                     </p>
                   )}
                   <div className="crm-week-strip">
-                    {upcomingDays().map((day) => {
+                    {days.map((day) => {
                       const held = heldNights.has(day);
                       const { weekday, day: dayNumber } = dayLabel(day, locale);
                       return (
@@ -588,7 +580,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                               ? 'border-[var(--accent)]/50 bg-[var(--accent)]/15 text-[var(--foreground)]'
                               : 'border-[var(--border)] bg-[var(--surface)] text-[var(--muted-foreground)]'
                           }`}
-                          title={day}
+                          title={`${day} · ${held ? t('channels.legendTaken') : t('channels.legendFree')}`}
                         >
                           <div className="truncate text-3xs leading-tight">{weekday}</div>
                           <div className="text-xs font-semibold tabular-nums">{dayNumber}</div>
@@ -596,7 +588,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                       );
                     })}
                   </div>
-                  {heldNights.size === 0 && (
+                  {heldInView === 0 && (
                     <p className="mt-[var(--space-2)] text-2xs text-[var(--muted-foreground)]">{t('channels.nightsEmpty')}</p>
                   )}
                 </div>

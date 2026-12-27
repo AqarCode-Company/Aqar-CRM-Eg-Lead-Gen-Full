@@ -13,6 +13,7 @@ import {
   where,
   type DbHandle,
   type QueryDocumentSnapshot,
+  type QuerySnapshot,
   writeBatch,
 } from '@aqar/api-client';
 import { parseCsvOffMainThread } from './csvParse';
@@ -575,6 +576,33 @@ function inferTagIds(
   return Array.from(tags).slice(0, 20);
 }
 
+const DUPLICATE_SCAN_PAGE_SIZE = 500;
+
+/**
+ * Walk a complete workspace collection in stable, bounded pages. Import accepts up to 50,000 rows,
+ * so comparing against an arbitrary first page can create duplicates.
+ */
+async function* everyRecord(ownerId: string, name: 'companies' | 'contacts', signal?: AbortSignal) {
+  const records = collection(db, 'workspaces', ownerId, name);
+  let cursor: QueryDocumentSnapshot | null = null;
+  for (;;) {
+    throwIfImportAborted(signal);
+    const page: QuerySnapshot = await getDocs(
+      cursor
+        ? query(records, orderBy('id', 'asc'), startAfter(cursor), limit(DUPLICATE_SCAN_PAGE_SIZE))
+        : query(records, orderBy('id', 'asc'), limit(DUPLICATE_SCAN_PAGE_SIZE)),
+      { signal },
+    );
+    yield* page.docs;
+    if (page.docs.length < DUPLICATE_SCAN_PAGE_SIZE) return;
+    const next: QueryDocumentSnapshot | null = page.docs[page.docs.length - 1] ?? null;
+    if (!next || (cursor && next.id === cursor.id)) {
+      throw new Error('Duplicate detection pagination did not advance; refusing to continue with incomplete matching.');
+    }
+    cursor = next;
+  }
+}
+
 export async function analyzeImportRows(
   ownerId: string,
   rows: Array<Record<string, string>>,
@@ -585,39 +613,28 @@ export async function analyzeImportRows(
   onProgress?: (processed: number, total: number) => void,
 ): Promise<AnalyzedImportRow[]> {
   throwIfImportAborted(signal);
-  // Walk the complete workspace company collection in stable, bounded pages. Import accepts
-  // up to 50,000 rows, so comparing against an arbitrary first page can create duplicates.
-  const companiesRef = collection(db, 'workspaces', ownerId, 'companies');
   const byNormName = new Map<string, { id: string; name: string; countryId: string }>();
   const byPhone = new Map<string, { id: string; name: string }>();
-  const DUPLICATE_SCAN_PAGE_SIZE = 500;
-  let companyCursor: QueryDocumentSnapshot | null = null;
-  for (;;) {
-    throwIfImportAborted(signal);
-    const page = await getDocs(
-      companyCursor
-        ? query(companiesRef, orderBy('id', 'asc'), startAfter(companyCursor), limit(DUPLICATE_SCAN_PAGE_SIZE))
-        : query(companiesRef, orderBy('id', 'asc'), limit(DUPLICATE_SCAN_PAGE_SIZE)),
-      { signal },
-    );
-    for (const docSnap of page.docs) {
-      const d = docSnap.data();
-      if (d.isDeleted) continue;
-      const displayName = String(d.nameAr || d.nameEn || '');
-      const key = `${d.countryId}::${String(d.normalizedName)}`;
-      byNormName.set(key, { id: docSnap.id, name: displayName, countryId: String(d.countryId) });
-      if (d.phoneE164) byPhone.set(String(d.phoneE164), { id: docSnap.id, name: displayName });
-      // A mobile that differs from the company's primary phone is stored on the contact as well
-      // as here; without it in the index a later row with that mobile and a different name
-      // matches nothing and creates a second company for the same number.
-      if (d.mobileE164) byPhone.set(String(d.mobileE164), { id: docSnap.id, name: displayName });
-    }
-    if (page.docs.length < DUPLICATE_SCAN_PAGE_SIZE) break;
-    const nextCursor = page.docs[page.docs.length - 1] ?? null;
-    if (!nextCursor || (companyCursor && nextCursor.id === companyCursor.id)) {
-      throw new Error('Duplicate detection pagination did not advance; refusing to continue with incomplete matching.');
-    }
-    companyCursor = nextCursor;
+  const byId = new Map<string, string>();
+  for await (const docSnap of everyRecord(ownerId, 'companies', signal)) {
+    const d = docSnap.data();
+    if (d.isDeleted) continue;
+    const displayName = String(d.nameAr || d.nameEn || '');
+    const key = `${d.countryId}::${String(d.normalizedName)}`;
+    byId.set(docSnap.id, displayName);
+    byNormName.set(key, { id: docSnap.id, name: displayName, countryId: String(d.countryId) });
+    if (d.phoneE164) byPhone.set(String(d.phoneE164), { id: docSnap.id, name: displayName });
+  }
+  // A mobile that differs from the company's own phone is stored on its contact. Without it in the
+  // index a later row with that mobile and a different name matches nothing and creates a second
+  // company for the same number. A company's own phone wins over a contact's.
+  for await (const docSnap of everyRecord(ownerId, 'contacts', signal)) {
+    const d = docSnap.data();
+    const phone = d.phoneE164 ? String(d.phoneE164) : null;
+    const companyId = String(d.companyId ?? '');
+    const name = byId.get(companyId);
+    if (d.isDeleted || !phone || name === undefined || byPhone.has(phone)) continue;
+    byPhone.set(phone, { id: companyId, name });
   }
   throwIfImportAborted(signal);
 
@@ -849,10 +866,14 @@ export async function executeImportBatch(
   let updatedCount = 0;
   let skippedCount = 0;
   let errorCount = 0;
-  const markCancelled = async (): Promise<ImportBatch> => {
+  // What has really been saved. The counters run ahead while a chunk is being built, so a chunk whose
+  // write is refused must not be counted on the batch.
+  let saved = { createdCount, updatedCount, skippedCount, errorCount };
+  const closeEarly = async (status: 'cancelled' | 'failed'): Promise<ImportBatch> => {
+    ({ createdCount, updatedCount, skippedCount, errorCount } = saved);
     const finalBatch = writeBatch(db);
     finalBatch.update(batchRef, {
-      status: 'cancelled',
+      status,
       createdCount,
       updatedCount,
       skippedCount,
@@ -861,7 +882,7 @@ export async function executeImportBatch(
     });
     await finalBatch.commit();
     return {
-      id: batchId, ownerId, ...meta, status: 'cancelled',
+      id: batchId, ownerId, ...meta, status,
       totalRows: analyzedRows.length, createdCount, updatedCount, skippedCount, errorCount,
       undoneAt: null, createdAt: new Date(), updatedAt: new Date(),
     };
@@ -892,7 +913,7 @@ export async function executeImportBatch(
     // Process in safe chunks of 100 rows (max ~220 writes per batch < 500 Firestore limit)
     const CHUNK_SIZE = 100;
     for (let i = 0; i < analyzedRows.length; i += CHUNK_SIZE) {
-      if (signal?.aborted) return await markCancelled();
+      if (signal?.aborted) return await closeEarly('cancelled');
       const chunk = analyzedRows.slice(i, i + CHUNK_SIZE);
       const batch = writeBatch(db);
 
@@ -955,6 +976,9 @@ export async function executeImportBatch(
               websiteStatus: prev.websiteStatus ?? 'unknown',
               address: prev.address ?? null,
               regionLabel: prev.regionLabel ?? null,
+              governorateId: prev.governorateId ?? null,
+              cityId: prev.cityId ?? null,
+              areaId: prev.areaId ?? null,
               propertyType: prev.propertyType ?? null,
               roomCount: prev.roomCount ?? null,
               notes: prev.notes ?? null,
@@ -1082,7 +1106,6 @@ export async function executeImportBatch(
           address: row.address,
           phone: row.phoneRaw,
           phoneE164: row.phoneE164,
-          mobileE164: row.mobileE164 || null,
           email: row.email,
           website: row.website,
           demoUrl: row.demoUrl,
@@ -1136,10 +1159,12 @@ export async function executeImportBatch(
           rowIndex: row.rowIndex,
           status: 'created',
           companyId,
-          contactId: createdContactId,
           companyName: row.companyName.slice(0, 200),
           actionTaken: 'create',
-          previousSnapshot: null,
+          // `crm.import_rows` has no column for the contact, and the API refuses a field it does not
+          // have, which failed every import that created a company. A created row has no earlier
+          // state to keep, so what the undo needs to know about it is kept here.
+          previousSnapshot: createdContactId ? { createdContactId } : null,
           errorMessage: null,
           warningMessage: row.warnings.join('; ').slice(0, 500) || null,
           createdAt: serverTimestamp(),
@@ -1147,10 +1172,11 @@ export async function executeImportBatch(
       }
 
       await batch.commit();
+      saved = { createdCount, updatedCount, skippedCount, errorCount };
       onProgress?.(Math.min(i + chunk.length, analyzedRows.length), analyzedRows.length);
     }
 
-    if (signal?.aborted) return await markCancelled();
+    if (signal?.aborted) return await closeEarly('cancelled');
 
     const finalBatch = writeBatch(db);
     finalBatch.update(batchRef, {
@@ -1194,7 +1220,10 @@ export async function executeImportBatch(
       updatedAt: new Date(),
     };
   } catch (err) {
-    if (signal?.aborted) return await markCancelled();
+    if (signal?.aborted) return await closeEarly('cancelled');
+    // Left on "processing" the batch could never be undone, although earlier chunks are saved. If
+    // this write is refused too, the first error is still the one to report.
+    await closeEarly('failed').catch(() => undefined);
     handleFirestoreError(err, OperationType.WRITE, `workspaces/${ownerId}/importBatches/${batchId}`);
   }
 }
@@ -1252,7 +1281,8 @@ export async function undoImportBatch(
           status: data.status,
           companyId: data.companyId ?? null,
           companyName: data.companyName ?? null,
-          contactId: (data.contactId as string | null) ?? null,
+          contactId:
+            (data.previousSnapshot as { createdContactId?: string } | null)?.createdContactId ?? null,
           actionTaken: String(data.actionTaken),
           previousSnapshot: (data.previousSnapshot as Record<string, unknown>) ?? null,
           errorMessage: data.errorMessage ?? null,
@@ -1286,11 +1316,6 @@ export async function undoImportBatch(
           const companyRef = doc(collection(db, 'workspaces', ownerId, 'companies'), row.companyId);
 
           if (row.status === 'created') {
-            batch.update(companyRef, {
-              isDeleted: true,
-              deletedAt: serverTimestamp(),
-              updatedAt: serverTimestamp(),
-            });
             // The contact this row created belongs to the company being removed, so it goes too.
             // Rows written before the id was recorded have none and are left as they are.
             if (row.contactId) {
@@ -1301,6 +1326,12 @@ export async function undoImportBatch(
             }
             batch.update(doc(collection(db, 'workspaces', ownerId, 'importRows'), row.id), {
               status: 'undone',
+            });
+            // Last: the API refuses a write to a record whose company is already deleted.
+            batch.update(companyRef, {
+              isDeleted: true,
+              deletedAt: serverTimestamp(),
+              updatedAt: serverTimestamp(),
             });
             softDeleted++;
           } else if (row.status === 'updated' && row.previousSnapshot) {
@@ -1329,6 +1360,14 @@ export async function undoImportBatch(
                   websiteStatus: (snap.websiteStatus as WebsiteStatus) ?? 'unknown',
                   address: (snap.address as string | null) ?? null,
                   regionLabel,
+                  // Snapshots written before these were recorded leave the company's place alone.
+                  ...('governorateId' in snap
+                    ? {
+                        governorateId: (snap.governorateId as string | null) ?? null,
+                        cityId: (snap.cityId as string | null) ?? null,
+                        areaId: (snap.areaId as string | null) ?? null,
+                      }
+                    : {}),
                   propertyType: (snap.propertyType as string | null) ?? null,
                   roomCount: typeof snap.roomCount === 'number' ? snap.roomCount : null,
                   notes: (snap.notes as string | null) ?? null,
@@ -1378,10 +1417,15 @@ export async function undoImportBatch(
     // as complete, after the row-level fall-through was closed.
     const partial = skippedModified > 0;
     const finalBatch = writeBatch(db);
-    finalBatch.update(doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchRecord.id), {
-      ...(partial ? {} : { status: 'undone', undoneAt: serverTimestamp() }),
-      updatedAt: serverTimestamp(),
-    });
+    // The batch's own time is what tells a later edit apart from the import, so a partial undo does
+    // not move it: a second attempt would otherwise take the owner's edits for the import's.
+    if (!partial) {
+      finalBatch.update(doc(collection(db, 'workspaces', ownerId, 'importBatches'), batchRecord.id), {
+        status: 'undone',
+        undoneAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      });
+    }
     enqueueAuditLog(finalBatch, ownerId, {
       actorLabel,
       action: 'import_undo',

@@ -26,7 +26,7 @@ starts it locally and the workflow starts it in CI.
 | `apps/commercial-hub` | 3104 | A proposal is saved and issued, and the row holds the number the database gave it. |
 | `apps/delivery-success` | 3106 | A project with a milestone and a deliverable, all three read back as rows. |
 | `apps/solution-studio` | 3103 | A solution is created, edited, moved to review, and given a requirement and a risk. |
-| `apps/growth-operations` | 3107 | Sign-in, then the reports screen. It writes nothing. |
+| `apps/growth-operations` | 3107 | The reports screen, and a journey for each of imports, campaigns, jobs, matching, channels, social and the assistant, ending in the database. None sends a message, publishes a post or calls a real provider. |
 
 All seven apps have a journey; adding another surface is a spec and, for a visual one, a baseline.
 
@@ -43,6 +43,14 @@ All seven apps have a journey; adding another surface is a spec and, for a visua
 | `specs/ideas.visual.e2e.mjs` | The seeded ideas list at 1440x900 and at 390x844, and one seeded idea at 1440x900. |
 | `specs/shell-sidebar.visual.e2e.mjs` | The shell sidebar's seven sections as they first render, and with a collapsed section opened. |
 | `specs/{crm-sales,commercial-hub,delivery-success,solution-studio,growth-operations}.journey.e2e.mjs` | One journey per app, described in the table above. |
+| `specs/growth-operations.imports.journey.e2e.mjs` | A small CSV is checked, imported and undone: the new company and its contact go, and the updated company is back as it was. An import refused half way is recorded as failed and can be undone. |
+| `specs/growth-operations.campaigns.journey.e2e.mjs` | A draft is saved with its targets, reopened and approved. An audience over the limit is refused, not cut. |
+| `specs/growth-operations.jobs.journey.e2e.mjs` | A run is queued, worked to the end and counted; a second one is stopped. Every seeded site is a reserved `.example` address. |
+| `specs/growth-operations.matching.journey.e2e.mjs` | A pasted work post is scored and accepted from the keyboard, and the choice is stored. |
+| `specs/growth-operations.channels.journey.e2e.mjs` | A listing is added and its booked night shows on the calendar. |
+| `specs/growth-operations.social.journey.e2e.mjs` | A post is scheduled on the right day in the account's timezone, then stopped before its time. |
+| `specs/growth-operations.assistant.journey.e2e.mjs` | With the provider stubbed, a proposed change is written only after it is approved. |
+| `specs/growth-operations.english.journey.e2e.mjs` | The seven screens above in English: left to right, translated, nothing off the side, and Tab lands on a visible control. |
 
 The writing journeys end in the database. A test that stops at "the screen shows the new value" proves the
 optimistic update, not the product: the write can be rejected, the proxy can drop it, and the screen

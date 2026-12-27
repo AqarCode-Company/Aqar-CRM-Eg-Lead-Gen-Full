@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { formatAppError } from '@aqar/shared-utils';
 import { Loader2, Play, RefreshCw, Square } from 'lucide-react';
 import { Button, Card, Select } from '@aqar/ui/primitives';
@@ -214,6 +215,11 @@ export function JobsView() {
                   <p className="mt-[calc(var(--space-1)/2)] text-2xs text-[var(--muted-foreground)]">
                     {`${selected.job.done} ${t('jobs.doneWord')} · ${selected.job.failed} ${t('jobs.failedWord')} · ${selected.job.skipped} ${t('jobs.skippedWord')} · ${selected.job.proposals} ${t('jobs.proposals')} · ${t('jobs.perDomainCap')}: ${selected.job.per_domain_cap}`}
                   </p>
+                  {selected.job.proposals > 0 && (
+                    <Link href="/assistant" className="text-2xs text-[var(--accent-text)] underline">
+                      {locale === 'ar' ? 'راجع الاقتراحات في صفحة المساعد' : 'Review the proposals on the assistant page'}
+                    </Link>
+                  )}
                 </div>
                 <div className="crm-row" data-wrap="false">
                   <Button

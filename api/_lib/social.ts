@@ -590,6 +590,8 @@ export async function rejectPost(user: AuthUser, body: unknown): Promise<DbApiRe
  * the account's timezone, so a post scheduled for 19:00 goes out at 19:00 in Cairo.
  */
 export async function schedulePost(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = text(payload.id, 80);
   if (!id) return { status: 400, body: { code: 'no_id', error: 'Which post?' } };
@@ -606,7 +608,9 @@ export async function schedulePost(user: AuthUser, body: unknown): Promise<DbApi
     return { status: 409, body: { code: 'not_approved', error: 'Only an approved post is scheduled.' } };
   }
   const date = new Date(row.slot_date).toISOString().slice(0, 10);
-  const offset = text(payload.offsetMinutes, 10) ? Number(payload.offsetMinutes) : 120;
+  // The screen sends a number. Read as text it was always empty, so every post was put on Cairo's
+  // winter clock whatever the account's timezone was.
+  const offset = payload.offsetMinutes == null ? 120 : (num(payload.offsetMinutes) ?? 120);
   const [year, month, day] = date.split('-').map(Number);
   const [hour, minute] = row.slot_time.split(':').map(Number);
   const instant = new Date(Date.UTC(year, month - 1, day, hour, minute) - offset * 60_000);

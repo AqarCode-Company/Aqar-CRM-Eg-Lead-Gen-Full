@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { PenLine, Sparkles } from 'lucide-react';
+import { CalendarClock, PenLine, Sparkles } from 'lucide-react';
 import { Button, Card, CardContent, CardHeader, CardTitle, FormField, Input, Progress, Select, Textarea } from '@aqar/ui/primitives';
+import { formatDateTime } from '@aqar/ui/formatting';
 import { MonthField } from '@aqar/ui/month-field';
 import { useI18n } from '@aqar/i18n';
 import {
@@ -9,12 +10,16 @@ import {
   fetchCalendar,
   fetchCalendars,
   generateStep,
+  rejectPost,
+  schedulePost,
   type SocialAccount,
   type SocialCalendar,
   type SocialCalendarDetail,
   type SocialPost,
 } from './socialService';
-import { socialErrorText } from './socialErrors';
+import { socialErrorCode } from './socialErrors';
+import { socialCopy, socialScreenError, writeFailureText } from './socialCopy';
+import { postInstant } from './postSchedule';
 import { SocialNotice } from './SocialNotice';
 import { PostEditor } from './PostEditor';
 
@@ -32,7 +37,8 @@ function nextMonth(): string {
  * asks again until the month is full, so a slow model never sits inside one request.
  */
 export function CalendarPanel() {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const copy = socialCopy(locale);
   const [accounts, setAccounts] = useState<SocialAccount[]>([]);
   const [accountId, setAccountId] = useState('');
   const [month, setMonth] = useState(nextMonth());
@@ -46,6 +52,7 @@ export function CalendarPanel() {
   const [detail, setDetail] = useState<SocialCalendarDetail | null>(null);
   const [openPost, setOpenPost] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [actingOn, setActingOn] = useState<string | null>(null);
   const [writing, setWriting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -57,17 +64,17 @@ export function CalendarPanel() {
       setAccounts(response.accounts);
       if (!accountId && response.accounts[0]) setAccountId(response.accounts[0].id);
     } catch (err) {
-      setError(socialErrorText(t, err));
+      setError(socialScreenError(t, locale, err));
     }
-  }, [accountId, t]);
+  }, [accountId, locale, t]);
 
   const loadCalendars = useCallback(async () => {
     try {
       setCalendars(await fetchCalendars(accountId || undefined));
     } catch (err) {
-      setError(socialErrorText(t, err));
+      setError(socialScreenError(t, locale, err));
     }
-  }, [accountId, t]);
+  }, [accountId, locale, t]);
 
   useEffect(() => {
     void loadAccounts();
@@ -82,7 +89,7 @@ export function CalendarPanel() {
       setDetail(await fetchCalendar(id));
       setOpenPost(null);
     } catch (err) {
-      setError(socialErrorText(t, err));
+      setError(socialScreenError(t, locale, err));
     }
   };
 
@@ -108,7 +115,13 @@ export function CalendarPanel() {
       await loadCalendars();
       setNotice(t('social.calendar.created'));
     } catch (err) {
-      setError(socialErrorText(t, err));
+      const existing = (err as { body?: { calendarId?: unknown } }).body?.calendarId;
+      if (socialErrorCode(err) === 'month_exists' && typeof existing === 'string') {
+        await openCalendar(existing);
+        setNotice(copy.monthExists);
+        return;
+      }
+      setError(socialScreenError(t, locale, err));
     } finally {
       setBusy(false);
     }
@@ -119,25 +132,86 @@ export function CalendarPanel() {
     stop.current = false;
     setWriting(true);
     setError(null);
+    setNotice(null);
     try {
+      let written = detail.posts.filter((post) => post.caption).length;
       for (let step = 0; step < 40; step += 1) {
         const result = await generateStep(detail.calendar.id, 2);
         const refreshed = await fetchCalendar(detail.calendar.id);
         setDetail(refreshed);
         if (stop.current || result.finished) break;
+        // A step that wrote nothing asks for the same posts again, and every ask is a paid call.
+        if (result.generated <= written) {
+          setError(copy.writeStopped(result.planned - result.generated, writeFailureText(result.failures?.[0]?.code, locale)));
+          break;
+        }
+        written = result.generated;
       }
       await loadCalendars();
     } catch (err) {
-      setError(socialErrorText(t, err));
+      setError(socialScreenError(t, locale, err));
     } finally {
       setWriting(false);
     }
   };
 
-  const onSaved = (post: SocialPost) => {
+  const putPost = (post: SocialPost) => {
     setDetail((current) =>
       current ? { ...current, posts: current.posts.map((entry) => (entry.id === post.id ? post : entry)) } : current,
     );
+  };
+
+  const account = detail ? accounts.find((entry) => entry.id === detail.calendar.account_id) : undefined;
+  const timezone = detail?.calendar.timezone || 'Africa/Cairo';
+  const whenText = (value: Date | string) => formatDateTime(new Date(value), locale, timezone);
+
+  const schedule = async (post: SocialPost) => {
+    setError(null);
+    setNotice(null);
+    const { at, offsetMinutes } = postInstant(post.date, post.time, timezone);
+    if (at.getTime() <= Date.now()) {
+      setError(copy.past);
+      return;
+    }
+    if (account?.status !== 'connected') {
+      setError(copy.notConnected);
+      return;
+    }
+    setActingOn(post.id);
+    try {
+      const result = await schedulePost(post.id, offsetMinutes);
+      putPost({ ...post, status: 'scheduled', scheduledAt: result.at });
+      const missingMedia = post.format !== 'text' && !post.mediaUrl;
+      setNotice(`${copy.scheduled(whenText(result.at))}${missingMedia ? ` ${copy.noMedia}` : ''}`);
+    } catch (err) {
+      setError(socialScreenError(t, locale, err));
+    } finally {
+      setActingOn(null);
+    }
+  };
+
+  const stopPublishing = async (post: SocialPost) => {
+    setError(null);
+    setNotice(null);
+    setActingOn(post.id);
+    try {
+      await rejectPost(post.id);
+      putPost({ ...post, status: 'rejected' });
+      setNotice(copy.stopped);
+    } catch (err) {
+      setError(socialScreenError(t, locale, err));
+    } finally {
+      setActingOn(null);
+    }
+  };
+
+  const onSaved = (post: SocialPost) => {
+    putPost(post);
+    // Saving a new day or time does not move the publishing time by itself, so a scheduled post
+    // would still go out at the old one.
+    if (post.status !== 'scheduled') return;
+    if (post.scheduledAt && postInstant(post.date, post.time, timezone).at.getTime() === Date.parse(post.scheduledAt)) return;
+    void schedule(post);
   };
 
   const filled = detail ? detail.posts.filter((post) => post.caption).length : 0;
@@ -257,6 +331,34 @@ export function CalendarPanel() {
                     {t(`social.pillars.${post.pillar}`)} · {t(`social.status.${post.status}`)}
                   </div>
                   {post.caption && <p className="mt-[var(--space-2)] line-clamp-3 text-xs leading-normal text-[var(--muted-foreground)]">{post.caption}</p>}
+                  {post.status === 'scheduled' && post.scheduledAt && (
+                    <p className="mt-[var(--space-2)] text-xs font-medium text-[var(--accent-text)]">
+                      {copy.goesOut(whenText(post.scheduledAt))}
+                    </p>
+                  )}
+                  {post.status === 'approved' && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="mt-[var(--space-2)]"
+                      loading={actingOn === post.id}
+                      onClick={() => void schedule(post)}
+                    >
+                      <CalendarClock className="w-3.5 h-3.5" />
+                      {copy.schedule}
+                    </Button>
+                  )}
+                  {post.status === 'scheduled' && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      className="mt-[var(--space-2)]"
+                      loading={actingOn === post.id}
+                      onClick={() => void stopPublishing(post)}
+                    >
+                      {copy.stop}
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="ghost"

@@ -12,7 +12,6 @@ import {
 import { CAIRO_HOSPITALITY_LEADS_TSV } from './cairoHospitalityLeads';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
-import { formatAppError } from '@aqar/shared-utils';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { exportRowsToCsv, sanitizeSpreadsheetCell } from '../crm/export-utils';
 import { formatDateTime, formatNumber } from '@aqar/ui/formatting';
@@ -33,6 +32,7 @@ import {
   switchWorkbookSheet,
   undoImportBatch,
 } from './importService';
+import { canUndoBatch, importCopy, importErrorText, importIssueText } from './importCopy';
 import type { ImportBatch, MappingTemplate, ReferenceDataBundle } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
 import { Table } from '@aqar/ui/controls';
@@ -85,6 +85,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const copy = importCopy(locale);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4 | 5>(1);
   const [parsed, setParsed] = useState<ParsedSpreadsheetData | null>(null);
@@ -104,7 +105,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [progress, setProgress] = useState<{ done: number; total: number }>({ done: 0, total: 0 });
   const [lastBatch, setLastBatch] = useState<ImportBatch | null>(null);
 
+  const [importError, setImportError] = useState<string | null>(null);
+
   const [history, setHistory] = useState<ImportBatch[]>([]);
+  const [historyFailed, setHistoryFailed] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(true);
   const [undoTarget, setUndoTarget] = useState<ImportBatch | null>(null);
   const [busy, setBusy] = useState(false);
@@ -134,8 +138,10 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       if (!requestGuard.isCurrent(requestId)) return;
       setHistory(batches);
       setTemplates(tpls);
+      setHistoryFailed(false);
     } catch {
-      // handled gracefully
+      // "No data" would read as "nothing was ever imported", so the failure is said as one.
+      if (requestGuard.isCurrent(requestId)) setHistoryFailed(true);
     } finally {
       if (requestGuard.isCurrent(requestId)) setLoadingHistory(false);
     }
@@ -179,7 +185,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
     } finally {
       setBusy(false);
       setParseController(null);
@@ -201,7 +207,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
     } finally {
       setBusy(false);
       setParseController(null);
@@ -219,7 +225,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setParsed(next);
       setMapping(suggestColumnMapping(next.headers));
     } catch (err) {
-      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
     } finally {
       setBusy(false);
       setParseController(null);
@@ -239,7 +245,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setMapping(suggestColumnMapping(data.headers));
       setStep(2);
     } catch (err) {
-      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
     } finally {
       setBusy(false);
       setParseController(null);
@@ -267,7 +273,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setDefaultRegionId('');
       setStep(2);
     } catch (err) {
-      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
     } finally {
       setBusy(false);
       setParseController(null);
@@ -294,7 +300,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       setAnalyzedPage(1);
       setStep(4);
     } catch (err) {
-      if (!controller.signal.aborted) showToast(formatAppError(err, locale), 'error');
+      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
     } finally {
       setBusy(false);
       setAnalysisController(null);
@@ -307,6 +313,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     setImportController(controller);
     setBusy(true);
     setProgress({ done: 0, total: analyzed.length });
+    setImportError(null);
+    setLastBatch(null);
     setStep(5);
     try {
       const batch = await executeImportBatch(
@@ -333,11 +341,37 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         ? (locale === 'ar' ? 'تم إيقاف الاستيراد بعد إكمال الدفعة الحالية' : 'Import cancelled after the current chunk')
         : (locale === 'ar' ? 'اكتمل الاستيراد بنجاح' : 'Import completed'));
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      setImportError(importErrorText(err, locale));
+      onDataChanged();
+      await loadMeta();
     } finally {
       setBusy(false);
       setImportController(null);
     }
+  };
+
+  const handleSaveTemplate = async () => {
+    if (!user || !tplName.trim()) return;
+    setBusy(true);
+    try {
+      await saveMappingTemplate(user.uid, tplName.trim(), mapping);
+      setTemplates(await listMappingTemplates(user.uid));
+      setTplName('');
+      setSaveTplOpen(false);
+      showToast(locale === 'ar' ? 'تم حفظ القالب' : 'Template saved');
+    } catch (err) {
+      showToast(importErrorText(err, locale), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const startNewImport = () => {
+    setStep(1);
+    setParsed(null);
+    setAnalyzed([]);
+    setLastBatch(null);
+    setImportError(null);
   };
 
   const handleCancelImport = () => importController?.abort();
@@ -350,9 +384,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       .map((r) => ({
         Row: r.rowIndex,
         Company: sanitizeSpreadsheetCell(r.companyName),
-        Category: r.category,
-        Errors: sanitizeSpreadsheetCell(r.errors.join(' | ')),
-        Warnings: sanitizeSpreadsheetCell(r.warnings.join(' | ')),
+        Category: copy.category[r.category],
+        Errors: sanitizeSpreadsheetCell(r.errors.map((text) => importIssueText(text, locale)).join(' | ')),
+        Warnings: sanitizeSpreadsheetCell(r.warnings.map((text) => importIssueText(text, locale)).join(' | ')),
       }));
     exportRowsToCsv(issueRows, 'aqarcode_import_issues.csv');
   };
@@ -376,7 +410,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       onDataChanged();
       await loadMeta();
     } catch (err) {
-      showToast(formatAppError(err, locale), 'error');
+      showToast(importErrorText(err, locale), 'error');
     } finally {
       setBusy(false);
     }
@@ -801,18 +835,18 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                       </div>
                       {row.matchedCompanyName && (
                         <div className="text-2xs text-[var(--warning-text)]">
-                          ↔ {row.matchedCompanyName}
+                          ↔ {row.matchedCompanyName.replace('(in same file)', `(${copy.sameFile})`)}
                         </div>
                       )}
                       {row.warnings.map((w, idx) => (
                         <div key={idx} className="text-2xs text-[var(--warning-text)] flex items-center gap-[var(--space-1)]">
                           <AlertCircle className="w-3 h-3 shrink-0" />
-                          <span>{w}</span>
+                          <span>{importIssueText(w, locale)}</span>
                         </div>
                       ))}
                       {row.errors.map((err, idx) => (
                         <div key={idx} className="text-2xs text-[var(--error-text)]">
-                          {err}
+                          {importIssueText(err, locale)}
                         </div>
                       ))}
                     </td>
@@ -834,7 +868,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                               : 'error'
                         }
                       >
-                        {row.category}
+                        {copy.category[row.category]}
                       </StatusText>
                     </td>
                     <td className="">
@@ -861,7 +895,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                           <option value="insert_new">{t('imports.actions.insert_new')}</option>
                         </Select>
                       ) : (
-                        <span className="text-[var(--muted-foreground)]">{row.resolution}</span>
+                        <span className="text-[var(--muted-foreground)]">{t(`imports.actions.${row.resolution}`)}</span>
                       )}
                     </td>
                   </tr>
@@ -948,14 +982,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                   <Button
                     variant="secondary"
                     size="sm"
-                    onClick={() => {
-                      setStep(1);
-                      setParsed(null);
-                      setAnalyzed([]);
-                      setLastBatch(null);
-                    }}
+                    onClick={startNewImport}
                   >
-                    {locale === 'ar' ? 'استيراد جديد' : 'New Import'}
+                    {copy.newImport}
                   </Button>
                 </div>
               </div>
@@ -987,6 +1016,15 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 </div>
               </div>
             </div>
+          ) : importError ? (
+            <div role="alert" className="space-y-[var(--space-3)]">
+              <h2 className="text-base font-semibold text-[var(--error-text)]">{copy.failedTitle}</h2>
+              <p className="text-sm">{importError}</p>
+              <p className="text-xs text-[var(--muted-foreground)]">{copy.failedBody}</p>
+              <Button variant="secondary" size="sm" onClick={startNewImport}>
+                {copy.newImport}
+              </Button>
+            </div>
           ) : null}
         </Card>
       )}
@@ -998,6 +1036,13 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
         </CardTitle>
         {loadingHistory ? (
           <LoadingState rows={3} />
+        ) : historyFailed ? (
+          <div role="alert" className="flex flex-wrap items-center gap-[var(--space-3)] text-xs">
+            <span className="text-[var(--error-text)]">{copy.historyFailed}</span>
+            <Button variant="secondary" size="sm" onClick={() => void loadMeta()}>
+              {copy.retry}
+            </Button>
+          </div>
         ) : history.length === 0 ? (
           <p className="text-xs text-[var(--muted-foreground)]">{t('common.noData')}</p>
         ) : (
@@ -1012,7 +1057,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                     {batch.fileName} · {batch.sourceType}
                   </div>
                   <div className="font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                    +{batch.createdCount} / ~{batch.updatedCount} / skip {batch.skippedCount} / err{' '}
+                    +{batch.createdCount} / ~{batch.updatedCount} / {copy.skipped} {batch.skippedCount} / {copy.errors}{' '}
                     {batch.errorCount} · {formatDateTime(batch.createdAt, locale, timezone)}
                   </div>
                 </div>
@@ -1023,12 +1068,14 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                         ? 'success'
                         : batch.status === 'undone'
                           ? 'warning'
-                          : 'neutral'
+                          : batch.status === 'failed'
+                            ? 'error'
+                            : 'neutral'
                     }
                   >
                     {t(`imports.statuses.${batch.status}`)}
                   </StatusText>
-                  {batch.status === 'completed' && (
+                  {canUndoBatch(batch) && (
                     <Button
                       variant="secondary"
                       size="sm"
@@ -1061,14 +1108,8 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
             </Button>
             <Button
               size="sm"
-              onClick={async () => {
-                if (!user || !tplName.trim()) return;
-                await saveMappingTemplate(user.uid, tplName.trim(), mapping);
-                setTemplates(await listMappingTemplates(user.uid));
-                setTplName('');
-                setSaveTplOpen(false);
-                showToast(locale === 'ar' ? 'تم حفظ القالب' : 'Template saved');
-              }}
+              loading={busy}
+              onClick={() => void handleSaveTemplate()}
             >
               {t('common.save')}
             </Button>

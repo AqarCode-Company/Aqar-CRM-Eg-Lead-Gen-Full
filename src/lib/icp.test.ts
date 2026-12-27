@@ -31,6 +31,14 @@ describe('the signals his data actually holds', () => {
     });
   });
 
+  it('reads the wording the import screen writes, with a grouped review count', () => {
+    expect(parseGoogleSignals('حالة الموقع: شغال\nGoogle: التقييم 4.6 (1,120 مراجعة)')).toEqual({
+      googleRating: 4.6,
+      reviewCount: 1120,
+    });
+    expect(parseGoogleSignals('Google: (35 مراجعة)')).toEqual({ googleRating: null, reviewCount: 35 });
+  });
+
   it('returns nothing rather than a guess when the notes have no rating', () => {
     expect(parseGoogleSignals('فندق صغير')).toEqual({ googleRating: null, reviewCount: null });
     expect(parseGoogleSignals(null)).toEqual({ googleRating: null, reviewCount: null });

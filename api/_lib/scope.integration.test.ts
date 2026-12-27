@@ -81,6 +81,82 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     }
   });
 
+  it('reads the pipeline and the contacts of the companies in the market and the place', async () => {
+    const { runBoard, runContactsPage } = await import('./db');
+    for (const name of ['c1', 'c2', 'c3']) {
+      await pool.query(
+        "insert into crm.opportunities (id, workspace_id, company_id, company_name, sector_id, title, stage_code) values ($1, $2, $3, $4, $5, $4, 'new')",
+        [id(`o-${name}`), ws, id(name), name, id('hotels')],
+      );
+      await pool.query(
+        'insert into crm.contacts (id, workspace_id, company_id, full_name) values ($1, $2, $3, $4)',
+        [id(`p-${name}`), ws, id(name), name],
+      );
+    }
+    const board = async (scope: object) => {
+      const { opportunities, companies } = (await runBoard(user, scope)).body as Record<string, { id: string }[]>;
+      const ids = (rows: { id: string }[]) => rows.map((row) => row.id.replace(`${ws}-`, '')).sort();
+      expect(ids(opportunities)).toEqual(ids(companies).map((name) => `o-${name}`));
+      return ids(companies);
+    };
+    const contacts = async (scope: object) => {
+      const { items, totalCount } = (await runContactsPage(user, scope)).body as {
+        items: { id: string }[];
+        totalCount: number;
+      };
+      expect(totalCount).toBe(items.length);
+      return items.map((row) => row.id.replace(`${ws}-p-`, '')).sort();
+    };
+    for (const list of [board, contacts]) {
+      expect(await list({})).toEqual(['c1', 'c2', 'c3']);
+      expect(await list({ market: id('hotels') })).toEqual(['c1', 'c3']);
+      expect(await list({ place: id('alex') })).toEqual(['c1', 'c3']);
+      expect(await list({ market: id('travel'), place: `${id('eg')}:south` })).toEqual(['c2']);
+      expect(await list({ place: `${other}-alex` })).toEqual([]);
+    }
+  });
+
+  it('reads the competitors that work in the place, or over an area that holds it', async () => {
+    const { runCompetitorsPage } = await import('./db');
+    for (const [name, countryCode, presence] of [
+      ['national', 'EG', { country_id: id('eg') }],
+      ['alex', 'EG', { country_id: id('eg'), governorate_id: id('alex') }],
+      ['mamoura', 'EG', { area_id: id('mamoura') }],
+      ['luxor', 'EG', { country_id: id('eg'), governorate_id: id('luxor') }],
+      ['unplaced', 'EG', null],
+      ['abroad', 'SA', null],
+    ] as const) {
+      await pool.query(
+        'insert into crm.competitors (id, workspace_id, display_name, normalized_name, country_code) values ($1, $2, $3, $3, $4)',
+        [id(name), ws, name, countryCode],
+      );
+      if (presence) {
+        const place: Record<string, string> = presence;
+        await pool.query(
+          `insert into crm.competitor_market_presence (id, workspace_id, competitor_id, country_id, governorate_id, area_id)
+           values ($1, $2, $1, $3, $4, $5)`,
+          [id(name), ws, place.country_id ?? null, place.governorate_id ?? null, place.area_id ?? null],
+        );
+      }
+    }
+    const competitors = async (place: string) => {
+      const { items, totalCount } = (await runCompetitorsPage(user, { filters: { place } })).body as {
+        items: { id: string }[];
+        totalCount: number;
+      };
+      expect(totalCount).toBe(items.length);
+      return items.map((row) => row.id.replace(`${ws}-`, '')).sort();
+    };
+    expect(await competitors('')).toEqual(['abroad', 'alex', 'luxor', 'mamoura', 'national', 'unplaced']);
+    // Where it works is unknown for "unplaced", so it is listed under its country and nowhere narrower.
+    expect(await competitors(id('eg'))).toEqual(['alex', 'luxor', 'mamoura', 'national', 'unplaced']);
+    expect(await competitors(id('alex'))).toEqual(['alex', 'mamoura', 'national']);
+    expect(await competitors(id('montaza'))).toEqual(['alex', 'mamoura', 'national']);
+    expect(await competitors(id('luxor'))).toEqual(['luxor', 'national']);
+    expect(await competitors(`${id('eg')}:north`)).toEqual(['alex', 'mamoura', 'national']);
+    expect(await competitors(`${other}-alex`)).toEqual([]);
+  });
+
   it('reads a business and a niche as every type under them', async () => {
     expect(await read({ market: id('proptech') })).toEqual(['c1', 'c3']);
     expect(await read({ market: id('stays') })).toEqual(['c1', 'c3']);

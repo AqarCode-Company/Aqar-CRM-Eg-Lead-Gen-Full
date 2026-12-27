@@ -65,6 +65,50 @@ export function projectScopeClauses(
 }
 
 /**
+ * The clause for competitors on `alias`: those that work inside the place, and those whose recorded
+ * presence holds it, so a competitor that covers the whole country is listed under each governorate.
+ * One with no recorded presence is listed under its own country and nowhere narrower.
+ *
+ * A competitor carries no market, only the free text of its segment, so the market is not read here.
+ */
+export function competitorScopeClauses(
+  scope: { place?: unknown },
+  alias: string,
+  add: (value: unknown) => string,
+): string[] {
+  const { id, direction } = parsePlace(scope.place);
+  if (!id) return [];
+  const place = add(id);
+  const country = 'coalesce(m.country_id, spot.country_id)';
+  // The narrowest region of a presence. Without one, the presence is the whole country.
+  const region = 'coalesce(m.area_id, m.city_id, m.governorate_id)';
+  const covers = direction
+    ? `${country} = ${place} and (${region} is null
+         or ${add(direction)} in (spot.direction, up.direction, top.direction))`
+    : `(${place} in (${country}, spot.id, up.id, top.id)
+         or (${region} is null and ${country} = picked.country_id)
+         or ${region} in (picked_up.id, picked_top.id))`;
+  return [
+    `(exists (
+        select 1 from crm.competitor_market_presence m
+          left join crm.regions spot on spot.workspace_id = $1 and spot.id = ${region}
+          left join crm.regions up on up.workspace_id = $1 and up.id = spot.parent_id
+          left join crm.regions top on top.workspace_id = $1 and top.id = up.parent_id
+          left join crm.regions picked on picked.workspace_id = $1 and picked.id = ${place}
+          left join crm.regions picked_up on picked_up.workspace_id = $1 and picked_up.id = picked.parent_id
+          left join crm.regions picked_top on picked_top.workspace_id = $1 and picked_top.id = picked_up.parent_id
+         where m.workspace_id = $1 and m.competitor_id = ${alias}.id and ${covers})
+      or (not exists (
+            select 1 from crm.competitor_market_presence m
+             where m.workspace_id = $1 and m.competitor_id = ${alias}.id)
+          and exists (
+            select 1 from crm.countries c
+             where c.workspace_id = $1 and c.id = ${place} and upper(c.code) = upper(${alias}.country_code)
+               and ${direction ? 'false' : 'true'})))`,
+  ];
+}
+
+/**
  * The clauses for a statement whose `$1` is the workspace and whose company columns are on `alias`.
  *
  * @param add appends one parameter and returns its placeholder

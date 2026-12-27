@@ -90,6 +90,8 @@ function mapContact(id: string, d: DocumentData): Contact {
 }
 
 export interface ContactsPageParams {
+  market: string;
+  place: string;
   page: number;
   pageSize: number;
   search: string;
@@ -259,13 +261,17 @@ export async function completeFollowUpAndScheduleNext(
   await batch.commit();
 }
 
-export async function fetchBoardData(ownerId: string, signal?: AbortSignal): Promise<BoardBundle> {
+export async function fetchBoardData(
+  ownerId: string,
+  scope: { market: string; place: string },
+  signal?: AbortSignal,
+): Promise<BoardBundle> {
   try {
     const response = await callApi<{
       opportunities: Array<{ id: string; data: DocumentData }>;
       companies: Array<{ id: string; data: DocumentData }>;
       counts: BoardBundle['counts'];
-    }>('board', {}, signal);
+    }>('board', scope, signal);
     return {
       opportunities: response.opportunities.map((doc) => mapOpportunity(doc.id, doc.data)),
       companies: response.companies.map((doc) => ({

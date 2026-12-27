@@ -48,6 +48,7 @@ import {
   Select,
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 
@@ -62,6 +63,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const scope = useScope();
 
   const [contacts, setContacts] = useState<Contact[]>([]);
   const [totalContacts, setTotalContacts] = useState(0);
@@ -101,6 +103,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
     setError(null);
     try {
       const result = await listContactsPage(user.uid, {
+        ...scope,
         page,
         pageSize,
         search,
@@ -132,7 +135,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       requestAbort.abort();
       requestGuard.invalidate();
     };
-  }, [user?.uid, refreshTick, page, pageSize, search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir]);
+  }, [user?.uid, refreshTick, scope, page, pageSize, search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir]);
 
   const filteredSorted = contacts;
   const totalPages = Math.max(1, Math.ceil(totalContacts / pageSize));
@@ -142,7 +145,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
   useEffect(() => {
     cursorByPage.current = new Map([[1, null]]);
     setPage(1);
-  }, [search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir, pageSize]);
+  }, [scope, search, langFilter, whatsappOnly, primaryOnly, sortBy, sortDir, pageSize]);
 
   const handleSort = (field: ContactSortField) => {
     if (sortBy === field) {
@@ -209,6 +212,7 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
       let hasMore = true;
       while (hasMore) {
         const result = await listContactsPage(user.uid, {
+          ...scope,
           page: exportPage,
           pageSize: 100,
           search,
@@ -352,6 +356,10 @@ export function ContactsView({ onSelectCompany, refreshTick }: ContactsViewProps
             activeFilterItems.length > 0 ? (
               <Button variant="secondary" size="sm" onClick={resetFilters}>
                 {t('common.resetFilters')}
+              </Button>
+            ) : scope.market || scope.place ? (
+              <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
+                {t('common.showEverywhere')}
               </Button>
             ) : undefined
           }

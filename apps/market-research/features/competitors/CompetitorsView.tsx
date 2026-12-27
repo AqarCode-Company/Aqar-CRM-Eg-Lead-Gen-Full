@@ -24,6 +24,7 @@ import {
   Textarea,
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
+import { setScope, useScope } from '@aqar/ui/shell/scope';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 
 /**
@@ -41,6 +42,8 @@ export function CompetitorsView({
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const scope = useScope();
+  const { place } = scope;
   const [rows, setRows] = useState<Competitor[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -69,7 +72,7 @@ export function CompetitorsView({
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void listCompetitorsPage(ownerUid, { search, status, competitorType, page, pageSize })
+    void listCompetitorsPage(ownerUid, { search, status, competitorType, place, page, pageSize })
       .then((result) => {
         if (!guard.isCurrent(requestId)) return;
         // A filter can leave the current page past the end: fall back to a page that exists
@@ -88,7 +91,7 @@ export function CompetitorsView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [ownerUid, search, status, competitorType, page, pageSize, refreshTick, reload, locale, guard]);
+  }, [ownerUid, search, status, competitorType, place, page, pageSize, refreshTick, reload, locale, guard]);
 
   const statusLabel = (value: CompetitorStatus): string =>
     value === 'active'
@@ -214,11 +217,15 @@ export function CompetitorsView({
           title={
             search || status !== 'all' || competitorType !== 'all'
               ? t('competitors.noMatchTitle')
+              : place
+                ? t('competitors.noneHereTitle')
               : t('competitors.emptyTitle')
           }
           description={
             search || status !== 'all' || competitorType !== 'all'
               ? t('competitors.noMatchBody')
+              : place
+                ? t('competitors.noneHereBody')
               : t('competitors.emptyDescription')
           }
           action={
@@ -233,6 +240,10 @@ export function CompetitorsView({
                 }}
               >
                 {t('common.resetFilters')}
+              </Button>
+            ) : place ? (
+              <Button variant="secondary" size="sm" onClick={() => setScope({ ...scope, place: '' })}>
+                {t('competitors.showEveryPlace')}
               </Button>
             ) : (
               <Button size="sm" onClick={() => setCreateOpen(true)}>

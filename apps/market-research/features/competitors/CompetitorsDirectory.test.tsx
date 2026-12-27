@@ -2,6 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 import { ToastProvider } from '@aqar/ui/toast';
+import { setScope } from '@aqar/ui/shell/scope';
 import type { Competitor } from './types';
 
 const listCompetitorsPage = vi.hoisted(() => vi.fn());
@@ -55,7 +56,22 @@ describe('migrated competitor directory', () => {
     listCompetitorsPage.mockReset();
   });
 
-  afterEach(cleanup);
+  afterEach(() => {
+    cleanup();
+    setScope({ market: '', place: '' });
+  });
+
+  it('reads the place chosen in the header, and offers the way out when nobody works there', async () => {
+    listCompetitorsPage.mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 25, hasMore: false });
+    setScope({ market: 'hotels', place: 'luxor' });
+    renderView();
+    fireEvent.click(await screen.findByRole('button', { name: 'عرض كل الأماكن' }));
+    expect(listCompetitorsPage).toHaveBeenLastCalledWith('ws-1', expect.objectContaining({ place: 'luxor' }));
+    await waitFor(() =>
+      expect(listCompetitorsPage).toHaveBeenLastCalledWith('ws-1', expect.objectContaining({ place: '' })),
+    );
+    expect(new URL(window.location.href).searchParams.get('market')).toBe('hotels');
+  });
 
   it('lists what the server returned', async () => {
     listCompetitorsPage.mockResolvedValue({

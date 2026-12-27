@@ -716,6 +716,8 @@ export interface CompetitorsPageParams {
   status?: CompetitorStatus | 'all';
   competitorType?: CompetitorType | 'all';
   city?: string;
+  /** A country, a region, or one direction of a country, as the header picks it. */
+  place?: string;
   page?: number;
   pageSize?: number;
 }
@@ -751,6 +753,7 @@ export async function listCompetitorsPage(
       status: params.status ?? 'all',
       competitorType: params.competitorType ?? 'all',
       city: params.city ?? '',
+      place: params.place ?? '',
     },
     page: params.page ?? 1,
     pageSize: params.pageSize ?? 25,

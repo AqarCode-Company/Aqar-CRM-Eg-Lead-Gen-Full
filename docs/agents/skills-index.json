@@ -271,12 +271,12 @@
       "english": {
         "path": ".agents/skills/devops-vercel/SKILL.md",
         "lines": 217,
-        "bytes": 21038
+        "bytes": 21094
       },
       "arabic": {
         "path": ".agents/skills/devops-vercel/SKILL.ar.md",
         "lines": 213,
-        "bytes": 24718
+        "bytes": 24799
       },
       "catalogued": true,
       "catalog_use": "CI/CD, PR automation/labels, releases/tags, Docker decision, supply chain, Vercel, observability and recovery"

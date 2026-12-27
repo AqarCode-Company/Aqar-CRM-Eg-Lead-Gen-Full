@@ -27,7 +27,6 @@ describe('the application URL map', () => {
   it('is seven https hosts in production, and no localhost anywhere', async () => {
     const { DEFAULT_APP_URLS } = await loadFor('production');
     for (const [app, url] of Object.entries(DEFAULT_APP_URLS)) {
-      if (app === 'legacy') continue;
       expect(url.startsWith('https://'), `${app} is ${url}`).toBe(true);
       expect(/localhost|127\.0\.0\.1/.test(url), `${app} resolves to ${url}`).toBe(false);
     }
@@ -42,7 +41,7 @@ describe('the application URL map', () => {
   it('carries every application, so a new one cannot ship without a destination', async () => {
     const { APP_HOSTS, DEFAULT_APP_URLS } = await loadFor('production');
     expect(Object.keys(APP_HOSTS).sort()).toEqual(
-      Object.keys(DEFAULT_APP_URLS).filter((app) => app !== 'legacy').sort(),
+      Object.keys(DEFAULT_APP_URLS).sort(),
     );
     for (const host of Object.values(APP_HOSTS)) expect(host.startsWith('https://')).toBe(true);
   });

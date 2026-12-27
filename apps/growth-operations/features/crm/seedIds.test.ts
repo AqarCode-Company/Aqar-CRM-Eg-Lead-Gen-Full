@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { seedDocumentId } from './seedService';
-import { qualifierForCountry } from './location';
+import { inferLocationHierarchy, qualifierForCountry } from './location';
+import type { Region } from './types';
 
 /**
  * Seed rows must be unique per workspace.
@@ -8,8 +9,8 @@ import { qualifierForCountry } from './location';
  * `crm.*` primary keys are `id` alone and `api/_lib/db.ts` refuses an insert whose id another
  * workspace owns (`WORKSPACE_CONFLICT`), so a shared constant id lets the first workspace to seed
  * take ownership of `sec_hotels` and stops every later workspace from finishing its bootstrap.
- * Before this change the seeder wrote the bare ids and the second workspace failed on the first
- * batch. These are the id shapes the six seeded collections use.
+ * `db/migrations/0039_tenant_seed_ids.sql` rewrote the rows seeded before this change into the
+ * `<workspace_id>_<seed_id>` shape, and the seeder writes that shape from here on.
  */
 const SEED_BASE_IDS = [
   'sec_hotels',
@@ -51,5 +52,72 @@ describe('location qualifier', () => {
     const qualify = qualifierForCountry('ctr_eg');
     expect(qualify('eg_gov_cairo')).toBe('eg_gov_cairo');
     expect(qualifierForCountry(null)('eg_gov_cairo')).toBe('eg_gov_cairo');
+    expect(qualifierForCountry(undefined)('eg_gov_cairo')).toBe('eg_gov_cairo');
+  });
+});
+
+/**
+ * The bug this guards: a seeded workspace holds qualified region rows, so inference that returns
+ * bare rule ids points at rows that do not exist there. The ids below are the ones the seeder
+ * writes for workspace `ws`, and the assertion is that inference lands on them.
+ */
+const QUALIFIED_REGIONS: [Region, Region] = [
+  {
+    id: 'ws_eg_gov_cairo',
+    ownerId: 'ws',
+    countryId: 'ws_ctr_eg',
+    parentId: null,
+    level: 'governorate',
+    nameAr: 'القاهرة',
+    nameEn: 'Cairo',
+    normalizedName: 'القاهرة',
+    isActive: true,
+    createdAt: null,
+    updatedAt: null,
+  },
+  {
+    id: 'ws_eg_city_abdeen',
+    ownerId: 'ws',
+    countryId: 'ws_ctr_eg',
+    parentId: 'ws_eg_gov_cairo',
+    level: 'city',
+    nameAr: 'عابدين',
+    nameEn: 'Abdeen',
+    normalizedName: 'عابدين',
+    isActive: true,
+    createdAt: null,
+    updatedAt: null,
+  },
+];
+
+describe('inference on a seeded workspace', () => {
+  it('returns ids that exist in the workspace, not the bare rule ids', () => {
+    const inferred = inferLocationHierarchy(
+      { countryId: 'ws_ctr_eg', regionLabel: 'عابدين', address: '٨ جواد حسني، عابدين' },
+      QUALIFIED_REGIONS,
+      qualifierForCountry('ws_ctr_eg'),
+    );
+
+    expect(inferred.governorateId).toBe('ws_eg_gov_cairo');
+    expect(inferred.cityId).toBe('ws_eg_city_abdeen');
+    const ids = new Set(QUALIFIED_REGIONS.map((r) => r.id));
+    expect(ids.has(inferred.governorateId as string)).toBe(true);
+    expect(ids.has(inferred.cityId as string)).toBe(true);
+  });
+
+  it('still resolves a workspace seeded before the migration, whose country id is bare', () => {
+    const bareRegions: Region[] = [
+      { ...QUALIFIED_REGIONS[0], id: 'eg_gov_cairo', countryId: 'ctr_eg' },
+      { ...QUALIFIED_REGIONS[1], id: 'eg_city_abdeen', countryId: 'ctr_eg', parentId: 'eg_gov_cairo' },
+    ];
+
+    const inferred = inferLocationHierarchy(
+      { countryId: 'ctr_eg', regionLabel: 'عابدين', address: null },
+      bareRegions,
+      qualifierForCountry('ctr_eg'),
+    );
+
+    expect(inferred.governorateId).toBe('eg_gov_cairo');
+    expect(inferred.cityId).toBe('eg_city_abdeen');
   });
 });

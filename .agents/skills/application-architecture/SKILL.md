@@ -20,8 +20,8 @@ Owns layering inside an application: which layer may import which, where a busin
 
 Read the tree; this is a snapshot, not a description of what exists.
 
-- One Vite SPA under `src/`, one Express entry `server.ts`, one Vercel adapter `api/db/[action].ts`, and shared handlers under `api/_lib/`. `apps/` and `packages/` exist now: seven Next.js apps under `apps/` and eleven shared packages under `packages/`, with `packages/ui`, `packages/design-tokens`, `packages/i18n`, `packages/contracts` and `packages/tenant-context` among them. The legacy SPA still serves the authenticated product, so both shapes are live and the rules below apply to each in its own tree.
-- The layers that already exist, from outside in: the browser (`src/features/*`, `src/services/*`), the transport adapters (`server.ts` mounts and `api/**`), the shared handlers (`api/_lib/*.ts`), and the data layer (`api/_lib/db.ts` over the `crm` schema).
+- Seven Next.js applications under `apps/`, one Express entry `server.ts`, one Vercel adapter `api/db/[action].ts`, and shared handlers under `api/_lib/`. The shared packages are under `packages/`, with `packages/ui`, `packages/design-tokens`, `packages/i18n`, `packages/contracts` and `packages/tenant-context` among them.
+- The layers that already exist, from outside in: the browser (`apps/*/features/*` over `packages/*`), the transport adapters (`server.ts` mounts and `api/**`), the shared handlers (`api/_lib/*.ts`), and the data layer (`api/_lib/db.ts` over the `crm` schema).
 - The adapter is already thin by design: `server.ts` mounts a route, `api/db/[action].ts` receives it, `api/_lib/apiHandlers.ts` dispatches, `api/_lib/db.ts` authorizes and executes. The rule that keeps it thin is already written in `backend-api`: an adapter may not make a second authorization decision.
 - There is no service layer between handlers and SQL, and there is no repository abstraction over `db.ts`. That is a deliberate shape, not a gap: the constrained generic path is the abstraction.
 
@@ -35,7 +35,7 @@ Read the tree; this is a snapshot, not a description of what exists.
 
 ## Engineering principles
 
-- **The dependency rule.** An inner layer does not know about an outer one. `api/_lib` does not import from `src/`; a handler does not know which adapter called it; a component does not import server code.
+- **The dependency rule.** An inner layer does not know about an outer one. `api/_lib` does not import from `apps/`; a handler does not know which adapter called it; a component does not import server code.
 - **Adapters translate; they do not decide.** An adapter parses the transport, forwards the token, and shapes the response. It does not authorize, scope a query, or apply a business rule.
 - **One place decides authorization.** Today that is `authenticateRequest` plus the tenant predicates in `api/_lib/db.ts`. A second decision point is a defect even when it agrees.
 - **Business rules live where they can be enforced.** If a rule must hold for every caller, it belongs in the handler or the database, not in a component and not in a shared utility that both sides call for convenience.
@@ -48,7 +48,7 @@ Read the tree; this is a snapshot, not a description of what exists.
 |---|---|
 | Transport parsing, status shaping, token forwarding | The adapter (`api/**`, `server.ts` mounts) |
 | Authorization, validation, business rules, SQL | `api/_lib` handlers |
-| UI state, presentation, form validation for UX | `src/features/<feature>` |
+| UI state, presentation, form validation for UX | `apps/<app>/features/<feature>` |
 | A rule both sides need to agree on | The server owns it; the client mirrors it for UX and never as the check |
 | A type crossing the boundary | `typescript-engineering` decides the placement |
 
@@ -64,15 +64,15 @@ Read the tree; this is a snapshot, not a description of what exists.
 
 Two checks, covering two different edges.
 
-**The workspace edge is scripted.** `pnpm run check:boundaries` (`scripts/check-package-boundaries.mjs`) scans `apps/` and `packages/` and fails on an app importing another app, a package importing an app, an import of a package the importer does not declare in its own `package.json`, an import into another package's internals instead of its declared exports, and a relative import that escapes into another workspace package. It does not scan the legacy root application, which is not in the workspace graph yet - so a green run says nothing about `src/`.
+**The workspace edge is scripted.** `pnpm run check:boundaries` (`scripts/check-package-boundaries.mjs`) scans `apps/` and `packages/` and fails on an app importing another app, a package importing an app, an import of a package the importer does not declare in its own `package.json`, an import into another package's internals instead of its declared exports, and a relative import that escapes into another workspace package. It does not scan `api/`, `server.ts` or `worker/`.
 
-**The layer edge is an assertion you run.** No script covers `src/` against `api/`, so the check is a grep with a known answer:
+**The layer edge is an assertion you run.** No script covers `apps/` against `api/`, so the check is a grep with a known answer:
 
 ```bash
-grep -rn "from '\.\./\.\./src\|from '@/" api/ server.ts
+grep -rnE "from '(\.\./)+apps/|from '@/" api/ server.ts worker/
 ```
 
-A pass is an empty list: the website pricing types the API used to take from `src/` live in `packages/contracts/src/website-pricing.ts`, which `api/` imports by relative path. Any hit is a finding, and a hit that reaches a component, a hook or a service module is a defect whatever else it does. Run it before and after a change that moves code across that edge, and quote the output rather than saying the direction is intact.
+A pass is an empty list: the website pricing types both sides use live in `packages/contracts/src/website-pricing.ts`, which `api/` imports by relative path. Any hit is a finding, and a hit that reaches a component, a hook or a service module is a defect whatever else it does. Run it before and after a change that moves code across that edge, and quote the output rather than saying the direction is intact.
 
 ## The modular-monolith exit criteria
 
@@ -82,7 +82,7 @@ A piece of the product earns its own app only when **all** of these hold. If one
 2. **Settled ownership.** One writer per aggregate, named, with the owner documented in the domain ownership matrix.
 3. **Expressible authorization.** Its access rules fit the existing model - workspace identity from the verified token plus record-level checks. Needing a new RBAC model blocks extraction, it does not justify one.
 4. **A real ownership boundary.** It can be built and tested as an ownership slice with shared packages and the central API, without importing another app's source or depending on another ownership directory being deployed. A new app also means a new Vercel project (D-017), which spends the shared daily deployment limit and adds one more sign-in.
-5. **A parity record.** Every route it takes has a written parity record: nested states, API actions, authorization outcome, error and empty states, accessibility, locale and metadata. Until that exists, both surfaces run and the old one keeps working.
+5. **A parity record.** Every route it takes has a written parity record: nested states, API actions, authorization outcome, error and empty states, accessibility, locale and metadata. Until that exists, the application that serves the route today keeps it.
 6. **No new table before the domain gate.** Extraction is not a reason to add schema; the ownership, lifecycle, authorization and migration review comes first.
 7. **Contracts, not tables.** Its cross-boundary reads go through published contracts and its writes go through the owning domain's command.
 

@@ -9,11 +9,11 @@ These rules apply to every change, by a person or an agent. The tree wins over a
 3. For persistence, the files in `db/migrations/` and the [integrity map](docs/database/relational-ownership-and-integrity-map.md). For access, the [authorization matrix](docs/security/action-level-authorization-matrix.md).
 4. [docs/roadmap/universal-platform-evolution-plan.md](docs/roadmap/universal-platform-evolution-plan.md) is a proposal, never current behaviour.
 
-## Two front ends exist at once
+## What exists
 
-- **Current:** seven Next.js App Router applications in `apps/`, over shared `packages/`, `api/_lib`, `server.ts` and PostgreSQL. New work goes here.
-- **Legacy:** the Vite application in `src/`. It is still what a rollback returns to and what the root build produces. It gets fixes only, and is removed in the order given in the [reconciliation](docs/architecture/migration/reconciliation.md).
-- **Deployment:** one Vercel project per application (D-017). [Deployment overview](docs/deployment/overview.md) describes it.
+- **Front end:** seven Next.js App Router applications in `apps/`, over shared `packages/`. There is no other client; the Vite application they replaced was removed on 2026-12-27 (D-018).
+- **Back end:** the handlers in `api/_lib`, served by the Vercel functions in `api/`, by `server.ts` for local work, and by `worker/` on Cloudflare, over one PostgreSQL schema.
+- **Deployment:** one Vercel project per application, and one for the API (D-017). [Deployment overview](docs/deployment/overview.md) describes it.
 
 Never describe a proposed app, package or command as implemented. `workspace-architecture` owns the detail.
 

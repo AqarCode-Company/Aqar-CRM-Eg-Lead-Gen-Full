@@ -7,14 +7,14 @@ The motion system is being delivered in controlled phases. This document disting
 ## Repository audit — confirmed source evidence
 
 - `package.json` already includes `motion@^15.0.3`; use `motion/react`. No second animation library is needed.
-- `src/lib/motion.ts` is the existing shared motion foundation. It already defines easing, durations, entrance variants, lane transitions, hover shadow variants, and `useMotionPrefs()` (reduced-motion plus fine-pointer hover capability). Extend this module rather than creating a parallel token/preset system.
-- `src/components/ui/Primitives.tsx` already imports Motion and the shared `DURATION`/`EASE_OUT` tokens; it also uses `useReducedMotion`.
-- `src/components/ui/Tooltip.tsx` already uses `AnimatePresence`, Motion, shared timing, and reduced-motion-aware tooltip entrance/exit.
-- `Dialog` in `src/components/ui/Primitives.tsx` now uses `AnimatePresence` for a restrained overlay/panel exit. Its focus trap and body scroll lock remain active until the exit completes, then focus is restored by the existing `useFocusTrap` contract.
+- `packages/ui/src/motion.ts` is the existing shared motion foundation. It already defines easing, durations, entrance variants, lane transitions, hover shadow variants, and `useMotionPrefs()` (reduced-motion plus fine-pointer hover capability). Extend this module rather than creating a parallel token/preset system.
+- `packages/ui/src/Primitives.tsx` already imports Motion and the shared `DURATION`/`EASE_OUT` tokens; it also uses `useReducedMotion`.
+- `packages/ui/src/Tooltip.tsx` already uses `AnimatePresence`, Motion, shared timing, and reduced-motion-aware tooltip entrance/exit.
+- `Dialog` in `packages/ui/src/Primitives.tsx` now uses `AnimatePresence` for a restrained overlay/panel exit. Its focus trap and body scroll lock remain active until the exit completes, then focus is restored by the existing `useFocusTrap` contract.
 - Shared `DropdownMenuContent` and custom `Select` portals now animate entry/exit using the existing `DURATION.ui`/`EASE_OUT` tokens. Both preserve their `menu`/`listbox` semantics, existing keyboard handlers and RTL-aware positioning; entrance motion is enabled only after the reduced-motion preference resolves to `false`.
-- `src/components/layout/AppShell.tsx` already has responsive navigation, Escape handling for the mobile menu, focus trapping, CSS transition feedback on navigation, and a route-close behavior. Any animation integration must preserve these behaviors.
-- `src/features/opportunities/KanbanBoard.tsx` already uses the canonical `useMotionPrefs()`, shared entrance/lane/shadow variants, hover/tap feedback, and lane-collapse animation. `OpportunitiesView` persists stage changes through `transitionOpportunityStage`; preserve server-confirmed state and do not add a second drag animation layer.
-- `src/App.tsx` lazy-loads route screens and synchronizes navigation with browser history/popstate. It now wraps both public and authenticated application trees in `MotionConfig reducedMotion="user"`; do not replace route loading/history behavior with an app-wide animation remount.
+- `packages/ui/src/shell/AppShell.tsx` already has responsive navigation, Escape handling for the mobile menu, focus trapping, CSS transition feedback on navigation, and a route-close behavior. Any animation integration must preserve these behaviors.
+- `apps/crm-sales/features/opportunities/KanbanBoard.tsx` already uses the canonical `useMotionPrefs()`, shared entrance/lane/shadow variants, hover/tap feedback, and lane-collapse animation. `OpportunitiesView` persists stage changes through `transitionOpportunityStage`; preserve server-confirmed state and do not add a second drag animation layer.
+- Each application's `app/providers.tsx` sets the reduced-motion preference for its tree; do not replace the router's loading behavior with an app-wide animation remount.
 - Dashboard metrics load asynchronously and include financial/business values. KPI values remain exact and are not count-up animated. The lazy-loaded `RevenueBreakdownChart` now animates its four Recharts bars for 500ms only on the first presentation of non-empty real data; it disables that animation when reduced motion is requested and does not replay when switching between stage/sector views.
 - `ToastContext` currently renders a live region with dismissible toast items; animate presence without delaying announcements or making the live region noisy.
 - Existing open PRs affect layout, UI primitives, tables, company/competitor views, accessibility and SEO. This branch is based on `main`; do not blindly merge or rebase unrelated PRs.
@@ -30,7 +30,7 @@ The motion system is being delivered in controlled phases. This document disting
 
 ## Shared tokens and existing presets
 
-The canonical source is `src/lib/motion.ts`. Current values include:
+The canonical source is `packages/ui/src/motion.ts`. Current values include:
 
 | Existing token | Duration |
 | --- | ---: |
@@ -71,7 +71,7 @@ This is an intentional coverage decision, not a claim that every feature needs a
 
 ## Accessibility and reduced motion
 
-- `src/App.tsx` configures Motion with `reducedMotion="user"`, honoring the user's OS preference for Motion components.
+- Each application configures Motion with `reducedMotion="user"`, honoring the user's OS preference for Motion components.
 - Shared motion hooks, dialogs and toasts fail closed while `useReducedMotion()` is unresolved: decorative translation/scale remains disabled until the browser explicitly resolves that full motion is allowed. Dropdowns and Select already use the same readiness rule.
 - Components using custom movement should also use `useMotionPrefs()` or Motion's `useReducedMotion()` when they need to alter variants explicitly.
 - Reduced motion removes decorative translation/scaling and looping movement while preserving functionality and clear state feedback. Shared skeleton placeholders and button loading spinners use Tailwind's `motion-safe` variants, and the shared progress fill disables its transition under `motion-reduce`; loading state remains visible without decorative motion.
@@ -91,7 +91,7 @@ This is an intentional coverage decision, not a claim that every feature needs a
 - Prefer transform/opacity over layout-affecting properties.
 - Avoid layout thrashing, excessive simultaneous animations, unnecessary wrappers/re-renders, and heavy initial-bundle imports.
 - Preserve lazy-loaded route chunks.
-- Keep motion presets centralized in `src/lib/motion.ts`; do not duplicate durations/easing in feature CSS or a second token module.
+- Keep motion presets centralized in `packages/ui/src/motion.ts`; do not duplicate durations/easing in feature CSS or a second token module.
 - Do not alter business logic, API contracts, authentication, database contracts, or route semantics to add animation.
 - Add interaction tests or accessibility checks when changing dialogs, navigation, or keyboard-driven workflows.
 - Report checks that could not run with the exact blocker. Never claim unexecuted checks passed.

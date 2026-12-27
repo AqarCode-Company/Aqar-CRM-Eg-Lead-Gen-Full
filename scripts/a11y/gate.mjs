@@ -3,8 +3,8 @@
  *
  * A gate that reports everything and fails nothing is not a gate - the audit went green while
  * carrying serious violations on public pages, and nobody reads an artifact on a green run.
- * A gate that fails on everything is also not a gate: the legacy app carries unnamed controls and
- * undersized targets that would keep it red for weeks, and the job would be switched off.
+ * A gate that fails on everything is also not a gate: advisory findings would keep it red for weeks,
+ * and the job would be switched off.
  *
  * So the line is drawn at axe's own severity, and only there:
  *
@@ -36,21 +36,10 @@ export function readAppsOnDisk(root = process.cwd()) {
 }
 
 /**
- * The audited routes. `appsSkipped` is deliberately absent: a skipped app is not evidence.
- *
- * The sign-in screen is in here on purpose. It is audited signed out, before a session exists, and
- * `summarize()` in the audit has always counted it; leaving it out of the gate meant a serious
- * finding on the one screen every user has to pass through was reported and could never fail the
- * job.
+ * The audited routes, the sign-in screens included. `appsSkipped` is deliberately absent: a skipped
+ * app is not evidence.
  */
-function auditedRoutes(record) {
-  return [
-    ...(record.publicRoutes ?? []),
-    ...(record.routes ?? []),
-    ...(record.apps ?? []),
-    ...(record.login ? [{ name: 'Login', path: '/', ...record.login }] : []),
-  ];
-}
+const auditedRoutes = (record) => record.apps ?? [];
 
 /**
  * Parse A11Y_APP_EXCLUDE into app names with the reason each one is excluded.
@@ -96,16 +85,16 @@ export function spacingFindings(record) {
     return [{ where: 'the record', region: 'spacing', property: 'measurement', value: null, message: 'no spacing measurements in the record: the audit did not run the spacing pass' }];
   }
   const pages = [
-    { where: 'the sign-in screen', page: spacing.auth },
-    { where: 'the legacy app', page: spacing.legacy },
-    ...(spacing.apps ?? []).map((entry) => ({ where: `${entry.app} ${entry.path}`, page: entry })),
+    ...[...(spacing.auth ?? []), ...(spacing.apps ?? [])].map((entry) => ({ where: `${entry.app} ${entry.path}`, page: entry })),
   ];
   const findings = [];
+  if (pages.length === 0) {
+    return [{ where: 'the record', region: 'spacing', property: 'measurement', value: null, message: 'the spacing pass measured no screen' }];
+  }
   // A region marked optional may be absent from a page, but a run that never found it anywhere is
   // a selector that matches nothing, which is the failure this check exists to avoid.
   const optionalSeen = new Set();
   for (const { where, page } of pages) {
-    if (!page) continue;
     for (const region of page.missing ?? []) {
       findings.push({ where, region, property: 'present', value: null, message: 'not found on the page, so nothing was measured for it' });
     }
@@ -149,6 +138,7 @@ export function gateFindings(record) {
         rule: violation.id,
         impact: violation.impact,
         nodes: (violation.nodes ?? []).length,
+        where: (violation.nodes ?? []).map((node) => `${node.target ?? 'unknown element'}: ${String(node.summary ?? '').replace(/\s+/g, ' ')}`),
         help: violation.help ?? '',
       });
     }
@@ -161,6 +151,8 @@ export function formatGateFailure(findings) {
   const lines = [`a11y gate: ${findings.length} serious or critical axe finding(s)`];
   for (const finding of findings) {
     lines.push(`  ${finding.impact}: ${finding.rule} on "${finding.route}" (${finding.path}) - ${finding.nodes} node(s)`);
+    // The element and its measured values: a finding that shows once in ten runs cannot be found without them.
+    for (const where of finding.where ?? []) lines.push(`    ${where}`);
   }
   lines.push('moderate and minor findings, unnamed controls and small targets stay in the artifact and do not fail the job.');
   return lines.join('\n');
@@ -175,8 +167,6 @@ export function formatGateFailure(findings) {
  *
  * The rules, in order:
  *
- *   * No app has been extracted (`apps/` is empty or absent): the legacy routes are the coverage,
- *     and the run says so in one line. This is not a pass by omission, it is the current tree.
  *   * An app exists and was audited: counted.
  *   * An app exists and is listed in A11Y_APP_EXCLUDE: an explicit exclusion. It is named in the
  *     output and does not fail the run - an exclusion nobody can see is how a gate rots.
@@ -185,7 +175,7 @@ export function formatGateFailure(findings) {
  *   * Apps exist and none was audited at all: the run fails, even when every one of them is
  *     excluded. An exclusion list that covers the whole tree reads like a clean run and proves
  *     nothing, so it is a failure that names the list rather than a pass by omission.
- *   * Nothing was audited at all - no legacy route, no app: the run fails. An empty result is a
+ *   * Nothing was audited at all: the run fails. An empty result is a
  *     broken run, not a clean one.
  */
 /**
@@ -220,17 +210,8 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   /** @type {{ app: string, reason: string }[]} */
   const exclusions = [];
 
-  const legacy = (record.publicRoutes ?? []).length + (record.routes ?? []).length;
-  if (legacy === 0 && audited.length === 0) {
-    failures.push({
-      app: '*',
-      reason: 'no route was audited: the record has no legacy route and no app route, which is a broken run, not a clean one',
-    });
-    return { failures, exclusions, legacy, audited, auditedDetail };
-  }
-
-  if (appsOnDisk.length === 0) {
-    return { failures, exclusions, legacy, audited, auditedDetail };
+  if (audited.length === 0 && appsOnDisk.length === 0) {
+    failures.push({ app: '*', reason: 'no route was audited, which is a broken run, not a clean one' });
   }
 
   for (const name of appsOnDisk) {
@@ -244,8 +225,8 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
   }
 
   // A run that opens no app is the hole this gate exists to close. An exclusion list that names
-  // every app on disk reads exactly like a clean run: the legacy routes pass, each app is
-  // "explicitly excluded", and nothing on the migrated journeys was ever rendered. So when apps
+  // every app on disk reads exactly like a clean run: each app is "explicitly excluded" and nothing was ever
+  // rendered. So when apps
   // exist on disk and none was audited, the run fails, whether they were excluded or simply not
   // opened. An exclusion stays allowed; covering the whole tree with them does not.
   if (audited.length === 0 && failures.length === 0) {
@@ -257,20 +238,20 @@ export function gateCoverage({ record, appsOnDisk = [], excluded = [] }) {
     });
   }
 
-  return { failures, exclusions, legacy, audited, auditedDetail };
+  return { failures, exclusions, audited, auditedDetail };
 }
 
 /**
  * The coverage text: what was covered, what was excluded on purpose, and what failed.
  *
- * @param {{ failures: { app: string, reason: string }[], exclusions: { app: string, reason: string }[], legacy: number, audited: string[] }} coverage
+ * @param {{ failures: { app: string, reason: string }[], exclusions: { app: string, reason: string }[], audited: string[] }} coverage
  * @param {{ appsOnDisk?: string[] }} [options]
  */
-export function formatCoverage({ failures, exclusions, legacy, audited, auditedDetail = [] }, { appsOnDisk = [] } = {}) {
+export function formatCoverage({ failures, exclusions, audited, auditedDetail = [] }, { appsOnDisk = [] } = {}) {
   const lines = [];
   lines.push(
-    `a11y coverage: ${legacy} legacy route(s), ${audited.length} app route(s) across ${new Set(audited).size} app(s)` +
-      (appsOnDisk.length ? ` of ${appsOnDisk.length} app(s) on disk` : '; no app has been extracted'),
+    `a11y coverage: ${audited.length} route(s) across ${new Set(audited).size} app(s)` +
+      (appsOnDisk.length ? ` of ${appsOnDisk.length} on disk` : ''),
   );
   for (const item of auditedDetail) {
     const signedOut = item.signedOut.length ? `signed-out ${item.signedOut.join(', ')}` : '';

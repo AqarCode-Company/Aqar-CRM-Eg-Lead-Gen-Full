@@ -46,7 +46,7 @@ Design independent, composable workflows with explicit triggers, concurrency, ti
 1. PR validation: frozen lockfile install; client/server type checks; lint/style; unit/contract tests; PostgreSQL migration and tenant-boundary integration tests; production build; API contract and generated-artifact drift checks.
 2. Extended quality: E2E journey, accessibility, performance budgets, dependency/security scans and scheduled deep checks. Keep expensive suites scheduled or manually dispatchable only when that is justified; do not silently remove critical PR gates.
 3. Main integration: re-run required gates on the exact merge commit; publish build/test evidence and preserve useful failure artifacts without secrets.
-4. Preview/production: use Vercel Git integration unless evidence supports a CI-driven deploy. Never duplicate deployments accidentally. Separate preview from production, protect production with GitHub Environment approvals where appropriate, and deploy only verified commits. The topology itself is fixed by the deployment-topology section below: one project per application and one for the API, production from `main` only, branch previews off.
+4. Preview/production: `deploy-changed-apps.yml` is the CI-driven deploy, and D-020 records the evidence for it. Never duplicate deployments accidentally. Separate preview from production, protect production with GitHub Environment approvals where appropriate, and deploy only verified commits. The topology itself is fixed by the deployment-topology section below: one project per application and one for the API, production from `main` only, branch previews off.
 5. Post-deploy: smoke/health checks, key CRM/API journey checks, migration status, error monitoring and rollback instructions.
 
 Do not weaken an existing green gate to make CI pass. Detect skipped database suites, missing test reports, stale generated files and false-green jobs explicitly.
@@ -128,17 +128,17 @@ Docker is conditional, not a checkbox:
 
 **The rule:** each application under `apps/` has its own Vercel project, and `aqar-api` serves `api/` from the repository root. The settings, the quota numbers, the environment classification and the reasons live in [Deployment Overview](../../../docs/deployment/overview.md); this section is only what a change has to respect.
 
-- **Each project reads the `vercel.json` in its own Root Directory.** A rule meant for all of them, such as `git.deploymentEnabled` (`{"**": false, "main": true}`), is written in all eight files. `crons` and `schedules` belong to `aqar-api`, in the root file.
+- **Each project reads the `vercel.json` in its own Root Directory.** A rule meant for all of them, such as `git.deploymentEnabled` (`{"**": false, "main": false}`), is written in all eight files. `crons` and `schedules` belong to `aqar-api`, in the root file.
 - **Applications hold public configuration only.** Server credentials are set on `aqar-api` and nowhere else. Only `NEXT_PUBLIC_*` reaches the browser, and `ASSISTANT_ENCRYPTION_KEY` stays stable because it seals the stored provider keys.
 - **A new application is four changes together:** the Vercel project, its row in `packages/ui/src/shell/apps.ts`, its host in `CORS_ALLOWED_ORIGINS`, and its host as an authorized Firebase domain. Miss the third and it deploys but cannot read one row.
 - **The session does not cross origins.** A person signs in once per application. Never pass a token in a link to avoid it.
-- **All projects share the daily limit** (100 on Hobby), and a push to `main` can spend eight. Branch previews stay off. An Ignored Build Step does not save quota.
+- **All projects share the daily limit** (100 on Hobby), and a change to `packages/` or the lockfile spends eight. Branch previews stay off. An Ignored Build Step does not save quota, because a cancelled deployment counts. `scripts/deploy-changed.mjs` decides what a merge deploys (D-020): a new source the API or an application is built from has to be in its list, and what to do when it cannot deploy is in the overview under Quota discipline.
 - **A green merge is not a deployment.** Vercel can refuse the build and keep serving the old commit. Prove it with `node scripts/smoke-deployed.mjs --commit=<sha>`.
 - **Roll an application and the API back to the same commit.** They are separate projects, and an older API may not know an action a newer application calls.
 
-**The legacy client.** `src/` still serves people until the owner sets a date. Nothing is removed first; the steps are in the [cutover plan](../../../docs/migration/cutover-plan.md).
+**Old addresses.** The Vite client was removed on 2026-12-27 (D-018). `aqar-crm-pink.vercel.app` is the API project; the root `vercel.json` redirects the old page addresses, and `tests/old-addresses.test.ts` holds the list.
 
-**The split of responsibility.** CI is the gate and already builds everything: install, type checks, the migration replay, the database suites, and the production build. Vercel builds and deploys. No CI step deploys what Vercel is about to build.
+**The split of responsibility.** CI is the gate and already builds everything: install, type checks, the migration replay, the database suites, and the production build. Vercel builds and serves. `deploy-changed-apps.yml` asks for a deployment only when that project's Git integration is off for `main`, so nothing is deployed twice.
 
 **One trap worth writing down.** A squash-merged branch head is never an ancestor of `main`, so `git branch --contains`, an "is this branch merged" check, and a search for the commit message under its original SHA all report "not merged" about work that is on `main`. Read the pull request's `merge_commit_sha` instead.
 

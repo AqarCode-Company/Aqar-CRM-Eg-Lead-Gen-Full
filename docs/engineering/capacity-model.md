@@ -21,7 +21,7 @@ currently "the model exists and its inputs are named", not "the product holds N 
 | Request duration, dashboard | `D` | to measure | `crm_api_duration_seconds{action="dashboard"}` after a load run | - |
 | Request duration, competitor search | `D` | to measure | same, `action="competitors-page"` | - |
 | Request duration, quote reads | `D` | to measure | same, `action="website-pricing-admin"` | - |
-| Requests per user per session | `r` | 1 dashboard, 2 searches | the journeys in `loadtest/journeys/` | 2026-12-22 |
+| Requests per user per session | `r` | 1 dashboard, 2 searches | the journeys in `tests/load/journeys/` | 2026-12-22 |
 | Think time between actions | `t` | 20 s | an assumption about how a person uses a CRM, stated so it can be argued with | 2026-12-22 |
 | Database connections available | `C` | ~100 at 0.25 CU | Neon `default_pool_size`, 90% of `max_connections` (112), less the superuser reserve | 2026-12-22 |
 | Instances | `I` | to measure | the platform's own scaling; 1 is the floor for the arithmetic | - |
@@ -88,7 +88,7 @@ A run fills it, not an argument:
 ```bash
 scripts/rig-up.sh
 . /tmp/rig.env
-loadtest/run.sh dashboard-read load
+tests/load/run.sh dashboard-read load
 ```
 
 Then copy the run's p95 into `D`, record the run's path next to the row, and redo the five steps.

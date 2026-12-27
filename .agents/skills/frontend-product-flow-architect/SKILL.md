@@ -22,20 +22,11 @@ Use this skill when planning or changing frontend navigation, page responsibilit
 ## Required investigation
 
 Read the current route/service map, domain ownership matrix, workflow catalogue, current-state assessment, roadmap, implementation backlog, and relevant feature code before proposing a new screen. Start with:
-- [Frontend-to-Backend Dependency Map](../../../docs/architecture/frontend-to-backend-dependency-map.md)
 - [Domain Ownership Matrix](../../../docs/architecture/domain-ownership-matrix.md)
 - [Workflow Catalogue](../../../docs/architecture/workflows-catalog-and-diagrams.md)
 - [Architecture Overview](../../../docs/architecture/overview.md)
 - [Universal Platform Plan](../../../docs/roadmap/universal-platform-evolution-plan.md)
 - [Execution Backlog](../../../docs/architecture/execution-backlog.md)
-- [Frontend Business-Journey Baseline](../../../docs/architecture/frontend-business-journey-baseline.md)
-- [Frontend Business Journey Map](../../../docs/architecture/frontend-business-journey-map.md)
-- [Frontend Screen Responsibility Matrix](../../../docs/architecture/frontend-screen-responsibility-matrix.md)
-- [Frontend Navigation Architecture](../../../docs/architecture/frontend-navigation-architecture.md)
-- [UI Presentation Decision Matrix](../../../docs/architecture/ui-presentation-decision-matrix.md)
-- [Screen Consolidation Register](../../../docs/architecture/frontend-screen-consolidation-register.md)
-- [Frontend Component Reuse Inventory](../../../docs/architecture/frontend-component-reuse-inventory.md)
-- [Frontend Interaction and State Matrix](../../../docs/architecture/frontend-interaction-state-matrix.md)
 
 Refresh the route and service inventory from the tree rather than from the documents alone, and record the branch and commit you inspected. A document that describes a route the tree no longer has is a finding, not a source.
 
@@ -59,7 +50,7 @@ Treat these as established repository boundaries:
 - Before changing a route, inspect direct links, deep links, history behavior, navigation, feature callers and tests. Preserve compatibility when needed.
 - Do not remove functionality or merge unrelated business concepts to reduce page count.
 - Keep server state, page state, drawer/modal state, and global state from becoming competing sources of truth.
-- Preserve React/Vite conventions, the current design system, accessibility, responsive behavior, Arabic RTL and English LTR.
+- Preserve the App Router conventions, the current design system, accessibility, responsive behavior, Arabic RTL and English LTR.
 - Keep business/domain types in their owning feature and component props colocated, following the domain-modeling and react-best-practices skills.
 - UI work does not authorize schema, permission, production-data, or external-system changes.
 
@@ -128,10 +119,10 @@ The seven-app split (#200) is an ownership boundary, not a page count. Apply the
 
 - **One app per route.** Every route and nested state belongs to exactly one app. The route-to-app map is #201's artifact; this skill governs that no route is claimed twice and no route is left unclaimed. Use `workspace-architecture` for the placement decision itself.
 - **A journey that crosses apps is a handoff, not a merge.** Idea → Research → Solution → Proposal → Opportunity → Delivery crosses several apps. Each crossing names its destination, carries only the identifier and intent, and returns the user where they left. Do not merge two apps to avoid a handoff, and do not duplicate a screen in both to keep the user "inside" one app.
-- **Public URLs survive the split.** `/privacy-policy`, `/terms`, `/data-deletion` and `/data-deletion/confirmed` are rewritten in `vercel.json` and registered in `src/App.tsx` today; a move either keeps each path on its owner app or ships a redirect from the old host and path. A deep link a user already published is a contract.
+- **Public URLs survive the split.** `/privacy-policy`, `/terms`, `/data-deletion` and `/data-deletion/confirmed` are served by `apps/crm-sales`; a move either keeps each path on its owner app or ships a redirect from the old host and path. A deep link a user already published is a contract.
 - **Cross-app links are validated.** A return URL is checked against an allow-list of app hosts. Never carry a token, a session or a workspace identifier in the query string to make the handoff work.
 - **One navigation model per app, plus a switcher.** Each app owns the navigation of its own journey and exposes the same way back to the others. Duplicating the full global navigation inside every app makes six sources of truth for one menu.
-- **Parity precedes removal.** A screen is removed from the legacy app only after its parity record exists: route and nested states, API actions called, authorization, error and empty states, accessibility, localization and E2E coverage. Until then both exist, and the old route keeps working.
+- **Parity precedes removal.** A screen moves from one application to another only after its parity record exists: route and nested states, API actions called, authorization, error and empty states, accessibility, localization and E2E coverage. Until then the old route keeps working, and afterwards it redirects.
 - **A per-app journey is not a redesign.** Moving a screen is not permission to change its information architecture. If a journey genuinely needs reshaping, that is a separate, approved change with its own evidence.
 
 ### The route inventory, from the tree
@@ -140,14 +131,13 @@ Refresh the inventory before reading any document that describes it, and record 
 
 ```bash
 git log -1 --format='%h %cs'                                                 # the ref the inventory was taken at
-sed -n '/export type NavRoute =/,/;/p' src/components/layout/AppShell.tsx     # the legacy app's routes
-sed -n '/const ROUTE_PATHS/,/};/p' src/App.tsx                               # route -> path
 rg --files apps -g page.tsx | sort                                          # the seven apps' routes
+sed -n '/export const SERVED/,/^};/p' packages/ui/src/shell/nav.ts              # which application serves each navigation route
 rg -n "shellNavigation" packages/ui/src                                      # the shared navigation table
-jq -r '.rewrites[].source' vercel.json                                       # public paths, API rewrite, SPA fallback
+jq -r '.rewrites[].source' vercel.json                                       # API rewrites
 ```
 
-At `64f5087` (2026-12-22) this prints 20 `NavRoute` values, 23 `page.tsx` files and six rewrite sources. Recount; never carry the number forward.
+State the counts you printed at the ref you recorded; never carry a number forward.
 
 ### The closed label set
 
@@ -166,15 +156,15 @@ A route declaration, a feature folder, a mock or a roadmap sentence alone is `[p
 
 ### The screen, journey and owning-app table
 
-One row per route. Copy it into the existing matrix rather than creating a second catalogue: `docs/architecture/frontend-screen-responsibility-matrix.md` and `frontend-navigation-architecture.md` already carry these columns, and the navigation document was last verified at `2c77acb`.
+One row per route. Keep it in the audit's report; the standing record of who owns a screen is `docs/architecture/domain-ownership-matrix.md`.
 
 | Screen | Route or path | Journey | Owning app | Label | Source |
 |---|---|---|---|---|---|
-| Companies | `/companies` | CRM core: find and open a company | legacy `src/` until #201 moves it | `[verified]` | `src/App.tsx` `ROUTE_PATHS` |
+| Companies | `/companies` | CRM core: find and open a company | `apps/crm-sales` | `[verified]` | `apps/crm-sales/app/(app)/companies/page.tsx` |
 
-- **Owning app** is one of `apps/crm-sales`, `apps/commercial-hub`, `apps/growth-operations`, `apps/market-research`, `apps/solution-studio`, `apps/venture-studio`, `apps/delivery-success`, or legacy `src/` for a route that has not moved. One row, one owner; a route claimed twice is a defect.
+- **Owning app** is one of `apps/crm-sales`, `apps/commercial-hub`, `apps/growth-operations`, `apps/market-research`, `apps/solution-studio`, `apps/venture-studio` or `apps/delivery-success`. One row, one owner; a route claimed twice is a defect.
 - **Journey** is the business task, not the route name.
-- Every `NavRoute` value and every `page.tsx` under `apps/` appears in exactly one row.
+- Every path in `SERVED` and every `page.tsx` under `apps/` appears in exactly one row.
 
 ### Pass or fail
 
@@ -191,7 +181,7 @@ Fail when a route in the tree has no row, a row's owning app is blank or doubled
 - Duplicating a screen in two apps so the user stays "inside" one of them.
 - Merging two apps to avoid naming a handoff.
 - Carrying a token, a session or a workspace id in a query string to make a handoff work.
-- Removing the legacy route before its parity record exists.
+- Removing a route before its replacement has a parity record.
 - Using a route move as permission to redesign the information architecture.
 - Inventing usage, telemetry, research findings or product behavior.
 

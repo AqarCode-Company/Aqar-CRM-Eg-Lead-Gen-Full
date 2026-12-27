@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   fetchWorkspaceTimezone: vi.fn(),
@@ -27,6 +27,9 @@ vi.mock('../../../features/crm/workspaceService', () => ({
 }));
 
 import { ActivitiesGate } from './ActivitiesGate';
+
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
 
 describe('ActivitiesGate workspace timezone', () => {
   beforeEach(() => {

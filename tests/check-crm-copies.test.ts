@@ -54,24 +54,11 @@ describe('CRM copy drift guard scope', () => {
     await writeFile(absolute, body);
   }
 
-  it('tracks the copy the root app runs, not only the copies under apps', async () => {
-    // The guard walked apps/ only, so it reported "identical" while src/lib/location.ts - the copy
-    // the deployed app actually runs - sat a fix ahead of every app copy.
-    root = await mkdtemp(join(tmpdir(), 'crm-copy-scope-'));
-    await write(root, 'apps/app-a/features/crm/location.ts', 'app version\n');
-    await write(root, 'src/lib/location.ts', 'root version\n');
-
-    expect(checkCrmCopies(root).problems).toEqual([
-      'location.ts: apps/app-a/features/crm/location.ts differs from src/lib/location.ts',
-    ]);
-  });
-
   it('does not call a differing module specifier drift', async () => {
-    // Each tree imports its own neighbours: the root app has ./normalization and ../types/crm, an
-    // app has @aqar/shared-utils and ./types. The code is what has to agree.
+    // Each application imports its own neighbours. The code is what has to agree.
     root = await mkdtemp(join(tmpdir(), 'crm-copy-imports-'));
     await write(root, 'apps/app-a/features/crm/location.ts', "import { a } from '@aqar/shared-utils';\nexport const x = a;\n");
-    await write(root, 'src/lib/location.ts', "import { a } from './normalization';\nexport const x = a;\n");
+    await write(root, 'apps/app-b/features/crm/location.ts', "import { a } from './normalization';\nexport const x = a;\n");
 
     expect(checkCrmCopies(root).problems).toEqual([]);
   });

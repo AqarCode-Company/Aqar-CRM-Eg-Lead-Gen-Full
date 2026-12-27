@@ -7,9 +7,8 @@ import { useWorkspaceTimezone } from '../../../features/workspace/useWorkspaceTi
 import { ReportsView } from '../../../features/reports/ReportsView';
 
 /**
- * The legacy shell renders /reports after sign-in. This route keeps the same
- * rule: nothing data-backed before the session is ready, and the sign-in
- * screen instead of a business route when signed out.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
  */
 export function ReportsGate() {
   return (

@@ -32,34 +32,24 @@ import type { ShellNavGroup, ShellNavItem } from './AppShell';
 /**
  * The navigation, in one place.
  *
- * It is the legacy sidebar - the same three groups, the same items, in the same order - because
- * that is the shell the product has always had and the one every application now renders. What is
- * new is that each item knows which application owns its screen
- * (`docs/architecture/migration/feature-inventory.md`) and which application serves it today, so
- * the same table can be rendered by seven applications and by the legacy app without seven copies
- * of the list.
+ * Each item knows which application owns its screen, so one table is rendered by seven
+ * applications without seven copies of the list.
  *
  * Two rules keep it honest:
- *   - an item links to the application that *serves* it, which is the owner once that route has
- *     migrated and the legacy app until then. `SERVED` below is the single place that decides it,
- *     so a route that moves is one line, not a hunt through seven navigation tables;
- *   - an item is marked as the current page only inside the application that serves it. Every other
- *     item is a link to another application, and never pretends to be where the reader is.
+ *   - an item links to the application that owns it, and `SERVED` below says which paths that
+ *     application really answers. `tests/app-routes.test.ts` holds the two to the route files;
+ *   - an item is marked as the current page only inside its own application. Every other item is a
+ *     link to another application, and never pretends to be where the reader is.
  */
 
-/** The owner of a screen that is not a business application: the design-system reference. */
-export type RouteOwner = AppSlug | 'platform';
-/** Who renders a screen today: one of the seven applications, or the legacy app. */
-export type RouteHost = AppSlug | 'legacy';
-
 export interface ShellRoute {
-  /** Stable key, and the legacy app's own route id. */
+  /** Stable key. */
   id: string;
   labelKey: string;
   icon: ComponentType<{ className?: string }>;
-  /** The application that owns this screen, from the feature inventory. */
-  owner: RouteOwner;
-  /** The path the owning application will serve. */
+  /** The application that owns this screen and serves it. */
+  owner: AppSlug;
+  /** The path the owning application serves. */
   path: string;
 }
 
@@ -68,12 +58,7 @@ export interface ShellRouteGroup {
   items: ShellRoute[];
 }
 
-/**
- * The legacy app's navigation, group by group.
- *
- * `path` is the legacy app's own URL for the screen, which is also the path the owning application
- * serves once the route migrates: the migration keeps URLs, so the same string is both.
- */
+/** The routes, group by group. */
 export const SHELL_ROUTES: ShellRouteGroup[] = [
   {
     titleKey: 'nav.groupWorkspace',
@@ -154,16 +139,12 @@ export const APP_TITLE_KEYS: Record<AppSlug, string> = {
 };
 
 /**
- * The routes each application serves today.
+ * The routes each application serves.
  *
- * This is the only place that decides where a navigation item points. A route that has migrated is
- * listed under its owner; every other item is served by the legacy app, which still answers all of
- * them. Adding a route here is what moves its nav item from the legacy app to the new one - and it
- * is also what makes that item able to show itself as the current page.
+ * `tests/app-routes.test.ts` fails when a navigation item is missing here, and when an entry here
+ * has no page file behind it.
  */
 export const SERVED: Record<AppSlug, string[]> = {
-  // Every CRM screen has moved: the app has a route for each one, so leaving them on the legacy
-  // host would send the reader out of the application from its own sidebar.
   'crm-sales': [
     '/',
     '/prospects',
@@ -189,8 +170,6 @@ export const SERVED: Record<AppSlug, string[]> = {
   'venture-studio': ['/', '/ideas', '/opportunity-discovery'],
   'commercial-hub': ['/', '/websites', '/websites/pricing', '/proposals'],
   'delivery-success': ['/', '/projects'],
-  // Every growth-operations screen has a route in the app now, so none of these belongs to the
-  // legacy host any more: sending the reader there would leave the application from its own sidebar.
   'growth-operations': [
     '/',
     '/assistant',
@@ -207,12 +186,6 @@ export const SERVED: Record<AppSlug, string[]> = {
   'solution-studio': ['/', '/briefs', '/solutions', '/templates'],
 };
 
-/** Who answers a screen today. A screen no application serves is the legacy app's. */
-export function routeHost(route: ShellRoute): RouteHost {
-  if (route.owner === 'platform') return 'legacy';
-  return SERVED[route.owner].includes(route.path) ? route.owner : 'legacy';
-}
-
 function joinUrl(base: string, path: string): string {
   const trimmed = base.replace(/\/+$/, '');
   if (path === '/') return `${trimmed}/`;
@@ -220,26 +193,17 @@ function joinUrl(base: string, path: string): string {
 }
 
 export interface ShellNavigationOptions {
-  /** The application rendering the navigation, or `legacy` for the app whose routes are state. */
-  currentApp: AppSlug | 'legacy';
-  /** The current path, for marking the page. Ignored by the legacy host, which passes `activeId`. */
+  /** The application rendering the navigation. */
+  currentApp: AppSlug;
+  /** The current path, for marking the page. */
   pathname?: string;
-  /** The current route id, for the host whose navigation is a callback rather than a URL. */
-  activeId?: string;
-  /** The navigation callback, for that host. */
-  onSelect?: (routeId: string) => void;
-  /**
-   * The route ids that host can render itself. A screen built only in a Next application has no
-   * legacy view, so its item links to the application instead of selecting a route that is blank.
-   */
-  hostRoutes?: ReadonlySet<string>;
   t: (path: string) => string;
   /**
    * Where each application answers. Widened from a complete map to a partial one so a deployment
    * that does not configure an application says so by leaving it out, instead of being handed a
    * localhost URL that is dead outside a developer's machine.
    */
-  appUrls?: Partial<Record<AppSlug | 'legacy', string>>;
+  appUrls?: Partial<Record<AppSlug, string>>;
 }
 
 /** A URL that is actually configured: absent, empty and whitespace all mean "no application here". */
@@ -253,9 +217,6 @@ function isConfigured(url: string | undefined): url is string {
  * A section is titled with its application's name and holds exactly the routes that application
  * owns, so the list under a title is derived from the route table rather than kept beside it.
  *
- * A route with no application - the design-system reference - is not one of the seven sections, so
- * it keeps a plain group of its own after them.
- *
  * `ShellNavGroup` is unchanged for a host that builds its own groups: `title` and `items` still
  * carry everything the sidebar used to read, and `section` is the part that turns a group into a
  * titled, collapsible application section.
@@ -263,22 +224,14 @@ function isConfigured(url: string | undefined): url is string {
 export function shellNavigation({
   currentApp,
   pathname = '/',
-  activeId,
-  onSelect,
-  hostRoutes,
   t,
   appUrls = DEFAULT_APP_URLS,
 }: ShellNavigationOptions): ShellNavGroup[] {
   const itemFor = (route: ShellRoute): ShellNavItem => {
-    const host = routeHost(route);
+    const host = route.owner;
     const isHere = host === currentApp;
-    const active = currentApp === 'legacy'
-      ? route.id === activeId
-      : isHere && (pathname === route.path || (route.path !== '/' && pathname.startsWith(`${route.path}/`)));
+    const active = isHere && (pathname === route.path || (route.path !== '/' && pathname.startsWith(`${route.path}/`)));
     const base = { id: route.id, label: t(route.labelKey), icon: route.icon, active };
-    if (currentApp === 'legacy' && (!hostRoutes || hostRoutes.has(route.id))) {
-      return { ...base, onSelect: onSelect ? () => onSelect(route.id) : undefined };
-    }
     if (isHere) return { ...base, href: route.path };
     const url = appUrls[host];
     // An application with no configured URL keeps its items in the list, marked unavailable, so
@@ -288,30 +241,13 @@ export function shellNavigation({
   };
 
   const itemsByApp = new Map<AppSlug, ShellNavItem[]>(SIDEBAR_APP_ORDER.map((app) => [app, []]));
-  const platform: ShellNavItem[] = [];
   for (const group of SHELL_ROUTES) {
-    for (const route of group.items) {
-      const item = itemFor(route);
-      if (route.owner === 'platform') platform.push(item);
-      else itemsByApp.get(route.owner)?.push(item);
-    }
+    for (const route of group.items) itemsByApp.get(route.owner)?.push(itemFor(route));
   }
 
-  // The application the reader is in. The legacy host has no application of its own, so the
-  // section that holds the route it is showing stands in for it; a legacy screen outside the
-  // route table marks no section, and every section then starts collapsed.
-  const legacyRoute = currentApp === 'legacy'
-    ? SHELL_ROUTES.flatMap((group) => group.items).find((route) => route.id === activeId)
-    : undefined;
-  const currentSection: AppSlug | 'legacy' = currentApp !== 'legacy'
-    ? currentApp
-    : legacyRoute && legacyRoute.owner !== 'platform'
-      ? legacyRoute.owner
-      : 'legacy';
-
-  const sections: ShellNavGroup[] = SIDEBAR_APP_ORDER.map((app) => {
+  return SIDEBAR_APP_ORDER.map((app) => {
     const items = itemsByApp.get(app) ?? [];
-    const current = app === currentSection;
+    const current = app === currentApp;
     const base = appUrls[app];
     // Inside the application that renders the shell, a route is a path and always resolves; out
     // of it, a link needs that application's URL to resolve at all.
@@ -330,8 +266,4 @@ export function shellNavigation({
       },
     };
   });
-
-  return platform.length > 0
-    ? [...sections, { title: t('nav.platform'), items: platform }]
-    : sections;
 }

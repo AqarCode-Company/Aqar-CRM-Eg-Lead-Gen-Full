@@ -1,6 +1,6 @@
 /**
  * Campaigns: the signals the composer scores, the saved ICPs, the campaign itself and the offer's
- * market sources. The scoring and the sending rules stay in src/lib, so what the screen shows and
+ * market sources. The scoring and the sending rules are in features/crm, so what the screen shows and
  * what it saves are the same arithmetic.
  */
 import { callApi } from '@aqar/api-client';

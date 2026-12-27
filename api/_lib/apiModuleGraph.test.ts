@@ -11,14 +11,13 @@ import { describe, expect, it } from 'vitest';
  * module graph loads, before a handler runs a line, so every route answers 500 - `/api/health`
  * included, which makes it look like the whole product is down rather than one import.
  *
- * It has happened twice. On 17 December the API reached `src/features/websites/websitesData.ts`,
- * whose first line is the delivery kit's JSON, and commit 9bfad61d moved the two values the API
- * needed into `src/types/websitePricing.ts` so the graph stopped reaching any JSON. On 24 December
- * #389 imported `KIT` from that same module again and took production down. Nothing failed a build
+ * It has happened twice. On 17 December the API reached a module whose first line imports the delivery
+ * kit's JSON, and commit 9bfad61d moved the two values it needed out of that module. On 24 December
+ * #389 imported `KIT` from the same module again and took production down. Nothing failed a build
  * either time, because no test looked at the shape of the graph the functions are built from.
  *
  * So this file reads the imports rather than running the code: it walks every module under `api/`,
- * follows relative imports into `src/`, and fails naming the importer and the JSON file. A JSON
+ * follows relative imports, and fails naming the importer and the JSON file. A JSON
  * import added to a module the API reaches fails here, in a pull request, instead of in production.
  *
  * What it does not cover: a bare package specifier that itself reaches JSON, and `require` inside a

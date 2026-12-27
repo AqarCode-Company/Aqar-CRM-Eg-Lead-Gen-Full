@@ -1,11 +1,8 @@
 /**
  * Giving the audit a real session on an application's own origin.
  *
- * The audit signs into the legacy app through the form it shows (`signInThroughTheForm` in
- * audit.mjs). The extracted apps were audited signed out, and signing in on :3000 could never have
- * changed that: a browser session belongs to an origin, so the legacy session never reached :3104,
- * :3200, :3500 or :3700, and every protected route there rendered the sign-in screen that the audit
- * then counted as the app.
+ * A browser session belongs to an origin, so each app is signed in on its own port. Without that
+ * every protected route renders the sign-in screen, and the audit would count it as the app.
  *
  * The mechanism is the one the Next.js journey harness already uses (`e2e/next/lib/session.mjs`):
  * type the rig account into the app's own sign-in form and submit it. Not a token planted in

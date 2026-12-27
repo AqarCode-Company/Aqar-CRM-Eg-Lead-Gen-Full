@@ -111,7 +111,7 @@ The emulator exists for the disposable local rig (`docs/development/dev-rig.md`)
 
 ## Anti-patterns
 
-- A second `verifyIdToken`, a local JWT decode, or `JSON.parse(atob(token.split('.')[1]))` anywhere in `src/` or `apps/`.
+- A second `verifyIdToken`, a local JWT decode, or `JSON.parse(atob(token.split('.')[1]))` anywhere in `apps/` or `packages/`.
 - Trusting `workspaceId`, `ownerId` or `uid` from a request body, a header or a query parameter.
 - Reading the session inside `packages/auth` from `process.env`, which makes one package behave differently per host.
 - Storing an ID token in `localStorage` for convenience, or putting one in a URL.
@@ -128,7 +128,7 @@ The emulator exists for the disposable local rig (`docs/development/dev-rig.md`)
 - The verifier is on the critical path of every request. Its 503 branch is deliberate: an unavailable identity provider must not become an open door.
 - The token cache is bounded (500 entries) and cleared when it fills. Do not raise that bound without saying what it protects against.
 - A bearer token is a long-lived credential in someone else's system. It is hashed at rest, scoped, and revocable; anything more permissive belongs in a decision record.
-- `firestore.rules` is a second authorization surface with its own rules; a change to who may read what that leaves it untouched is incomplete (`security-review`).
+- `firebase/firestore.rules` is a second authorization surface with its own rules; a change to who may read what that leaves it untouched is incomplete (`security-review`).
 - A cookie scoped to a parent domain is shared by everything on it. The repository has one origin, so the default is the safe one; do not widen it for a handoff.
 - Preview deployments get their own credentials and their own auth callbacks, never production ones.
 

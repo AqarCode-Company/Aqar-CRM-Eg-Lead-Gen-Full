@@ -6,9 +6,8 @@ import { LoadingState } from '@aqar/ui/primitives';
 import { MarketIntelligenceView } from '../../../../features/competitors/MarketIntelligenceView';
 
 /**
- * The legacy shell renders the market-intelligence tab inside /competitors after sign-in.
- * This route keeps the same rule: nothing data-backed before the session is ready, and the
- * sign-in screen instead of a business route when signed out.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
  */
 export function CompetitorsIntelligenceGate() {
   const { authReady, user } = useAuth();

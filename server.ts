@@ -1,11 +1,7 @@
 import { handleMetaWebhook } from './api/_lib/socialWebhooks';
 import { handleTelegramWebhook } from './api/_lib/telegramChatbot';
 import 'dotenv/config';
-import { createServer as createHttpServer } from 'node:http';
 import express from 'express';
-import path from 'path';
-import { fileURLToPath } from 'url';
-import { createServer as createViteServer } from 'vite';
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
 import { increment, observe, renderPrometheus, statusClass } from './api/_lib/metrics';
 import { handleResendWebhook } from './api/_lib/webhooks';
@@ -17,10 +13,6 @@ import channelFeedHandler from './api/channels/feed';
 import socialCronHandler from './api/cron/social';
 import socialDataDeletionHandler from './api/social/data-deletion';
 import socialOauthHandler from './api/social/oauth';
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
-
 
 /** A bounded dependency check for /api/ready. Says which dependency answered, nothing more. */
 async function checkReadiness(): Promise<{ ready: boolean; checks: Record<string, string> }> {
@@ -43,9 +35,8 @@ async function checkReadiness(): Promise<{ ready: boolean; checks: Record<string
   return { ready, checks };
 }
 
-async function startServer() {
+function startServer() {
   const app = express();
-  const httpServer = createHttpServer(app);
   const PORT = 3000;
 
   // Resend webhooks are signed over the exact raw bytes, so this route must run
@@ -77,14 +68,9 @@ async function startServer() {
 
   app.use(express.json({ limit: '2mb' }));
 
-  // Public legal pages may be indexed; all application routes and API responses stay private.
-  // Keep this allowlist aligned with scripts/generate-public-seo.mjs and PUBLIC_PAGES in src/App.tsx.
-  const indexablePublicPaths = new Set(['/privacy-policy', '/terms', '/data-deletion']);
-  app.use((req, res, next) => {
-    const pathname = req.path.replace(/\/+$/, '') || '/';
-    if (!indexablePublicPaths.has(pathname)) {
-      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
-    }
+  // An API response is never a search result.
+  app.use((_req, res, next) => {
+    res.setHeader('X-Robots-Tag', 'noindex, nofollow');
     next();
   });
 
@@ -143,9 +129,7 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
-  // POST only. `all` rather than `post`, because a GET on this path used to fall through to the SPA
-  // and answer 200 with index.html - a request that is wrong looked like a page that worked. The
-  // Vercel adapter has always answered 405 here; this makes the two adapters agree.
+  // POST only, and any other method is told so, as the Vercel adapter does.
   app.all('/api/db/:action', async (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
     if (req.method !== 'POST') {
@@ -193,19 +177,10 @@ async function startServer() {
     res.status(result.status).json(result.body);
   });
 
-  if (process.env.NODE_ENV !== 'production') {
-    const vite = await createViteServer({
-      server: { middlewareMode: { server: httpServer } },
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
-  } else {
-    const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', rateLimit('spa', 600, 60_000), (_req, res) => {
-      res.sendFile(path.join(distPath, 'index.html'));
-    });
-  }
+  // The screens are the applications under apps/. This process answers the API and nothing else.
+  app.use((_req, res) => {
+    res.status(404).json({ error: 'Not found.' });
+  });
 
   const shutdown = async () => {
     await closeDbPool().catch(() => undefined);
@@ -214,9 +189,9 @@ async function startServer() {
   process.on('SIGTERM', () => void shutdown());
   process.on('SIGINT', () => void shutdown());
 
-  httpServer.listen(PORT, '0.0.0.0', () => {
-    console.log(`AqarCode CRM server listening on http://0.0.0.0:${PORT}`);
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`AqarCode CRM API listening on http://0.0.0.0:${PORT}`);
   });
 }
 
-void startServer();
+startServer();

@@ -12,8 +12,7 @@ import type { AppShellProps, ShellNavGroup } from './AppShell';
  *
  * The shell is the one header every application renders, so this pins the set of controls it
  * carries and the order they sit in - the failure it exists to catch is a control quietly going
- * missing again, which is exactly what happened when the shell was first lifted out of the legacy
- * app and the frame came across without the controls inside it.
+ * missing again, which is what happened when the shell was first moved here without them.
  *
  * The data a host supplies decides which controls render; what a host cannot supply is not drawn
  * empty. Both halves are asserted here: a host with a session and no reminders gets the search
@@ -88,7 +87,7 @@ describe('the shell header', () => {
       quickAdd: { label: 'Quick add', onSelect: () => {} },
     });
 
-    // The legacy order: reminders, theme, the one primary action.
+    // The order: reminders, theme, the one primary action.
     expect(controlsIn('.crm-shell-header')).toEqual(['search', 'notifications', 'theme', 'quick-add']);
   });
 

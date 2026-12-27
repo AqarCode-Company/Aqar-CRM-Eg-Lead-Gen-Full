@@ -69,8 +69,8 @@ export function Providers({
 }
 
 /**
- * Supplies the presentation-only tenant context from the same workspace bootstrap the
- * legacy shell runs at startup. Children render immediately; the context fills in when the
+ * Supplies the presentation-only tenant context from the workspace bootstrap.
+ * Children render immediately; the context fills in when the
  * workspace record arrives, so `useWorkspaceTimezone` follows the workspace instead of
  * pinning the fallback. A failed bootstrap leaves the context empty and the screens keep
  * their named fallback.

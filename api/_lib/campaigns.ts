@@ -1,7 +1,7 @@
 /**
  * Campaigns: the profile, the target list, the sequence, and the owner's approval.
  *
- * The scoring itself is not here. It lives in src/lib/icp.ts, which the browser also uses, so the
+ * The scoring itself is not here. It lives in apps/growth-operations/features/crm/icp.ts, so the
  * list the composer shows and the list it saves come from the same arithmetic. This module hands
  * the composer the raw signals it scores, and stores the result the owner approves — it never
  * decides who is in the list on its own.

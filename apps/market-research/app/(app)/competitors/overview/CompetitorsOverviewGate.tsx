@@ -7,9 +7,9 @@ import { LoadingState } from '@aqar/ui/primitives';
 import { CompetitorsOverviewView } from '../../../../features/competitors/CompetitorsOverviewView';
 
 /**
- * The legacy shell renders nothing data-backed until the session is ready, and the
- * sign-in screen instead of a business route when signed out. Opening a recent
- * competitor navigates to its detail URL, as the legacy state does.
+ * Nothing data-backed before the session is ready, and the sign-in screen instead of a business
+ * route when signed out.
+ * A recent competitor opens its own record.
  */
 export function CompetitorsOverviewGate() {
   const { authReady, user } = useAuth();

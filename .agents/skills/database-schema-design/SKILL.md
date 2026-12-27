@@ -22,7 +22,7 @@ Not for: deciding whether a concept deserves to be an entity (`domain-modeling`)
 3. Re-measure any count you intend to quote. Every number below is a snapshot at the version named beside it; replay the chain and read the catalog before quoting one as current.
 4. Check `docs/architecture/domain-ownership-matrix.md` for the domain that owns the entity, and `docs/database/schema-inventory.md` for the tables that exist.
 5. Search `WRITE_RELATIONSHIPS` in `api/_lib/db.ts` and `scripts/audit-tenant-integrity.mjs`. A relationship is declared in three places and all three are consulted.
-6. Find every seed that writes to the table you are changing (`src/services/seed*.ts` and its test). A seed is a write path that runs during first sign-in, so a constraint change is a seed change.
+6. Find every seed that writes to the table you are changing (`apps/growth-operations/features/crm/seed*.ts` and its test). A seed is a write path that runs during first sign-in, so a constraint change is a seed change.
 7. Read the constraint's own lock and validation behaviour before choosing how to add it (`database-migrations`).
 
 ## Engineering principles
@@ -99,10 +99,10 @@ If any of the six is missing, the answer is a design question for the user, not 
 
 A seed is a write path with the same constraints as any handler, and it fails louder: it runs inside first sign-in for a brand-new workspace, so one rejected row leaves the user on the error screen with no workspace at all.
 
-- **A seeded parent is written before its children.** `src/services/seedRegions.ts` writes the region list as one ordered batch, so the order of that array is part of the contract, not a formatting choice.
+- **A seeded parent is written before its children.** `apps/growth-operations/features/crm/seedRegions.ts` writes the region list as one ordered batch, so the order of that array is part of the contract, not a formatting choice.
 - **A seeded row satisfies every hierarchy rule the database enforces.** `crm.regions` allows one level: a governorate has no parent, a city's parent is a governorate, an area's parent is a city, and the parent sits in the same country.
 - **A seed edit is a schema-shaped change.** When a constraint lands, re-read every seed that writes to that table. Commit `08d2dee` added the region chain rule and three seeded rows violated it, which broke first sign-in for every new workspace until `2f662b7` rewrote the list; the fix split the regions into their own module so the order could be stated once.
-- **The seed carries its own test.** `tests/seed-regions.test.ts` asserts the level, the parent's level, the shared country and the insert order without touching a database, so a bad row fails in CI instead of in a signup.
+- **The seed carries its own test.** `apps/growth-operations/features/crm/seedRegions.test.ts` asserts the level, the parent's level, the shared country and the insert order without touching a database, so a bad row fails in CI instead of in a signup.
 - **The mechanism, when you need to convince someone:** `docs/database/worked-failures.md` records this failure end to end, including why one bad row rejected the whole batch and why the symptom appeared in the browser audit.
 
 ### Upsert conflict clauses
@@ -129,7 +129,7 @@ A table whose `workspace_id` references `crm.workspaces` cannot be written befor
 - **A level is not a foreign key.** PostgreSQL cannot reference a partial unique index, so `unique (workspace_id, id) where level = 'governorate'` is not a target an FK can use. The level lives in the write path, and the workspace's own rows are what it reads: an area's parent may be a city or a governorate - this database holds both shapes - so the parent row's level decides the city and the governorate, and a rule's constants only fill what the rows cannot. Assuming the parent is the governorate stores a city id where a city belongs; assuming it is the city stores a city the area does not hang off.
 - **Read a stored id at the level its row has.** Rows written before the rule was fixed are still there. Resolve each id, check its level, and re-slot a city found in `governorate_id` as the city, deriving the governorate from the parent chain. That repairs the display and the next edit without a data migration. A repair migration is still the right move when the wrong level changes a decision rather than a label.
 - **The audit already counts it.** `scripts/audit-tenant-integrity.mjs` reports `companies` rows whose `governorate_id` resolves to a row that is not a governorate, whose `city_id` is not a city, or whose area's parent is not its city. A count it reports while the write path still produces those rows is a rule with no enforcement behind it: read that count against the writers, not only against zero.
-- **A parent chain can point back at itself.** `regions.parent_id` has no foreign key and nothing checks the chain, so two rows can each be the other's parent, or a row its own. Every walk up that chain needs a visited set and a test that would hang without it: with no guard the walk never ends and whichever screen renders the list freezes. The case lives in `src/lib/location.ts` and `tests/crm-core.test.ts`.
+- **A parent chain can point back at itself.** `regions.parent_id` has no foreign key and nothing checks the chain, so two rows can each be the other's parent, or a row its own. Every walk up that chain needs a visited set and a test that would hang without it: with no guard the walk never ends and whichever screen renders the list freezes. The case lives in `apps/growth-operations/features/crm/location.ts` and `apps/growth-operations/features/crm/crm-core.test.ts`.
 
 ### Immutability by construction
 
@@ -175,7 +175,7 @@ tables are also unreachable from the generic write path; otherwise the rule need
 
 - The negative case exists for every relationship and every tenant boundary: a write that should be refused, asserted to be refused (`database-testing`).
 - `node scripts/check-db-counts.mjs` passes, because the counts stated in this skill and in the database documents are checked against `db/migrations/`.
-- A seed that writes to the table has a database-free test that fails on a bad row (`tests/seed-regions.test.ts` is the pattern).
+- A seed that writes to the table has a database-free test that fails on a bad row (`apps/growth-operations/features/crm/seedRegions.test.ts` is the pattern).
 
 ## Definition of done
 

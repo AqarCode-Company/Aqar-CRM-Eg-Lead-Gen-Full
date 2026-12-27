@@ -83,7 +83,7 @@ Entry points come from the tree, not from memory:
 rg -n "app\.(post|get|all|use)\(" server.ts            # the Express mounts
 rg --files api -g '!*.test.ts' -g '!__fixtures__/**' | sort   # every Vercel handler
 jq -r '.rewrites[].source' vercel.json                  # public paths and API rewrites
-wc -l firestore.rules                                   # the second authorization surface
+wc -l firebase/firestore.rules                                   # the second authorization surface
 gh pr diff <n> --name-only                              # the files the diff actually touches
 pnpm run audit:deps                                     # the dependency and tarball audit
 ```
@@ -126,14 +126,14 @@ A review answers "is this change safe". A threat model answers "where can this s
 
 **The trust boundaries that exist in this codebase.**
 
-1. **Browser to server.** `src/` is compiled into a bundle; every `VITE_`-prefixed value is public. The only legitimate crossing is an authenticated request to `api/`, carrying a Firebase ID token or an API token as `Authorization: Bearer`.
+1. **Browser to server.** `apps/` is compiled into bundles; every `NEXT_PUBLIC_`-prefixed value is public. The only legitimate crossing is an authenticated request to `api/`, carrying a Firebase ID token or an API token as `Authorization: Bearer`.
 2. **Server to the identity provider.** `verifyIdToken` in `api/_lib/db.ts` calls the Identity Toolkit lookup. A failure there is an availability path, not a reason to accept an unverified token.
 3. **Server to PostgreSQL.** One credential, `DATABASE_URL`, with full rights on the `crm` schema, no row-level security. Isolation is application-enforced plus composite foreign keys, so a handler that skips the workspace predicate is the whole boundary.
 4. **Server to providers.** Inbound webhooks (Meta, Resend, Telegram) authenticate by signature or verify token; outbound publishing is a stateful side effect where a timeout is ambiguous, not a failure.
 5. **The tenant boundary inside the database.** `workspace_id` plus the composite foreign keys and `WRITE_RELATIONSHIPS` in `api/_lib/db.ts`. The boundary is only as strong as the least scoped write path.
 6. **Session against API token.** `TOKEN_SCOPES` in `api/_lib/tokenAuth.ts` gives a token a narrow vocabulary, and a token never decides proposals whatever its scopes. A new endpoint must say which of the two it accepts.
 7. **Assistant to the model provider.** Provider keys are sealed with `ASSISTANT_ENCRYPTION_KEY`; prompts, retrieved records and model output are untrusted input, and tools are allow-listed with no default side effect.
-8. **Firestore rules.** `firestore.rules` is a second authorization surface with its own 742 lines. A change to application authorization that leaves it untouched is an incomplete change, and vice versa.
+8. **Firestore rules.** `firebase/firestore.rules` is a second authorization surface with its own 742 lines. A change to application authorization that leaves it untouched is an incomplete change, and vice versa.
 9. **Client and server builds.** Two tsconfigs see different files; nothing server-side may be imported into a client module, and a secret that reaches the bundle is a confirmed finding rather than a note.
 
 **Name the assets.** The database credential, the sealed provider keys, other workspaces' rows, issued API tokens, the ability to publish externally or send email as the workspace, deletion capability, and the audit trail itself.

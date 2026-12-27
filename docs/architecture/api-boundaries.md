@@ -4,7 +4,7 @@
 
 ```mermaid
 flowchart TD
-  UI[React feature routes] --> SVC[src/services/*]
+  UI[React feature routes] --> SVC[Feature services and packages/api-client]
   SVC --> ADAPTER[Authenticated HTTP / API adapter]
   ADAPTER --> RUNTIME{Runtime adapter}
   RUNTIME --> EXPRESS[Express server.ts]
@@ -15,7 +15,7 @@ flowchart TD
   SHARED --> EXT[External providers]
 ```
 
-The architecture overview documents server-only PostgreSQL access and workspace isolation. `src/services/crmService.ts` contains client-side service operations; `api/_lib/dbActions.ts` defines database actions; `api/_lib/db.ts` is a large server-side implementation. API route adapters are organized under `api/db`, `api/v1`, `api/channels`, `api/social`, `api/cron`, `api/webhooks`, `api/email`, and `api/sheets`.
+The architecture overview documents server-only PostgreSQL access and workspace isolation. `apps/crm-sales/features/crm/crmService.ts` contains client-side service operations; `api/_lib/dbActions.ts` defines database actions; `api/_lib/db.ts` is a large server-side implementation. API route adapters are organized under `api/db`, `api/v1`, `api/channels`, `api/social`, `api/cron`, `api/webhooks`, `api/email`, and `api/sheets`.
 
 ## Existing feature/service ownership (initial)
 

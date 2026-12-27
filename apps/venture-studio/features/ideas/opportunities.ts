@@ -1,9 +1,8 @@
 import { callApi } from '@aqar/api-client';
 
 /**
- * The conversion dialog only needs opportunity ids and titles. The legacy CRM service reads them
- * through the Firestore-shaped query API, which the shared client translates to the same `query`
- * action used here — the server scopes the rows to the verified workspace either way.
+ * The conversion dialog only needs opportunity ids and titles. They come from the
+ * `query` action, and the server scopes the rows to the verified workspace.
  */
 export interface OpportunitySummary {
   id: string;

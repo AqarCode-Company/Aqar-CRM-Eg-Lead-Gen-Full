@@ -23,11 +23,9 @@ export interface ShellNotificationSnapshot {
 /**
  * The reminders bell and its panel.
  *
- * The legacy shell owned this markup and its fetching together (its header actions, lines 248-353);
- * the panel is the same one - three counts, the loading, error and empty states, the list, the
- * view-all row, Escape to close - with the data passed in. The fetch stays with the host, because
- * only the host knows where its reminders come from; a host that has no such source passes nothing
- * and renders no bell, which is why six of the seven applications have none yet.
+ * Three counts, the loading, error and empty states, the list, the view-all row, and Escape to
+ * close. The data is passed in, because only the host knows where its reminders come from; a host
+ * that has no such source passes nothing and renders no bell.
  */
 export function ShellNotifications({
   snapshot,

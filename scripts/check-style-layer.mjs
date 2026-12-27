@@ -4,13 +4,13 @@
  *
  * The app has one style layer: `packages/design-tokens/tokens.css` holds every literal value, and
  * `packages/ui/src/styles/primitives.css` builds every layout from those names. A screen composes
- * the primitives from `components/ui` and writes no styling of its own.
+ * the primitives from `packages/ui` and writes no styling of its own.
  *
  * This script is what keeps that true. It runs before the production build, so a page
  * that hand-rolls a colour, a length, an inline style, a grid or a raw control fails
  * the build instead of reaching the owner as one more thing to fix later.
  *
- * It reads the same code the app ships: `src/`, `packages/ui/src`, and every app under
+ * It reads the code that ships: `packages/ui/src`, and every app under
  * `apps/` (each app's `app/` and `features/`), read from disk so an eighth app is covered the
  * day it lands. A scope that matches no file fails the run by name, because a guard that
  * matches nothing is green and protects nothing.
@@ -48,8 +48,6 @@ const BASE_CSS = 'packages/ui/src/styles/base.css';
 /** The primitives: built from tokens only, and the only place a layout class lives. */
 const PRIMITIVES_CSS = 'packages/ui/src/styles/primitives.css';
 /** Where the shared controls and the page kit live; they own the class strings. */
-const UI_DIR = 'src/components/ui/';
-/** Shared UI code that follows the same rules as components/ui. */
 const UI_PACKAGE_DIR = 'packages/ui/src/';
 
 const LENGTH = /\b\d+(?:\.\d+)?(?:px|rem|em|ch|vh|vw|vmin|vmax|pt|mm|cm|in|ex|q)\b/gi;
@@ -95,7 +93,7 @@ const PALETTE_UTIL =
 /** A shell region, which the shell owns and a screen only consumes. */
 const SHELL_REGION = /\bcrm-shell-(?:header|sidebar|content|scroll|footer|scrim)\b|<(?:header|nav|footer)\b|role="navigation"/g;
 /** The files allowed to paint a shell region: the printed proposal, which prints its own paper. */
-const SHELL_REGION_ALLOWED = new Set(['src/features/websites/ProposalSheet.tsx']);
+const SHELL_REGION_ALLOWED = new Set(['apps/commercial-hub/features/websites/ProposalSheet.tsx']);
 
 /** The two classes that pull in a font stack nobody chose. */
 const RAW_FAMILY = /^font-(sans|serif)$/;
@@ -116,7 +114,7 @@ function classStrings(source) {
  * A number rendered in a locale that does not force Latin digits.
  *
  * The app formats its dates and figures as Latin digits in both languages (see
- * src/lib/formatting.ts). `ar-EG` alone asks ICU for Arabic-Indic digits, which is how
+ * packages/ui/src/formatting.ts). `ar-EG` alone asks ICU for Arabic-Indic digits, which is how
  * a table ends up with two digit sets on one screen, and a bare `toLocaleString()` takes
  * the browser's own locale and does the same thing on an Egyptian machine.
  */
@@ -137,7 +135,7 @@ function numeralProblems(relPath, source) {
       if (/[=!]==?\s*$/.test(text.slice(0, match.index))) continue;
       push(
         i + 1,
-        `'${match[2]}' does not pin the numbering system, so ICU renders Arabic-Indic digits here. Use '${match[2]}-u-nu-latn' (or a helper in src/lib/formatting.ts).`,
+        `'${match[2]}' does not pin the numbering system, so ICU renders Arabic-Indic digits here. Use '${match[2]}-u-nu-latn' (or a helper in packages/ui/src/formatting.ts).`,
       );
     }
   });
@@ -197,18 +195,7 @@ function styleBlocks(source) {
 export function checkFonts(root = REPO_ROOT) {
   const problems = [];
   const tokens = readFileSync(join(root, TOKEN_FILE), 'utf8');
-  for (const match of tokens.matchAll(/url\('([^']+)'\)/g)) {
-    const rel = match[1].replace(/^\//, '');
-    if (existsSync(join(root, 'public', rel))) continue;
-    problems.push({
-      file: TOKEN_FILE,
-      line: lineOf(tokens, match.index),
-      rule: 'missing-font',
-      message: `${match[1]} is declared here but is not in public/. A missing file falls back to the system face without saying so.`,
-    });
-  }
-  // Each Next.js app serves its own public/ directory, so the root copy is not what a browser
-  // fetches when it asks an app for /fonts/...: an app without its own copy answers 404 and falls
+  // Each Next.js app serves its own public/ directory: an app without its own copy answers 404 and falls
   // back to the system face without saying so. Every app has to carry every declared face.
   for (const app of appDirs(root)) {
     for (const match of tokens.matchAll(/url\('([^']+)'\)/g)) {
@@ -219,18 +206,6 @@ export function checkFonts(root = REPO_ROOT) {
         line: 0,
         rule: 'missing-app-font',
         message: `${match[1]} is declared in ${TOKEN_FILE} but apps/${app} does not serve it. A Next.js app answers /fonts from its own public/, so this one 404s and the face silently falls back.`,
-      });
-    }
-  }
-  const htmlPath = join(root, 'index.html');
-  if (existsSync(htmlPath)) {
-    const html = readFileSync(htmlPath, 'utf8');
-    for (const match of html.matchAll(/fonts\.(?:googleapis|gstatic)\.com/g)) {
-      problems.push({
-        file: 'index.html',
-        line: lineOf(html, match.index),
-        rule: 'font-cdn',
-        message: 'The faces are self-hosted in public/fonts and declared in tokens.css. A font CDN puts a third party on the critical path and a second copy of the face in the page.',
       });
     }
   }
@@ -248,15 +223,13 @@ export function appDirs(root = REPO_ROOT) {
 }
 
 /**
- * Every scope the guard reads, named so an empty one can say which path moved. The screens
- * used to live in `src/` alone; the journeys are in `apps/<app>/app` and `apps/<app>/features`
- * now, and a scope that silently matched nothing would keep this gate green over an empty set.
+ * Every scope the guard reads, named so an empty one can say which path moved. A scope
+ * that silently matched nothing would keep this gate green over an empty set.
  */
 export function scopes(root = REPO_ROOT) {
   return {
-    'the legacy app under src/': [join(root, 'src')],
     'the shared UI package': [join(root, 'packages', 'ui', 'src')],
-    'the extracted apps under apps/': appDirs(root).flatMap((app) =>
+    'the applications under apps/': appDirs(root).flatMap((app) =>
       ['app', 'features'].map((sub) => join(root, 'apps', app, sub)),
     ),
   };
@@ -274,9 +247,9 @@ export function sourceFiles(root = REPO_ROOT) {
     .sort();
 }
 
-/** The screens the spacing ratchet covers: the legacy app's features and each app's own. */
+/** The screens the spacing ratchet covers. */
 export function isRatcheted(relPath) {
-  return relPath.startsWith('src/features/') || /^apps\/[^/]+\/(?:app|features)\//.test(relPath);
+  return /^apps\/[^/]+\/(?:app|features)\//.test(relPath);
 }
 
 /** True when an arbitrary Tailwind value is a token reference rather than a value. */
@@ -296,8 +269,8 @@ export function lintFile(relPath, source) {
   const problems = [];
   const push = (index, rule, message) => problems.push({ file: relPath, line: lineOf(source, index), rule, message });
   const isCss = relPath.endsWith('.css');
-  const isUi = relPath.startsWith(UI_DIR) || relPath.startsWith(UI_PACKAGE_DIR);
-  const isFeature = relPath.startsWith('src/features/');
+  const isUi = relPath.startsWith(UI_PACKAGE_DIR);
+  const isFeature = isRatcheted(relPath);
   // A screen or a shared control is where new type gets written, so the numeric-leading
   // rule covers those. The shell's own class strings move with PR #92, and its one
   // leading-4 is remapped onto the scale in base.css in the meantime.
@@ -403,7 +376,8 @@ export function lintFile(relPath, source) {
   }
 
   // 2. A colour written as a literal anywhere in the source.
-  for (const match of source.matchAll(HEX)) {
+  //    A web app manifest is JSON the browser reads before any stylesheet, so it cannot hold a token.
+  for (const match of relPath.endsWith('/app/manifest.ts') ? [] : source.matchAll(HEX)) {
     push(match.index, 'raw-colour', `${match[0]} is a literal colour. Use a token or a tone on Alert/Stat/Meter.`);
   }
   HEX.lastIndex = 0;
@@ -432,7 +406,7 @@ export function lintFile(relPath, source) {
       push(
         match.index,
         'raw-element',
-        `<${match[1]}> outside components/ui. Use the primitive (Input, Select, Textarea, Form, DataTable).`,
+        `<${match[1]}> outside packages/ui. Use the primitive (Input, Select, Textarea, Form, DataTable).`,
       );
     }
   }
@@ -479,8 +453,7 @@ export function lintFile(relPath, source) {
   // 6b. The token scale, in the screens. A screen names a step that exists; a step that does not
   //     exist is a value beside the scale, and the primitives are where a new step is added. The
   //     shared package is exempt because that is where those classes are written.
-  const isScreen = isFeature || /^apps\/[^/]+\/(?:app|features)\//.test(relPath);
-  if (isScreen) {
+  if (isFeature) {
     for (const block of classStrings(source)) {
       for (const raw of block.text.split(/\s+/)) {
         const token = raw.replace(/^[a-z0-9@:-]+:/g, '').replace(/^!/, '');
@@ -645,7 +618,7 @@ export function formatReport({ problems, ratchet }) {
   if (lines.length > 0) {
     lines.push('');
     lines.push('Every screen is built from packages/design-tokens/tokens.css, packages/ui/src/styles/primitives.css and');
-    lines.push('the page kit in src/components/ui. If something is missing there, add it there —');
+    lines.push('the page kit in packages/ui/src. If something is missing there, add it there —');
     lines.push('not in the screen. That is the point of the layer: one place to change, and a new');
     lines.push('screen that looks like the rest without anyone styling it.');
     lines.push('');

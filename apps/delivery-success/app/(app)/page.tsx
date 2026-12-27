@@ -14,9 +14,8 @@ export async function generateMetadata(): Promise<Metadata> {
 /**
  * Delivery & Success - the home route.
  *
- * The capability still lives in the legacy application until its screens are extracted with
- * parity; this route is the application's own front door, and it reads the workspace the visitor
- * is signed in to rather than a placeholder card.
+ * The application's own front door: it reads the workspace the visitor is signed in to rather than
+ * showing a placeholder card.
  */
 export default function HomePage() {
   return <HomeGate />;

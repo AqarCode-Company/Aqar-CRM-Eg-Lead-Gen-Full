@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider, useI18n } from '@aqar/i18n';
 
 /**
@@ -18,6 +18,9 @@ function Switch() {
     </button>
   );
 }
+
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
 
 describe('a locale switch reaches the server', () => {
   it('tells the host once the new locale is in the cookie', async () => {

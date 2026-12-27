@@ -7,8 +7,7 @@ import { describe, expect, it } from 'vitest';
  *
  * The shell owns the header, so an application's `app/shell.tsx` is supposed to be its route table
  * plus its session - nothing else. This is the guard for the failure that actually happened: the
- * shell was lifted out of the legacy app with the frame but without the controls, and six
- * applications rendered an almost empty bar for weeks while every test stayed green. A host that
+ * shell was first moved here with the frame but without the controls, and six applications rendered an almost empty bar for weeks while every test stayed green. A host that
  * drops the identity, the sign-out or the theme, or that starts painting its own header, fails here
  * by name.
  *
@@ -62,7 +61,7 @@ const REQUIRED_IN_LAYOUT = [
   { token: 'THEME_COOKIE', why: 'reads the saved theme from the cookie' },
   { token: 'resolveTheme', why: 'turns the cookie into a mode' },
   { token: 'className={theme', why: 'puts the dark class on <html> for the first paint' },
-  { token: "localStorage.getItem('aqar.theme')", why: 'migrates a legacy browser preference when no cookie exists' },
+  { token: "localStorage.getItem('aqar.theme')", why: 'reads the browser preference when no cookie exists' },
   { token: "document.cookie='aqar_theme='+mode", why: 'persists the migrated preference for the next server render' },
 ];
 

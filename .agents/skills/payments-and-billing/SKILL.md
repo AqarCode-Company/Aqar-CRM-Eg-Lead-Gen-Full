@@ -288,7 +288,7 @@ Until those six are answered and recorded here, the state is:
 ## Security considerations
 
 - The callback is an unauthenticated public endpoint that changes money. Signature first, workspace from the order reference, never from the payload's own workspace field.
-- Both providers' secrets are server-only, in the platform's environment, never in a `VITE_` or `NEXT_PUBLIC_` variable, never in a client bundle, never in a log line or a ticket.
+- Both providers' secrets are server-only, in the platform's environment, never in a `NEXT_PUBLIC_` variable, never in a client bundle, never in a log line or a ticket.
 - The HMAC comparison is constant-time (`safeEqual`); a `===` on a secret is a finding.
 - A callback payload is untrusted input even after the signature passes: validate the shape with the project's Zod conventions and reject unknown kinds.
 - Amounts, card masks and customer names do not go into metric labels. `observability`'s rule about bounded labels applies with money on it.

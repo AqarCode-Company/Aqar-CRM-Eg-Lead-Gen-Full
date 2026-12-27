@@ -36,7 +36,7 @@ const { default: WorkspaceLayout } = await import('./layout');
 /** The routes that must sit inside the group, by the folder name they use under `app/`. */
 const WORKSPACE_ROUTES = ['campaigns', 'channels', 'imports', 'jobs', 'matching', 'reports', 'settings', 'social'];
 
-// React keeps working on a tree that is still mounted, and the test's window is gone by then.
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
 afterEach(cleanup);
 
 describe('the workspace routes render inside the shell', () => {

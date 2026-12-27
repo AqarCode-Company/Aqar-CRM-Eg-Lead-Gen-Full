@@ -20,10 +20,10 @@
 
 - إعدادان يريان ملفات مختلفة. `tsconfig.json` للعميل: `target` ES2022 و`moduleResolution` bundler و`isolatedModules` و`jsx: react-jsx` و`allowJs: true` و`skipLibCheck: true` و`noEmit`، ويستثني `api`. و`tsconfig.server.json` يورثه ويستبدل `types: ["node"]` ويضم `api/**/*.ts` و`server.ts` ويستثني الاختبارات. و`pnpm typecheck` و`pnpm typecheck:server` يشغّلان برنامجين منفصلين، فالنوع الذي يحتاجه الطرفان يجب أن يراه الطرفان.
 - **`strict` مفعّل، وهو كذلك منذ `7591bcc` (PR #235).** `tsconfig.json` في الجذر يضبط `strict: true` و`tsconfig.server.json` يورثه، فالبرنامجان يفحصان الـnullable و`any` الضمني. وما لا يضبطه أي منهما: `noUncheckedIndexedAccess` و`exactOptionalPropertyTypes` و`noImplicitOverride`؛ فالقراءة بالفهرس تُنمّط كنوع عنصرها وإن كان الفهرس قد يخطئ، والخاصية الاختيارية لا تُكتب `undefined`. فنجاح typecheck دليل حقيقي على الـnullability ولا دليل على الاثنين الآخرين.
-- **التطبيقات السبعة أشد من الجذر.** `packages/typescript-config/base.json` يضبط `strict` و`noUncheckedIndexedAccess`، وكل `apps/*` tsconfig يورثه، فالكود تحت `apps/` مقيّد بقاعدة `src/` القديمة ليست عليها. لا تفترض أن نمطًا ينجح typecheck في `src/` ينجح في تطبيق.
-- **TypeScript في `apps/` و`packages/` يُفحص بـOxlint** (`pnpm lint:workspace` و`.oxlintrc.json` والقرار D-014): الأسماء غير المستخدمة وقواعد الـhooks والـpromises المعلقة وانتظار ما ليس promise. لا قاعدة تفرض التسمية أو تمنع `any`، و`src/` القديم و`api/` خارج الفحص. وESLint يغطي `firestore.rules` فقط.
-- الانضباط موجود رغم ذلك وهو الدليل الذي يُحتذى: `: any` لا يظهر أبدًا في `api/` و`src/` و`server.ts`، و`@ts-expect-error` لا يظهر، و`zod` مستورد في ثمانية ملفات كمدقق حدود.
-- **ما زال أمامنا:** `noUncheckedIndexedAccess` و`exactOptionalPropertyTypes` في برنامج الجذر، كل واحد في PR خاص مع عدد الأخطاء قبل وبعد، والصرامة نفسها في `src/` التي لـ`apps/` أصلًا عبر `packages/typescript-config`.
+- **التطبيقات السبعة أشد من الجذر.** `packages/typescript-config/base.json` يضبط `strict` و`noUncheckedIndexedAccess`، وكل `apps/*` tsconfig يورثه، فالكود تحت `apps/` مقيّد بقاعدة ليست على `api/` و`scripts/`. لا تفترض أن نمطًا ينجح typecheck في الجذر ينجح في تطبيق.
+- **TypeScript في `apps/` و`packages/` يُفحص بـOxlint** (`pnpm lint:workspace` و`.oxlintrc.json` والقرار D-014): الأسماء غير المستخدمة وقواعد الـhooks والـpromises المعلقة وانتظار ما ليس promise. لا قاعدة تفرض التسمية أو تمنع `any`، و`api/` خارج الفحص. وESLint يغطي `firebase/firestore.rules` فقط.
+- الانضباط موجود رغم ذلك وهو الدليل الذي يُحتذى: `: any` لا يظهر أبدًا في `api/` و`server.ts`، و`@ts-expect-error` لا يظهر، و`zod` مستورد في ثمانية ملفات كمدقق حدود.
+- **ما زال أمامنا:** `noUncheckedIndexedAccess` و`exactOptionalPropertyTypes` في برنامج الجذر، كل واحد في PR خاص مع عدد الأخطاء قبل وبعد.
 
 ## التحقيق المطلوب قبل تغيير نوع
 
@@ -48,7 +48,7 @@
 
 **الأخطاء.** نمط المستودع هو `DbError` في `api/_lib/db.ts`: `status` ورسالة للسجلات و`code` اختياري يمكن للشاشة ترجمته. ومسار خطأ جديد يتبعه: رمز ثابت ورسالة بشرية وبلا stack أو SQL في الاستجابة. ولا تخترع صنف خطأ ثانيًا للغرض نفسه.
 
-**الموضع.** props المكوّن بجانبه. والأنواع المحلية للميزة داخل `src/features/<feature>/types/`. والأنواع المرجعية العابرة للميزات في `src/types/` (ثلاثة ملفات اليوم: `competitor.ts` و`crm.ts` و`websitePricing.ts`) وفقط عندما يستخدمها أكثر من ميزة. وDTOs الـAPI منفصلة عن الكيانات وحالة النموذج والمرشحات؛ وحوّل صراحة عند الحد بدل استخدام شكل واحد لأربع وظائف. و`index.ts` للميزة هو واجهتها العامة؛ ولا تُنشئ barrel عابرًا للميزات.
+**الموضع.** props المكوّن بجانبه. والأنواع المحلية للميزة داخل `apps/<app>/features/<feature>/`. والأنواع المرجعية العابرة للميزات في `packages/contracts` وفقط عندما يستخدمها أكثر من تطبيق، أو تطبيق والـAPI. وDTOs الـAPI منفصلة عن الكيانات وحالة النموذج والمرشحات؛ وحوّل صراحة عند الحد بدل استخدام شكل واحد لأربع وظائف. و`index.ts` للميزة هو واجهتها العامة؛ ولا تُنشئ barrel عابرًا للميزات.
 
 **الـunions والثوابت.** اشتق union نصيًا من كائن `as const` واحد بدل تكرار قائمة النصوص أو اللجوء إلى `enum`.
 

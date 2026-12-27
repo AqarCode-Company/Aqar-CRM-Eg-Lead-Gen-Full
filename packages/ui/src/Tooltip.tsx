@@ -13,6 +13,8 @@ import { AnimatePresence, motion } from 'motion/react';
 import { DURATION, EASE_OUT, useMotionPrefs } from './motion';
 
 let tooltipSessionActive = false;
+/** Closes the tooltip that is showing, so two are never on screen at once. */
+let closeCurrent: (() => void) | null = null;
 let sessionResetTimer: ReturnType<typeof setTimeout> | null = null;
 
 const OPEN_DELAY_MS = 320;
@@ -139,8 +141,21 @@ export function Tooltip({
     }
   }, []);
 
+  const hide = useCallback(() => {
+    clearOpenTimer();
+    setOpen(false);
+    setPosition(null);
+    if (sessionResetTimer) clearTimeout(sessionResetTimer);
+    sessionResetTimer = setTimeout(() => {
+      tooltipSessionActive = false;
+      sessionResetTimer = null;
+    }, 400);
+  }, [clearOpenTimer]);
+
   const show = useCallback((immediate = false) => {
     clearOpenTimer();
+    if (closeCurrent && closeCurrent !== hide) closeCurrent();
+    closeCurrent = hide;
     if (sessionResetTimer) {
       clearTimeout(sessionResetTimer);
       sessionResetTimer = null;
@@ -152,18 +167,7 @@ export function Tooltip({
       setOpen(true);
       tooltipSessionActive = true;
     }, immediate ? 0 : isFirst ? OPEN_DELAY_MS : 0);
-  }, [clearOpenTimer]);
-
-  const hide = useCallback(() => {
-    clearOpenTimer();
-    setOpen(false);
-    setPosition(null);
-    if (sessionResetTimer) clearTimeout(sessionResetTimer);
-    sessionResetTimer = setTimeout(() => {
-      tooltipSessionActive = false;
-      sessionResetTimer = null;
-    }, 400);
-  }, [clearOpenTimer]);
+  }, [clearOpenTimer, hide]);
 
   const updatePosition = useCallback(() => {
     const anchor = anchorRef.current;
@@ -238,10 +242,28 @@ export function Tooltip({
     };
   }, [open, schedulePositionUpdate]);
 
+  // A tooltip must not outlive the attention that opened it. The browser gives focus back to a
+  // clicked control when its dialog closes or its window returns, and no leave or blur follows, so
+  // the first pointer move elsewhere closes the tooltip, and so does leaving the window.
+  useEffect(() => {
+    if (!open) return;
+    const onPointerMove = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (!anchorRef.current?.contains(target) && !bubbleRef.current?.contains(target)) hide();
+    };
+    document.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('blur', hide);
+    return () => {
+      document.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('blur', hide);
+    };
+  }, [open, hide]);
+
   useEffect(() => () => {
+    if (closeCurrent === hide) closeCurrent = null;
     clearOpenTimer();
     if (animationFrame.current !== null) cancelAnimationFrame(animationFrame.current);
-  }, [clearOpenTimer]);
+  }, [clearOpenTimer, hide]);
 
   const offset =
     position?.placement === 'top'
@@ -270,6 +292,8 @@ export function Tooltip({
       aria-describedby={open && !isValidElement(children) ? tooltipId : undefined}
       onPointerDown={(event) => {
         lastPointerType.current = event.pointerType;
+        // Pressing the control is the end of reading its name.
+        if (!bubbleRef.current?.contains(event.target as Node)) hide();
       }}
       onPointerEnter={(event) => {
         lastPointerType.current = event.pointerType;
@@ -278,8 +302,9 @@ export function Tooltip({
       onPointerLeave={(event) => {
         if (event.pointerType !== 'touch' && !bubbleRef.current?.contains(event.relatedTarget as Node | null)) hide();
       }}
-      onFocus={() => {
-        if (lastPointerType.current !== 'touch') show(true);
+      onFocus={(event) => {
+        // Keyboard focus only: a click, and focus handed back after one, is not a question.
+        if (event.target.matches(':focus-visible')) show(true);
       }}
       onBlur={(event) => {
         const nextTarget = event.relatedTarget as Node | null;
@@ -332,7 +357,7 @@ export function Tooltip({
                             ? 'center left'
                             : 'center right',
                   }}
-                  className="pointer-events-auto block max-w-[var(--tooltip-max-inline)] max-h-[var(--tooltip-max-block)] overflow-y-auto whitespace-normal break-words rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-2xs font-medium leading-snug text-[var(--foreground)] shadow-[var(--shadow-popover)]"
+                  className="pointer-events-auto block max-w-[var(--tooltip-max-inline)] max-h-[var(--tooltip-max-block)] overflow-y-auto whitespace-normal break-words rounded-md border border-[var(--border)] bg-[var(--popover)] px-2 py-1 text-xs font-medium leading-snug text-[var(--foreground)] shadow-[var(--shadow-popover)]"
                 >
                   {label}
                 </motion.span>

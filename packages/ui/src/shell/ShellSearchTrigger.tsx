@@ -4,9 +4,7 @@ import { Search } from 'lucide-react';
 /**
  * The header's search trigger: the button that opens the command palette.
  *
- * Lifted from the legacy header (its `headerSearch`, lines 224-245) unchanged, including the
- * keyboard hint that is hidden below `sm`, so the pill is the same in every application. It is a
- * button, not a field: typing happens in the palette, which is what makes ⌘K and the click the
+ * The keyboard hint is hidden below `sm`. It is a button, not a field: typing happens in the palette, which is what makes ⌘K and the click the
  * same path.
  */
 export function ShellSearchTrigger({

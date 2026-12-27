@@ -18,17 +18,9 @@ import { useFocusTrap } from '../useFocusTrap';
 /**
  * The signed-in shell: the one header, sidebar and footer every application renders.
  *
- * It was written inside the legacy app (`src/components/layout/AppShell.tsx`) and every screen
- * that moved to `apps/` left it behind, so seven applications rendered their content with no
- * chrome at all. This is that shell, lifted out unchanged: the same class strings, the same
- * regions, the same mobile drawer contract, the same skip link.
- *
- * The header's controls are the shell's, not the host's. The legacy header carried a search
- * trigger, a reminders bell, a theme switch and a quick add, and its sidebar footer carried the
- * signed-in identity, the language switch and sign out; the first promotion of this component took
- * the frame and left the controls behind, so the seven applications rendered an almost empty bar.
- * Each control is now a component here, rendered in the legacy order, and a host supplies only what
- * it alone can know:
+ * The header's controls are the shell's, not the host's: a search trigger, a reminders bell, a theme
+ * switch and a quick add in the header, and the signed-in identity, the language switch and sign out
+ * in the sidebar footer. A host supplies only what it alone can know:
  *   - `owner` and `onSignOut` - the session;
  *   - `palette.extraItems` and `palette.onQueryChange` - its own search results;
  *   - `notifications` - its reminders, if it has a source for them;
@@ -264,7 +256,7 @@ export function AppShell({
     setMobileMenuOpen(false);
   }, [activeHref]);
 
-  // Cmd/Ctrl+K opens the palette, as it did in the legacy shell.
+  // Cmd/Ctrl+K opens the palette.
   useEffect(() => {
     if (!search) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -280,8 +272,7 @@ export function AppShell({
 
   const closePalette = useMemo(() => () => setPaletteOpen(false), []);
 
-  // Every screen the sidebar lists is in the palette, plus the host's own rows, plus quick add -
-  // the legacy order.
+  // Every screen the sidebar lists is in the palette, plus the host's own rows, plus quick add.
   const paletteItems: ShellPaletteItem[] = [
     ...(palette?.extraItems ?? []),
     ...navGroups.flatMap((group) =>
@@ -465,9 +456,10 @@ export function AppShell({
         <div className="shrink-0 border-t border-[color-mix(in_oklab,var(--border)_60%,transparent)] p-2">
           {!isCollapsed && owner ? (
             <div className="mb-2 px-1">
-              <div className="truncate text-xs font-medium text-[var(--foreground)]">{owner.name}</div>
+              <div className="truncate text-sm font-medium text-[var(--foreground)]">{owner.name}</div>
               {owner.detail ? (
-                <div className="truncate font-mono-tech text-3xs text-[var(--muted-foreground)]">
+                // An address reads left to right in both languages, so a long one loses its end, not its start.
+                <div dir="ltr" title={owner.detail} className="truncate text-2xs text-[var(--muted-foreground)] rtl:text-end">
                   {owner.detail}
                 </div>
               ) : null}
@@ -563,7 +555,7 @@ export function AppShell({
                 />
               ) : null)}
 
-            <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-xs text-[var(--muted-foreground)] md:flex">
+            <div className="hidden min-w-0 flex-1 items-center gap-2 ps-2 text-sm text-[var(--muted-foreground)] md:flex">
               {owner?.name ? (
                 <>
                   <span className="max-w-36 truncate font-medium text-[var(--foreground)]">{owner.name}</span>

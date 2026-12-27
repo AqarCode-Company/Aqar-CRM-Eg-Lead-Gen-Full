@@ -4,10 +4,8 @@ import { createContext, useCallback, useContext, useMemo, useState, type ReactNo
 /**
  * The route host's record that this module's data changed.
  *
- * The legacy shell kept one counter in `App` and bumped it after an import or a mutation, and every
- * view that shows that data carried it as `refreshTick` in its read effect's dependencies. The
- * Next.js shell splits those screens into routes, so the counter belongs to the segment they share:
- * it survives navigation between them, and a screen that writes tells the host, which re-reads
+ * Every view that shows this module's data carries the counter as `refreshTick` in its read effect's
+ * dependencies. The screens are separate routes, so it belongs to the segment they share: it survives navigation between them, and a screen that writes tells the host, which re-reads
  * whatever is mounted.
  */
 export interface DataRefreshSignal {

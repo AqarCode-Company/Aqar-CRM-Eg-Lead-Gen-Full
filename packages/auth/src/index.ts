@@ -1,8 +1,8 @@
 /**
  * Shared Firebase Authentication runtime.
  *
- * The host application supplies its configuration: the legacy Vite app reads `import.meta.env`,
- * a Next.js app reads `process.env`. This package reads neither, so there is one implementation
+ * The host application supplies its configuration from `process.env`. This package reads no
+ * environment, so there is one implementation
  * instead of one per app. Firebase Auth is the only Firebase product the platform uses; CRM data
  * is reached through the platform API, which verifies the ID token on every call.
  */

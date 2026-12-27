@@ -1,6 +1,6 @@
 # Load testing: the run log
 
-The harness is in [`loadtest/`](../../loadtest), the procedure is in
+The harness is in [`tests/load/`](../../tests/load), the procedure is in
 [`.agents/skills/load-testing/SKILL.md`](../../.agents/skills/load-testing/SKILL.md), and the numbers
 it checks are in
 [`.agents/skills/performance-and-capacity/SKILL.md`](../../.agents/skills/performance-and-capacity/SKILL.md).
@@ -13,7 +13,7 @@ This page keeps the record of what was run and what it changed.
 | - | - | - | - | - | - | - | - | not run | - |
 
 No run has been executed. The first `load` run of each journey fills a row, creates the baseline in
-`loadtest/baselines/`, and settles the measured column in
+`tests/load/baselines/`, and settles the measured column in
 [performance-budgets.md](performance-budgets.md).
 
 ## What the rig reproduces, and what it does not
@@ -38,7 +38,7 @@ A run produces three things, and all three are needed before the run means anyth
 1. **The threshold verdicts.** Any failure is a failed run, whatever the percentiles say.
 2. **The percentiles with the shape attached.** A p95 without peak VUs, think time and test type is
    a number about nothing.
-3. **The comparison to the baseline.** `node loadtest/report.mjs --journey <journey>` prints each
+3. **The comparison to the baseline.** `node tests/load/report.mjs --journey <journey>` prints each
    percentile as `before → after (change)` and fails on a p95 or p99 more than 10% worse, on any rise
    in the error rate, and on a failed threshold.
 
@@ -47,19 +47,19 @@ the floor, and the baseline is the trend.
 
 ## Baselines
 
-`loadtest/baselines/<journey>.json` holds the last accepted run of each journey and shape. It is
+`tests/load/baselines/<journey>.json` holds the last accepted run of each journey and shape. It is
 committed, so a reviewer can see what "before" meant. Adopt a new baseline with
-`node loadtest/report.mjs --journey <journey> --write`, in the change that explains why the shape
+`node tests/load/report.mjs --journey <journey> --write`, in the change that explains why the shape
 changed.
 
-The per-run records under `loadtest/results/` are gitignored working output.
+The per-run records under `tests/load/results/` are gitignored working output.
 
 ## Adding a journey
 
-A journey needs a script before it needs a budget. Add one file under `loadtest/journeys/` that
+A journey needs a script before it needs a budget. Add one file under `tests/load/journeys/` that
 imports `baseOptions`, `thresholdsFor`, `handleSummaryFor` and the session helpers, tag every request
 with the journey, and seed any data it needs in `setup()` through `/api/db/write`. Then add the
-journey to `loadtest/run.sh` and a row to the tables above and in the budget record.
+journey to `tests/load/run.sh` and a row to the tables above and in the budget record.
 
 ## Related documents
 

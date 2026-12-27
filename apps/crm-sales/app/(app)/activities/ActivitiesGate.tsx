@@ -10,8 +10,7 @@ import { useWorkspaceTimezone } from '../../../features/crm/useWorkspaceTimezone
 import { useQuickAdd } from '../../quick-add';
 
 /**
- * The legacy shell renders /activities after sign-in and opens the company detail
- * when an activity's company is selected. Workspace preferences are read through
+ * Activities and follow-ups, after sign-in. An activity's company opens its own record. Workspace preferences are read through
  * the authenticated API client; Cairo is only the missing/invalid preference fallback.
  */
 export function ActivitiesGate({ mode }: { mode: 'activities' | 'follow-ups' }) {

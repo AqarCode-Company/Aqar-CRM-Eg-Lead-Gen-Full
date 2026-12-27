@@ -10,9 +10,6 @@
  * A development build keeps the localhost ports instead, so a developer running two applications
  * side by side gets working links without setting anything. `NEXT_PUBLIC_APP_URL_*` still wins over
  * both when a deployment needs a different host.
- *
- * `legacy` is the Vite application that still serves every route that has not migrated. It is
- * configured too, because until a route moves, its navigation item belongs to it.
  */
 
 export type AppSlug =
@@ -39,9 +36,6 @@ export const APP_HOSTS: Record<AppSlug, string> = {
   'solution-studio': 'https://aqar-solution-studio.vercel.app',
   'venture-studio': 'https://aqar-venture-studio.vercel.app',
 };
-
-/** The legacy Vite application, which still serves every route that has not migrated. */
-export const LEGACY_APP_HOST = 'https://aqar-crm-pink.vercel.app';
 
 /** The ports each application runs on when a developer has more than one up. */
 const DEV_PORTS: Record<AppSlug, number> = {
@@ -106,16 +100,15 @@ const APP_URL_OVERRIDES: Record<AppSlug, string | undefined> = {
  * build keeps the localhost ports, so two applications running side by side link to each other
  * without anyone setting anything.
  */
-function resolveAppUrls(): Record<AppSlug | 'legacy', string> {
+function resolveAppUrls(): Record<AppSlug, string> {
   const production = isProductionBuild();
-  const urls = {} as Record<AppSlug | 'legacy', string>;
+  const urls = {} as Record<AppSlug, string>;
   for (const app of Object.keys(APP_HOSTS) as AppSlug[]) {
     const override = APP_URL_OVERRIDES[app];
     if (override) urls[app] = override;
     else if (production) urls[app] = APP_HOSTS[app];
     else urls[app] = `http://localhost:${DEV_PORTS[app]}`;
   }
-  urls.legacy = publicEnv(() => process.env.NEXT_PUBLIC_APP_URL_LEGACY) ?? LEGACY_APP_HOST;
   return urls;
 }
 
@@ -125,4 +118,4 @@ function resolveAppUrls(): Record<AppSlug | 'legacy', string> {
  * The name is kept for the callers that already read it; the value is now resolved rather than
  * defaulted, and in a production build no entry can be a localhost address.
  */
-export const DEFAULT_APP_URLS: Record<AppSlug | 'legacy', string> = resolveAppUrls();
+export const DEFAULT_APP_URLS: Record<AppSlug, string> = resolveAppUrls();

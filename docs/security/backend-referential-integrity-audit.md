@@ -187,4 +187,4 @@ Before reusing generic delete for new entities:
 - `api/_lib/proposalApply.ts` — proposal envelope, row lock, transactional application.
 - `api/_lib/prospects.ts` — workspace/sector-scoped stage transition.
 - `api/_lib/jobs.ts` and `db/migrations/0010_jobs.sql` — job ownership and ID-only child relationships.
-- `src/services/importService.ts` — client-side import validation and batch writes.
+- `apps/growth-operations/features/imports/importService.ts` — client-side import validation and batch writes.

@@ -16,7 +16,6 @@ const require = createRequire(import.meta.url);
 const appsDir = join(root, 'apps');
 const CODE = /\.(ts|tsx)$/;
 const EXCLUDED = [/\.test\.tsx?$/, /\.worker\.ts$/, /\.d\.ts$/];
-const IGNORED = new Set(['growth-operations/features/assistant/AssistantWidget.tsx']);
 
 function walk(dir, out = []) {
   for (const name of readdirSync(dir)) {
@@ -561,7 +560,7 @@ function main() {
       if (imported.has(file)) continue;
 
       const id = app + '/' + rel.split(sep).join('/');
-      if (!IGNORED.has(id)) problems.push(id);
+      problems.push(id);
     }
   }
 

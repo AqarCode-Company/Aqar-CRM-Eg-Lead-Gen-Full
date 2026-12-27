@@ -51,7 +51,7 @@ The rig refuses a hosted connection string unless forced. Keep that property: a 
 | Unit and contract | 66 `api/_lib/*.test.ts`, `tests/*.test.ts` | Nothing; they must not touch a database |
 | Migration dry-run | `scripts/verify-migrations-dry-run.mjs` | A fresh disposable database with no ledger |
 | Integrity audit | `scripts/audit-tenant-integrity.mjs` | A migrated database; read-only, aggregate output |
-| End to end | `e2e/journey.mjs` | The app and a database |
+| End to end | `e2e/next/specs/` | The app and a database |
 
 ### Commands
 
@@ -82,7 +82,7 @@ The CI job in `.github/workflows/ci.yml` runs exactly this sequence against a `p
 
 Some rules are cheapest to prove against the fixture or the statement itself, in a unit test that runs everywhere and never skips:
 
-- **The seed list.** `tests/seed-regions.test.ts` checks unique ids, the three allowed levels, each parent's level and country, and that every parent appears before its children. The seed runs inside first sign-in, so a broken list is a signup outage, not a data question.
+- **The seed list.** `apps/growth-operations/features/crm/seedRegions.test.ts` checks unique ids, the three allowed levels, each parent's level and country, and that every parent appears before its children. The seed runs inside first sign-in, so a broken list is a signup outage, not a data question.
 - **The statement's clause.** `api/_lib/channelFeeds.test.ts` fails if `workspace_id` comes back into the feed-night upsert's conflict branch, which is a rule a database test cannot state as precisely.
 - **The shape of a generated query.** A guard over the SQL the handler builds catches a column or predicate that should never be there, before anyone writes a row to prove it.
 

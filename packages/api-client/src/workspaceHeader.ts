@@ -3,8 +3,7 @@ import { callApi, type DocumentData } from './index';
 /**
  * What the shared header asks the server, in every application.
  *
- * The legacy client carried the reminders bell and the record search on every screen. Both read
- * through this file, so the seven headers count the same activities and find the same records. The
+ * The reminders bell and the record search are on every screen. Both read through this file, so the seven headers count the same activities and find the same records. The
  * API derives the workspace from the verified token, so neither call names an owner.
  */
 export interface WorkspaceReminders {

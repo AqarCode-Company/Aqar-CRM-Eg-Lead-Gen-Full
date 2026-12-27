@@ -26,7 +26,7 @@ Owns the visual and interaction direction of a screen: hierarchy, layout, densit
 ## Current state
 
 The design system is enforced, not suggested. These are the paths that exist today. The legacy
-`src/components/ui` components must not be extended.
+`packages/ui/src` components must not be extended.
 
 - **Tokens.** `packages/design-tokens/tokens.css` is the only file allowed to hold a literal value.
   Its groups: colour (surface, foreground, muted, border, accent/primary with their `-text`
@@ -50,10 +50,9 @@ The design system is enforced, not suggested. These are the paths that exist tod
   ToastProvider, Tooltip and WebsiteLink.
 - **The shell.** `packages/ui/src/shell`: `ShellFrame` (the frame, `ShellFooter`, `ShellBrand`),
   `AppShell` (header, sidebar, footer, mobile drawer, skip link - all parameterised),
-  `ShellLocaleSwitch`, and `nav.ts`, the single navigation table: three groups in
-  legacy order, where each item names the application that owns its screen
-  (`docs/architecture/migration/feature-inventory.md`) and `SERVED` decides which host answers it
-  today.
+  `ShellLocaleSwitch`, and `nav.ts`, the single navigation table: one section per
+  application, where each item names the application that owns its screen and `SERVED` lists the
+  routes each application answers.
 - **The boundary.** Each app keeps providers in its root `layout.tsx`; the authenticated workspace
   shell is added by the `(app)` route-group layout. Sign-in and bootstrap routes stay outside it.
   Public legal routes also stay outside `(app)`, but they are not bare: they use `LegalShell` /
@@ -145,13 +144,11 @@ Rules that keep it whole:
   Workspace screens render content inside that main landmark and must not add another `<main>`;
   use a `<div>` or semantic sectioning elements such as `<section>` for page content. The public
   legal shell also uses `ShellFrame`, with its public navigation and footer.
-- **One navigation.** `packages/ui/src/shell/nav.ts` holds the legacy sidebar - three groups in
-  legacy order - and every host renders that one table. Each item names its owning
-  application and its path; `SERVED` is the single answer to who answers it today, so a route that
-  has not migrated still links to the legacy app and no item is ever a dead link. Adding a route to
-  `SERVED` is what moves an item; do not fork the table per app.
-- **One item per screen.** Nothing appears twice. The legacy host renders the table as callbacks
-  (its routes are state); the Next apps render it as links, with cross-app targets resolved through
+- **One navigation.** `packages/ui/src/shell/nav.ts` holds the sidebar, and every
+  application renders that one table. Each item names its owning application and its path; `SERVED`
+  is the single answer to who serves it. `tests/app-routes.test.ts` fails when an item has no page
+  behind it. Do not fork the table per app.
+- **One item per screen.** Nothing appears twice. Items are links, with cross-app targets resolved through
   `NEXT_PUBLIC_APP_URL_<SLUG>` and the local development ports as the fallback.
 - **`aria-current` only where it is true.** An item is marked as the current page only inside the
   application that serves it; everywhere else it is an ordinary link to another application.
@@ -161,7 +158,7 @@ Rules that keep it whole:
 - **A screen never paints a `<header>`, `<nav>` or `<footer>` of its own.** The frame owns them, and
   a second one is a second product. The header's controls are the shell's too: `AppShell` renders the
   search trigger and its palette, the theme switch, the reminders bell, the quick add, the signed-in
-  identity, the language switch and sign out, in the legacy order. A host supplies only what it alone
+  identity, the language switch and sign out. A host supplies only what it alone
   knows - `owner`, `onSignOut`, `palette.extraItems`, `notifications`, `quickAdd` - and a control whose
   data it does not have is not rendered, never rendered empty. `headerSearch`, `headerActions` and
   `sidebarActions` remain as escape hatches for a control that is genuinely one application's; a host
@@ -179,11 +176,8 @@ Rules that keep it whole:
 
 Two guards, and both are part of the deliverable rather than an obstacle to it.
 
-**`scripts/check-style-layer.mjs`** - run it with `pnpm check:style`; it also runs inside
-`pnpm build` and in CI. Its source-file inventory includes `src/`, `packages/ui/src`, and app route/feature trees. Rule
-coverage is narrower than that inventory: in particular, `raw-grid` is gated only to
-`src/features/`, while numeric `leading-*` checks apply to feature files and shared UI files
-under `src/` or `packages/ui/src`. Do not infer that every rule covers every app directory.
+**`scripts/check-style-layer.mjs`** - run it with `pnpm check:style`; it also runs in
+CI. It reads `packages/ui/src` and the `app/` and `features/` trees of every application.
 It fails on:
 
 - a hand-picked value in brackets - `[14px]`, `[#fff]` - a `rgb()`/`oklch()` call, or a hex colour,
@@ -191,23 +185,20 @@ It fails on:
 - an inline `style` that sets anything other than a `--custom-property`. The one exempt file is
   `packages/ui/src/Tooltip.tsx`, a floating element whose position is measured at runtime;
 - a raw `<input>`, `<select>`, `<textarea>`, `<form>` or `<table>` outside the primitives;
-- a raw column grid (`grid-cols-*`) in a `src/features/` screen - use `<Grid columns={n}>` so the
-  screen collapses like the rest (the rule is gated to `src/features/`; `apps/<app>` screens are
-  not covered yet);
+- a raw column grid (`grid-cols-*`) in an application's screen - use `<Grid columns={n}>` so the
+  screen collapses like the rest;
 - type written where it is used: `font-sans`/`font-serif`, a weight outside 400/500/600/700, a size
-  outside `3xs`..`2xl`, a numeric `leading-*` (gated to feature/UI files under `src/` or
-  `packages/ui/src`), a leading outside the named steps, or a
+  outside `3xs`..`2xl`, a numeric `leading-*`, a leading outside the named steps, or a
   `leading-[…]`/`tracking-[…]`/`font-[…]` that is not a token read;
 - a date or a figure formatted in a locale that does not pin Latin digits (`-u-nu-latn`);
-- a face declared in `tokens.css` with no file in `public/fonts`, or a Google Fonts host in
-  `index.html`;
+- a face declared in `tokens.css` with no file in every application's `apps/<app>/public/fonts/`;
 - a spacing utility in a screen above the count recorded for that file in
   `scripts/style-layer-baseline.json` - the ratchet, which may only go down;
 - a scope that matches no file at all, because a guard over an empty set is green about nothing.
 
 **The rendered spacing guard** - `scripts/a11y/audit.mjs` measures the computed padding and margin
-of every shell region, the card and the action row in a real browser, on the legacy app and on each
-audited app, and `scripts/a11y/gate.mjs` fails any value outside `--space-1`..`--space-8` and any
+of every shell region, the card and the action row in a real browser, on each
+audited application, and `scripts/a11y/gate.mjs` fails any value outside `--space-1`..`--space-8` and any
 required region it did not find. A region marked optional may be absent from a page, but a run that
 never finds it anywhere fails: that is a selector matching nothing. The scale is parsed out of
 `tokens.css`, so there is one scale and the guard cannot drift from it.
@@ -218,8 +209,8 @@ number may only go down; a new exception is a decision to argue in review, not a
 
 ## Adding a screen, in the order the work actually happens
 
-1. Find the owning application and its route in `docs/architecture/migration/feature-inventory.md`,
-   and the path the migration keeps - the legacy URL, not an app-prefixed one.
+1. Find the owning application in `docs/architecture/domain-ownership-matrix.md`, and choose a path
+   that no entry of `SERVED` already uses.
 2. Put the route inside the app's `(app)` group so it renders in the shell, and add it to `SERVED`
    in `packages/ui/src/shell/nav.ts` if it is one of the navigation's screens.
 3. Compose the page from the regions in "The page anatomy", in that order. Write a class name only
@@ -246,7 +237,7 @@ Run this checklist before shipping any screen, form, table or shared primitive (
 ## Anti-patterns
 
 - A styling literal in a screen, which the style-layer guard will fail.
-- A second button, table or dialog that duplicates one in `src/components/ui`.
+- A second button, table or dialog that duplicates one in `packages/ui/src`.
 - A spinner where a skeleton belongs.
 - An empty state that says "no data".
 - One big card that wraps the header, the filters, the table and the pagination.

@@ -13,13 +13,12 @@ import { QuickAddDialog } from '../features/quick-add/QuickAddDialog';
 /**
  * Quick add, hosted once for the whole application.
  *
- * It is a shell surface, not a page: the legacy app opens it from the header on every route, because
+ * It is a shell surface, not a page: it opens from the header on every route, because
  * the moment a call starts the operator is wherever they were and must not have to leave it. So the
  * provider sits above the routes and hands `openQuickAdd` to anything inside the shell - the header
  * button and the dashboard's own primary action both call it.
  *
- * The reference data is loaded once, when a session exists, for the reason the legacy shell loaded
- * it the same way: the dialog needs sectors, countries, governorates and the first pipeline stage
+ * The reference data is loaded once, when a session exists, because the dialog needs sectors, countries, governorates and the first pipeline stage
  * the moment it opens, and a dialog that appears empty while it fetches is a dialog the operator
  * starts typing into and loses.
  */

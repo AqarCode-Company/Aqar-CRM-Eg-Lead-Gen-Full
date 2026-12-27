@@ -1,5 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 
 const { fetchProspectOverview, fetchProspects, setProspectStage, translate } = vi.hoisted(() => ({
@@ -82,6 +82,9 @@ function prospectPage(name: string) {
     ],
   };
 }
+
+// Unmount after each test: work the shell scheduled must not run once the test's window is gone.
+afterEach(cleanup);
 
 describe('ProspectsView request ordering', () => {
   beforeEach(() => {

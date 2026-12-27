@@ -84,4 +84,15 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     expect((await delivery.deliveryProjectLink(userA, { id, companyId: '' })).status).toBe(200);
     expect(await links()).toMatchObject({ companyId: null, opportunityId });
   });
+
+  it('clears only the link when the linked company or opportunity is hard-deleted', async () => {
+    const { id, companyId, opportunityId, links } = await linkedProject();
+    // The application archives both records; the foreign key alone decides this outcome.
+    await pool.query('delete from crm.opportunities where id = $1 and workspace_id = $2', [opportunityId, wsA]);
+    expect(await links()).toMatchObject({ companyId, opportunityId: null });
+    await pool.query('delete from crm.companies where id = $1 and workspace_id = $2', [companyId, wsA]);
+    expect(await links()).toMatchObject({ companyId: null, opportunityId: null });
+    const row = await pool.query('select workspace_id from crm.delivery_projects where id = $1', [id]);
+    expect(row.rows[0]).toEqual({ workspace_id: wsA });
+  });
 });

@@ -33,9 +33,17 @@ const ALLOWED: Record<string, string> = {
   'apps/venture-studio/app/providers.tsx': 'the runtime status screen renders without the shell',
 };
 
-/** A bare route file: it renders in place of the shell, so its `<main>` is the page's only one. */
+/**
+ * A bare route file: it renders in place of the shell, so its `<main>` is the page's only one.
+ *
+ * `loading.tsx` is deliberately not in this list. It is a fallback *above* `(app)/layout.tsx`, so
+ * while a route streams it is in the document next to the shell's `<main id="crm-main">` rather
+ * than in place of it - two landmarks, which is the state a strict locator refused to resolve in
+ * run 171 (#431). The seven route-level fallbacks paint a `<div>`, and
+ * `scripts/check-harness-locators.mjs` holds them to it in the e2e job.
+ */
 function isBareRoute(rel: string): boolean {
-  return /^apps\/[^/]+\/app\/(loading|error|not-found)\.tsx$/.test(rel);
+  return /^apps\/[^/]+\/app\/(error|not-found)\.tsx$/.test(rel);
 }
 
 function walk(dir: string, out: string[] = []): string[] {

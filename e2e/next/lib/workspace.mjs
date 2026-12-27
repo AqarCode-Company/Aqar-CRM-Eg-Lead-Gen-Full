@@ -508,3 +508,14 @@ export function seedFailedMessage(app, { id, address, error }) {
     ),
   );
 }
+
+/** An inbound calendar whose last pull failed and is due again later, so no scheduler run touches it. */
+export function seedFailedCalendar(app, { id, name, error }) {
+  return withClient((client) =>
+    client.query(
+      `insert into crm.channel_feeds (id, workspace_id, channel, listing_name, direction, ics_url, last_status, last_error, failure_count, last_attempt_at, next_attempt_at)
+       values ($1, $2, 'other', $3, 'in', 'https://calendar.invalid/feed.ics', 'failed', $4, 1, now(), now() + interval '1 hour')`,
+      [id, app.workspaceId, name, error],
+    ),
+  );
+}

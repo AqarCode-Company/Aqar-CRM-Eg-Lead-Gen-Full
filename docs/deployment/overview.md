@@ -13,6 +13,39 @@
    `/api/*` to the serverless functions in `api/`. Only `main` deploys: `git.deploymentEnabled` turns
    every other branch off.
 
+## What runs today (2026-12-27)
+
+This section describes the running deployment. The one after it is the decision of 2026-12-22 (D-009), which the running deployment does not follow: there is one Vercel project per application. The owner has not yet said which of the two stands, so neither is presented here as settled.
+
+| Vercel project | Serves | Root Directory |
+| --- | --- | --- |
+| `aqar-crm-eg`, `aqar-commercial-hub`, `aqar-delivery-success`, `aqar-growth-operations`, `aqar-market-research`, `aqar-solution-studio`, `aqar-venture-studio` | one application each; the hosts are listed once, in `packages/ui/src/shell/apps.ts` | `apps/<name>` |
+| `aqar-api` | the functions in `api/` | the repository root |
+
+- **Deploying.** A push to `main` builds every connected project. There are no preview deployments, on purpose: `git.deploymentEnabled` turns every other branch off, because CI already builds the change and the free plan allows 100 deployments a day for all projects together. When that limit is reached Vercel refuses the build and the site keeps serving the previous commit, so a green merge is not proof that the site moved. `/health` is.
+- **Reaching the API.** The browser calls `NEXT_PUBLIC_API_BASE_URL`, which is compiled into each application. The API answers only the origins listed in `CORS_ALLOWED_ORIGINS` on the API project, comma-separated and matched exactly. A new application host has to be added there, or the application deploys and cannot read one row.
+- **Signing in.** Firebase keeps the session in the browser for one origin, and requests carry a bearer token, not a cookie. A person signs in once per application. Each host has to be an authorized domain in the Firebase project.
+- **Browser headers.** Every application refuses to be framed by another site and sends the other headers set in its `next.config.ts`; `tests/security-headers.test.ts` holds all seven and the legacy client to the same list.
+- **CI runs everything on every pull request.** `ci.yml` is deliberately not split by path. A change in `packages/` or `api/` reaches every application, and a required check that is skipped by a path filter never reports, which blocks the merge. Only the browser audits filter by path.
+
+### What is watched
+
+`smoke-deployed.yml` asks every host four questions each six hours: does `/health` name the application that should be there, does the sign-in page render, does the API accept that origin, and does it refuse a caller with no token. A failed run is the alert. Run it by hand after a deployment, with the full commit sha, to prove which commit is live:
+
+```
+node scripts/smoke-deployed.mjs --commit=<sha>
+```
+
+It signs nobody in, so it does not notice a problem that only appears behind the session. The error rate and latency rules in `ops/alerts.json` read `/api/metrics`, which only the Express adapter serves; on Vercel the function logs are the place to look.
+
+### Rolling back
+
+1. **The application.** In Vercel, open the project, Deployments, and promote the last good deployment. It is immediate and needs no build, so it also works when the daily limit is used up. Then revert the commit on `main`, or the next push brings the fault back.
+2. **The API** is its own project, `aqar-api`. Roll it back separately. An older API may not know an action a newer application calls, so go back to one commit on both.
+3. **The database** is not rolled back with the code. Migrations are written so that the previous code still runs after them, and leaving one in place is the normal answer. If it has to go, each file has a `.down.sql` beside it. Read what it drops first: a down that removes a table removes its rows. Take a Neon snapshot before running it, then run it by hand, because `db-migrations.yml` only goes forward. [backup-restore.md](../database/backup-restore.md) covers restoring a snapshot.
+
+These steps have not been rehearsed on production.
+
 ## Deployment topology: one app, one Vercel project (decided 2026-12-22)
 
 - **Status:** Decided by the owner on 2026-12-22. Not yet switched over: the app in `src/` is still
@@ -162,6 +195,8 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 | `pr-labeler.yml` | Pull request | Adds `type:*` from the title's conventional-commit prefix, `area:*` from the changed paths and `size:*` from the diff. See [pr-labels](../agents/pr-labels.md) |
 | `skills-index.yml` | Push to `main` that changes a skill, the catalog or the generator, and manual | Regenerates `docs/agents/skills-index.json` and `.md` and commits them as `github-actions[bot]` when they differ |
 | `release.yml` | Manual dispatch with a version | Requires a green CI run on the exact `main` commit, tags it and drafts a GitHub release. `-beta.N` and `-rc.N` tags are marked as pre-releases. See [versioning](../engineering/versioning.md) |
+| `smoke-deployed.yml` | Every six hours, and manual | Asks every deployed application whether it serves the right application, renders its sign-in page and reaches its API. Signs nobody in and writes nothing |
+| `deploy-changed-apps.yml` | Manual dispatch | Deploys one Vercel project when its Git connection is off. Needs secrets that are not set today |
 | `branch-cleanup.yml` | Manual dispatch | Lists branches whose pull request was merged into `main` and that have not moved since, and deletes them when the mode is `delete`. Never touches a protected branch or one an open pull request uses |
 
 ## Scheduled work
@@ -176,6 +211,7 @@ No `Dockerfile` or Compose file is provided, deliberately. The deployed shape is
 
 ## Health Checks & Monitoring
 
+- `GET /health` on every application: the application's name, the commit it was built from and the API it calls.
 - `GET /api/health`: a static body from `api/health.ts`, served by both adapters.
 - `GET /api/ready`: a bounded dependency check that says which dependency answered, served by the
   Express adapter.

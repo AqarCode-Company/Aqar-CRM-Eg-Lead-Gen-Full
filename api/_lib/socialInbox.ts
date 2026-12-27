@@ -809,6 +809,8 @@ export async function syncAds(user: AuthUser, body: unknown, fetcher: typeof fet
       },
     };
   }
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const connected = await accountToken(user.uid, accountId);
   if (!connected.ok) return connected.result;
   const [year, monthIndex] = month.split('-').map(Number);

@@ -259,7 +259,7 @@ export function CompetitorDetailView({
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceDelivery')}</dt>
                   <dd>{competitorLabel('delivery', service.deliveryModel, t)}</dd>
                   <dt className="text-[var(--muted-foreground)]">{t('competitors.serviceMarkets')}</dt>
-                  <dd>{service.markets.length ? service.markets.join('، ') : '—'}</dd>
+                  <dd>{service.markets.length ? service.markets.join(locale === 'ar' ? '، ' : ', ') : '—'}</dd>
                 </dl>
                 {service.differentiators && (
                   <p className="mt-2 text-xs text-[var(--muted-foreground)]">

@@ -54,7 +54,7 @@ export function IssuedPrintView({ proposalId, load }: { proposalId: string; load
   if (!authReady || loading) return <LoadingState rows={4} />;
   if (!user) return <LoginScreen />;
   if (error) return <StatusText tone="error">{error}</StatusText>;
-  if (!proposal) return <StatusText tone="neutral">No such proposal.</StatusText>;
+  if (!proposal) return <StatusText tone="neutral">{locale === 'ar' ? 'مفيش عرض بالرقم ده.' : 'No such proposal.'}</StatusText>;
 
   // A draft has no reference and no issue date, so there is no issued document to print. Saying so
   // is the honest answer; printing the live figures under a heading that reads "issued" is not.
@@ -62,8 +62,9 @@ export function IssuedPrintView({ proposalId, load }: { proposalId: string; load
     return (
       <div className="crm-stack">
         <StatusText tone="neutral">
-          This proposal has not been issued, so there is no client document to reprint. Issue it first; the
-          reference and the figures are stored at that moment.
+          {locale === 'ar'
+            ? 'العرض ده لسه ما صدرش، فمفيش نسخة عميل تتطبع. أصدره الأول، والرقم والأسعار بيتسجلوا وقتها.'
+            : 'This proposal has not been issued, so there is no client document to reprint. Issue it first; the reference and the figures are stored at that moment.'}
         </StatusText>
       </div>
     );

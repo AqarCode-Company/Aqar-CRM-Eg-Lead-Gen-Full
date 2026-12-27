@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AutomaticWorkPanel } from './AutomaticWorkPanel';
 import { WorkflowInstancesPanel } from './WorkflowInstancesPanel';
 import { GitBranch } from 'lucide-react';
 import { formatAppError } from '@aqar/shared-utils';
@@ -12,10 +13,12 @@ import {
   FormField,
   Input,
   LoadingState,
+  SegmentedControl,
   Select,
   StatusText,
 } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
+import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import {
   listWorkflowTemplates,
   newIdempotencyKey,
@@ -36,6 +39,7 @@ export function WorkflowsView({ timezone }: { timezone: string }) {
   const { t, locale } = useI18n();
   const [templates, setTemplates] = useState<WorkflowTemplate[]>([]);
   const [openedId, setOpenedId] = useState<string | null>(null);
+  const [tab, setTab] = useState<'workflows' | 'automatic'>('workflows');
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,9 +110,26 @@ export function WorkflowsView({ timezone }: { timezone: string }) {
 
   return (
     <div className="crm-page-stack">
-      <PageHeader title={t('workflows.title')} subtitle={t('workflows.subtitle')} />
+      <PageHeader
+        title={t('workflows.title')}
+        subtitle={t('workflows.subtitle')}
+        actions={
+          <PageHeaderActions>
+            <SegmentedControl
+              value={tab}
+              onChange={setTab}
+              options={[
+                { value: 'workflows', label: t('workflows.tabWorkflows') },
+                { value: 'automatic', label: t('workflows.tabAutomatic') },
+              ]}
+            />
+          </PageHeaderActions>
+        }
+      />
 
-      {loading ? (
+      {tab === 'automatic' ? (
+        <AutomaticWorkPanel timezone={timezone} />
+      ) : loading ? (
         <LoadingState rows={5} />
       ) : error ? (
         <ErrorState message={error} onRetry={() => void load()} retryLabel={t('common.retry')} />

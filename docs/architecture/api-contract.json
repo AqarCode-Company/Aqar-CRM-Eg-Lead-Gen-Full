@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T01:44:35.477Z",
+  "generatedAt": "2026-12-27T02:25:52.019Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -911,6 +911,14 @@
     {
       "action": "comms-timeline",
       "handler": "readCommsTimeline",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "automation-monitor",
+      "handler": "readAutomationMonitor",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

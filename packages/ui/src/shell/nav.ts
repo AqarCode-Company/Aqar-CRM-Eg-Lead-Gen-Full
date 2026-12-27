@@ -172,6 +172,8 @@ export const SERVED: Record<AppSlug, string[]> = {
     '/opportunities',
     '/follow-ups',
     '/activities',
+    // The style reference for developers and design: served, but in no menu (decision 5).
+    '/style',
   ],
   'market-research': [
     '/competitors',

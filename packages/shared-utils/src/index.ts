@@ -24,3 +24,5 @@ export type { AbortableRequestController, RequestSequenceGuard } from './request
 export { capabilityLabel, competitorLabel, humanizeKey } from './competitorLabels';
 export { filterSelectOptions, selectOptionMatches } from './selectFilter';
 export type { SelectFilterable } from './selectFilter';
+export { appHealthResponse } from './health';
+export type { AppHealth } from './health';

@@ -179,6 +179,6 @@ describe('the reprint route', () => {
   it('refuses to print a draft as an issued document', async () => {
     const draft: Proposal = { ...issuedRow, reference: null, issuedAt: null, status: 'draft' };
     render(<IssuedPrintView proposalId="p-2" load={async () => draft} />);
-    await waitFor(() => expect(screen.getByText(/has not been issued/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/لسه ما صدرش/)).toBeTruthy());
   });
 });

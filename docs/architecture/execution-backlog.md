@@ -8,6 +8,8 @@
 
 **Amended 2026-12-24.** The owner answered eleven questions that day and the criteria set changed: nine rows left the plan and three were corrected. The decisions, the per-row changes and the before-and-after measurement are in `docs/architecture/general-plan.md` under "Owner decisions, 2026-12-24". Where this document and that amendment disagree, the amendment is current, and the rows below for the nine removed criteria are void.
 
+**Where it stands, 2026-12-27.** Every row was checked again against the tree. Five are still open: **B-35** (proposal templates), **B-40** (the client's acceptance page), **B-59** and **B-63** (one Vercel project per app against D-009, and the latest `main` on the live sites) and **B-80** (the final readiness review). Sections 1, 2 and 6 below are the state on 2026-12-24 and are kept as the record of that measurement; the row statuses in section 4 are current.
+
 **How to use it.** Every row has an ID. Put it in the issue or PR title (`B-16 research projects`) so a merge can flip the row. A row is finished when the closing step exists in the tree and its evidence cell points at the file, route or migration that proves it. Do not edit a percentage by hand; re-measure and replace section 2.
 
 **Column meanings.** *Criterion* is the plan's own words, quoted. *Status* is partly met or not met, as measured. *Today* is what exists now, with the file, route or migration that shows it. *Closing step* names the artifact that finishes the criterion. *Decision* names an entry in section 3 when one is required, and `none` when the work can proceed on its own. *Size* uses the repository's own units: one decision, one doc, one file edit, one route, one migration, one package, one component, one workflow, one merge.
@@ -104,14 +106,14 @@ Moves Phase 4 (7 criteria), Phase 5 (1). No new code.
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-31 | "Proposal Builder" | Partly | `ProposalSheet` in `apps/commercial-hub/features/websites/` is a website quote sheet; no persisted client proposal | Merge #367, which adds `db/migrations/0042_commercial_proposals.sql` and D-012 | none | one merge |
-| B-32 | "Discounts" | Partly | Discount fields in the quote sheet only | #367 adds `discount_kind`, `discount_value`, `discount_reason`, `discount_actor` with the attribution constraint; then one terms screen | none | one merge |
-| B-36 | "Proposal Versions" | Not met | None on `main` | #367 adds `version`, `supersedes_id` and the version constraint | none | one merge |
-| B-37 | "Proposal Items" | Not met | None on `main`; #367 keeps priced lines inside `quote jsonb` | After #367, a line-item table if item-level reporting is wanted; the jsonb is enough for a quote, not for a catalogue | none | one migration |
-| B-38 | "Commercial Terms" | Not met | None | #367 adds `currency`, `language`, `validity_days`; a terms document is a second step | none | one migration, then one doc |
-| B-40 | "Proposal Acceptance" | Not met | #367 records `status`, `decided_at`, `decision_reason` | The client-facing acceptance page: one route, public, tokenised | DEC-07 | one route |
-| B-41 | "Proposal Revision" | Not met | #367 adds `supersedes_id` and `commercial_proposals_supersedes_fk` | A "revise" action in `apps/commercial-hub` that creates the successor and closes the predecessor | none | one action |
-| B-43 | "Quick Add" | Not met | `quickAddCompany` is absent from `main`; PR #368 adds `apps/crm-sales/features/quick-add/QuickAddDialog.tsx` and `app/quick-add.tsx` | Merge #368 | none | one merge |
+| B-31 | "Proposal Builder" | Met (2026-12-27) | `/proposals` over `crm.commercial_proposals` (0042) | Done | none | one merge |
+| B-32 | "Discounts" | Met (2026-12-27) | `discount_kind`, `discount_value`, `discount_reason` and `discount_actor` in 0042 | Done | none | one merge |
+| B-36 | "Proposal Versions" | Met (2026-12-27) | `version` and `supersedes_id` in 0042 | Done | none | one merge |
+| B-37 | "Proposal Items" | Met (2026-12-27) | Owner decision 7: the lines are the snapshot in `quote` | Done | none | one migration |
+| B-38 | "Commercial Terms" | Met (2026-12-27) | `currency`, `language` and `validity_days` in 0042. There is no separate terms document | Done | none | one migration, then one doc |
+| B-40 | "Proposal Acceptance" | Partly (2026-12-27) | The owner records the decision. The public page is designed next: owner decision 7 asks for expiry, revocation, guess prevention and the data shown before any link exists | See the evidence | DEC-07 | one route |
+| B-41 | "Proposal Revision" | Met (2026-12-27) | `commercial-proposal-revise` | Done | none | one action |
+| B-43 | "Quick Add" | Met (2026-12-27) | `apps/crm-sales/app/quick-add.tsx` with its test | Done | none | one merge |
 
 ### Wave 2. One document, more than one phase
 
@@ -121,9 +123,9 @@ Moves Phase 0 (2 criteria), Phase 8 (2), Phase 9 (1).
 |---|---|---|---|---|---|---|
 | B-01 | Phase 0: "integration inventory" | Met (2026-12-27) | `docs/architecture/migration/integration-inventory.md` now exists: 14 rows, one per provider/integration, each with its callback route, credential variable and owning app, seeded from the endpoint inventory and the four `docs/modules` files; ownership read from the `apps/*/features` tree; open follow-ups (Resend persistence, deletion fulfillment, token enforcement, payments, Express parity) listed at the end | none | one doc |
 | B-02 | Phase 0: "risk register" | Met (2026-12-27) | `docs/migration/risk-register.md` now exists: 16 risks (R-01…R-16), each citing its evidence (gap-analysis rows, open-defects entries, D-004/D-010, cutover plan, phase-0 acceptance report). R-01's citation in the sweep resolves. Gate 0's open rows are tracked in R-02/R-05/R-06 | none | one doc |
-| B-60 | Section 11: "app-specific environment variables" | Not met | One `.env.example` in the whole tree (`apps/market-research`); nothing deployed, so no environment is isolated | One `.env.example` per app plus a short environment contract in `docs/deployment/overview.md` | DEC-02 | 7 files, one doc |
-| B-61 | Section 11: "API base URL; authentication callbacks; CORS and cookie behavior" | Not met | `packages/api-client/src/index.ts` exists and resolves a base URL; the behaviour is documented for the legacy deployment only | Extend `docs/deployment/overview.md` with the deployed app's base URL, callback path and cookie scope, then set them | DEC-02 | one doc |
-| B-75 | Phase 9: "Update all architecture documentation" | Partly | Updated per PR, and #371 brought the Phase 6 line up to date, but the section is still stale in three places: the ledger line says 0039 (the tree has 0041), growth-operations "has no `/login` route" (the tree has `apps/growth-operations/app/sign-in/page.tsx`), and 10 routes for that app (the tree has 11) | Refresh that section to `0041` and the current route counts, and add this document to `docs/README.md`'s index | none | one doc |
+| B-60 | Section 11: "app-specific environment variables" | Met (2026-12-27) | One `.env.example` per app and the environment contract in `docs/deployment/overview.md` | Done | DEC-02 | 7 files, one doc |
+| B-61 | Section 11: "API base URL; authentication callbacks; CORS and cookie behavior" | Met (2026-12-27) | "What runs today" in `docs/deployment/overview.md`: the API base URL, the allowed origins and the sign-in session | Done | DEC-02 | one doc |
+| B-75 | Phase 9: "Update all architecture documentation" | Met (2026-12-27) | The general plan carries a dated state section and this document is indexed | Done | none | one doc |
 
 ### Wave 3. The Phase 2 foundation
 
@@ -131,11 +133,11 @@ Moves Phase 2 (5 criteria). Cheap, and every later phase consumes these packages
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-04 | Section 3: the thirteen named packages | Partly | 11 exist: `api-client`, `auth`, `contracts`, `design-tokens`, `i18n`, `shared-utils`, `telemetry`, `tenant-context`, `testing`, `typescript-config`, `ui`. `packages/permissions` and `packages/eslint-config` do not | `packages/permissions` with the workspace and permission predicates the seven `apps/*/app/(app)/layout.tsx` gates already apply, encoding today's single-owner rules only (D-002); `packages/eslint-config` exporting the root `eslint.config.mjs` rules as one flat config | none | 2 packages |
-| B-05 | Section 3: "tests" | Partly | 6 of 11 have test files. `packages/ui`, `contracts`, `shared-utils`, `design-tokens`, `typescript-config` have none, and `ui` is the package every app renders | A Vitest suite for `packages/ui` (the shell and the primitives the apps use, with `packages/testing` already in place) and a snapshot test for the generated `packages/contracts/src/db-actions.ts` | none | 2 packages' suites |
-| B-06 | Section 3: "documentation" | Not met | 0 of 11 packages have a README | 11 READMEs: owner, public exports, consumers, and the rule the package enforces | none | 11 files |
-| B-07 | Section 3: "versioning strategy" | Not met | Every package is `0.0.0`; no changesets, no release policy | Record the policy in one decision, then a line in each README | DEC-03 | one decision |
-| B-08 | Section 3: the `infrastructure/` target directory | Not met | No `infrastructure/`; workflows stay in `.github/workflows`, scripts in `scripts/` | Amend section 3 to the tree, or create the directory as thin pointers | DEC-04 | one decision, one doc edit |
+| B-04 | Section 3: the thirteen named packages | Met (2026-12-27) | `packages/permissions` holds the workspace and session predicates every app gate applies, with tests. `packages/eslint-config` is replaced by Oxlint over `apps` and `packages` (D-014) | Done | none | 2 packages |
+| B-05 | Section 3: "tests" | Met (2026-12-27) | `packages/ui`, `shared-utils` and `api-client` carry their own suites; the generated action list is held by `tests/contracts.test.ts`. `design-tokens` and `typescript-config` hold no logic; `tests/style-tokens.test.ts` and `tests/tsconfig-strict.test.ts` guard them | Done | none | 2 packages' suites |
+| B-06 | Section 3: "documentation" | Met (2026-12-27) | All twelve packages have a README, enforced by `scripts/check-package-contract.mjs` | Done | none | 11 files |
+| B-07 | Section 3: "versioning strategy" | Left the plan (2026-12-27) | Answered by `docs/engineering/versioning.md` (general plan, "What the decisions change") | Done | DEC-03 | one decision |
+| B-08 | Section 3: the `infrastructure/` target directory | Left the plan (2026-12-27) | Owner decision 4: section 3 follows the real tree | Done | DEC-04 | one decision, one doc edit |
 
 ### Wave 4. The delivery domain, after DEC-01
 
@@ -143,14 +145,14 @@ Moves Phase 6 (8 criteria). In this order: handover and onboarding attach to a d
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-45 | "Sales Handover" | Not met | None; `docs/domain/sales-customer-lifecycle.md` describes the lifecycle but nothing implements the handover | One action that creates a delivery project from a won opportunity, keeping the canonical `company_id` | DEC-01 | one action, one route |
+| B-45 | "Sales Handover" | Met (2026-12-27) | `apps/delivery-success/features/projects/WonOpportunities.tsx` starts a project from a won opportunity; 0054 keeps it to one project per opportunity | Done | DEC-01 | one action, one route |
 | B-46 | "Client Onboarding" | Built | `0052`, `delivery-onboarding-start`, the onboarding list on `/projects` | An onboarding checklist on the delivery project, not a second entity | DEC-01 | one migration column set, one route section |
-| B-50 | "Client Documents" | Not met | None | Reuse the attachments pattern already in `apps/crm-sales` (the company detail tab) against the project | DEC-01 | one route section, one upload path |
-| B-51 | "Support Cases" | Not met | None | Out of scope unless DEC-10 says otherwise; if in scope, one migration plus one route | DEC-10 | one migration, one route |
-| B-52 | "SLA Management" | Not met | None | Same as B-51 | DEC-10 | one migration |
-| B-53 | "Customer Health" | Not met | None | Same as B-51 | DEC-10 | one migration, one route |
-| B-54 | "Renewal" | Not met | None | Same as B-51 | DEC-10 | one migration |
-| B-55 | "Expansion" | Not met | None | Same as B-51 | DEC-10 | one migration |
+| B-50 | "Client Documents" | Met (2026-12-27) | `ProjectDocuments.tsx` over the attachments actions | Done | DEC-01 | one route section, one upload path |
+| B-51 | "Support Cases" | Left the plan (2026-12-27) | Owner decision 10: deferred as its own feature | Done | DEC-10 | one migration, one route |
+| B-52 | "SLA Management" | Met at project level (2026-12-27) | `sla_target_days` (0041). Account-level SLA is deferred by owner decision 10 | Done | DEC-10 | one migration |
+| B-53 | "Customer Health" | Met at project level (2026-12-27) | `health` (0041). Account-level health is deferred by owner decision 10 | Done | DEC-10 | one migration, one route |
+| B-54 | "Renewal" | Left the plan (2026-12-27) | Owner decision 10: deferred as its own feature | Done | DEC-10 | one migration |
+| B-55 | "Expansion" | Left the plan (2026-12-27) | Owner decision 10: deferred as its own feature | Done | DEC-10 | one migration |
 
 ### Wave 5. The research domain
 
@@ -158,11 +160,11 @@ Moves Phase 3 (14 criteria, 12 of them missing outright). The largest single-pha
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-09 | "Idea Categories" | Partly | `apps/venture-studio/features/ideas/ideaService.ts` carries `sectorId` and `companyId`; no category taxonomy | Answer it with the sector taxonomy (DEC-06), or add a categories table | DEC-06 | one decision |
-| B-10 | "Idea Ownership" | Not met | No owner field in `ideaService.ts`; the legacy `src/features/ideas/IdeasView.tsx` had none either | Answer it with the single-owner workspace (D-002) in the same decision | DEC-06 | one decision |
-| B-11 | "Evaluation" | Not met | Zero matches for evaluation in `apps/venture-studio` | Evaluation fields on the idea aggregate: one migration plus a section on the idea detail route | none | one migration, one route section |
-| B-12 | "Audit History" | Not met | No audit surface in `apps/venture-studio`; the pattern exists at `apps/crm-sales/features/companies/CompanyDetailView.tsx` (history tab) | The same read on the idea detail route | none | one route section |
-| B-13 | "Attachments" | Not met | Zero matches in `apps/venture-studio`; the attachments tab is at `CompanyDetailView.tsx:904` | The same tab on the idea detail route | none | one route section |
+| B-09 | "Idea Categories" | Met (2026-12-27) | Owner decision 6: the sector taxonomy is the category (`sectorId` in `apps/venture-studio/features/ideas/ideaService.ts`) | Done | DEC-06 | one decision |
+| B-10 | "Idea Ownership" | Met (2026-12-27) | Owner decision 6 and D-002: the workspace is the owner | Done | DEC-06 | one decision |
+| B-11 | "Evaluation" | Met (2026-12-27) | Migration 0044 and the `idea-evaluate` action, on `/ideas/[id]` | Done | none | one migration, one route section |
+| B-12 | "Audit History" | Met (2026-12-27) | `apps/venture-studio/features/ideas/ideaHistory.ts` on `/ideas/[id]` | Done | none | one route section |
+| B-13 | "Attachments" | Met (2026-12-27) | `apps/venture-studio/features/ideas/ideaAttachments.ts` on `/ideas/[id]` | Done | none | one route section |
 | B-14 | "Evidence Library" | Met | `apps/market-research/app/(app)/evidence/page.tsx` reads `crm.evidence_sources` and the 0038 links through `evidence-library-page`, and records, cites and withdraws a source through three actions that each write their own audit row (`api/_lib/evidence.ts`) | Done | none | one route |
 | B-15 | "Research Projects" | Met | One project per question worth asking, with a lifecycle (draft, active, concluded, archived) the API enforces: `db/migrations/0053_research_projects.sql`, `api/_lib/research.ts`, `apps/market-research/app/(app)/research/page.tsx` | Done | none | one migration, one route |
 | B-16 | "Research Objectives" | Met | `crm.research_items` rows of kind `objective`, with an open, met or dropped state | Done | none | in B-15 |
@@ -180,17 +182,17 @@ Moves Phase 4 (12 criteria).
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
 | B-23 | "Problem-to-Solution Mapping" | Met | `db/migrations/0045_brief_proposal_link.sql` adds `produced_proposal_id` to the brief, workspace-qualified and unique per proposal; `solution-brief-link-proposal` sets or clears it with its audit row in the same statement, and `solution-brief-provenance` reads it back (`api/_lib/solutionProvenance.ts`) | Done | none | one migration |
-| B-24 | "Solution Workspace" | Partly | `apps/solution-studio/app/(app)/solutions/page.tsx` is a read-only catalogue of workflow templates, and says so | A per-solution workspace: `/solutions/[id]` over a solution record | none | one route |
-| B-25 | "Features" | Partly | Requirements carry a `kind`; there is no feature entity | A feature record under the brief, one migration plus a brief section | none | one migration |
-| B-26 | "Alternatives" | Not met | Zero matches in `apps/solution-studio` | Alternatives table on the brief | DEC-11 | one migration |
-| B-27 | "Solution Versions" | Not met | Zero matches | Version table and a version switch on the workspace | DEC-11 | one migration |
-| B-28 | "Approval" (solution) | Not met | Zero matches | An approval transition on the brief, reusing the proposal status vocabulary | DEC-11 | one action |
-| B-29 | "Delivery Blueprint" | Not met | Zero matches; depends on the delivery domain existing | A blueprint record that the handover action (B-45) reads | DEC-01 | one migration |
-| B-30 | "Packages" (commercial) | Partly | `promo:bundle` in `apps/commercial-hub/features/websites/pricing.ts`; not a catalogue | A package row set in the catalogue schema (DEC-07) | DEC-07 | one seed, one screen |
-| B-33 | "Product Catalog" | Not met | None; `docs/domain/website-pricing.md` covers tiers and add-ons only | A catalogue migration (products, services) plus `apps/commercial-hub/app/(app)/catalogue/page.tsx` | DEC-07 | one migration, one route |
-| B-34 | "Service Catalog" | Not met | None | Same migration, same route | DEC-07 | in B-33 |
+| B-24 | "Solution Workspace" | Met (2026-12-27) | `/solutions/[id]` (`SolutionDetailView.tsx`) is the workspace of one solution | Done | none | one route |
+| B-25 | "Features" | Met (2026-12-27) | Migration 0047 and the three `solution-feature*` actions | Done | none | one migration |
+| B-26 | "Alternatives" | Met (2026-12-27) | Migration 0049 and `SolutionVersionsPanel.tsx`: a brief is saved as a named alternative and two are compared (#459) | Done | DEC-11 | one migration |
+| B-27 | "Solution Versions" | Met (2026-12-27) | The same migration and panel (#459) | Done | DEC-11 | one migration |
+| B-28 | "Approval" (solution) | Met (2026-12-27) | The brief status carries `approved` (0040), as owner decision 11 records | Done | DEC-11 | one action |
+| B-29 | "Delivery Blueprint" | Met (2026-12-27) | Migrations 0047 and 0048 and the `solution-blueprint*` actions | Done | DEC-01 | one migration |
+| B-30 | "Packages" (commercial) | Left the plan (2026-12-27) | Owner decision 7: tiers plus add-ons are the package | Done | DEC-07 | one seed, one screen |
+| B-33 | "Product Catalog" | Met (2026-12-27) | Migration 0050 and `CommercialCatalogPicker.tsx` (#459) | Done | DEC-07 | one migration, one route |
+| B-34 | "Service Catalog" | Met (2026-12-27) | The same catalogue holds services (#459) | Done | DEC-07 | in B-33 |
 | B-35 | "Proposal Templates" | Not met | None | Template rows in the same schema, one screen | DEC-07 | in B-33 |
-| B-39 | "Approval" (commercial, internal sign-off before issue) | Not met | #367 has draft, issued, accepted, declined, superseded; nothing between draft and issued | A review step on the proposal that records who issued it and when | none | one action |
+| B-39 | "Approval" (commercial, internal sign-off before issue) | Met (2026-12-27) | A draft needs internal approval before it is issued, and an edit clears it (0050, #459) | Done | none | one action |
 
 ### Wave 7. Deployment and the gates
 
@@ -198,15 +200,15 @@ Moves Phase 8 (9 criteria). The first three rows wait on DEC-02; the last six ca
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-59 | Section 11: "Each application must have an independent deployment configuration", read under D-009 as one deployed application | Not met | `vercel.json` builds `pnpm run build` to `dist`, which is the legacy `src/`; no app has a `vercel.json`, a `Dockerfile` or an env file except `apps/market-research/.env.example` | The switchover commit: `vercel.json` `buildCommand` and `outputDirectory` point at the chosen app, and its `crons` and `rewrites` move into that app's directory | DEC-02 | one file, one app dir |
-| B-62 | Section 11: "preview deployments" | Not met | `vercel.json` sets `git.deploymentEnabled` to `{"**": false, "main": true}` | Part of the switchover, or a deliberate recorded "no previews" | DEC-02 | in B-59 |
-| B-63 | Section 11: "production deployments" | Not met | Nothing is deployed. The Vercel free-tier cap is recorded on #354 (2026-12-23) | B-59, then the first deploy of the chosen app | DEC-02 | in B-59 |
-| B-64 | Section 11: "smoke tests" | Not met | None | One script per deployed app: health, then one authenticated route, run from the deploy workflow | none | one script, one workflow step |
-| B-65 | Section 11: "health checks" | Partly | `api/health.ts` covers the legacy app only | One health route for the deployed app, or the same route extended | none | one route |
-| B-66 | Section 11: "rollback" | Partly | Documented for the legacy Vercel deployment in `docs/deployment/overview.md` | Extend that section with the app's rollback, including the migration's down file | none | one doc |
-| B-67 | Section 11: "deployment monitoring" | Partly | `.github/workflows/deploy-fallback.yml` (Cloudflare, and it says "Not runtime failover") plus `alerts:check` | One alert on the deployed app's error rate, and a line in the deployment doc saying what is watched | none | one doc, one config |
+| B-59 | Section 11: "Each application must have an independent deployment configuration", read under D-009 as one deployed application | Partly (2026-12-27) | Every app has its own `vercel.json` and Vercel project, which is what section 11 asked for and not what D-009 decided. The owner has to settle which one stands. See "What runs today" in `docs/deployment/overview.md` | See the evidence | DEC-02 | one file, one app dir |
+| B-62 | Section 11: "preview deployments" | Met (2026-12-27) | No previews, on purpose, with the reason in `docs/deployment/overview.md` | Done | DEC-02 | in B-59 |
+| B-63 | Section 11: "production deployments" | Partly (2026-12-27) | All seven apps have a live production host. The latest `main` is not on them yet because the daily deployment limit was reached on this date | See the evidence | DEC-02 | in B-59 |
+| B-64 | Section 11: "smoke tests" | Met (2026-12-27) | `scripts/smoke-deployed.mjs`, run every six hours by `.github/workflows/smoke-deployed.yml` | Done | none | one script, one workflow step |
+| B-65 | Section 11: "health checks" | Met (2026-12-27) | `/health` in every app names the app, its commit and the API it calls; `/api/health` stays the API's own | Done | none | one route |
+| B-66 | Section 11: "rollback" | Met (2026-12-27) | "Rolling back" in `docs/deployment/overview.md`, database included. It has not been rehearsed on production | Done | none | one doc |
+| B-67 | Section 11: "deployment monitoring" | Met (2026-12-27) | The scheduled smoke run fails and notifies; `docs/deployment/overview.md` says what is watched and what is not | Done | none | one doc, one config |
 | B-68 | Section 10: the fourteen required checks | Met | 14 of 14 are now real gates. Accessibility: `#371` brought every app's sign-in screen into the audit, and the market-research exclusion is gone from `.github/workflows/a11y-browser.yml` (no `A11Y_APP_EXCLUDE`; market-research runs at `/login,/competitors`). The 3.27:1 that justified it was the light theme's `--accent` fill; the fix is in `packages/design-tokens/tokens.css` (line 295, `--primary: var(--accent-text)` in the light theme, with the 3.27:1 measured against the fill written in the comment), so a light sign-in now passes. SEO: `scripts/generate-public-seo.mjs` keeps the public legal pages indexable, and `tests/seo-static.test.ts` is a new source-level guard that walks every `apps/<app>/app/layout.tsx` from disk and asserts each carries `robots: { index: false, follow: false }` and a title, plus that the generator writes a `robots.txt`; it runs in the `vitest run` gate, so the app staying out of the index is now checked on every pull request. | Both closing steps are in the tree: the contrast fix (one design token) and the SEO guard (one test). The exclusion was already removed from the workflow; this row closes against the current tree. | none | closed |
-| B-69 | Section 12: "path-based workflow execution" | Partly | `a11y-browser.yml` and `e2e.yml` filter on `apps/**`; `ci.yml` runs the full gate on every PR | Split `ci.yml` into per-app jobs, or record why the full gate is deliberate and leave it | none | one workflow |
+| B-69 | Section 12: "path-based workflow execution" | Met (2026-12-27) | Recorded as deliberate in `docs/deployment/overview.md`: `ci.yml` runs the full gate on every pull request | Done | none | one workflow |
 
 ### Wave 8. Reconciliation
 
@@ -214,16 +216,16 @@ Moves Phase 9 (10 criteria). This is the phase that says the migration is finish
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-70 | "every original route ... has a destination" | Partly | 19 of 20 legacy authenticated paths in `src/App.tsx` have one. `/style` (`src/features/style/StyleGuideView.tsx`) has none; `docs/architecture/migration/acceptance-matrix.md` assigns it to "Shared Platform (developer reference)" | The decision, then one route | DEC-05 | one decision, one route |
-| B-71 | "every component" | Partly | `docs/architecture/frontend-component-reuse-inventory.md` exists; nothing verifies each row landed | A destination column in the reconciliation report, one line per inventory row | none | one doc |
-| B-72 | "every workflow" | Partly | Catalogued in `docs/architecture/workflows-catalog-and-diagrams.md` and `docs/domain/workflow-engine.md`; no authoring or monitoring surface | B-57 and B-58, then a destination line per workflow | none | one doc, one route |
-| B-73 | "every integration" | Partly | Same gap as B-01 | B-01 | none | one doc |
-| B-74 | "every test" | Not met | The suites are intact (44 test files in `src`, 76 in `api`, 37 in `tests`, 68 in the apps), but the criterion is that each has a destination and no document records one | The reconciliation report's test section, one line per legacy file naming the app or package that now covers it | none | one doc |
-| B-76 | "final security ... review" | Partly | `docs/security/*` are pre-migration audits of the legacy app. The demo-workspace hole in `api/_lib/solutions.ts` was found and fixed in #374 (`063f939a`) after the fact | A post-migration review covering the apps: auth boundaries, tenant scoping, demo read-only, and the four modules that repeat the demo guard | none | one doc |
-| B-77 | "final ... accessibility ... review" | Partly | Post #371 the audit covers every app's sign-in screen, market-research excluded, and no authenticated screen anywhere | Extend the audit to one authenticated route per app; the workflow already refuses to count a login form as coverage | none | one workflow change |
-| B-78 | "final ... performance ... review" | Partly | `docs/reports/performance-lcp-remediation.md` is legacy-only | LCP and CLS capture for the apps in the same audit run | none | one workflow change |
-| B-79 | "final ... localization ... review" | Partly | `packages/i18n` and `test:next-locale` in CI; no review document | One doc: locale coverage per app, RTL evidence, and the strings still hard-coded | none | one doc |
-| B-80 | "production-readiness review" | Not met | None | A readiness doc after B-59, following the plan's section 17 report list | DEC-02 | one doc |
+| B-70 | "every original route ... has a destination" | Met (2026-12-27) | `/style` in `apps/crm-sales`, behind the session and in no menu (owner decision 5) | Done | DEC-05 | one decision, one route |
+| B-71 | "every component" | Left the plan (2026-12-27) | The route reconciliation carries it (general plan, "What the decisions change") | Done | none | one doc |
+| B-72 | "every workflow" | Met (2026-12-27) | `docs/architecture/migration/reconciliation.md`, section 1 | Done | none | one doc, one route |
+| B-73 | "every integration" | Met (2026-12-27) | `docs/architecture/migration/integration-inventory.md`, indexed from the reconciliation document | Done | none | one doc |
+| B-74 | "every test" | Met (2026-12-27) | `docs/architecture/migration/reconciliation.md`, section 3: every legacy test file with the test that now covers it. Sixteen suites that existed only in `src/` were carried over | Done | none | one doc |
+| B-76 | "final security ... review" | Met (2026-12-27) | `docs/reports/post-migration-review.md`, section 1. It found missing browser headers and six actions that wrote in the demo workspace; both are fixed with tests | Done | none | one doc |
+| B-77 | "final ... accessibility ... review" | Met (2026-12-27) | `.github/workflows/a11y-browser.yml` signs in to every app and audits at least one screen behind the session | Done | none | one workflow change |
+| B-78 | "final ... performance ... review" | Met (2026-12-27) | The same audit records layout shift and paint time per app screen. Production numbers need the deployed sites, which is named in `docs/reports/post-migration-review.md` | Done | none | one workflow change |
+| B-79 | "final ... localization ... review" | Met (2026-12-27) | `docs/reports/post-migration-review.md`, section 3 | Done | none | one doc |
+| B-80 | "production-readiness review" | Not met (2026-12-27) | Waits for the latest `main` on the deployed sites and a signed-in walkthrough | A readiness document after both | DEC-02 | one doc |
 
 ### Wave 9. Small rows that do not fit a wave
 
@@ -231,12 +233,12 @@ Moves Phase 1 (1), Phase 5 (2), Phase 7 (3).
 
 | ID | Criterion (plan's words) | Status | Today | Closing step | Decision | Size |
 |---|---|---|---|---|---|---|
-| B-03 | Section 5: "Run a repository-wide search for Bun references. Classify each result as..." | Partly | 172 tracked files still contain "bun", mostly historical reports and `docs/pr/`; `docs/migration/bun-to-pnpm-sweep.md` classifies all 139 pre-migration matches, but cites two files that are not in the tree: `docs/migration/risk-register.md` and `docs/migration/existing-behaviour-baseline.md` | Point both references at their real homes: the risk register is B-02, and the behaviour baseline is `docs/architecture/frontend-business-journey-baseline.md`. Leave the historical references alone | none | one file edit |
+| B-03 | Section 5: "Run a repository-wide search for Bun references. Classify each result as..." | Met (2026-12-27) | Both citations in `docs/migration/bun-to-pnpm-sweep.md` now point at documents in the tree: `risk-register.md` and `docs/architecture/frontend-business-journey-baseline.md`. The historical references stay as they were | Done | none | one file edit |
 | B-42 | "Search" | Met | #372 adds `ShellCommandPalette` and `ShellSearchTrigger`, ported from the legacy `src/components/layout/CommandPalette.tsx`, and turns the shell's search on by default. Record search is now restored: `searchGlobalRecords` (`apps/crm-sales/features/crm/crmService.ts:234`) asks the server's `global-search` action, and `apps/crm-sales/app/shell-search.ts` (line 6) passes its rows to the palette, so it finds companies and contacts, not only destinations. Covered by `apps/crm-sales/app/shell-search.test.tsx`, which asserts the call fires on the typed term and that company/contact rows render. | Done in the tree: restored, wired to the shell search and tested, as above. The legacy `src/services/crmService.ts:2597` copy stays as the reference until the phase-8 switchover retires the legacy `src/` app. | DEC-09 | closed |
 | B-44 | Phase 5: "service parity" | Met | Legacy `crmService` exports 45 functions; the apps' union covers the live set. Of the eight names that once existed nowhere, all eight are now settled in the tree (imports inventory taken 2026-12-27; the legacy app stays deployable until the switchover, so none is deleted now). One line each: `fetchNotifications` is `fetchWorkspaceReminders` (#372, `apps/crm-sales/features/crm/crmService.ts:190`); `quickAddCompany` is in #368 (`:1238`); `searchGlobalRecords` is restored and wired (B-42, `:234`); `listCompaniesByIds` is re-implemented in `apps/market-research/features/competitors/companies.ts:13` for the competitor's company links. The remaining four legacy names are orphans (zero live callers outside their own definition and tests) each with a paged replacement: `countContacts` (`src/services/crmService.ts:1726`) is replaced by the `totalCount` that `listContactsPage` (`apps/crm-sales/features/crm/crmService.ts:112`) returns to the contacts header; `listAllCompanies` (`:736`) and `queryCompanies` (`:752`) are replaced by `listCompaniesPage` (`:1047`), which moves the same filtering to the server's `companies-page` action; `listContacts` (`:1738`) is replaced by `listContactsPage` (`:112`). Deletion condition for all four: drop the legacy export only at the phase-8 switchover, when the legacy `src/` app is retired; none is superseded by name alone, each is named against its replacement and its (empty) consumer set. | Done: the five named in the plan's decision 9 (`countContacts`, `listAllCompanies`, `queryCompanies`, `fetchNotifications`, `searchGlobalRecords`) are classified above with replacement, consumers and deletion condition, and the two extra backlog names (`listCompaniesByIds`, `listContacts`) are recorded so the row closes. No code change; the legacy file is untouched pending switchover. | DEC-09 | closed |
 | B-56 | "Communications Monitoring" | Met | A tab on `/reports` shows the outgoing queue, failures with their reason, stalled claims and paused domains through the read-only `comms-monitor` action (`api/_lib/comms.ts`) | Done | none | one route section |
 | B-57 | "Workflow Monitoring" | Met | `apps/growth-operations/app/(app)/workflows/page.tsx` lists every started workflow by status and opens it, through `workflow-instance-page` (`api/_lib/workflows.ts`) | Done | none | one route |
-| B-58 | "Automation Monitoring" | Not met | Same | An automation-rules tab on the same route | none | one route |
+| B-58 | "Automation Monitoring" | Met (2026-12-27) | The automatic work tab on `/workflows` shows scheduled posts, calendar pulls, jobs and stale claims through `automation-monitor` (`api/_lib/automationMonitor.ts`), with a browser journey | Done | none | one route |
 
 ---
 

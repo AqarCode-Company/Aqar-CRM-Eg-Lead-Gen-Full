@@ -1088,6 +1088,8 @@ export async function proposeViaToken(
   body: unknown,
   tokenId: string,
 ): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const name = str(payload.tool, 80);
   // Server-only tools are refused exactly like unknown ones: the caller learns nothing about them.
@@ -1113,6 +1115,8 @@ export async function proposeViaToken(
  * press (proposalApply.ts), which sets `applied` in the same transaction as the write.
  */
 export async function decideProposal(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const id = str(payload.id, 120);
   const decision = str(payload.decision, 20);
@@ -1140,6 +1144,8 @@ export async function decideProposal(user: AuthUser, body: unknown): Promise<DbA
 export { TOKEN_SCOPES, type TokenScope };
 
 export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const payload = asRecord(body);
   const label = str(payload.label, 80);
   if (!label) return { status: 400, body: { error: 'Give the token a label.' } };
@@ -1320,6 +1326,8 @@ export async function enrichCompanyFromWebsite(
   body: unknown,
   session: FetchSession = newSession(),
 ): Promise<DbApiResult> {
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
   const companyId = str(asRecord(body).companyId, 120);
   const pool = getDbPool();
   const company = (

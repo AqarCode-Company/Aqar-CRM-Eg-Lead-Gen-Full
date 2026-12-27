@@ -1,13 +1,14 @@
 /**
- * The two monitoring screens of growth-operations, against the real API and PostgreSQL.
+ * The monitoring screens of growth-operations, against the real API and PostgreSQL.
  *
  *   /workflows: start a workflow, reload, find it in the list, pause it, cancel it, find it under cancelled.
+ *   /workflows, second tab: a calendar that failed to sync, with its reason and its next try.
  *   /reports:   the outgoing queue shows a failed message with its reason. Nothing is sent.
  */
 import { expect, test } from '@playwright/test';
 import { appFor } from '../lib/config.mjs';
 import { signIn } from '../lib/session.mjs';
-import { seedFailedMessage, seedWorkspace } from '../lib/workspace.mjs';
+import { seedFailedCalendar, seedFailedMessage, seedWorkspace } from '../lib/workspace.mjs';
 
 const APP = appFor('growth-operations');
 test.use({ baseURL: APP.origin });
@@ -59,4 +60,17 @@ test('the outgoing messages tab says why a message failed', async ({ page }) => 
   const row = page.getByRole('row').filter({ hasText: address });
   await expect(row).toContainText('فشلت');
   await expect(row).toContainText('Mailbox full');
+});
+
+test('the automatic work tab says which calendar failed, why, and when it is tried again', async ({ page }) => {
+  const name = `تقويم ${run}`;
+  await seedFailedCalendar(APP, { id: `calendar-${run}`, name, error: 'HTTP 404' });
+  await page.goto('/workflows');
+  await signIn(page, APP);
+  await page.waitForURL((url) => !url.pathname.startsWith('/sign-in'));
+  await page.goto('/workflows');
+  await page.getByText('الشغل التلقائي', { exact: true }).click();
+  const problem = page.getByRole('region', { name: 'اللي فشل' }).getByRole('listitem').filter({ hasText: name });
+  await expect(problem).toContainText('HTTP 404');
+  await expect(problem).toContainText('هيتجرب تاني لوحده');
 });

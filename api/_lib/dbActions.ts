@@ -77,6 +77,7 @@ export const DB_ACTIONS = [
   "comms-queue",
   "comms-results",
   "comms-timeline",
+  "automation-monitor",
   "comms-monitor",
   "comms-log",
   "campaign-signals",

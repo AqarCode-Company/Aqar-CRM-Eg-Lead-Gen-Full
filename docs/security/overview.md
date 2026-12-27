@@ -13,7 +13,7 @@
 ## Secrets Management
 
 - Never commit `.env`, service-account JSON files, API keys, or production customer data.
-- Server-only secrets (`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`) must never use the `NEXT_PUBLIC_` prefix.
+- Server-only secrets (`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `TAVILY_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`) must never use the `NEXT_PUBLIC_` prefix.
 
 ## Related Documentation
 

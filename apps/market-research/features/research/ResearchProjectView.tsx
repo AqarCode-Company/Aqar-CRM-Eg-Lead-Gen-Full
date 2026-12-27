@@ -11,6 +11,7 @@ import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { Button, ErrorState, LoadingState, StatusText } from '@aqar/ui/primitives';
 import { BriefCard } from './BriefCard';
+import { WebSearchCard } from './WebSearchCard';
 import { ProjectDialog } from './ProjectDialog';
 import { FindingDialog, ItemDialog, RemoveDialog, TestDialog } from './RecordDialogs';
 import { formatDay, researchCopy, researchError, studiedIn, toneOf } from './researchCopy';
@@ -251,6 +252,7 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
         </SectionCard>
       )}
       {(project.market || project.place) && <BriefCard market={project.market ?? ''} place={project.place ?? ''} />}
+      {project.market && <WebSearchCard market={project.market} place={project.place ?? ''} editable={editable} />}
 
       <Grid columns={2}>
         {itemSection('objective')}

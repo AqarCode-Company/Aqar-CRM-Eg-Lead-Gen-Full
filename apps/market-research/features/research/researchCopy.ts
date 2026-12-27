@@ -1,6 +1,6 @@
 import { formatAppError } from '@aqar/shared-utils';
 import type { Locale } from '@aqar/i18n';
-import type { Certainty, ItemKind, ResearchProject, ResearchStatus } from './researchService';
+import type { Certainty, ItemKind, ResearchProject, ResearchStatus, WebResultKind } from './researchService';
 
 /** Every word the research screens say, in both languages. */
 const en = {
@@ -97,6 +97,31 @@ const en = {
     siteUnknown: (count: string) => `Clients whose website was never checked: ${count}`,
     noPhone: (count: string) => `Clients with no phone: ${count}`,
   },
+  web: {
+    title: 'Found on the web',
+    hint: (day: string) => `Last searched ${day}. Nothing enters your evidence library before you keep it.`,
+    hintFirst: 'Competitors, prices, figures, complaints and news. Nothing enters your evidence library before you keep it.',
+    run: 'Search the web',
+    again: 'Search again',
+    searching: 'Searching the web. This takes a few seconds.',
+    noKey: 'Web search is not connected yet. It needs a search key in the API settings.',
+    notYet: 'This market was not searched yet.',
+    nothingNew: 'Nothing is waiting for you here.',
+    failed: 'The web results could not be loaded.',
+    published: 'Published',
+    keep: 'Keep',
+    drop: 'Drop',
+    dropShown: (count: string) => `Drop the ${count} shown`,
+    kept: 'Added to your evidence library.',
+    dropped: 'Dropped. It will not come back for this study.',
+    kinds: {
+      competitors: 'Competitors',
+      prices: 'Prices',
+      figures: 'Market figures',
+      complaints: 'Problems and complaints',
+      news: 'News',
+    } as Record<WebResultKind, string>,
+  },
   starter: 'Start with the basic questions',
   starterHint: 'Eight questions every study answers. You can edit or delete any of them.',
   starterQuestions: [
@@ -148,6 +173,13 @@ const en = {
     bad_market: 'That market is no longer available. Choose another.',
     bad_place: 'That place is no longer available. Choose another.',
     bad_source: 'One of the sources is no longer in the library. Choose again.',
+    search_not_configured: 'Web search is not connected yet. It needs a search key in the API settings.',
+    search_just_ran: 'This was searched a moment ago. Try again in ten minutes.',
+    search_daily_limit: 'Today\'s searches are used up. Try again tomorrow.',
+    search_key_refused: 'The search service refused the key. Check it in the API settings.',
+    search_quota: 'The search plan is used up for this month.',
+    search_unavailable: 'The search service did not answer. Try again later.',
+    already_decided: 'Some of these were decided already. The list was read again.',
   } as Record<string, string>,
 };
 
@@ -246,6 +278,31 @@ const ar: ResearchCopy = {
     siteUnknown: (count) => `عملاء موقعهم ماتراجعش خالص: ${count}`,
     noPhone: (count) => `عملاء من غير تليفون: ${count}`,
   },
+  web: {
+    title: 'لقينا إيه في النت',
+    hint: (day) => `آخر بحث يوم ${day}. مفيش حاجة بتدخل مكتبة الأدلة غير لما تحتفظ بيها.`,
+    hintFirst: 'منافسين وأسعار وأرقام وشكاوى وأخبار. مفيش حاجة بتدخل مكتبة الأدلة غير لما تحتفظ بيها.',
+    run: 'ابحث في النت',
+    again: 'ابحث تاني',
+    searching: 'بندوّر في النت، ثواني بس.',
+    noKey: 'بحث النت لسه مش متوصل. محتاج مفتاح البحث في إعدادات الـ API.',
+    notYet: 'السوق ده لسه مادوّرناش عليه.',
+    nothingNew: 'مفيش حاجة مستنياك هنا.',
+    failed: 'نتايج النت ماحمّلتش.',
+    published: 'اتنشر يوم',
+    keep: 'احتفظ بيه',
+    drop: 'مش مهم',
+    dropShown: (count) => `شيل الـ ${count} اللي ظاهرين`,
+    kept: 'اتضاف لمكتبة الأدلة.',
+    dropped: 'اتشال، ومش هيظهر تاني في البحث ده.',
+    kinds: {
+      competitors: 'منافسين',
+      prices: 'أسعار',
+      figures: 'أرقام السوق',
+      complaints: 'مشاكل وشكاوى',
+      news: 'أخبار',
+    },
+  },
   starter: 'ابدأ بالأسئلة الأساسية',
   starterHint: 'تمن أسئلة أي بحث لازم يجاوبهم. تقدر تعدّل أو تمسح أي واحد.',
   starterQuestions: [
@@ -297,6 +354,13 @@ const ar: ResearchCopy = {
     bad_market: 'السوق ده مابقاش متاح. اختار غيره.',
     bad_place: 'المكان ده مابقاش متاح. اختار غيره.',
     bad_source: 'واحد من المصادر مابقاش في المكتبة. اختار تاني.',
+    search_not_configured: 'بحث النت لسه مش متوصل. محتاج مفتاح البحث في إعدادات الـ API.',
+    search_just_ran: 'البحث ده لسه معمول حالًا. جرّب بعد عشر دقايق.',
+    search_daily_limit: 'مرات البحث بتاعة النهارده خلصت. جرّب بكرة.',
+    search_key_refused: 'خدمة البحث رفضت المفتاح. راجعه في إعدادات الـ API.',
+    search_quota: 'رصيد البحث بتاع الشهر ده خلص.',
+    search_unavailable: 'خدمة البحث مردتش. جرّب بعد شوية.',
+    already_decided: 'فيه نتايج منهم اتقرر فيها قبل كده. القايمة اتحدّثت.',
   },
 };
 

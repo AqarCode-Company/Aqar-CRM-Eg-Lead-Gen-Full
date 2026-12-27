@@ -38,6 +38,7 @@ import { loadSkillsForPrompt } from './assistantSkills.js';
 import { enrichFromWebsite, newSession, type FetchSession } from './webTools.js';
 import { renderSkillsForPrompt, selectSkills } from './skills.js';
 import { encryptionConfigured, openSecret, sealSecret } from './secretBox.js';
+import { WEB_SOURCE_TOOL } from './webSearch.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export const FREE_TIER = { perDayNew: 50, perMinute: 20, perDayWithCredits: 1000 };
@@ -1040,9 +1041,9 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
     `select id, conversation_id, message_id, tool, summary, payload, status, decided_at,
             applied_at, result, created_at
        from crm.assistant_proposals
-      where workspace_id = $1 and ($2 = '' or status = $2)
+      where workspace_id = $1 and ($2 = '' or status = $2) and tool <> $3
       order by created_at desc limit 100`,
-    [user.uid, status],
+    [user.uid, status, WEB_SOURCE_TOOL],
   );
   const targets = await Promise.all(
     result.rows.map((row) => describeProposalTarget(user.uid, row.tool, (row.payload ?? {}) as Record<string, unknown>)),
@@ -1127,9 +1128,9 @@ export async function decideProposal(user: AuthUser, body: unknown): Promise<DbA
   const result = await getDbPool().query(
     `update crm.assistant_proposals
         set status = $3, decided_at = now()
-      where id = $1 and workspace_id = $2 and status = 'proposed'
+      where id = $1 and workspace_id = $2 and status = 'proposed' and tool <> $4
       returning id, status`,
-    [id, user.uid, decision],
+    [id, user.uid, decision, WEB_SOURCE_TOOL],
   );
   if (result.rowCount === 0) {
     return { status: 404, body: { error: 'No proposal waiting with that id.' } };

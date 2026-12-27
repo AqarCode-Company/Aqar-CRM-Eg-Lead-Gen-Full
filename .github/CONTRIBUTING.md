@@ -31,7 +31,7 @@ An application reads its `NEXT_PUBLIC_FIREBASE_*` values from `apps/<name>/.env.
 `.env.example` beside it.
 
 `.env.example` documents every variable and says which are optional. Two rules: server-only values
-(`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`,
+(`DATABASE_URL`, `FIREBASE_API_KEY`, `GEMINI_API_KEY`, `TAVILY_API_KEY`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`,
 `ASSISTANT_ENCRYPTION_KEY`, `CRON_SECRET`, the S3 keys) never take a `NEXT_PUBLIC_` prefix, because that
 prefix ships the value to the browser; and `.env` is never committed.
 

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T20:25:20.927Z",
+  "generatedAt": "2026-12-27T20:33:19.049Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -2008,6 +2008,36 @@
     {
       "action": "page-change-review",
       "handler": "pageChangeReview",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "web-search-run",
+      "handler": "webSearchRun",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "web-search-results",
+      "handler": "webSearchResults",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "web-search-decide",
+      "handler": "webSearchDecide",
       "auth": "session",
       "requestBody": null,
       "documentedStatuses": [

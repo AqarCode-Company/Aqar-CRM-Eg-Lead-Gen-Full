@@ -115,6 +115,7 @@ import {
   evidenceSourceSave,
 } from './evidence.js';
 import { pageChangeReview, pageChanges } from './pageRereads.js';
+import { webSearchDecide, webSearchResults, webSearchRun } from './webSearch.js';
 import { solutionBriefLinkProposal, solutionBriefProvenance } from './solutionProvenance.js';
 // Solution Studio features and the delivery blueprint (migration 0047). One import line, added by
 // the feature/blueprint lane; the dispatch for it is the single appended block at the end of the switch.
@@ -3310,6 +3311,15 @@ export async function handleDbAction(
       case 'page-change-review':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await pageChangeReview(auth, payload);
+      case 'web-search-run':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await webSearchRun(auth, payload);
+      case 'web-search-results':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await webSearchResults(auth, payload);
+      case 'web-search-decide':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await webSearchDecide(auth, payload);
       // Solution Studio (Application 03): the proposal a brief produced, from 0045.
       case 'solution-brief-provenance':
         return await solutionBriefProvenance(auth, payload);

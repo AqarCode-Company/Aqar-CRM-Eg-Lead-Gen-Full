@@ -120,4 +120,10 @@ button:focus-visible:not([class*='focus-visible:']) { outline: var(--focus-ring-
     margin: 0 !important;
     padding: var(--paper-margin) !important;
   }
+
+  /* The dark theme's text is near white and would print as pale grey on the white sheet. */
+  .proposal-paper,
+  .proposal-paper * {
+    color: var(--paper-ink) !important;
+  }
 }

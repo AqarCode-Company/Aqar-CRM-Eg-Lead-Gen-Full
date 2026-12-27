@@ -486,3 +486,25 @@ export function seedMarketIntelligence(app) {
   });
 }
 
+
+/** One source in the evidence library, for a journey that cites it. */
+export function seedEvidenceSource(app, { id, title, url }) {
+  return withClient((client) =>
+    client.query(
+      `insert into crm.evidence_sources (id, workspace_id, url, title, source_type)
+       values ($1, $2, $3, $4, 'other')`,
+      [id, app.workspaceId, url, title],
+    ),
+  );
+}
+
+/** One message the sending agent reported as failed. It is a row to read; nothing sends it. */
+export function seedFailedMessage(app, { id, address, error }) {
+  return withClient((client) =>
+    client.query(
+      `insert into crm.comms_outbox (id, workspace_id, channel, address, subject, status, attempts, last_error)
+       values ($1, $2, 'email', $3, 'عرض', 'failed', 1, $4)`,
+      [id, app.workspaceId, address, error],
+    ),
+  );
+}

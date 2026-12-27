@@ -192,7 +192,7 @@ All entries are **current canonical storage** unless marked otherwise.
 The following are **proposed** target concepts from the [Universal Platform Evolution Plan](../roadmap/universal-platform-evolution-plan.md). They have no verified tables and must not be referenced as existing:
 
 - Idea: **now implemented** in `0034` (see §2.15); the remaining Idea enhancements are scoring, evidence links and research/solution conversion.
-- Research project (an organizer of existing evidence, not a replacement).
+- Research project: **now implemented** in `0053`. It organizes existing evidence and does not replace it.
 - Solution.
 - Commercial proposal (distinct from assistant proposals).
 - Client engagement / support case (only if the audit proves a gap).

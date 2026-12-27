@@ -16,7 +16,7 @@ function site(overrides: { health?: object; healthStatus?: number; html?: string
         { status: overrides.healthStatus ?? 200 },
       );
     }
-    if (url.startsWith(ORIGIN)) return new Response(overrides.html ?? '<html lang="ar" dir="rtl">');
+    if (new URL(url).origin === ORIGIN) return new Response(overrides.html ?? '<html lang="ar" dir="rtl">');
     if (init.method === 'OPTIONS') {
       return new Response(null, { status: 204, headers: { 'access-control-allow-origin': overrides.allowOrigin ?? ORIGIN } });
     }

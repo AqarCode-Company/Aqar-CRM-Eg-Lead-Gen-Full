@@ -16,6 +16,7 @@ export interface UnitStats {
 
 export interface CompetitorPrice {
   id: string;
+  competitorId: string;
   competitor: string;
   packageName: string | null;
   unit: PriceUnit | null;

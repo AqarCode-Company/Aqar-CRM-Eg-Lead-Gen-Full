@@ -94,6 +94,16 @@ export function ProjectsGate() {
     setDetail({ uid: forUid, data: next });
   }, []);
 
+  // A project's name elsewhere links here with ?project=<id>, which opens that project once the list
+  // is in. The read is the API's, so an id from another workspace opens nothing.
+  const linked = useRef(false);
+  useEffect(() => {
+    if (linked.current || !uid || !projects || projects.uid !== uid || typeof window === 'undefined') return;
+    linked.current = true;
+    const id = new URLSearchParams(window.location.search).get('project');
+    if (id) void open(id, uid).catch(() => undefined);
+  }, [uid, projects, open]);
+
   const gate = resolveSessionGate({ authReady, user, authConfigured });
   if (gate.state === 'loading') return <LoadingState rows={6} />;
   if (gate.state === 'unconfigured') {

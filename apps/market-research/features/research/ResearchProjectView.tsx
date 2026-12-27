@@ -3,8 +3,8 @@ import { Grid } from '@aqar/ui/layout';
 import { DataCard, FactsGrid, RecordItem, RecordList, SectionCard } from '@aqar/ui/workspace';
 import { useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { fetchCompanyCard } from '@aqar/api-client';
-import { ClientName, DEFAULT_APP_URLS } from '@aqar/ui/shell';
+import { fetchCompanyCard, fetchRecordCard } from '@aqar/api-client';
+import { ClientName, RecordName } from '@aqar/ui/shell';
 import { useI18n } from '@aqar/i18n';
 import { useToast } from '@aqar/ui/toast';
 import { PageHeader } from '@aqar/ui/page-header';
@@ -232,13 +232,13 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
                 [
                   copy.idea,
                   project.ideaId && project.ideaTitle && (
-                    <a
-                      href={`${DEFAULT_APP_URLS['venture-studio']}/ideas/${encodeURIComponent(project.ideaId)}`}
+                    <RecordName
+                      kind="idea"
+                      id={project.ideaId}
+                      name={project.ideaTitle}
+                      load={fetchRecordCard}
                       className="hover:text-[var(--accent-text)] hover:underline"
-                      dir="auto"
-                    >
-                      {project.ideaTitle}
-                    </a>
+                    />
                   ),
                 ],
                 [copy.startsOn, project.startsOn && formatDay(project.startsOn, locale)],

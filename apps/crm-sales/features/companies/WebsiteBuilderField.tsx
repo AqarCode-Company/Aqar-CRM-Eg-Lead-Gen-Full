@@ -15,6 +15,8 @@ import {
 import type { Competitor, CompetitorType } from '../crm/websiteBuilderTypes';
 import { useToast } from '@aqar/ui/toast';
 import { Button, Dialog, FormField, Input, Select } from '@aqar/ui/primitives';
+import { fetchRecordCard } from '@aqar/api-client';
+import { RecordName } from '@aqar/ui/shell';
 
 /**
  * "الشركة المنفذة للموقع" on a company record.
@@ -105,7 +107,11 @@ export function WebsiteBuilderField({
             {t('competitors.builderLabel')}
           </p>
           <p className="mt-[var(--space-1)] text-sm font-medium">
-            {link ? link.competitorName : t('competitors.builderNone')}
+            {link ? (
+              <RecordName kind="competitor" id={link.competitorId} name={link.competitorName} load={fetchRecordCard} />
+            ) : (
+              t('competitors.builderNone')
+            )}
           </p>
         </div>
         <div className="crm-row" data-wrap="false">

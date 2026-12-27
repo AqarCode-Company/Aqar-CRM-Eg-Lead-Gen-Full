@@ -83,6 +83,18 @@ export function ProposalsView({
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
 
+  // A proposal's name elsewhere links here with ?proposal=<id>: the list opens searched to it.
+  const [linked, setLinked] = useState<string | null>(null);
+  useEffect(() => {
+    if (typeof window !== 'undefined') setLinked(new URLSearchParams(window.location.search).get('proposal'));
+  }, []);
+  useEffect(() => {
+    if (!linked || !proposals) return;
+    const found = proposals.find((proposal) => proposal.id === linked);
+    if (found) setSearch(found.reference ?? found.clientName);
+    setLinked(null);
+  }, [linked, proposals]);
+
   const scope = useScope();
   const refresh = useCallback(() => {
     setLoadError(false);

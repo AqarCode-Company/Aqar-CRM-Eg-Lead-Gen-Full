@@ -117,3 +117,16 @@ export interface CompanyCardData {
 export async function fetchCompanyCard(companyId: string): Promise<CompanyCardData> {
   return (await callApi<{ company: CompanyCardData }>('company-card', { companyId })).company;
 }
+
+/** The summary behind a proposal, project, competitor or idea name, as `record-card` answers it. */
+export interface RecordCardData {
+  kind: 'proposal' | 'project' | 'competitor' | 'idea';
+  id: string;
+  name: string;
+  status: string | null;
+  facts: { field: string; value: string | number; type: 'text' | 'money' | 'count' | 'date' }[];
+}
+
+export async function fetchRecordCard(kind: RecordCardData['kind'], id: string): Promise<RecordCardData> {
+  return (await callApi<{ card: RecordCardData }>('record-card', { kind, id })).card;
+}

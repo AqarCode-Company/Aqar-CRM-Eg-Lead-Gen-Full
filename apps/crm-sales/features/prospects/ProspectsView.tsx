@@ -6,7 +6,7 @@ import { Table } from '@aqar/ui/controls';
 import { DataPagination } from '@aqar/ui/data-workspace';
 import { useI18n } from '@aqar/i18n';
 import { socialErrorText } from '../social/socialErrors';
-import { SocialNotice } from '../social/SocialNotice';
+import { Alert } from '@aqar/ui/layout';
 import { PageHeader } from '@aqar/ui/page-header';
 import { formatDateOnly } from '@aqar/ui/formatting';
 import {
@@ -135,8 +135,8 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
     <div className="crm-page-stack">
       <PageHeader title={t('prospects.title')} subtitle={t('prospects.subtitle')} />
 
-      {error && <SocialNotice tone="error">{error}</SocialNotice>}
-      {notice && <SocialNotice tone="success">{notice}</SocialNotice>}
+      {error && <Alert tone="error">{error}</Alert>}
+      {notice && <Alert tone="success">{notice}</Alert>}
 
       <SummaryGrid label={t('prospects.funnel')}>
         {(overview?.buckets ?? []).map((bucket) => {

@@ -41,7 +41,8 @@ The design system is enforced, not suggested. These are the paths that exist tod
   SegmentedControl, Dialog, ConfirmationDialog, EmptyState, LoadingState, ErrorState, FormField);
   `@aqar/ui/controls` (IconButton, Badge, StatusPill, Pagination, Table and table parts, Skeleton);
   `@aqar/ui/layout` (Page, Section, Panel, PanelCard, Grid, Inset, Stack, Row, Toolbar, FilterBar,
-  Alert, Meter, Stat, Meta, FormRows, FactList); `@aqar/ui/choice` (Checkbox, Radio, RadioGroup,
+  Alert, Meter, Stat, Meta, FormRows, FactList); `@aqar/ui/workspace` (the page regions: see "The page anatomy");
+  `@aqar/ui/data-workspace` (DataPagination, ActiveFilterBar); `@aqar/ui/choice` (Checkbox, Radio, RadioGroup,
   Switch, DateField); `@aqar/ui/form` (Form); `@aqar/ui/file-picker` (FilePicker);
   `@aqar/ui/page-header`, `@aqar/ui/page-header-actions`, `@aqar/ui/page-header-badge`,
   `@aqar/ui/tab-nav`, `@aqar/ui/toast`, and `@aqar/ui/shell` expose their named modules.
@@ -107,6 +108,35 @@ The design system is enforced, not suggested. These are the paths that exist tod
 **New components.** Add the primitive first, with its states and its RTL behaviour, then the screen. A component that exists only inside one screen is a screen detail, not a system component.
 
 **Verification.** When a browser is available, inspect desktop and mobile, keyboard focus, contrast, reduced motion, RTL and LTR; only claim checks actually performed.
+
+## The page anatomy
+
+Every signed-in screen is a stack of separate cards, in one order. A reader who learned one list can use every other one. The pieces are in `@aqar/ui/workspace`, and all of them are siblings inside `crm-page-stack`: no card holds the page.
+
+| Order | Region | Component | Leave it out when |
+|---|---|---|---|
+| 1 | Header: title, one line, one primary action | `PageHeader` | never |
+| 2 | Summary: two to six figures that say where things stand | `SummaryGrid` + `SummaryCard` | the screen has no figure worth a decision |
+| 3 | Search, filters, sort, view switch | `FilterCard` | the list cannot be narrowed |
+| 4 | The records | `DataCard` around a `Table` or a `RecordList` | the screen is a form or a report |
+| 5 | Where in the list the reader is | `DataPagination`, or `LoadMoreCard` for a cursor | there are no records |
+
+Choose the shape from what the screen is for:
+
+- **A list** uses all five. Rows with many comparable fields are a `Table`; a title, a line of detail and a state are a `RecordList`, which needs no sideways scroll on a phone. A paged table has no inner scroll of its own.
+- **A record** is the header with a back link, tabs (`TabNav`) when it has more than one subject, then `SplitLayout`: the record in the wide column, its next step and surroundings in the narrow one.
+- **An application's home** is `WorkspaceHome`: figures, then launch cards. No home lays itself out.
+- **Adding or editing a record** opens a `FormDialog` from the header or the card's `actions`, so a list opens on its list. A form with its own list, preview or more than about eight fields is its own page state with a back link and a `SplitLayout`, and its save buttons sit in the header.
+- **A step that cannot be taken back** asks through `useConfirm` (or `ConfirmationDialog`), never `window.confirm`.
+- **A job of several steps** shows `StepList`; on a phone only the current step keeps its name.
+
+Rules that keep it whole:
+
+- Titles inside cards come from the card (`SectionCard`, `DataCard`), with the count beside the title and the card's own action at the end. Do not hand-write a heading row.
+- A card never holds another card. A group inside a card is `crm-inset`, a rule or a gap.
+- Loading, failed and empty states belong to the card that will hold the records (`loading`, `error`, `empty`), so the header and the filters stay put.
+- A label with its value is `FactsGrid`; a line of a total is `SummaryLine`. A notice is `Alert`.
+- `apps/crm-sales` serves `/style`, which draws the kit with no class name in the file. Change it when the kit changes.
 
 ## The shell, and the rule that keeps it one shell
 
@@ -192,9 +222,9 @@ number may only go down; a new exception is a decision to argue in review, not a
    and the path the migration keeps - the legacy URL, not an app-prefixed one.
 2. Put the route inside the app's `(app)` group so it renders in the shell, and add it to `SERVED`
    in `packages/ui/src/shell/nav.ts` if it is one of the navigation's screens.
-3. Compose the page from the page kit and the primitives: `crm-page-stack` for sections,
-   `PageHeader` when the title shares a row with actions, `crm-panel` or `Card` for insets,
-   `crm-grid-*` for columns. Every value you need should already have a name in `tokens.css`.
+3. Compose the page from the regions in "The page anatomy", in that order. Write a class name only
+   for what the regions do not cover: `crm-grid-*` for columns, `crm-row` and `crm-stack` for a line
+   or a column of controls. Every value you need should already have a name in `tokens.css`.
 4. If a component or a value is missing, add it to `packages/ui` or to `tokens.css` first, with its
    states and its RTL behaviour, then use it. A component that exists only inside one screen is a
    screen detail, not a system component.
@@ -219,6 +249,9 @@ Run this checklist before shipping any screen, form, table or shared primitive (
 - A second button, table or dialog that duplicates one in `src/components/ui`.
 - A spinner where a skeleton belongs.
 - An empty state that says "no data".
+- One big card that wraps the header, the filters, the table and the pagination.
+- A create form that sits open above or below the list it adds to.
+- `window.confirm`, `alert` or `prompt`.
 - Designing in LTR and mirroring at the end.
 - A chart with invented data in a design proposal.
 - A hover-only affordance with no keyboard or touch path.
@@ -241,6 +274,7 @@ Run this checklist before shipping any screen, form, table or shared primitive (
 ## Definition of done
 
 - Every value comes from a token, every layout from a primitive, and the style guard passes.
+- The regions stand in the anatomy's order, and any difference is a reason the report can name.
 - All states are designed: loading, empty, error, success, validation, disabled, focus, narrow.
 - Both directions were checked, Arabic first, and the report says what was inspected.
 - No invented data, no decorative default, no second copy of an existing component.

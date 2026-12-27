@@ -1172,6 +1172,7 @@ table > thead > tr > th,
     overflow-x: visible;
   }
   .crm-segment-scroll > * {
+    inline-size: auto;
     max-inline-size: 100%;
     flex-wrap: wrap;
     /* The shell is a fixed single row at every width; once the pills wrap on a

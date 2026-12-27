@@ -4,8 +4,8 @@
   "skill_count": 44,
   "catalogued_count": 44,
   "totals": {
-    "english_lines": 7846,
-    "arabic_lines": 6762,
+    "english_lines": 7880,
+    "arabic_lines": 6796,
     "without_arabic": 0
   },
   "skills": [
@@ -338,13 +338,13 @@
       "description": "Plan or substantially reshape a user-facing workflow, page, or component with an explicit product and visual direction, inside this repository's token and primitive system.",
       "english": {
         "path": ".agents/skills/frontend-design/SKILL.md",
-        "lines": 251,
-        "bytes": 20882
+        "lines": 285,
+        "bytes": 23899
       },
       "arabic": {
         "path": ".agents/skills/frontend-design/SKILL.ar.md",
-        "lines": 238,
-        "bytes": 26969
+        "lines": 272,
+        "bytes": 30910
       },
       "catalogued": true,
       "catalog_use": "Plan and implement substantial user-facing design inside the token, primitive and style-guard system"

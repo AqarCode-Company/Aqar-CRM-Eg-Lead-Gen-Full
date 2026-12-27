@@ -41,25 +41,23 @@ import { resolveCompanyLocation } from '../crm/location';
 import { buildTelUrl, buildWhatsAppUrl } from '../crm/phone';
 import {
   CompanyDetailBundle,
-  createActivity,
   createAttachmentMetadata,
-  createContact,
   createOpportunity,
   deleteAttachmentMetadata,
   fetchCompanyDetailBundle,
   restoreCompany,
+  scheduleFollowUp,
   softDeleteCompany,
   softDeleteContact,
   transitionOpportunityStage,
   setCompanyDemo,
   updateCompanyDemoUrl,
 } from '../crm/crmService';
-import type { Activity, Opportunity, PipelineStage, ReferenceDataBundle } from '../crm/types';
+import type { Activity, Contact, Opportunity, PipelineStage, ReferenceDataBundle } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
 import {
   Button,
   Card,
-  Checkbox,
   ConfirmationDialog,
   DatePicker,
   Dialog,
@@ -70,6 +68,8 @@ import {
   Select,
   Textarea,
 } from '@aqar/ui/primitives';
+import { dateTimeInTimezoneToUtc } from '../activities/timezone';
+import { ContactFormDialog } from '../contacts/ContactFormDialog';
 import { CompanyFormDialog } from './CompanyFormDialog';
 import { EmailComposerDialog } from './EmailComposerDialog';
 
@@ -103,9 +103,10 @@ export function CompanyDetailView({
 
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
-  const [contactOpen, setContactOpen] = useState(false);
+  /** 'new' to add, a contact to edit that one, null when the form is closed. */
+  const [contactForm, setContactForm] = useState<Contact | 'new' | null>(null);
   const [oppOpen, setOppOpen] = useState(false);
-  const [actOpen, setActOpen] = useState(false);
+  const [followUpOpen, setFollowUpOpen] = useState(false);
   const [attOpen, setAttOpen] = useState(false);
   const [emailOpen, setEmailOpen] = useState(false);
   const [emailRecipient, setEmailRecipient] = useState<string | null>(null);
@@ -118,26 +119,15 @@ export function CompanyDetailView({
   const [lostReason, setLostReason] = useState('');
   const [deferredUntil, setDeferredUntil] = useState('');
 
-  // Contact form
-  const [cName, setCName] = useState('');
-  const [cTitle, setCTitle] = useState('');
-  const [cPhone, setCPhone] = useState('');
-  const [cEmail, setCEmail] = useState('');
-  const [cWhatsapp, setCWhatsapp] = useState(true);
-  const [cLang, setCLang] = useState<'ar' | 'en'>('ar');
-  const [cPrimary, setCPrimary] = useState(false);
-
   // Opportunity form
   const [oTitle, setOTitle] = useState('');
   const [oValue, setOValue] = useState('');
   const [oStageCode, setOStageCode] = useState('new');
 
-  // Activity form
-  const [aType, setAType] = useState<Activity['type']>('call');
-  const [aSummary, setASummary] = useState('');
-  const [aOutcome, setAOutcome] = useState('');
-  const [aNextStep, setANextStep] = useState('');
-  const [aDueAt, setADueAt] = useState('');
+  // Follow-up form
+  const [fType, setFType] = useState<Activity['type']>('call');
+  const [fSummary, setFSummary] = useState('');
+  const [fDueAt, setFDueAt] = useState('');
 
   // Attachment form
   const [attFileName, setAttFileName] = useState('');
@@ -216,6 +206,8 @@ export function CompanyDetailView({
   const telUrl = buildTelUrl(company.phoneE164 || contacts[0]?.phoneE164, primaryPhone);
   const waUrl = buildWhatsAppUrl(company.phoneE164 || contacts[0]?.phoneE164);
 
+  const followUpLabel = locale === 'ar' ? 'إضافة متابعة' : 'Schedule Follow-Up';
+
   const normalizeHttpUrl = (raw: string) =>
     raw.startsWith('http://') || raw.startsWith('https://') ? raw : `https://${raw}`;
 
@@ -274,37 +266,12 @@ export function CompanyDetailView({
   };
 
 
-  const handleAddContact = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user) return;
-    setBusy(true);
+  /** One failed action says so; it used to reject with nobody listening and leave the row in place. */
+  const attempt = async (action: () => Promise<void>) => {
     try {
-      await createContact(
-        user.uid,
-        user.email || user.uid,
-        {
-          companyId: company.id,
-          fullName: cName,
-          jobTitle: cTitle || null,
-          phone: cPhone || null,
-          email: cEmail || null,
-          hasWhatsapp: cWhatsapp,
-          preferredLanguage: cLang,
-          isPrimary: cPrimary,
-        },
-        country?.callingCode ?? '+20',
-      );
-      setCName('');
-      setCTitle('');
-      setCPhone('');
-      setCEmail('');
-      setContactOpen(false);
-      showToast(locale === 'ar' ? 'تمت إضافة جهة الاتصال' : 'Contact added');
-      await load();
+      await action();
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
-    } finally {
-      setBusy(false);
     }
   };
 
@@ -371,7 +338,7 @@ export function CompanyDetailView({
         stagePrompt.targetStage,
         {
           lostReason: lostReason || null,
-          deferredUntil: deferredUntil ? new Date(`${deferredUntil}T09:00:00`) : null,
+          deferredUntil: deferredUntil ? dateTimeInTimezoneToUtc(deferredUntil, '09:00', timezone) : null,
         },
       );
       setStagePrompt(null);
@@ -385,30 +352,24 @@ export function CompanyDetailView({
     }
   };
 
-  const handleAddActivity = async (e: React.FormEvent) => {
+  const handleScheduleFollowUp = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || !fDueAt) return;
     setBusy(true);
     try {
-      await createActivity(user.uid, user.email || user.uid, {
+      await scheduleFollowUp(user.uid, user.email || user.uid, {
         companyId: company.id,
         companyName: company.nameAr || company.nameEn || 'Company',
-        type: aType,
-        summary: aSummary,
-        outcome: aOutcome || null,
-        nextStep: aNextStep || null,
-        occurredAt: new Date(),
-        dueAt: aDueAt ? new Date(`${aDueAt}T10:00:00`) : null,
-        isCompleted: !aDueAt,
+        type: fType,
+        summary: fSummary,
+        dueAt: dateTimeInTimezoneToUtc(fDueAt, '10:00', timezone),
       });
-      setASummary('');
-      setAOutcome('');
-      setANextStep('');
-      setADueAt('');
-      setActOpen(false);
-      showToast(locale === 'ar' ? 'تم تسجيل النشاط' : 'Activity logged');
+      setFSummary('');
+      setFDueAt('');
+      setFollowUpOpen(false);
+      showToast(locale === 'ar' ? 'تمت إضافة المتابعة' : 'Follow-up scheduled');
+      window.dispatchEvent(new Event('aqar:reminders-invalidated'));
       onDataChanged();
-      
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -492,12 +453,13 @@ export function CompanyDetailView({
               <Button
                 variant="secondary"
                 size="sm"
-                onClick={async () => {
-                  if (!user) return;
-                  await restoreCompany(user.uid, user.email || user.uid, company.id);
-                  onDataChanged();
-                  
-                }}
+                onClick={() =>
+                  void attempt(async () => {
+                    if (!user) return;
+                    await restoreCompany(user.uid, user.email || user.uid, company.id);
+                    onDataChanged();
+                  })
+                }
               >
                 <RotateCcw className="w-3.5 h-3.5" />
                 <span>{t('common.restore')}</span>
@@ -718,7 +680,7 @@ export function CompanyDetailView({
       {tab === 'contacts' && (
         <div className="crm-stack" data-space="loose">
           <div className="flex justify-end">
-            <Button size="sm" onClick={() => setContactOpen(true)}>
+            <Button size="sm" onClick={() => setContactForm('new')}>
               <Plus className="w-4 h-4" />
               <span>{t('contacts.addContact')}</span>
             </Button>
@@ -783,11 +745,22 @@ export function CompanyDetailView({
                       )}
                       <button
                         type="button"
-                        onClick={async () => {
-                          if (!user) return;
-                          await softDeleteContact(user.uid, user.email || user.uid, ct);
-                          await load();
-                        }}
+                        aria-label={`${t('common.edit')}: ${ct.fullName}`}
+                        onClick={() => setContactForm(ct)}
+                        className="crm-tile cursor-pointer"
+                      >
+                        <Edit3 className="w-3.5 h-3.5 text-[var(--accent-text)]" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`${t('common.delete')}: ${ct.fullName}`}
+                        onClick={() =>
+                          void attempt(async () => {
+                            if (!user) return;
+                            await softDeleteContact(user.uid, user.email || user.uid, ct);
+                            await load();
+                          })
+                        }
                         className="crm-tile crm-tile-danger cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
@@ -841,6 +814,7 @@ export function CompanyDetailView({
                   </div>
                   <Select
                     className="w-48"
+                    aria-label={`${t('opportunities.stageSelect')} — ${opp.title}`}
                     value={opp.stageCode}
                     onChange={(e) => void handleStageSelect(opp, e.target.value)}
                   >
@@ -859,7 +833,13 @@ export function CompanyDetailView({
 
       {tab === 'timeline' && (
         <div className="crm-stack" data-space="loose">
-          <CompanyTimeline companyId={company.id} />
+          <div className="flex justify-end">
+            <Button size="sm" onClick={() => setFollowUpOpen(true)}>
+              <Plus className="w-4 h-4" />
+              <span>{followUpLabel}</span>
+            </Button>
+          </div>
+          <CompanyTimeline companyId={company.id} timezone={timezone} />
           {/* One way in: the card above writes every new interaction. What the old activity
               records hold is still here to read, and it is named for what it is. */}
           <div className="pt-[var(--space-2)]">
@@ -883,6 +863,11 @@ export function CompanyDetailView({
                     </span>
                   </div>
                   <div className="text-sm text-[var(--foreground)]">{act.summary}</div>
+                  {act.dueAt && !act.isCompleted && (
+                    <div className="text-xs text-[var(--warning-text)]">
+                      {t('activities.dueAt')}: {formatDateOnly(act.dueAt, locale, timezone)}
+                    </div>
+                  )}
                   {act.outcome && (
                     <div className="text-xs text-[var(--muted-foreground)]">
                       {t('activities.outcome')}: {act.outcome}
@@ -935,11 +920,14 @@ export function CompanyDetailView({
                     )}
                     <button
                       type="button"
-                      onClick={async () => {
-                        if (!user) return;
-                        await deleteAttachmentMetadata(user.uid, att.id);
-                        await load();
-                      }}
+                      aria-label={`${t('common.delete')}: ${att.fileName}`}
+                      onClick={() =>
+                        void attempt(async () => {
+                          if (!user) return;
+                          await deleteAttachmentMetadata(user.uid, att.id);
+                          await load();
+                        })
+                      }
                       className="crm-tile crm-tile-danger cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -984,6 +972,7 @@ export function CompanyDetailView({
         onClose={() => setEditOpen(false)}
         refs={refs}
         editingCompany={company}
+        timezone={timezone}
         onSaved={() => {
           onDataChanged();
           
@@ -1006,6 +995,8 @@ export function CompanyDetailView({
             setDeleteOpen(false);
             onDataChanged();
             onBack();
+          } catch (err) {
+            showToast(formatAppError(err, locale), 'error');
           } finally {
             setBusy(false);
           }
@@ -1017,58 +1008,14 @@ export function CompanyDetailView({
         loading={busy}
       />
 
-      {/* Add Contact Modal */}
-      <Dialog
-        open={contactOpen}
-        onClose={() => setContactOpen(false)}
-        title={t('contacts.addContact')}
-        maxWidthClass="max-w-md"
-      >
-        <Form onSubmit={(e) => void handleAddContact(e)} className="space-y-[var(--space-3)]">
-          <FormField label={t('contacts.fullName')} required>
-            <Input value={cName} onChange={(e) => setCName(e.target.value)} required />
-          </FormField>
-          <FormField label={t('contacts.jobTitle')}>
-            <Input value={cTitle} onChange={(e) => setCTitle(e.target.value)} />
-          </FormField>
-          <FormField label={t('companies.phone')}>
-            <Input dir="ltr" value={cPhone} onChange={(e) => setCPhone(e.target.value)} />
-          </FormField>
-          <FormField label={t('companies.email')}>
-            <Input dir="ltr" type="email" value={cEmail} onChange={(e) => setCEmail(e.target.value)} />
-          </FormField>
-          <FormField label={t('contacts.preferredLanguage')}>
-            <Select value={cLang} onChange={(e) => setCLang(e.target.value as 'ar' | 'en')}>
-              <option value="ar">{t('common.arabic')}</option>
-              <option value="en">{t('common.english')}</option>
-            </Select>
-          </FormField>
-          <div className="crm-row pt-[var(--space-1)] text-xs" data-wrap="false" data-space="relaxed">
-            <label className="crm-row cursor-pointer" data-wrap="false">
-              <Checkbox
-                checked={cWhatsapp}
-                onCheckedChange={setCWhatsapp}
-              />
-              <span>{t('contacts.hasWhatsapp')}</span>
-            </label>
-            <label className="crm-row cursor-pointer" data-wrap="false">
-              <Checkbox
-                checked={cPrimary}
-                onCheckedChange={setCPrimary}
-              />
-              <span>{t('contacts.isPrimary')}</span>
-            </label>
-          </div>
-          <div className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]" data-wrap="false" data-justify="end">
-            <Button variant="secondary" size="sm" type="button" onClick={() => setContactOpen(false)}>
-              {t('common.cancel')}
-            </Button>
-            <Button size="sm" type="submit" loading={busy}>
-              {t('common.save')}
-            </Button>
-          </div>
-        </Form>
-      </Dialog>
+      <ContactFormDialog
+        open={contactForm !== null}
+        onClose={() => setContactForm(null)}
+        companyId={company.id}
+        callingCode={country?.callingCode ?? '+20'}
+        contact={contactForm === 'new' ? null : contactForm}
+        onSaved={load}
+      />
 
       {/* Add Opportunity Modal */}
       <Dialog
@@ -1155,39 +1102,31 @@ export function CompanyDetailView({
         </Form>
       </Dialog>
 
-      {/* Add Activity Modal */}
+      {/* Schedule Follow-up Modal */}
       <Dialog
-        open={actOpen}
-        onClose={() => setActOpen(false)}
-        title={t('activities.addActivity')}
+        open={followUpOpen}
+        onClose={() => setFollowUpOpen(false)}
+        title={followUpLabel}
         maxWidthClass="max-w-md"
       >
-        <Form onSubmit={(e) => void handleAddActivity(e)} className="space-y-[var(--space-3)]">
+        <Form onSubmit={(e) => void handleScheduleFollowUp(e)} className="space-y-[var(--space-3)]">
           <FormField label={t('activities.type')}>
-            <Select value={aType} onChange={(e) => setAType(e.target.value as Activity['type'])}>
-              {(['call', 'whatsapp', 'email', 'meeting', 'visit', 'note', 'task'] as Activity['type'][]).map(
-                (tp) => (
-                  <option key={tp} value={tp}>
-                    {t(`activities.types.${tp}`)}
-                  </option>
-                ),
-              )}
+            <Select value={fType} onChange={(e) => setFType(e.target.value as Activity['type'])}>
+              {(['call', 'whatsapp', 'email', 'meeting', 'visit', 'task'] as Activity['type'][]).map((tp) => (
+                <option key={tp} value={tp}>
+                  {t(`activities.types.${tp}`)}
+                </option>
+              ))}
             </Select>
           </FormField>
-          <FormField label={t('activities.summary')} required>
-            <Textarea value={aSummary} onChange={(e) => setASummary(e.target.value)} required />
+          <FormField label={t('activities.nextStep')} required>
+            <Textarea value={fSummary} onChange={(e) => setFSummary(e.target.value)} required />
           </FormField>
-          <FormField label={t('activities.outcome')}>
-            <Input value={aOutcome} onChange={(e) => setAOutcome(e.target.value)} />
-          </FormField>
-          <FormField label={t('activities.nextStep')}>
-            <Input value={aNextStep} onChange={(e) => setANextStep(e.target.value)} />
-          </FormField>
-          <FormField label={t('activities.dueAt')}>
-            <DatePicker value={aDueAt} onChange={setADueAt} />
+          <FormField label={t('activities.dueAt')} required>
+            <DatePicker value={fDueAt} onChange={setFDueAt} required />
           </FormField>
           <div className="crm-row pt-[var(--space-3)] border-t border-[var(--border)]" data-justify="end">
-            <Button variant="secondary" size="sm" type="button" onClick={() => setActOpen(false)}>
+            <Button variant="secondary" size="sm" type="button" onClick={() => setFollowUpOpen(false)}>
               {t('common.cancel')}
             </Button>
             <Button size="sm" type="submit" loading={busy}>
@@ -1230,6 +1169,7 @@ export function CompanyDetailView({
         onClose={() => setEmailOpen(false)}
         company={company}
         contacts={contacts}
+        timezone={timezone}
         initialRecipientEmail={emailRecipient}
         onLogged={() => {
           onDataChanged();

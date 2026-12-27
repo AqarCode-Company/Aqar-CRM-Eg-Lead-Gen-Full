@@ -1,5 +1,6 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
+import { useOptionalI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { fetchWorkspaceTimezone } from './workspaceService';
 
@@ -17,7 +18,8 @@ interface WorkspaceTimezoneState {
  * render after an account change reports "not known yet" instead of the previous account's zone.
  */
 export function useWorkspaceTimezone(uid: string | undefined): WorkspaceTimezoneState {
-  const [result, setResult] = useState<{ uid: string; timezone: string | null; error: string | null } | null>(null);
+  const [result, setResult] = useState<{ uid: string; timezone: string | null; error: unknown } | null>(null);
+  const { locale } = useOptionalI18n();
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
@@ -29,7 +31,7 @@ export function useWorkspaceTimezone(uid: string | undefined): WorkspaceTimezone
         if (!cancelled) setResult({ uid, timezone, error: null });
       })
       .catch((err) => {
-        if (!cancelled) setResult({ uid, timezone: null, error: formatAppError(err, 'ar') });
+        if (!cancelled) setResult({ uid, timezone: null, error: err });
       });
     return () => {
       cancelled = true;
@@ -38,5 +40,5 @@ export function useWorkspaceTimezone(uid: string | undefined): WorkspaceTimezone
 
   const retry = useCallback(() => setAttempt((current) => current + 1), []);
   const current = result && result.uid === uid ? result : null;
-  return { timezone: current?.timezone ?? null, error: current?.error ?? null, retry };
+  return { timezone: current?.timezone ?? null, error: current?.error ? formatAppError(current.error, locale) : null, retry };
 }

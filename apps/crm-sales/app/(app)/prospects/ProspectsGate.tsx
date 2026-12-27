@@ -1,8 +1,10 @@
 'use client';
+import { useRouter } from 'next/navigation';
 import { useAuth } from '@aqar/auth';
 import { LoginScreen } from '@aqar/auth/login-screen';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
-import { LoadingState } from '@aqar/ui/primitives';
+import { ErrorState, LoadingState } from '@aqar/ui/primitives';
+import { useWorkspaceTimezone } from '../../../features/crm/useWorkspaceTimezone';
 import { ProspectsView } from '../../../features/prospects/ProspectsView';
 
 /**
@@ -17,11 +19,20 @@ export function ProspectsGate() {
 
 function ProspectsSession() {
   const { authReady, user } = useAuth();
+  const router = useRouter();
+  const { timezone, error, retry } = useWorkspaceTimezone(user?.uid);
   const gate = resolveSessionGate({ authReady, user });
   if (gate.state === 'loading') return <LoadingState rows={6} />;
   // Signed out, and the unconfigured state this app never reports: either way the route
   // renders nothing of its own. `!== 'ready'` is what narrows the union, so the code below
   // can read the signed-in principal without a cast.
   if (gate.state !== 'ready') return <LoginScreen />;
-  return <ProspectsView />;
+  if (error) return <ErrorState message={error} onRetry={retry} />;
+  if (!timezone) return <LoadingState rows={6} />;
+  return (
+    <ProspectsView
+      timezone={timezone}
+      onSelectCompany={(companyId) => router.push(`/companies/${encodeURIComponent(companyId)}`)}
+    />
+  );
 }

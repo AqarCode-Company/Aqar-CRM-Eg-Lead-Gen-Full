@@ -11,7 +11,7 @@ import { formatAppError } from '@aqar/shared-utils';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
 import { formatDateOnly, formatDateTime, formatNumber } from '@aqar/ui/formatting';
 import { matchesNormalizedQuery } from '@aqar/shared-utils';
-import { completeFollowUpAndScheduleNext, listActivities } from '../crm/crmService';
+import { completeFollowUpAndScheduleNext, listActivities, listOpenFollowUps } from '../crm/crmService';
 import type { Activity, ActivityType } from '../crm/types';
 import { useToast } from '@aqar/ui/toast';
 import {
@@ -117,7 +117,10 @@ export function ActivitiesView({
     setLoading(true);
     setError(null);
     try {
-      const items = await listActivities(user.uid, 500, signal);
+      const items =
+        mode === 'follow-ups'
+          ? await listOpenFollowUps(user.uid, startOfDayInTimezone(new Date(), timezone, 7), 1000, signal)
+          : await listActivities(user.uid, 500, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setActivities(items);
     } catch (err) {
@@ -133,7 +136,7 @@ export function ActivitiesView({
       requestAbort.abort();
       requestGuard.invalidate();
     };
-  }, [user?.uid, refreshTick]);
+  }, [user?.uid, refreshTick, mode, timezone]);
 
   const followUpsByBucket = useMemo(() => {
     const now = new Date();
@@ -244,6 +247,16 @@ export function ActivitiesView({
   const handleCompleteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!user || !completing) return;
+    // Half a next step used to be dropped without a word, and the customer with it.
+    if (Boolean(nextSummary.trim()) !== Boolean(nextDue)) {
+      showToast(
+        locale === 'ar'
+          ? 'المتابعة الجديدة محتاجة خطوة وتاريخ مع بعض'
+          : 'A new follow-up needs both a next step and a due date',
+        'error',
+      );
+      return;
+    }
     setBusy(true);
     try {
       const nextFollowUp =

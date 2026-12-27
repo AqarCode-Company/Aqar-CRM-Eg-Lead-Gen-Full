@@ -5,7 +5,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
-import { toDateInputValue } from '@aqar/ui/formatting';
+import { dateInputInTimezone, dateTimeInTimezoneToUtc } from '../activities/timezone';
 import { normalizePhoneNumber } from '../crm/phone';
 import {
   createCompany,
@@ -23,6 +23,7 @@ interface CompanyFormDialogProps {
   onClose: () => void;
   refs: ReferenceDataBundle;
   editingCompany?: Company | null;
+  timezone: string;
   onSaved: (companyId: string) => void;
 }
 
@@ -31,6 +32,7 @@ export function CompanyFormDialog({
   onClose,
   refs,
   editingCompany,
+  timezone,
   onSaved,
 }: CompanyFormDialogProps) {
   const { user } = useAuth();
@@ -98,7 +100,7 @@ export function CompanyFormDialog({
       setSelectedTags(editingCompany.tagIds ?? []);
       setCurrentStageCode(editingCompany.currentStageCode ?? 'new');
       setNextAction(editingCompany.nextAction ?? '');
-      setNextActionDue(toDateInputValue(editingCompany.nextActionDueAt));
+      setNextActionDue(dateInputInTimezone(editingCompany.nextActionDueAt, timezone));
       setNotes(editingCompany.notes ?? '');
     } else {
       setNameAr('');
@@ -203,7 +205,7 @@ export function CompanyFormDialog({
       tagIds: selectedTags,
       currentStageCode,
       nextAction: nextAction.trim() || null,
-      nextActionDueAt: nextActionDue ? new Date(`${nextActionDue}T09:00:00`) : null,
+      nextActionDueAt: nextActionDue ? dateTimeInTimezoneToUtc(nextActionDue, '09:00', timezone) : null,
       notes: notes.trim() || null,
       allowDuplicate,
     };

@@ -173,6 +173,31 @@ export async function listActivities(
 }
 
 /**
+ * Open follow-ups due before `before`, the most overdue first.
+ *
+ * It asks for them by due date instead of filtering the newest activities in the browser: an old
+ * follow-up nobody closed falls off the end of that list, and it is the one that matters most here.
+ */
+export async function listOpenFollowUps(
+  ownerId: string,
+  before: Date,
+  maxRows = 1000,
+  signal?: AbortSignal,
+): Promise<Activity[]> {
+  const snap = await getDocs(
+    query(
+      col(ownerId, 'activities'),
+      where('isCompleted', '==', false),
+      where('dueAt', '<', Timestamp.fromDate(before)),
+      orderBy('dueAt', 'asc'),
+      limit(maxRows),
+    ),
+    { signal },
+  );
+  return snap.docs.map((d) => mapActivity(d.id, d.data()));
+}
+
+/**
  * The workspace's due reminders, for the shell's bell.
  *
  * The shell owns the panel; this owns the question it asks. It is the same `notifications` action
@@ -1995,6 +2020,67 @@ export async function createActivity(
   }
 }
 
+/**
+ * Open a follow-up on a company: something to do on a day, not something that happened.
+ *
+ * It leaves `lastContactAt` alone, unlike `createActivity`: planning a call is not contacting the
+ * customer, and the prospects screen filters on that date.
+ */
+export async function scheduleFollowUp(
+  ownerId: string,
+  actorLabel: string,
+  input: { companyId: string; companyName: string; type: Activity['type']; summary: string; dueAt: Date },
+): Promise<string> {
+  const parsed = activitySchema.safeParse({ ...input, occurredAt: new Date(), isCompleted: false });
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'بيانات المتابعة غير صالحة',
+      parsed.error.issues[0]?.message ?? 'Invalid follow-up data',
+    );
+  }
+
+  const activityId = makeId();
+  try {
+    const batch = writeBatch(db);
+    batch.set(doc(col(ownerId, 'activities'), activityId), {
+      ownerId,
+      companyId: parsed.data.companyId,
+      companyName: parsed.data.companyName,
+      contactId: null,
+      opportunityId: null,
+      type: parsed.data.type,
+      summary: parsed.data.summary,
+      outcome: null,
+      nextStep: null,
+      occurredAt: serverTimestamp(),
+      dueAt: Timestamp.fromDate(input.dueAt),
+      completedAt: null,
+      isCompleted: false,
+      importBatchId: null,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    });
+    batch.update(doc(col(ownerId, 'companies'), parsed.data.companyId), {
+      nextAction: parsed.data.summary.slice(0, 300),
+      nextActionDueAt: Timestamp.fromDate(input.dueAt),
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'schedule_followup',
+      entity: 'activity',
+      entityId: parsed.data.companyId,
+      previousValues: null,
+      newValues: { activityId, type: parsed.data.type, summary: parsed.data.summary, dueAt: input.dueAt },
+      changedFields: ['type', 'summary', 'dueAt'],
+    });
+    await batch.commit();
+    return activityId;
+  } catch (err) {
+    handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/activities/${activityId}`);
+  }
+}
+
 export async function createAttachmentMetadata(
   ownerId: string,
   actorLabel: string,
@@ -2109,6 +2195,76 @@ export async function createContact(
   }
 }
 
+/** Save the edited fields of one contact, and record which of them changed. */
+export async function updateContact(
+  ownerId: string,
+  actorLabel: string,
+  contact: Contact,
+  input: {
+    fullName: string;
+    jobTitle: string | null;
+    phone: string | null;
+    email: string | null;
+    hasWhatsapp: boolean;
+    preferredLanguage: 'ar' | 'en';
+    isPrimary: boolean;
+  },
+  callingCode = '+20',
+): Promise<void> {
+  const parsed = contactSchema.safeParse({ ...input, companyId: contact.companyId });
+  if (!parsed.success) {
+    throw new ValidationAppError(
+      'بيانات جهة الاتصال غير صالحة',
+      parsed.error.issues[0]?.message ?? 'Invalid contact data',
+    );
+  }
+
+  // An untouched number keeps the international form it already has; only a new one is worked out.
+  const shownPhone = contact.phone ?? contact.phoneE164;
+  const phoneRes =
+    (parsed.data.phone || null) === (shownPhone || null)
+      ? { raw: contact.phone, e164: contact.phoneE164 }
+      : normalizePhoneNumber(parsed.data.phone, callingCode);
+
+  const next: Pick<
+    Contact,
+    'fullName' | 'jobTitle' | 'phone' | 'phoneE164' | 'email' | 'hasWhatsapp' | 'preferredLanguage' | 'isPrimary'
+  > = {
+    fullName: parsed.data.fullName,
+    jobTitle: parsed.data.jobTitle || null,
+    phone: phoneRes.raw,
+    phoneE164: phoneRes.e164,
+    email: parsed.data.email || null,
+    hasWhatsapp: parsed.data.hasWhatsapp,
+    preferredLanguage: parsed.data.preferredLanguage,
+    isPrimary: parsed.data.isPrimary,
+  };
+  const changedFields = (Object.keys(next) as Array<keyof typeof next>).filter(
+    (key) => (next[key] ?? null) !== (contact[key] ?? null),
+  );
+  if (changedFields.length === 0) return;
+
+  const pick = (source: typeof next) => Object.fromEntries(changedFields.map((key) => [key, source[key]]));
+  try {
+    const batch = writeBatch(db);
+    batch.update(doc(col(ownerId, 'contacts'), contact.id), {
+      ...pick(next),
+      updatedAt: serverTimestamp(),
+    });
+    enqueueAuditLog(batch, ownerId, {
+      actorLabel,
+      action: 'update',
+      entity: 'contact',
+      entityId: contact.companyId,
+      previousValues: { contactId: contact.id, ...pick(contact) },
+      newValues: { contactId: contact.id, ...pick(next) },
+      changedFields,
+    });
+    await batch.commit();
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/contacts/${contact.id}`);
+  }
+}
 
 export async function deleteAttachmentMetadata(
   ownerId: string,
@@ -2138,9 +2294,9 @@ export async function fetchCompanyDetailBundle(
     const [contactsSnap, oppsSnap, actsSnap, attSnap, auditsSnap] = await Promise.all([
       getDocs(query(col(ownerId, 'contacts'), where('companyId', '==', companyId), limit(100)), { signal }),
       getDocs(query(col(ownerId, 'opportunities'), where('companyId', '==', companyId), limit(100)), { signal }),
-      getDocs(query(col(ownerId, 'activities'), where('companyId', '==', companyId), limit(150)), { signal }),
+      getDocs(query(col(ownerId, 'activities'), where('companyId', '==', companyId), orderBy('occurredAt', 'desc'), limit(150)), { signal }),
       getDocs(query(col(ownerId, 'attachments'), where('companyId', '==', companyId), limit(100)), { signal }),
-      getDocs(query(col(ownerId, 'auditLogs'), where('entityId', '==', companyId), limit(100)), { signal }),
+      getDocs(query(col(ownerId, 'auditLogs'), where('entityId', '==', companyId), orderBy('createdAt', 'desc'), limit(100)), { signal }),
     ]);
 
     const contacts = contactsSnap.docs

@@ -17,6 +17,7 @@ interface OpportunitiesTableProps {
   /** Stages shown when an opportunity's own sector has none. */
   stages: PipelineStage[];
   allStages: PipelineStage[];
+  timezone: string;
   locale: 'ar' | 'en';
   t: (path: string) => string;
   sortBy: OppSortField;
@@ -46,6 +47,7 @@ export function OpportunitiesTable({
   rows,
   stages,
   allStages,
+  timezone,
   locale,
   t,
   sortBy,
@@ -188,7 +190,7 @@ export function OpportunitiesTable({
                 </td>
                 <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 items-center whitespace-nowrap font-mono-tech tabular-nums text-[var(--muted-foreground)]">
-                    {formatDateOnly(opp.updatedAt, locale)}
+                    {formatDateOnly(opp.updatedAt, locale, timezone)}
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
@@ -265,7 +267,7 @@ export function OpportunitiesTable({
                   'text-[var(--muted-foreground)]',
                 )}
               >
-                {formatDateOnly(opp.updatedAt, locale)}
+                {formatDateOnly(opp.updatedAt, locale, timezone)}
               </span>
             </div>
           </li>

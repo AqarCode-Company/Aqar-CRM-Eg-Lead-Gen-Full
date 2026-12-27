@@ -20,7 +20,7 @@ import {
  * this is one history, in one order. Direction is the first thing the eye should catch: inward
  * messages carry their own colour and arrow, outward ones the other.
  */
-export function CompanyTimeline({ companyId }: { companyId: string }) {
+export function CompanyTimeline({ companyId, timezone }: { companyId: string; timezone: string }) {
   const { t, locale } = useI18n();
   const [events, setEvents] = useState<CommsEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -63,7 +63,7 @@ export function CompanyTimeline({ companyId }: { companyId: string }) {
     }
   };
 
-  const when = (iso: string) => formatDateTime(new Date(iso), locale);
+  const when = (iso: string) => formatDateTime(new Date(iso), locale, timezone);
 
   return (
     <Card className="crm-panel">

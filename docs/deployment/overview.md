@@ -92,7 +92,7 @@ So the decision is made before a deployment exists, in `scripts/deploy-changed.m
 | Kind | Examples | Set on |
 | --- | --- | --- |
 | Public client configuration | `NEXT_PUBLIC_FIREBASE_*`, `NEXT_PUBLIC_API_BASE_URL` | every application project, with the same values |
-| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY` | `aqar-api` only |
+| Server-only credentials | `DATABASE_URL`, `FIREBASE_API_KEY`, `ASSISTANT_ENCRYPTION_KEY`, `META_APP_SECRET`, `META_VERIFY_TOKEN`, `RESEND_API_KEY`, `RESEND_WEBHOOK_SECRET`, `CRON_SECRET`, `GEMINI_API_KEY`, `TAVILY_API_KEY` | `aqar-api` only |
 | Addresses | `APP_URL`, `CORS_ALLOWED_ORIGINS` | `aqar-api` |
 
 - **Public means public.** A value with a browser prefix is compiled into the bundle.

@@ -514,6 +514,39 @@ export function seedChangedPricePage(app, { id, url, before, now }) {
   });
 }
 
+/** A study of the workspace's first market, with one page the web search found for it. */
+export function seedWebResult(app, { projectId, resultId, url, title }) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `insert into crm.research_projects (id, workspace_id, title, status, sector_id, created_by_uid)
+       select $1, $2, 'دراسة بحث النت', 'active', s.id, $2
+         from crm.sectors s where s.workspace_id = $2 order by s.id limit 1
+       returning sector_id`,
+      [projectId, app.workspaceId],
+    );
+    await client.query(
+      `insert into crm.assistant_proposals (id, workspace_id, tool, summary, payload)
+       values ($1, $2, 'add_evidence_source', $3, $4)`,
+      [
+        resultId,
+        app.workspaceId,
+        title,
+        JSON.stringify({ kind: 'prices', url, title, extract: 'تبدأ الباقات من 12,000 جنيه', publisher: 'rival.example', publishedAt: null, market: rows[0].sector_id, place: '' }),
+      ],
+    );
+  });
+}
+
+export function findEvidenceSource(app, url) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      'select title, source_type, fetched_at from crm.evidence_sources where workspace_id = $1 and url = $2',
+      [app.workspaceId, url],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 export function findPriceObservation(app, id) {
   return withClient(async (client) => {
     const { rows } = await client.query(

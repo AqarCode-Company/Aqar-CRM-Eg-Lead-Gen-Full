@@ -41,6 +41,11 @@ const brief = {
   competitors: { total: 5, noPrice: 2, stalePrice: 1, changedPrice: 0, lastPriceAt: null },
   sources: { total: 4, stale: 0 },
 };
+const found = {
+  id: 'w-1', kind: 'prices', url: 'https://rival.example/prices', title: 'Rival prices', extract: 'From 12,000',
+  publisher: 'rival.example', publishedAt: null, foundAt: '2026-12-27T20:00:00Z',
+};
+const web = { configured: true, runsLeft: 3, lastRunAt: '2026-12-27T20:00:00Z' as string | null, results: [found] as unknown[] };
 let answers: Record<string, unknown> = {};
 
 beforeEach(() => {
@@ -50,6 +55,7 @@ beforeEach(() => {
     'evidence-library-page': { sources: [source], summary: {} },
     'ideas-page': { ideas: [{ id: 'idea-1', title: 'Booking sites' }] },
     'research-brief': brief,
+    'web-search-results': web,
   };
   fetchScopeOptions.mockReset().mockResolvedValue({
     markets: [{ id: 'hotels', nameAr: 'فنادق', nameEn: 'Hotels', parentId: null }],
@@ -176,6 +182,46 @@ describe('one research project', () => {
     expect(callApi).toHaveBeenCalledWith('research-brief', { market: 'hotels', place: 'eg:east' });
     expect(screen.getByText('Clients whose website was never checked: 3')).toBeTruthy();
     expect(screen.queryByText(/Clients with no phone/)).toBeNull();
+  });
+
+  const studied = { ...record, project: { ...project, market: 'hotels', place: 'eg' } };
+
+  it('searches the web once for a study that never was, and shows what came', async () => {
+    answers['research-project-get'] = studied;
+    answers['web-search-results'] = { ...web, lastRunAt: null, results: [] };
+    answers['web-search-run'] = { added: 1, failedSearches: 0 };
+    open(<ResearchProjectView projectId="p-1" />);
+    await waitFor(() => expect(callApi).toHaveBeenCalledWith('web-search-run', { market: 'hotels', place: 'eg' }));
+    await waitFor(() => expect(callApi.mock.calls.filter(([action]) => action === 'web-search-results')).toHaveLength(2));
+    expect(callApi.mock.calls.filter(([action]) => action === 'web-search-run')).toHaveLength(1);
+  });
+
+  it.each([
+    ['a study searched before', web],
+    ['a workspace with no key', { ...web, configured: false, lastRunAt: null }],
+    ['a day whose searches are used up', { ...web, runsLeft: 0, lastRunAt: null }],
+  ])('does not search by itself for %s', async (_name, state) => {
+    answers['research-project-get'] = studied;
+    answers['web-search-results'] = state;
+    open(<ResearchProjectView projectId="p-1" />);
+    await screen.findByRole('link', { name: /Rival prices/ });
+    expect(callApi).not.toHaveBeenCalledWith('web-search-run', expect.anything());
+  });
+
+  it('keeps a result and takes it off the list', async () => {
+    answers['research-project-get'] = studied;
+    open(<ResearchProjectView projectId="p-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Keep: Rival prices' }));
+    await waitFor(() => expect(screen.queryByText('Rival prices')).toBeNull());
+    expect(callApi).toHaveBeenCalledWith('web-search-decide', { ids: ['w-1'], decision: 'keep' });
+  });
+
+  it('says why a search was refused', async () => {
+    answers['research-project-get'] = studied;
+    answers['web-search-run'] = Object.assign(new Error('no'), { code: 'search_quota' });
+    open(<ResearchProjectView projectId="p-1" />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Search again' }));
+    expect(await screen.findByText('The search plan is used up for this month.')).toBeTruthy();
   });
 
   it('asks for no figures when it names neither a market nor a place', async () => {

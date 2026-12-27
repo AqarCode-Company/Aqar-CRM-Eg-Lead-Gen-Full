@@ -67,6 +67,12 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 - Scheduled inbound sync uses `CRON_SECRET` when no feed token is supplied.
 - Feed URLs are bearer-like secrets. Rotation, revocation, storage/logging policy, SSRF prevention, URL allow-listing and retry idempotency need explicit tests.
 
+### Web search
+
+- `web-search-run` sends the names of a market and a place to Tavily, and nothing else from the workspace. The key is the deployment's, read on the server only.
+- What comes back is untrusted: only `http` and `https` addresses without credentials are kept, titles and extracts are stored and shown as text, and no page is opened by the search.
+- Results stay proposals until a person keeps them. The assistant's proposal actions refuse them.
+
 ### Email and Google Sheets
 
 - Both use the shared Firebase verified-email authentication boundary.

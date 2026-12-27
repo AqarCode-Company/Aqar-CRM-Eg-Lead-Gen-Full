@@ -108,6 +108,40 @@ export function getBrief(scope: { market: string; place: string }): Promise<Rese
   return callApi('research-brief', scope);
 }
 
+export type WebResultKind = 'competitors' | 'prices' | 'figures' | 'complaints' | 'news';
+
+/** A page the web search found, waiting for a person to keep it or drop it. */
+export interface WebResult {
+  id: string;
+  kind: WebResultKind;
+  url: string;
+  title: string;
+  extract: string;
+  publisher: string;
+  publishedAt: string | null;
+  foundAt: string;
+}
+
+export interface WebSearchState {
+  /** False until the deployment holds the search service's key. */
+  configured: boolean;
+  runsLeft: number;
+  lastRunAt: string | null;
+  results: WebResult[];
+}
+
+export function getWebResults(scope: { market: string; place: string }): Promise<WebSearchState> {
+  return callApi('web-search-results', scope);
+}
+
+export function runWebSearch(scope: { market: string; place: string }): Promise<{ added: number; failedSearches: number }> {
+  return callApi('web-search-run', scope);
+}
+
+export function decideWebResults(ids: string[], decision: 'keep' | 'drop'): Promise<{ decided: number }> {
+  return callApi('web-search-decide', { ids, decision });
+}
+
 export function listProjects(input: { status: string; search: string; limit: number; market: string; place: string }): Promise<{
   projects: ResearchProject[];
   hasMore: boolean;

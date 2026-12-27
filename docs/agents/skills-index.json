@@ -492,12 +492,12 @@
       "english": {
         "path": ".agents/skills/market-research/SKILL.md",
         "lines": 133,
-        "bytes": 9478
+        "bytes": 9620
       },
       "arabic": {
         "path": ".agents/skills/market-research/SKILL.ar.md",
         "lines": 131,
-        "bytes": 12278
+        "bytes": 12508
       },
       "catalogued": true,
       "catalog_use": "Study one market in one place: what to choose, size, pains, competitors and prices, offer, call list, and the record each answer becomes"

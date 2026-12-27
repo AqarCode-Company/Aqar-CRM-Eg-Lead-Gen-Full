@@ -11,8 +11,6 @@ import { formatDateTime } from '@aqar/ui/formatting';
 import {
   createCountry,
   createPipelineStage,
-  createRegion,
-  createSector,
   createSource,
   createTag,
   updateWorkspacePreferences,
@@ -27,10 +25,11 @@ import { ensureWorkspaceAndSeed } from '../crm/seedService';
 import { API_TOKEN_SCOPES, type ApiTokenScope } from '../crm/apiTokenScopes';
 import type {
   ReferenceDataBundle,
-  RegionLevel,
   StageOutcomeType,
   Workspace,
 } from '../crm/types';
+import { MarketPanel } from './MarketPanel';
+import { RegionsPanel } from './RegionsPanel';
 import { useToast } from '@aqar/ui/toast';
 import { PageHeader } from '@aqar/ui/layout';
 import {
@@ -77,24 +76,13 @@ export function SettingsView({
   const [timezone, setTimezone] = useState(workspace.timezone);
   const [pageSize, setPageSize] = useState(workspace.pageSize);
 
-  // New Sector
-  const [secCode, setSecCode] = useState('');
-  const [secAr, setSecAr] = useState('');
-  const [secEn, setSecEn] = useState('');
-
-  // New Country / Region
+  // New Country
   const [ctrCode, setCtrCode] = useState('');
   const [ctrAr, setCtrAr] = useState('');
   const [ctrEn, setCtrEn] = useState('');
   const [ctrCurrency, setCtrCurrency] = useState('AED');
   const [ctrCalling, setCtrCalling] = useState('+971');
   const [ctrTz, setCtrTz] = useState('Asia/Dubai');
-
-  const [regCountryId, setRegCountryId] = useState(refs.countries[0]?.id ?? '');
-  const [regLevel, setRegLevel] = useState<RegionLevel>('city');
-  const [regParentId, setRegParentId] = useState('');
-  const [regAr, setRegAr] = useState('');
-  const [regEn, setRegEn] = useState('');
 
   // Pipeline Stages
   const [stageSectorId, setStageSectorId] = useState(refs.sectors[0]?.id ?? '');
@@ -198,6 +186,21 @@ export function SettingsView({
     }
   };
 
+  const runChange = async (change: () => Promise<void>, saved: string) => {
+    setBusy(true);
+    try {
+      await change();
+      await onRefsChanged();
+      showToast(saved);
+      return true;
+    } catch (err) {
+      showToast(formatAppError(err, locale), 'error');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const toggleScope = (scope: ApiTokenScope) => {
     setTokenScopes((prev) =>
       prev.includes(scope) ? prev.filter((s) => s !== scope) : [...prev, scope],
@@ -281,66 +284,8 @@ export function SettingsView({
       )}
 
       {/* Sectors */}
-      {tab === 'sectors' && (
-        <div className="crm-grid-2">
-          <Card className="crm-panel">
-            <CardTitle>{t('settings.tabs.sectors')}</CardTitle>
-            <div className="divide-y divide-[var(--border)] text-xs">
-              {refs.sectors.map((s) => (
-                <div key={s.id} className="py-[calc(var(--space-2)+var(--space-px)+var(--space-px))] flex items-center justify-between">
-                  <div>
-                    <span className="font-medium text-[var(--foreground)]">{s.nameAr}</span>
-                    <span className="text-[var(--muted-foreground)]"> · {s.nameEn}</span>
-                  </div>
-                  <span className="font-mono-tech text-[var(--muted-foreground)]">{s.code}</span>
-                </div>
-              ))}
-            </div>
-          </Card>
-
-          <Card className="crm-panel">
-            <CardTitle>{t('common.add')}</CardTitle>
-            <Form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!user) return;
-                setBusy(true);
-                try {
-                  await createSector(user.uid, {
-                    code: secCode.toLowerCase(),
-                    nameAr: secAr,
-                    nameEn: secEn,
-                    sortOrder: refs.sectors.length + 1,
-                  });
-                  setSecCode('');
-                  setSecAr('');
-                  setSecEn('');
-                  await onRefsChanged();
-                  showToast(locale === 'ar' ? 'تمت إضافة القطاع' : 'Sector created');
-                } catch (err) {
-                  showToast(formatAppError(err, locale), 'error');
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              className="space-y-[var(--space-3)]"
-            >
-              <FormField label="Code (a-z)" required>
-                <Input dir="ltr" value={secCode} onChange={(e) => setSecCode(e.target.value)} required />
-              </FormField>
-              <FormField label={t('companies.nameAr')} required>
-                <Input value={secAr} onChange={(e) => setSecAr(e.target.value)} required />
-              </FormField>
-              <FormField label={t('companies.nameEn')} required>
-                <Input dir="ltr" value={secEn} onChange={(e) => setSecEn(e.target.value)} required />
-              </FormField>
-              <Button size="sm" type="submit" loading={busy}>
-                <Plus className="w-4 h-4" />
-                <span>{t('common.add')}</span>
-              </Button>
-            </Form>
-          </Card>
-        </div>
+      {tab === 'sectors' && user && (
+        <MarketPanel ownerId={user.uid} markets={refs.markets} busy={busy} run={runChange} />
       )}
 
       {/* Countries & Regions */}
@@ -419,95 +364,9 @@ export function SettingsView({
             </Form>
           </Card>
 
-          <Card className="crm-panel">
-            <CardTitle>{t('companies.governorate')} / {t('companies.city')}</CardTitle>
-            <div className="max-h-56 overflow-y-auto divide-y divide-[var(--border)] text-xs">
-              {refs.regions
-                .filter((r) => !regCountryId || r.countryId === regCountryId)
-                .map((r) => (
-                  <div key={r.id} className="py-[var(--space-2)] flex items-center justify-between">
-                    <span>
-                      {r.nameAr} · {r.nameEn}
-                    </span>
-                    <span className="font-mono-tech text-[var(--muted-foreground)]">{r.level}</span>
-                  </div>
-                ))}
-            </div>
-
-            <Form
-              onSubmit={async (e) => {
-                e.preventDefault();
-                if (!user) return;
-                setBusy(true);
-                try {
-                  await createRegion(user.uid, {
-                    countryId: regCountryId,
-                    parentId: regLevel === 'governorate' ? null : regParentId || null,
-                    level: regLevel,
-                    nameAr: regAr,
-                    nameEn: regEn,
-                  });
-                  setRegAr('');
-                  setRegEn('');
-                  await onRefsChanged();
-                  showToast(locale === 'ar' ? 'تمت إضافة المنطقة' : 'Region added');
-                } catch (err) {
-                  showToast(formatAppError(err, locale), 'error');
-                } finally {
-                  setBusy(false);
-                }
-              }}
-              className="space-y-[var(--space-3)] pt-[var(--space-3)] border-t border-[var(--border)]"
-            >
-              <div className="crm-grid-2">
-                <FormField label={t('companies.country')}>
-                  <Select value={regCountryId} onChange={(e) => { setRegCountryId(e.target.value); setRegParentId(''); }}>
-                    {refs.countries.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {locale === 'ar' ? c.nameAr : c.nameEn}
-                      </option>
-                    ))}
-                  </Select>
-                </FormField>
-                <FormField label="Level">
-                  <Select
-                    value={regLevel}
-                    onChange={(e) => { setRegLevel(e.target.value as RegionLevel); setRegParentId(''); }}
-                  >
-                    <option value="governorate">governorate</option>
-                    <option value="city">city</option>
-                    <option value="area">area</option>
-                  </Select>
-                </FormField>
-              </div>
-              {regLevel !== 'governorate' && (
-                <FormField label={regLevel === 'area' ? t('companies.city') : t('companies.governorate')}>
-                  <Select value={regParentId} onChange={(e) => setRegParentId(e.target.value)}>
-                    <option value="">{t('common.none')}</option>
-                    {refs.regions
-                      .filter((r) => r.countryId === regCountryId && r.level === (regLevel === 'area' ? 'city' : 'governorate'))
-                      .map((g) => (
-                        <option key={g.id} value={g.id}>
-                          {locale === 'ar' ? g.nameAr : g.nameEn}
-                        </option>
-                      ))}
-                  </Select>
-                </FormField>
-              )}
-              <div className="crm-grid-2">
-                <FormField label={t('companies.nameAr')} required>
-                  <Input value={regAr} onChange={(e) => setRegAr(e.target.value)} required />
-                </FormField>
-                <FormField label={t('companies.nameEn')} required>
-                  <Input dir="ltr" value={regEn} onChange={(e) => setRegEn(e.target.value)} required />
-                </FormField>
-              </div>
-              <Button size="sm" type="submit" loading={busy}>
-                <Plus className="w-4 h-4" />
-                <span>{t('common.add')}</span>
-              </Button>
-            </Form>
-          </Card>
+          {user && (
+            <RegionsPanel ownerId={user.uid} countries={refs.countries} regions={refs.regions} busy={busy} run={runChange} />
+          )}
         </div>
       )}
 

@@ -280,6 +280,7 @@ async function seedReferenceCollections(ownerId: string): Promise<void> {
           countryId: seedDocumentId(ownerId, r.countryId),
           parentId: r.parentId ? seedDocumentId(ownerId, r.parentId) : null,
           level: r.level,
+          direction: r.direction ?? null,
           nameAr: r.nameAr,
           nameEn: r.nameEn,
           normalizedName: normalizeArabicText(`${r.nameAr} ${r.nameEn}`),

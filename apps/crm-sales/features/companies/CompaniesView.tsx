@@ -79,6 +79,7 @@ import {
 } from '@aqar/ui/primitives';
 import { Tooltip } from '@aqar/ui';
 import { PageHeader } from '@aqar/ui/page-header';
+import { useScope } from '@aqar/ui/shell/scope';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 import { CompanyFormDialog } from './CompanyFormDialog';
@@ -109,6 +110,7 @@ export function CompaniesView({
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const scope = useScope();
 
   const [viewMode, setViewMode] = useState<'table' | 'kanban'>('table');
   const [searchInput, setSearchInput] = useState(initialFilters.search ?? '');
@@ -175,7 +177,7 @@ export function CompaniesView({
     setError(null);
     try {
       const result = await listCompaniesPage(user.uid, {
-        filters: { ...filters, search: debouncedSearch },
+        filters: { ...filters, ...scope, search: debouncedSearch },
         page,
         pageSize,
         sortBy,
@@ -202,7 +204,7 @@ export function CompaniesView({
       requestGuard.invalidate();
     };
   }, [
-    user?.uid, refreshTick, filters, debouncedSearch, page, pageSize, sortBy, sortDir, locale,
+    user?.uid, refreshTick, filters, scope, debouncedSearch, page, pageSize, sortBy, sortDir, locale,
   ]);
 
   useEffect(() => {
@@ -236,6 +238,7 @@ export function CompaniesView({
     setSelectedIds([]);
   }, [
     debouncedSearch,
+    scope,
     filters.includeDeleted,
     filters.propertyType,
     filters.areaId,

@@ -449,6 +449,7 @@ describe('Inner Location Resolution & Hierarchy', () => {
       sectors: [
         { id: 'sec_hotels', ownerId: 'u1', code: 'hotels', nameAr: 'فنادق', nameEn: 'Hotels', sortOrder: 1, isActive: true, createdAt: null, updatedAt: null },
       ],
+      markets: [],
       countries: sampleCountries,
       regions: sampleRegions,
       pipelineStages: [

@@ -74,6 +74,11 @@ integration('ideas workspace boundaries and lifecycle (PostgreSQL)', () => {
     expect((await ideas.ideaSave(userA, { id: ideaId, sectorId: `${wsA}-sec` })).status).toBe(200);
   });
 
+  it('files an idea under a type, not under the business above it', async () => {
+    await pool.query("insert into crm.sectors (id, workspace_id, code, name_ar, name_en, level) values ($1, $2, 'biz', 'بزنس', 'Business', 'business')", [`${wsA}-biz`, wsA]);
+    expect((await ideas.ideaSave(userA, { id: ideaId, sectorId: `${wsA}-biz` })).status).toBe(400);
+  });
+
   it('lets exactly one of two concurrent transitions win', async () => {
     const [first, second] = await Promise.all([
       ideas.ideaTransition(userA, { id: ideaId, transition: 'submit' }),

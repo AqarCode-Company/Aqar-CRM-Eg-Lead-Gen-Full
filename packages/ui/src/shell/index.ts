@@ -21,6 +21,10 @@ export { MainLandmarkScope, SignedOutFrame, useInsideMainLandmark } from './Sign
 export { ShellNotifications } from './ShellNotifications';
 export type { ShellNotificationItem, ShellNotificationSnapshot } from './ShellNotifications';
 export { ShellQuickAdd } from './ShellQuickAdd';
+export { ShellScope } from './ShellScope';
+export type { ScopeNode, ScopeOptions } from './ShellScope';
+export { setScope, useScope } from './scope';
+export type { Scope } from './scope';
 export { ShellSearchTrigger } from './ShellSearchTrigger';
 export { ShellSignOut } from './ShellSignOut';
 export { ShellThemeToggle } from './ShellThemeToggle';

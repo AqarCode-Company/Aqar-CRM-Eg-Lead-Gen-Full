@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useI18n } from '@aqar/i18n';
-import { fetchWorkspaceReminders, searchGlobalRecords } from '@aqar/api-client';
+import { fetchScopeOptions, fetchWorkspaceReminders, searchGlobalRecords } from '@aqar/api-client';
 import { useAuth } from '@aqar/auth';
 import { AppShell, SignedOutFrame, shellLabels, shellNavigation, useWorkspaceHeader } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
@@ -32,6 +32,7 @@ export function AppShellHost({ children, initialTheme }: { children: React.React
     t,
     search: searchGlobalRecords,
     fetchReminders: fetchWorkspaceReminders,
+    fetchScope: fetchScopeOptions,
   });
   if (!authReady || !user) return <SignedOutFrame>{children}</SignedOutFrame>;
   return (

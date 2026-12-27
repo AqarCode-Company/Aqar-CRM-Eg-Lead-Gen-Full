@@ -8,6 +8,7 @@
  * A deal already won keeps its stage: it is changed from the opportunities screen, never from here.
  */
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { scopeClauses } from './scope.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 /** His four words, over the eight stage codes. Changing a bucket is this constant and nothing else. */
@@ -62,6 +63,9 @@ export interface Filters {
   website: 'yes' | 'no' | 'stale' | '';
   lastContact: 'never' | '7' | '30' | '90' | '';
   search: string;
+  /** The market and the place picked in the header. */
+  market?: string;
+  place?: string;
 }
 
 function readFilters(body: Record<string, unknown>): Filters {
@@ -77,6 +81,8 @@ function readFilters(body: Record<string, unknown>): Filters {
     lastContact:
       lastContact === 'never' || lastContact === '7' || lastContact === '30' || lastContact === '90' ? lastContact : '',
     search: text(body.search, 120),
+    market: identifier(body.market),
+    place: identifier(body.place),
   };
 }
 
@@ -97,6 +103,7 @@ export function prospectWhere(
   // A demo project is marked as one and never counted as a prospect: his four states describe real
   // clients, and a demo inside them would inflate the funnel he reads.
   const parts = ['c.workspace_id = $1', 'c.is_deleted = false', 'c.is_demo = false'];
+  parts.push(...scopeClauses(filters, 'c', (value) => `$${params.push(value)}`));
   if (filters.bucket) {
     params.push([...PROSPECT_BUCKETS[filters.bucket].codes]);
     parts.push(`coalesce(c.current_stage_code, 'new') = any($${params.length}::text[])`);

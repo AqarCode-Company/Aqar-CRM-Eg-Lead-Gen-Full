@@ -9,6 +9,7 @@ import { ShellLocaleSwitch } from './ShellLocaleSwitch';
 import { ShellNotifications, type ShellNotificationSnapshot } from './ShellNotifications';
 import type { ThemeMode } from './theme';
 import { ShellQuickAdd } from './ShellQuickAdd';
+import { ShellScope, type ScopeOptions } from './ShellScope';
 import { ShellSearchTrigger } from './ShellSearchTrigger';
 import { ShellSignOut } from './ShellSignOut';
 import { ShellThemeToggle } from './ShellThemeToggle';
@@ -133,6 +134,8 @@ export interface AppShellProps {
   quickAdd?: { label: string; onSelect: () => void };
   /** The reminders bell. Omit it and the shell renders no bell. */
   notifications?: ShellNotificationsOptions;
+  /** The market and place in force. Omit it and the shell renders no picker. */
+  scope?: { load: (() => Promise<ScopeOptions>) | null };
   /** The language switch in the sidebar footer. On by default. */
   localeSwitch?: boolean;
   /** Escape hatch: a search trigger of the host's own instead of the shell's. */
@@ -197,6 +200,7 @@ export function AppShell({
   initialTheme,
   quickAdd,
   notifications,
+  scope,
   localeSwitch = true,
   headerSearch,
   headerActions,
@@ -567,8 +571,9 @@ export function AppShell({
               <span className="truncate">{title}</span>
             </div>
 
-            {notifications || theme || quickAdd || headerActions ? (
+            {scope || notifications || theme || quickAdd || headerActions ? (
               <div className="flex shrink-0 items-center gap-2">
+                {scope ? <ShellScope load={scope.load} /> : null}
                 {notifications ? (
                   <ShellNotifications
                     snapshot={notifications.snapshot}

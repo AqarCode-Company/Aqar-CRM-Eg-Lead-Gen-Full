@@ -12,6 +12,7 @@ import {
   serverTimestamp,
   setDoc,
   Timestamp,
+  updateDoc,
   where,
   writeBatch,
   type DbHandle,
@@ -29,12 +30,16 @@ import { makeId, toDate } from './firestoreHelpers';
 import type { CompanySortField } from './company-query';
 import { enqueueAuditLog } from './auditService';
 import { handleFirestoreError, OperationType } from './firestoreErrors';
+import { DEFAULT_PIPELINE_STAGES } from './seedService';
 import { activitySchema, attachmentSchema, companySchema, contactSchema, countrySchema, opportunitySchema, pipelineStageSchema, regionSchema, sectorSchema } from './validation';
 import { normalizePhoneNumber } from '@aqar/shared-utils';
 import { inferLocationHierarchy, qualifierForCountry } from './location';
 import { followUpAction, laterContactAt, ownsPendingFollowUpSummary, pickPrimaryCurrency } from './integrity';
 import { buildCompanyUpdateDiff } from './companyUpdateDiff';
 import type {
+  MarketEntry,
+  MarketLevel,
+  RegionDirection,
   Activity,
   Attachment,
   AuditLog,
@@ -48,7 +53,6 @@ import type {
   ReferenceDataBundle,
   Region,
   SavedView,
-  Sector,
   Source,
   StageOutcomeType,
   Tag,
@@ -538,7 +542,7 @@ export async function fetchReferenceData(ownerId: string): Promise<ReferenceData
       referenceSnapshot(reference.tags),
     ];
 
-    const sectors: Sector[] = secSnap.docs
+    const markets: MarketEntry[] = secSnap.docs
       .map((s) => {
         const d = s.data();
         return {
@@ -549,11 +553,15 @@ export async function fetchReferenceData(ownerId: string): Promise<ReferenceData
           nameEn: String(d.nameEn),
           sortOrder: Number(d.sortOrder ?? 0),
           isActive: Boolean(d.isActive),
+          level: d.level ?? 'type',
+          parentId: d.parentId ?? null,
           createdAt: toDate(d.createdAt),
           updatedAt: toDate(d.updatedAt),
         };
       })
       .sort((a, b) => a.sortOrder - b.sortOrder);
+    // Businesses and niches share the table; a company is only ever filed under a type.
+    const sectors = markets.filter((entry) => entry.level === 'type');
 
     const countries: Country[] = ctrSnap.docs.map((c) => {
       const d = c.data();
@@ -580,6 +588,7 @@ export async function fetchReferenceData(ownerId: string): Promise<ReferenceData
         countryId: String(d.countryId),
         parentId: d.parentId ?? null,
         level: d.level,
+        direction: d.direction ?? null,
         nameAr: String(d.nameAr),
         nameEn: String(d.nameEn),
         normalizedName: String(d.normalizedName ?? ''),
@@ -634,7 +643,7 @@ export async function fetchReferenceData(ownerId: string): Promise<ReferenceData
       };
     });
 
-    return { sectors, countries, regions, pipelineStages, sources, tags };
+    return { sectors, markets, countries, regions, pipelineStages, sources, tags };
   } catch (err) {
     handleFirestoreError(err, OperationType.LIST, `workspaces/${ownerId}/referenceData`);
   }
@@ -2195,7 +2204,7 @@ export async function createPipelineStage(
 
 export async function createRegion(
   ownerId: string,
-  input: { countryId: string; parentId?: string | null; level: Region['level']; nameAr: string; nameEn: string },
+  input: { countryId: string; parentId?: string | null; level: Region['level']; direction?: RegionDirection | null; nameAr: string; nameEn: string },
 ): Promise<void> {
   const parsed = regionSchema.safeParse({ ...input, isActive: true });
   if (!parsed.success) throw new ValidationAppError('بيانات المنطقة غير صالحة', 'Invalid region');
@@ -2206,6 +2215,7 @@ export async function createRegion(
       countryId: parsed.data.countryId,
       parentId: parsed.data.parentId ?? null,
       level: parsed.data.level,
+      direction: parsed.data.direction ?? null,
       nameAr: parsed.data.nameAr,
       nameEn: parsed.data.nameEn,
       normalizedName: normalizeArabicText(`${parsed.data.nameAr} ${parsed.data.nameEn}`),
@@ -2218,20 +2228,52 @@ export async function createRegion(
   }
 }
 
+/** Moves a governorate to another direction of its country, or takes it out of the split. */
+export async function setRegionDirection(ownerId: string, id: string, direction: RegionDirection | null): Promise<void> {
+  try {
+    await updateDoc(doc(col(ownerId, 'regions'), id), { direction, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/regions/${id}`);
+  }
+}
+
+/** Moves a type under another niche, or a niche under another business. */
+export async function setMarketParent(ownerId: string, id: string, parentId: string | null): Promise<void> {
+  try {
+    await updateDoc(doc(col(ownerId, 'sectors'), id), { parentId, updatedAt: serverTimestamp() });
+  } catch (err) {
+    handleFirestoreError(err, OperationType.UPDATE, `workspaces/${ownerId}/sectors/${id}`);
+  }
+}
+
+/** A new type also gets the default pipeline stages, because an opportunity cannot be opened without one. */
 export async function createSector(
   ownerId: string,
-  input: { code: string; nameAr: string; nameEn: string; sortOrder: number },
+  input: { code: string; nameAr: string; nameEn: string; sortOrder: number; level: MarketLevel; parentId: string | null },
 ): Promise<void> {
   const parsed = sectorSchema.safeParse({ ...input, isActive: true });
   if (!parsed.success) throw new ValidationAppError('بيانات القطاع غير صالحة', 'Invalid sector');
   const id = `sec_${parsed.data.code}_${makeId().slice(0, 6)}`;
   try {
-    await setDoc(doc(col(ownerId, 'sectors'), id), {
+    const batch = writeBatch(db);
+    batch.set(doc(col(ownerId, 'sectors'), id), {
       ownerId,
       ...parsed.data,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     });
+    if (parsed.data.level === 'type') {
+      for (const stage of DEFAULT_PIPELINE_STAGES) {
+        batch.set(doc(col(ownerId, 'pipelineStages'), `stg_${makeId().slice(0, 12)}`), {
+          ownerId,
+          sectorId: id,
+          ...stage,
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp(),
+        });
+      }
+    }
+    await batch.commit();
   } catch (err) {
     handleFirestoreError(err, OperationType.CREATE, `workspaces/${ownerId}/sectors/${id}`);
   }

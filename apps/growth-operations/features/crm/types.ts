@@ -1,5 +1,8 @@
 export type WebsiteStatus = 'none' | 'outdated' | 'active' | 'ota_only' | 'unknown';
 export type RegionLevel = 'governorate' | 'city' | 'area';
+/** The first cut of a country. Only a governorate has one. */
+export type RegionDirection = 'north' | 'east' | 'south' | 'west' | 'center';
+export type MarketLevel = 'business' | 'niche' | 'type';
 export type StageOutcomeType = 'open' | 'won' | 'lost' | 'deferred';
 export type OpportunityStatus = 'open' | 'won' | 'lost' | 'deferred';
 export type ActivityType =
@@ -34,6 +37,12 @@ export interface Sector {
   updatedAt: Date | null;
 }
 
+/** One row of the market tree: a business holds niches, a niche holds types. */
+export interface MarketEntry extends Sector {
+  level: MarketLevel;
+  parentId: string | null;
+}
+
 export interface Country {
   id: string;
   ownerId: string;
@@ -54,6 +63,7 @@ export interface Region {
   countryId: string;
   parentId: string | null;
   level: RegionLevel;
+  direction?: RegionDirection | null;
   nameAr: string;
   nameEn: string;
   normalizedName: string;
@@ -283,7 +293,10 @@ export interface AuditLog {
 }
 
 export interface ReferenceDataBundle {
+  /** The types only: what a company, an opportunity or a stage is filed under. */
   sectors: Sector[];
+  /** The whole market tree, types included. */
+  markets: MarketEntry[];
   countries: Country[];
   regions: Region[];
   pipelineStages: PipelineStage[];

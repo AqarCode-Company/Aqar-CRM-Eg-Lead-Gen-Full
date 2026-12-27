@@ -5,6 +5,7 @@ import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { AppShell, SignedOutFrame, shellLabels, shellNavigation, useWorkspaceHeader } from '@aqar/ui/shell';
 import type { AppSlug } from '@aqar/ui/shell';
+import { fetchScopeOptions } from '@aqar/api-client';
 import { fetchWorkspaceReminders, searchGlobalRecords } from '../features/crm/crmService';
 import { useQuickAdd } from './quick-add';
 
@@ -36,6 +37,7 @@ export function AppShellHost({ children, initialTheme }: { children: React.React
     t,
     search: searchGlobalRecords,
     fetchReminders: fetchWorkspaceReminders,
+    fetchScope: fetchScopeOptions,
     open: (path) => router.push(path),
     onQuickAdd: () => void quickAdd?.openQuickAdd(),
   });

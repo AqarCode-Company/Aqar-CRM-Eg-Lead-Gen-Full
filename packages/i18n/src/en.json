@@ -550,7 +550,8 @@
       "note": "Note",
       "task": "Task",
       "stage_change": "Stage Change"
-    }
+    },
+    "followUpsEmpty": "Nothing is due in this period. Try another one, or plan a follow-up from a company."
   },
   "imports": {
     "title": "Import & Export Hub",
@@ -1318,7 +1319,7 @@
     },
     "accounts": {
       "listTitle": "Connected accounts",
-      "empty": "No account yet. Add the hotel's page below.",
+      "empty": "No account is linked yet. Start with “New account”.",
       "newTitle": "New account",
       "connectTitle": "Connect the account",
       "platform": "Platform",

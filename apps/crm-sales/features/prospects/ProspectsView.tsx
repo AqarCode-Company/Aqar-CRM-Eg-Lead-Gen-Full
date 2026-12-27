@@ -225,7 +225,7 @@ export function ProspectsView({ timezone, onSelectCompany }: ProspectsViewProps)
         }
       >
         <div className="hidden md:block">
-          <Table className="crm-cell-pad" minInline="narrow" scroll="default">
+          <Table className="crm-cell-pad" minInline="narrow">
             <thead>
               <tr className="text-xs text-[var(--muted-foreground)]">
                 <th scope="col" className="text-start font-medium whitespace-nowrap">

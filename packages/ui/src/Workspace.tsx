@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useId, useState } from 'react';
-import { ChevronLeft, ChevronRight, Settings } from 'lucide-react';
+import { Check, ChevronLeft, ChevronRight, Settings } from 'lucide-react';
 import { cn, formatAppError } from '@aqar/shared-utils';
 import { useOptionalI18n } from '@aqar/i18n';
 import { Form } from './Form';
@@ -292,6 +292,28 @@ export function LaunchCard({
       <ChevronRight className="crm-launch-card-arrow rtl:hidden" aria-hidden="true" />
       <ChevronLeft className="crm-launch-card-arrow ltr:hidden" aria-hidden="true" />
     </LinkComponent>
+  );
+}
+
+/**
+ * Where the reader is in a job of several steps. On a phone only the current step keeps its name,
+ * so five steps stay one line instead of pushing the work under the fold.
+ */
+export function StepList({ steps, current, label }: { steps: string[]; current: number; label: string }) {
+  return (
+    <ol className="crm-card crm-steps" aria-label={label}>
+      {steps.map((step, index) => {
+        const state = index + 1 === current ? 'current' : index + 1 < current ? 'done' : 'next';
+        return (
+          <li key={step} data-state={state} aria-current={state === 'current' ? 'step' : undefined}>
+            <span className="crm-steps-mark" aria-hidden="true">
+              {state === 'done' ? <Check /> : index + 1}
+            </span>
+            <span className="crm-steps-name">{step}</span>
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 

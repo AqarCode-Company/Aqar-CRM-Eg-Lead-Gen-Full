@@ -375,7 +375,7 @@ export function Stat({
       <span
         className="crm-stat-value"
         data-tone={tone === 'accent' || tone === 'neutral' ? undefined : tone}
-        data-text={typeof value === 'string' && value.length > 1 && !/\d/.test(value) ? 'true' : undefined}
+        data-text={typeof value === 'string' && /\p{L}{2,}/u.test(value) ? 'true' : undefined}
       >
         <span>
           {value}

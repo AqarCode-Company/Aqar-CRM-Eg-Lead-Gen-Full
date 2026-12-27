@@ -495,7 +495,57 @@
     .crm-summary-grid > :last-child:nth-child(odd) { grid-column: 1 / -1; }
     .crm-summary-grid .crm-icon-tile { display: none; }
   }
+  /* Six cards on a tablet are two rows of three, and five are one row: never four and a leftover. */
+  @media (min-width: 40rem) and (max-width: 63.999rem) {
+    .crm-summary-grid:has(> :nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .crm-summary-grid:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-3); }
+  }
   .crm-summary-grid > * { min-inline-size: 0; }
+
+  .crm-steps {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2) var(--space-4);
+    margin: 0;
+    padding: var(--space-3) var(--card-padding);
+    list-style: none;
+    min-inline-size: 0;
+    font-size: var(--text-xs);
+    font-weight: var(--font-weight-medium);
+    color: var(--muted-foreground);
+  }
+  .crm-steps > li {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    gap: var(--space-2);
+    min-inline-size: 0;
+  }
+  .crm-steps-mark {
+    display: grid;
+    flex-shrink: 0;
+    place-items: center;
+    inline-size: var(--space-6);
+    block-size: var(--space-6);
+    border: var(--border-width) solid var(--border);
+    border-radius: var(--radius-round);
+  }
+  .crm-steps-mark svg { inline-size: var(--space-3); block-size: var(--space-3); }
+  .crm-steps > [data-state='current'] { color: var(--foreground); }
+  .crm-steps > [data-state='current'] .crm-steps-mark { border-color: var(--accent); background: var(--accent); color: var(--accent-foreground); }
+  .crm-steps > [data-state='done'] .crm-steps-mark { border-color: var(--accent); color: var(--accent-text); }
+  @media (max-width: 47.999rem) {
+    .crm-steps > li { flex: 0 0 auto; }
+    .crm-steps > [data-state='current'] { flex: 1 1 0; }
+    .crm-steps > :not([data-state='current']) .crm-steps-name {
+      position: absolute;
+      inline-size: var(--space-px);
+      block-size: var(--space-px);
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
 
   .crm-filter-card {
     display: grid;
@@ -700,6 +750,9 @@
     gap: var(--space-3) var(--space-4);
     margin: 0;
     min-inline-size: 0;
+  }
+  @media (max-width: 39.999rem) {
+    .crm-facts-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   .crm-facts-grid > * { min-inline-size: 0; }
   .crm-facts-grid dt {
@@ -1115,11 +1168,11 @@ table > thead > tr > th,
    edge reads as a broken control, not as a hint that more options exist. */
 @media (max-width: 39.999rem) {
   .crm-segment-scroll {
-    inline-size: 100%;
+    inline-size: fit-content;
     overflow-x: visible;
   }
   .crm-segment-scroll > * {
-    inline-size: 100%;
+    max-inline-size: 100%;
     flex-wrap: wrap;
     /* The shell is a fixed single row at every width; once the pills wrap on a
        phone it has to grow, or the second row spills outside the border. */

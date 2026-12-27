@@ -231,7 +231,11 @@ export function JobsView() {
                   </Link>
                 )}
               </SectionCard>
-              <DataCard title={t('jobs.sites')} count={selected.items.length}>
+              <DataCard
+                title={t('jobs.sites')}
+                count={selected.items.length}
+                empty={selected.items.length === 0 ? <EmptyState icon={ListChecks} title={t('common.noData')} /> : null}
+              >
                 <RecordList label={t('jobs.sites')}>
                   {rows.map((item) => (
                     <RecordItem
@@ -243,7 +247,7 @@ export function JobsView() {
                   ))}
                 </RecordList>
               </DataCard>
-              <DataPagination {...pagination} locale={locale} />
+              {selected.items.length > 0 && <DataPagination {...pagination} locale={locale} />}
             </>
           ) : (
             <EmptyState icon={ListChecks} headingLevel={2} title={t('jobs.pick')} />

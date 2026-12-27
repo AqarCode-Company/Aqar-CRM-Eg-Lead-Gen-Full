@@ -108,7 +108,6 @@ export function ReportsView({ timezone }: { timezone: string }) {
           >
             <Table
               className="text-start text-xs"
-              scroll="compact"
               containerClassName="rounded-none border-0 shadow-none"
             >
               <thead>

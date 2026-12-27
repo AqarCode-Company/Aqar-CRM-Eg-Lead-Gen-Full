@@ -386,6 +386,7 @@ export function ActivitiesView({
           icon={CalendarClock}
           headingLevel={2}
           title={t('common.noData')}
+          description={mode === 'follow-ups' && activeFilterItems.length === 0 ? t('activities.followUpsEmpty') : undefined}
           action={
             activeFilterItems.length > 0 ? (
               <Button variant="secondary" size="sm" onClick={resetFilters}>

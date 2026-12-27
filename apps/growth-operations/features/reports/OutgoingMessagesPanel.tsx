@@ -129,7 +129,6 @@ export function OutgoingMessagesPanel({ timezone }: { timezone: string }) {
         <DataCard>
           <Table
             className="text-start text-xs"
-            scroll="compact"
             minInline="narrow"
             containerClassName="rounded-none border-0 shadow-none"
           >

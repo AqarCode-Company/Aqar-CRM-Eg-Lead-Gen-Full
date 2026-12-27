@@ -15,6 +15,7 @@ const ROOT: Record<string, string> = {
   '.gitignore': 'Git',
   '.oxlintrc.json': 'Oxlint, for apps/ and packages/',
   'AGENTS.md': 'the coding agents read it first',
+  'CHANGELOG.md': 'people, who look for it beside the README',
   LICENSE: 'GitHub',
   'README.md': 'GitHub',
   api: 'Vercel turns this folder into functions',

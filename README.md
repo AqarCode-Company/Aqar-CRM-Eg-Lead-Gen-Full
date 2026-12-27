@@ -15,7 +15,7 @@ Arabic (RTL) by default · English (LTR) · light and dark
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 
-[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Contributing](.github/CONTRIBUTING.md)
+[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dashboard-dark.jpg">

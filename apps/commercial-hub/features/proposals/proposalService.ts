@@ -1,6 +1,7 @@
 import { callApi } from '@aqar/api-client';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
+import type { ClientPain } from './fromPains';
 
 /**
  * The saved commercial proposal, as the API returns it.
@@ -78,6 +79,8 @@ export type ProposalDraft = {
   extraPages: number;
   language: 'ar' | 'en';
   quote: Quote;
+  /** The CRM client the proposal is for, when it was started from its record. */
+  companyId?: string | null;
   /** The market package and the running offer the quote was priced from (BR-60). */
   packageId?: string | null;
   promotionId?: string | null;
@@ -100,10 +103,19 @@ export interface ProposalClient {
   deleteTemplate(id: string): Promise<unknown>;
   /** The market's packages and offers. Optional, so a test client can leave the picker out. */
   market?(market: string): Promise<MarketPricing>;
+  /** A client's name and the pains of its market with what it said, for a proposal started from CRM. */
+  forCompany?(companyId: string): Promise<{ name: string; pains: ClientPain[] }>;
 }
 
 export const proposalClient: ProposalClient = {
   market: (market) => getMarketPricing({ market }),
+  forCompany: async (companyId) => {
+    const [card, pains] = await Promise.all([
+      callApi<{ company: { name: string } }>('company-card', { companyId }),
+      callApi<{ pains: ClientPain[] }>('company-pains-get', { companyId }),
+    ]);
+    return { name: card.company.name, pains: pains.pains };
+  },
   list: (input = {}) => callApi<ProposalPage>('commercial-proposals', input),
   get: async (id) => (await callApi<{ proposal: Proposal }>('commercial-proposal-get', { id })).proposal,
   save: async (draft) => (await callApi<{ proposal: Proposal }>('commercial-proposal-save', draft)).proposal,

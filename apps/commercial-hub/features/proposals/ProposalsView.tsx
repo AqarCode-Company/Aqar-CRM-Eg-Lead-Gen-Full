@@ -54,13 +54,31 @@ const STATUSES = Object.keys(STATUS_COPY) as ProposalStatus[];
  * shows is what was actually sent: a client name, a number once one was issued, and the total that
  * document carries.
  */
-export function ProposalsView({ client = proposalClient }: { client?: ProposalClient }) {
+export function ProposalsView({
+  client = proposalClient,
+  startFor,
+}: {
+  client?: ProposalClient;
+  /** A CRM client to start a proposal for. Left out, the page reads `?company=` from its address. */
+  startFor?: string | null;
+}) {
   const { locale } = useI18n();
   const ar = locale === 'ar';
   const [proposals, setProposals] = useState<Proposal[] | null>(null);
   const [loadError, setLoadError] = useState(false);
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [composing, setComposing] = useState(false);
+  const [forCompany, setForCompany] = useState<string | null>(null);
+
+  // CRM links here with ?company=<id> to start a proposal from the client's confirmed pains. The
+  // server checks the company belongs to the workspace; the address only says which one to read.
+  useEffect(() => {
+    const id = startFor ?? (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('company'));
+    if (id) {
+      setForCompany(id);
+      setComposing(true);
+    }
+  }, [startFor]);
   const [search, setSearch] = useState('');
   const [status, setStatus] = useState('');
 
@@ -101,9 +119,14 @@ export function ProposalsView({ client = proposalClient }: { client?: ProposalCl
     return (
       <ProposalComposer
         client={client}
-        onBack={() => setComposing(false)}
+        companyId={forCompany}
+        onBack={() => {
+          setComposing(false);
+          setForCompany(null);
+        }}
         onSaved={() => {
           setComposing(false);
+          setForCompany(null);
           setNotice({ tone: 'success', text: ar ? 'اتحفظت المسودة.' : 'The draft was saved.' });
           refresh();
         }}

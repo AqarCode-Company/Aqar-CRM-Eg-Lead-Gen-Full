@@ -10,6 +10,7 @@ vi.mock('@aqar/i18n', () => {
 import { setScope } from '@aqar/ui/shell/scope';
 import type { MarketPricing } from '../market-pricing/pricingService';
 import { ProposalComposer } from './ProposalComposer';
+import { startFromPains } from './fromPains';
 import { daysLeft, packageOfferDiscount } from './packageOffer';
 import type { Proposal, ProposalClient } from './proposalService';
 
@@ -177,5 +178,119 @@ describe('a proposal priced from a market package and an offer', () => {
     });
     expect(draft.quote).toMatchObject({ subtotal: 21900, total: 15600, validityDays: 5 });
     expect(draft.quote.discount).toMatchObject({ kind: 'amount', value: 6300, amount: 6300 });
+  });
+});
+
+describe('a proposal started from a client in CRM', () => {
+  const published = {
+    plans: [
+      {
+        id: 'start',
+        nameEn: 'Starter site',
+        nameAr: 'موقع بداية',
+        priceEgp: 12900,
+        deliveryDays: 14,
+        includesEn: [],
+        includesAr: [],
+      },
+      {
+        id: 'dashboard',
+        nameEn: 'Dashboard',
+        nameAr: 'لوحة تحكم',
+        priceEgp: 34000,
+        deliveryDays: 25,
+        includesEn: [],
+        includesAr: [],
+      },
+    ],
+    addons: [
+      { id: 'addon:integrations', nameEn: 'Integrations', nameAr: 'ربط', priceEgp: 5000 },
+      { id: 'addon:photography', nameEn: 'Photos', nameAr: 'تصوير', priceEgp: null },
+    ],
+  } as unknown as Parameters<typeof startFromPains>[1];
+  const pains = [
+    { id: 'p1', pain: 'مفيش موقع', state: 'confirmed' as const, service: { kind: 'plan' as const, id: 'start' } },
+    {
+      id: 'p2',
+      pain: 'مفيش حجز مباشر',
+      state: 'confirmed' as const,
+      service: { kind: 'plan' as const, id: 'dashboard' },
+    },
+    {
+      id: 'p3',
+      pain: 'الواتساب متأخر',
+      state: 'confirmed' as const,
+      service: { kind: 'addon' as const, id: 'addon:integrations' },
+    },
+    {
+      id: 'p4',
+      pain: 'صور قديمة',
+      state: 'confirmed' as const,
+      service: { kind: 'addon' as const, id: 'addon:photography' },
+    },
+    {
+      id: 'p5',
+      pain: 'مفيش سيو',
+      state: 'suspected' as const,
+      service: { kind: 'addon' as const, id: 'addon:integrations' },
+    },
+    { id: 'p6', pain: 'نفاها', state: 'denied' as const, service: { kind: 'plan' as const, id: 'dashboard' } },
+  ];
+
+  it('chooses the largest plan and the priced add-ons for confirmed pains only', () => {
+    expect(startFromPains(pains, published)).toEqual({
+      tierId: 'dashboard',
+      addonIds: ['addon:integrations'],
+      from: ['مفيش موقع', 'مفيش حجز مباشر', 'الواتساب متأخر'],
+      unpriced: ['صور قديمة'],
+    });
+    expect(
+      startFromPains(
+        pains.filter((pain) => pain.state !== 'confirmed'),
+        published,
+      ),
+    ).toEqual({
+      tierId: null,
+      addonIds: [],
+      from: [],
+      unpriced: [],
+    });
+  });
+
+  it('fills the client name and the services, says where they came from, and saves the client', async () => {
+    const save = vi.fn(async (_draft: Parameters<ProposalClient['save']>[0]) => ({}) as Proposal);
+    const forCompany = vi.fn(async () => ({
+      name: 'فندق النيل',
+      pains: [
+        {
+          id: 'p3',
+          pain: 'الواتساب متأخر',
+          state: 'confirmed' as const,
+          service: { kind: 'addon' as const, id: 'addon:integrations' },
+        },
+      ],
+    }));
+    setScope({ market: '', place: '' });
+    render(
+      <ProposalComposer
+        client={{ ...client(save), forCompany }}
+        companyId="c-9"
+        onBack={() => {}}
+        onSaved={() => {}}
+      />,
+    );
+    expect(await screen.findByText(/Filled from pains the client confirmed: الواتساب متأخر/)).toBeTruthy();
+    expect(forCompany).toHaveBeenCalledWith('c-9');
+    expect(screen.getByLabelText<HTMLInputElement>(/Client name/).value).toBe('فندق النيل');
+    fireEvent.click(screen.getByRole('button', { name: 'Save draft' }));
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.calls[0]![0]).toMatchObject({
+      clientName: 'فندق النيل',
+      companyId: 'c-9',
+      tierId: 'start',
+      addonIds: ['addon:integrations'],
+      packageId: null,
+      promotionId: null,
+    });
   });
 });

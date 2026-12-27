@@ -13,6 +13,7 @@ import { pricingCatalogueUrl } from '../websites/pricingCatalogue';
 import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 import { ProposalTemplates } from './ProposalTemplates';
 import type { MarketPricing } from '../market-pricing/pricingService';
+import { startFromPains, type PainStart } from './fromPains';
 import { offersFor, packageOfferDiscount } from './packageOffer';
 import type { ProposalClient } from './proposalService';
 
@@ -38,10 +39,13 @@ const OFFER_REFUSALS: Record<string, { ar: string; en: string }> = {
  */
 export function ProposalComposer({
   client,
+  companyId = null,
   onBack,
   onSaved,
 }: {
   client: ProposalClient;
+  /** A client from CRM: its name, and the services for the pains it confirmed, fill the first draft. */
+  companyId?: string | null;
   onBack: () => void;
   onSaved: () => void;
 }) {
@@ -66,6 +70,39 @@ export function ProposalComposer({
   const [market, setMarket] = useState<MarketPricing | null>(null);
   const [packageId, setPackageId] = useState('');
   const [promotionId, setPromotionId] = useState('');
+  const [company, setCompany] = useState<{ name: string; pains: Parameters<typeof startFromPains>[0] } | null>(null);
+  const [painStart, setPainStart] = useState<PainStart | null>(null);
+  const [companyError, setCompanyError] = useState(false);
+
+  useEffect(() => {
+    setCompany(null);
+    setCompanyError(false);
+    if (!companyId || !client.forCompany) return;
+    let live = true;
+    client.forCompany(companyId).then(
+      (next) => {
+        if (!live) return;
+        setCompany(next);
+        setClientName((held) => held || next.name);
+      },
+      () => {
+        if (live) setCompanyError(true);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [companyId, client]);
+
+  // The draft is filled once, when both the client's pains and the price list are in; after that the
+  // choices are the seller's.
+  useEffect(() => {
+    if (!company || !published || painStart) return;
+    const start = startFromPains(company.pains, published);
+    setPainStart(start);
+    if (start.tierId) setTierId(start.tierId);
+    if (start.addonIds.length) setAddonIds(start.addonIds);
+  }, [company, published, painStart]);
 
   // The market in the top bar names its packages and running offers. Without a market, or a client
   // that can read them, the composer is the plain price list it always was.
@@ -196,6 +233,7 @@ export function ProposalComposer({
         extraPages: Number(extraPages) || 0,
         language: ar ? 'ar' : 'en',
         quote: quote.value,
+        ...(companyId ? { companyId } : {}),
         packageId: chosenPackage?.id ?? null,
         promotionId: chosenOffer?.id ?? null,
       });
@@ -224,6 +262,26 @@ export function ProposalComposer({
         <Alert tone="error">{ar ? 'الأسعار المنشورة مش متاحة دلوقتي.' : 'Published prices are unavailable.'}</Alert>
       )}
       {notice && <Alert tone="warning">{notice}</Alert>}
+      {companyError && (
+        <Alert tone="warning">
+          {ar ? 'مش قادر أقرا العميل ومشاكله، فالعرض فاضي.' : 'The client and its pains could not be read, so the draft is empty.'}
+        </Alert>
+      )}
+      {painStart && (
+        <Alert tone="info">
+          {painStart.from.length > 0
+            ? ar
+              ? `اتعبّى من مشاكل أكدها العميل: ${painStart.from.join('، ')}.`
+              : `Filled from pains the client confirmed: ${painStart.from.join(', ')}.`
+            : ar
+              ? 'العميل لسه ماأكدش أي مشكلة، فاختار الخدمات بنفسك أو سجّل إجابته في CRM الأول.'
+              : 'The client has not confirmed a pain yet: choose the services, or record its answers in CRM first.'}
+          {painStart.unpriced.length > 0 &&
+            (ar
+              ? ` ومن غير سعر منشور: ${painStart.unpriced.join('، ')}.`
+              : ` No published price for: ${painStart.unpriced.join(', ')}.`)}
+        </Alert>
+      )}
       <SplitLayout
         main={
           <>

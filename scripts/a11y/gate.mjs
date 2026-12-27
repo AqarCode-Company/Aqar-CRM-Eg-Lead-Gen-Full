@@ -138,6 +138,7 @@ export function gateFindings(record) {
         rule: violation.id,
         impact: violation.impact,
         nodes: (violation.nodes ?? []).length,
+        where: (violation.nodes ?? []).map((node) => `${node.target ?? 'unknown element'}: ${String(node.summary ?? '').replace(/\s+/g, ' ')}`),
         help: violation.help ?? '',
       });
     }
@@ -150,6 +151,8 @@ export function formatGateFailure(findings) {
   const lines = [`a11y gate: ${findings.length} serious or critical axe finding(s)`];
   for (const finding of findings) {
     lines.push(`  ${finding.impact}: ${finding.rule} on "${finding.route}" (${finding.path}) - ${finding.nodes} node(s)`);
+    // The element and its measured values: a finding that shows once in ten runs cannot be found without them.
+    for (const where of finding.where ?? []) lines.push(`    ${where}`);
   }
   lines.push('moderate and minor findings, unnamed controls and small targets stay in the artifact and do not fail the job.');
   return lines.join('\n');

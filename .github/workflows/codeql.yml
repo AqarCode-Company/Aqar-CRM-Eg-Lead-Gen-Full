@@ -21,13 +21,19 @@ concurrency:
 
 jobs:
   analyze:
-    name: Analyze JavaScript and TypeScript
+    # The branch rules require the first name below exactly as it is written.
+    name: ${{ matrix.title }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        language: [javascript-typescript]
+        include:
+          - language: javascript-typescript
+            title: Analyze JavaScript and TypeScript (javascript-typescript)
+          # The workflows hold the deploy and database tokens, so they are read too.
+          - language: actions
+            title: Analyze workflows
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

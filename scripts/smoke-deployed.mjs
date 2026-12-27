@@ -20,6 +20,12 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const TIMEOUT_MS = 20_000;
+/** The API's own host, read from the map the product's address uses. */
+export function apiHost(source = readFileSync(join(ROOT, 'apps/crm-sales/zones.ts'), 'utf8')) {
+  const host = /export const API_HOST = '(https:\/\/[^']+)'/.exec(source)?.[1];
+  if (!host) throw new Error('No API host found in apps/crm-sales/zones.ts.');
+  return host;
+}
 /** The one application whose sign-in route is not `/login`. */
 const SIGN_IN = { 'growth-operations': '/sign-in' };
 
@@ -78,7 +84,7 @@ export async function checkApp({ app, url, commit = '', fetchImpl = fetch }) {
       if (refused.status !== 401) throw new Error(`answered HTTP ${refused.status} to a caller with no token, expected 401`);
     });
   }
-  return { app, url: origin, commit: health?.commit ?? null, authProject: health?.authProject ?? null, problems };
+  return { app, url: origin, commit: health?.commit ?? null, api: health?.apiBaseUrl ?? null, authProject: health?.authProject ?? null, problems };
 }
 
 /** The home each application has on the product's address, read from the same file as the hosts. */
@@ -113,6 +119,22 @@ export async function checkProduct({ origin, homes, authProjects, fetchImpl = fe
   return problems;
 }
 
+/**
+ * Every reason the showcase site cannot show prices. It reads this address on each page view and
+ * hides every price when the answer is not the four plans, so no application here shows the failure.
+ */
+export async function checkPublicPrices({ url, fetchImpl = fetch }) {
+  try {
+    const response = await fetchImpl(url, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
+    const reason = response.headers.get('x-vercel-error') ?? response.headers.get('x-vercel-mitigated');
+    if (response.status !== 200) return [`HTTP ${response.status}${reason ? ` (${reason})` : ''}`];
+    const body = await response.json();
+    return body.version === 1 && body.plans?.length === 4 ? [] : ['did not answer the four plans of version 1'];
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+}
+
 async function main() {
   const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3) ?? '';
   const hosts = appHosts();
@@ -123,7 +145,7 @@ async function main() {
   const targets = Object.entries(hosts).filter(([app]) => !only || app === only);
   const results = await Promise.all(targets.map(([app, host]) => checkApp({ app, url: url || host, commit: option('commit') })));
   for (const result of results) {
-    console.log(`${result.problems.length ? 'FAIL' : 'ok  '} ${result.app} ${result.url} commit=${result.commit ?? 'unknown'}`);
+    console.log(`${result.problems.length ? 'FAIL' : 'ok  '} ${result.app} ${result.url} commit=${result.commit ?? 'unknown'} api=${result.api ?? 'unknown'}`);
     for (const problem of result.problems) console.log(`     - ${problem}`);
   }
   let product = [];
@@ -132,6 +154,11 @@ async function main() {
     product = await checkProduct({ origin: hosts['crm-sales'], homes: appHomes(), authProjects });
     console.log(`${product.length ? 'FAIL' : 'ok  '} one address ${hosts['crm-sales']}`);
     for (const problem of product) console.log(`     - ${problem}`);
+    const pricesUrl = `${apiHost()}/api/db/website-pricing-public`;
+    const prices = await checkPublicPrices({ url: pricesUrl });
+    console.log(`${prices.length ? 'FAIL' : 'ok  '} public prices ${pricesUrl}`);
+    for (const problem of prices) console.log(`     - ${problem}`);
+    product.push(...prices);
   }
   if (product.length || results.some((result) => result.problems.length)) process.exitCode = 1;
 }

@@ -182,10 +182,10 @@ describe('Import Auto-Mapping & Spreadsheet Formula Injection Protection', () =>
       'en',
     );
     expect(rows).toHaveLength(1);
-    expect(rows[0].Company).toBe('فندق النيل');
-    expect(rows[0].Full_Name).toBe("'=HYPERLINK(\"http://evil\")");
-    expect(rows[0].Notes).toBe("'+bad");
-    expect(rows[0].WhatsApp).toBe('Yes');
+    expect(rows[0]?.Company).toBe('فندق النيل');
+    expect(rows[0]?.Full_Name).toBe("'=HYPERLINK(\"http://evil\")");
+    expect(rows[0]?.Notes).toBe("'+bad");
+    expect(rows[0]?.WhatsApp).toBe('Yes');
   });
 
   it('extracts E.164 phone numbers and WhatsApp links from annotated mobile strings', () => {

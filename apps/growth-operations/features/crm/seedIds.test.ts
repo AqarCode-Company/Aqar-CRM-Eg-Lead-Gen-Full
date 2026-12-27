@@ -61,7 +61,7 @@ describe('location qualifier', () => {
  * bare rule ids points at rows that do not exist there. The ids below are the ones the seeder
  * writes for workspace `ws`, and the assertion is that inference lands on them.
  */
-const QUALIFIED_REGIONS: Region[] = [
+const QUALIFIED_REGIONS: [Region, Region] = [
   {
     id: 'ws_eg_gov_cairo',
     ownerId: 'ws',
@@ -88,7 +88,7 @@ const QUALIFIED_REGIONS: Region[] = [
     createdAt: null,
     updatedAt: null,
   },
-] as Region[];
+];
 
 describe('inference on a seeded workspace', () => {
   it('returns ids that exist in the workspace, not the bare rule ids', () => {

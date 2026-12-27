@@ -126,13 +126,27 @@ async function lastDeployedCommit(token, project) {
   return deployments[0]?.meta?.githubCommitSha ?? null;
 }
 
-/** How many deployments all projects created in the last day, whatever became of them. */
-async function usedToday(token) {
+/** Every deployment all projects created in the last day, whatever became of it. */
+async function deploymentsToday(token) {
   const { deployments } = await vercel(token, '/v7/deployments', {
     since: String(Date.now() - DAY_MS),
     limit: String(DAILY_LIMIT),
   });
-  return deployments.length;
+  return deployments;
+}
+
+/** When enough of the last day's deployments are a day old for `needed` more to fit in the budget. */
+export function roomAt(createdTimes, needed, budget) {
+  const excess = createdTimes.length + needed - budget;
+  if (excess <= 0) return new Date();
+  const oldestFirst = [...createdTimes].sort((a, b) => a - b);
+  return excess > oldestFirst.length ? null : new Date(oldestFirst[excess - 1] + DAY_MS);
+}
+
+/** Who created the newest deployments, so a day that runs out can be explained. */
+function describe({ created, name, source, target, state, meta }) {
+  const time = new Date(created).toISOString().slice(0, 16);
+  return `${time} ${name} ${source ?? 'unknown'} ${target ?? 'preview'} ${state} ${meta?.githubCommitRef ?? ''}`.trim();
 }
 
 function report(line) {
@@ -177,10 +191,14 @@ async function main() {
     else report(`- ${project}: skipped, nothing it is built from changed since ${base.slice(0, 8)}`);
   }
 
-  const used = await usedToday(token);
+  const today = await deploymentsToday(token);
+  const used = today.length;
   report(`Deployments in the last 24 hours: ${used} of ${DAILY_LIMIT}. This run needs ${plan.length}.`);
 
   if (!only && plan.length > 0 && used + plan.length > budget) {
+    const room = roomAt(today.map(({ created }) => created), plan.length, budget);
+    report(room ? `There is room from ${room.toISOString().slice(0, 16)} UTC.` : 'The budget is smaller than this run.');
+    report(`Newest: ${today.slice(0, 12).map(describe).join('; ')}.`);
     report(`That is past this run's budget of ${budget}. Left for the next scheduled run: ${plan.map(([project]) => project).join(', ')}.`);
     return;
   }

@@ -29,6 +29,7 @@
   },
   "exclude": [
     "api",
+    "cloudflare",
     "worker"
   ]
 }

@@ -1,16 +1,38 @@
 # Deploying to Cloudflare Workers
 
-- **Status:** Prepared, not yet deployed. The Worker `aqar-crm` exists on the account and its
-  build currently fails at the deploy step; this page describes the shape that makes it work.
+- **Status:** The API is live as the Worker `aqar-crm` and reads the production database. The
+  applications follow, `crm-sales` first ([The applications](#the-applications)).
 - **Audience:** DevOps, Release Engineers
 
 ## Shape
 
 One Worker, `aqar-crm`, runs the API: `worker/index.ts` calls the existing handlers in `api/` through a
-Node-shaped adapter. It serves no page and uploads no asset; the applications are on Vercel.
+Node-shaped adapter. It serves no page and uploads no asset; each application is a Worker of its own.
 `wrangler.jsonc` at the repository root owns this. Nothing here reads or changes the Vercel projects.
 
-## Project settings on the Worker
+## The applications
+
+Cloudflare holds a second copy of the applications, always on the newest `main`, for the day Vercel
+refuses a deployment or is down ([D-021](../decisions/decision-log.md)). It is not a switch: an address
+under `vercel.app` cannot move to another host, so the copy has its own addresses, and a person signs
+in there separately.
+
+- **One Worker per application**, `aqar-<app>`, built by `scripts/deploy-cloudflare-app.mjs` with the
+  OpenNext adapter. The adapter is locked in `cloudflare/`, outside the workspace, so no other install
+  carries it.
+- **The API is on the application's own origin.** `cloudflare/entry.mjs` hands `/api/*` to `aqar-crm`
+  through a service binding, so there is no allowed origin to maintain.
+- **One address, as on Vercel.** People open the `crm-sales` copy, which hands another application's
+  paths to that application's Worker through a service binding. An application without a copy yet is
+  linked to on the product's Vercel address. `COPIES` in the deploy script is the list.
+- **The free plan allows 10 ms of CPU a request** and 100,000 requests a day
+  ([Limits](https://developers.cloudflare.com/workers/platform/limits/), checked 2026-12-27). Every page
+  is rendered on request, because the language and the theme come from cookies, so the cost of a page
+  is measured on `crm-sales` before the other six are added to the matrix in
+  `deploy-mirror-cloudflare.yml`.
+- **Google sign-in needs the address in Firebase**, under Authorized domains, for each copy.
+
+## Project settings on the API Worker
 
 | Setting | Value |
 | --- | --- |

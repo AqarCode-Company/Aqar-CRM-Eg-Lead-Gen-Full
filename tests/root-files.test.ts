@@ -19,6 +19,7 @@ const ROOT: Record<string, string> = {
   'README.md': 'GitHub',
   api: 'Vercel turns this folder into functions',
   apps: 'the applications',
+  cloudflare: 'what builds the applications for Cloudflare, with its own lockfile',
   db: 'the schema and its migrations',
   docs: 'the documents',
   e2e: 'the browser journeys',

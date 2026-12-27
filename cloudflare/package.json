@@ -1,0 +1,11 @@
+{
+  "name": "aqar-cloudflare",
+  "description": "The build tool for the applications' Cloudflare copies. Outside the workspace, so no other install carries it.",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.23.0",
+  "dependencies": {
+    "@opennextjs/cloudflare": "1.21.2",
+    "wrangler": "4.177.0"
+  }
+}

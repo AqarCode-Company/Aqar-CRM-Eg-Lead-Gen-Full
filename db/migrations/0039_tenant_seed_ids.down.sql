@@ -16,7 +16,6 @@
 -- one workspace has been seeded, this migration raises instead of letting `on conflict do nothing`
 -- pick the first workspace and quietly merge the others into it.
 
-begin;
 
 do $$
 declare
@@ -142,4 +141,3 @@ delete from crm.sources where id = workspace_id || '_' || substr(id, length(work
 delete from crm.tags where id = workspace_id || '_' || substr(id, length(workspace_id) + 2)
    and substr(id, length(workspace_id) + 2) ~ '^tag_(no_website|outdated_website|online_booking|ota_only|chain|independent|hot_lead)$';
 
-commit;

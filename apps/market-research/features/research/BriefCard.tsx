@@ -65,6 +65,8 @@ export function BriefCard({ market, place }: { market: string; place: string }) 
     !clients.total && { id: 'noClients', text: copy.gaps.noClients(), href: at(DEFAULT_APP_URLS['growth-operations'], '/imports') },
     !competitors.total && { id: 'noCompetitors', text: copy.gaps.noCompetitors(), href: at('', '/competitors') },
     competitors.noPrice > 0 && { id: 'noPrice', text: copy.gaps.noPrice(formatNumber(competitors.noPrice)), href: at('', '/competitors') },
+    competitors.changedPrice > 0 && { id: 'changedPrice', text: copy.gaps.changedPrice(formatNumber(competitors.changedPrice)), href: at('', '/evidence') },
+    sources.changed > 0 && { id: 'changedSources', text: copy.gaps.changedSources(formatNumber(sources.changed)), href: at('', '/evidence') },
     competitors.stalePrice > 0 && { id: 'stalePrice', text: copy.gaps.stalePrice(formatNumber(competitors.stalePrice)), href: at('', '/competitors') },
     sources.stale > 0 && { id: 'staleSources', text: copy.gaps.staleSources(formatNumber(sources.stale)), href: at('', '/evidence') },
     clients.siteUnknown > 0 && { id: 'siteUnknown', text: copy.gaps.siteUnknown(formatNumber(clients.siteUnknown)), href: at(crm, '/prospects') },

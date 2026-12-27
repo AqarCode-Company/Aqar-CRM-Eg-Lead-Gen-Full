@@ -498,6 +498,33 @@ export function seedEvidenceSource(app, { id, title, url }) {
   );
 }
 
+/** One price whose page moved since a person last looked, marked the way the daily read marks it. */
+export function seedChangedPricePage(app, { id, url, before, now }) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `insert into crm.competitor_pricing_observations
+         (id, workspace_id, competitor_id, package_name, amount_min, currency, source_url,
+          page_figures, page_figures_now, page_checked_at, page_changed_at)
+       select $1, $2, c.id, 'Gold', 12000, 'EGP', $3, $4, $5, now(), now()
+         from crm.competitors c where c.workspace_id = $2 order by c.id limit 1
+       returning competitor_id`,
+      [id, app.workspaceId, url, before, now],
+    );
+    return rows[0].competitor_id;
+  });
+}
+
+export function findPriceObservation(app, id) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select amount_min, page_figures, page_changed_at
+         from crm.competitor_pricing_observations where workspace_id = $1 and id = $2`,
+      [app.workspaceId, id],
+    );
+    return rows[0] ?? null;
+  });
+}
+
 /** One message the sending agent reported as failed. It is a row to read; nothing sends it. */
 export function seedFailedMessage(app, { id, address, error }) {
   return withClient((client) =>

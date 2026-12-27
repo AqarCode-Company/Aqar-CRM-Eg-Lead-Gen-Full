@@ -80,7 +80,7 @@ The study then answers three questions in this order: who we compete with, on wh
 
 Read each competitor page again, and list what changed next to what the older file said. Withdraw every sales answer the change breaks. Open the original article behind any striking figure, because a figure often loses its comparison when it is copied.
 
-In the product, start from the project's own brief: it counts prices and sources older than 90 days for the chosen market and place, and links each gap to the screen that closes it (BR-55).
+In the product, start from the project's own brief: it counts prices and sources older than 90 days for the chosen market and place, and links each gap to the screen that closes it (BR-55). Then open "Pages that changed" in the evidence library: cited pages are read again daily, and those whose prices or percentages moved wait there for a person (BR-56). A changed page is a reason to read it, not a new price. Record the new price yourself, with its date.
 
 ### Testing the idea with people
 

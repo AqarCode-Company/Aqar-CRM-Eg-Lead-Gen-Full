@@ -19,7 +19,7 @@
 ## التحقيق المطلوب
 
 1. اقرأ `vercel.json`. يعلن **آليتين مختلفتين**: `crons` (Vercel Cron Jobs القديمة) و`schedules` (Vercel Schedules). لكل منهما حدود وjitter مختلف، فاقرأ الاثنين قبل أن تقول «الـcron».
-2. اقرأ المعالج الذي يشير إليه المُدخل: `api/cron/social.ts` ← `handleSocialCron` ← `publishDueAcrossWorkspaces` في `api/_lib/socialCron.ts` و`api/_lib/socialPublish.ts`؛ و`api/channels/feed.ts` ← `runScheduledSync` ← `syncStaleFeeds` في `api/_lib/channelFeeds.ts`.
+2. اقرأ المعالج الذي يشير إليه المُدخل: `api/cron/social.ts` ← `handleSocialCron` ← `publishDueAcrossWorkspaces` في `api/_lib/socialCron.ts` و`api/_lib/socialPublish.ts`؛ و`api/channels/feed.ts` ← `runScheduledSync` ← `syncStaleFeeds` في `api/_lib/channelFeeds.ts` ثم `rereadDuePages` في `api/_lib/pageRereads.ts`.
 3. اقرأ المطالبة التي يستخدمها الأثر. هناك أربع، ولا يُستبدل بعضها ببعض: `claimPostForPublishing` (`crm.social_posts`، الحالة مع إصدار `xmin::text`)، و`pullCommsQueue` (`crm.comms_outbox`، `for update skip locked`)، و`syncStaleFeeds` (`crm.channel_feeds.next_attempt_at`)، و`runJobStep` (قفل صف `crm.jobs` مع `crm.job_items.position`).
 4. اقرأ كيف يُبلّغ التشغيل: جسم JSON الذي يعيده، وأسطر `console.error` التي يكتبها، وهل تقرأ أي قاعدة في `ops/alerts.json` إشارةً ينتجها.
 5. اقرأ التعامل مع `CRON_SECRET` في المعالج الذي تلمسه. كلاهما يرفض بـ503 حين يكون السر غير مضبوط، ويقارن بـ`safeEqual` من `api/_lib/secretBox.ts`.

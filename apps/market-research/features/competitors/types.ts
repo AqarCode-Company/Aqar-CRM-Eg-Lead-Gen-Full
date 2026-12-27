@@ -83,6 +83,9 @@ export interface CompetitorPricingObservation {
   sourceUrl: string | null;
   observedAt: Date | null;
   verificationStatus: VerificationStatus;
+  /** The page shows other figures than when a person last looked. */
+  pageChanged: boolean;
+  pageGone: boolean;
 }
 
 export interface CompetitorDigitalPresence {

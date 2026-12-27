@@ -101,6 +101,20 @@ describe('competitor record', () => {
     expect(screen.getByText(/محرك حجز مباشر/)).toBeTruthy();
   });
 
+  it('marks the newest price of a package when its page changed, and not the older one', async () => {
+    const price = { id: 'p-2', ownerId: 'ws-1', competitorId: 'cmp-1', serviceId: null, pricingModel: null, packageName: 'Gold', amountMin: 12000, amountMax: null, currency: 'EGP', billingPeriod: null, conditions: null, rawText: null, sourceUrl: 'https://example.com/prices', observedAt: null, verificationStatus: 'unverified', pageChanged: true, pageGone: false };
+    getCompetitorDetail.mockResolvedValue({ ...detail, pricingObservations: [price, { ...price, id: 'p-1', amountMin: 9000 }] });
+    render(
+      <I18nProvider>
+        <ToastProvider>
+          <CompetitorDetailView competitorId="cmp-1" onBack={() => {}} refreshTick={0} />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+    fireEvent.click(await screen.findByText('الخدمات والأسعار'));
+    expect(await screen.findAllByRole('link', { name: 'صفحته اتغيرت' })).toHaveLength(1);
+  });
+
   it('shows the evidence when its tab is opened', async () => {
     getCompetitorDetail.mockResolvedValue(detail);
     render(

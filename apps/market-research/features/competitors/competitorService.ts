@@ -213,6 +213,8 @@ export async function getCompetitorDetail(
       sourceUrl: (entry.data.sourceUrl as string | null) ?? null,
       observedAt: toDate(entry.data.observedAt),
       verificationStatus: (entry.data.verificationStatus as 'unverified' | 'verified' | 'stale') ?? 'unverified',
+      pageChanged: Boolean(entry.data.pageChangedAt),
+      pageGone: entry.data.pageError === 'gone',
     })),
     reviews: result.reviews.map((entry) => ({
       id: entry.id,

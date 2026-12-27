@@ -29,6 +29,7 @@ import {
 import { WebsiteLink } from '@aqar/ui';
 import { PageHeader } from '@aqar/ui/page-header';
 import { PageHeaderActions } from '@aqar/ui/page-header-actions';
+import { PageChangesCard } from './PageChangesCard';
 import { RECORD_TYPE_LABELS, SOURCE_TYPE_LABELS, listCitableRecords, type CitableRecord } from './evidenceRecords';
 import {
   citeEvidence,
@@ -70,6 +71,7 @@ interface CopyStrings {
   publisher: string;
   kind: string;
   cited: string;
+  gone: string;
   actions: string;
   cite: string;
   open: string;
@@ -121,6 +123,7 @@ const COPY: Record<'en' | 'ar', CopyStrings> = {
     publisher: 'Publisher',
     kind: 'Type',
     cited: 'Cited',
+    gone: 'The page is gone',
     actions: 'Actions',
     cite: 'Cite',
     open: 'Open',
@@ -170,6 +173,7 @@ const COPY: Record<'en' | 'ar', CopyStrings> = {
     publisher: 'الناشر',
     kind: 'النوع',
     cited: 'الاستشهادات',
+    gone: 'الصفحة اتشالت',
     actions: 'إجراءات',
     cite: 'استشهد',
     open: 'افتح',
@@ -317,6 +321,8 @@ export function EvidenceLibraryView() {
         </SummaryGrid>
       )}
 
+      <PageChangesCard onReviewed={refresh} />
+
       <FilterCard search={<SearchInput value={searchInput} onChange={setSearchInput} placeholder={copy.search} />}>
         <Select aria-label={copy.recordType} value={entityType} onChange={(event) => setEntityType(event.target.value)}>
           <option value="all">{copy.allTypes}</option>
@@ -389,9 +395,12 @@ export function EvidenceLibraryView() {
                 </>
               }
               status={
-                <StatusText tone={source.citationCount > 0 ? 'success' : 'warning'}>
-                  {copy.cited}: {formatNumber(source.citationCount)}
-                </StatusText>
+                <>
+                  {source.pageError === 'gone' && <StatusText tone="warning">{copy.gone}</StatusText>}
+                  <StatusText tone={source.citationCount > 0 ? 'success' : 'warning'}>
+                    {copy.cited}: {formatNumber(source.citationCount)}
+                  </StatusText>
+                </>
               }
               actions={
                 <Button size="sm" variant="secondary" onClick={() => setCiteTarget(source)}>

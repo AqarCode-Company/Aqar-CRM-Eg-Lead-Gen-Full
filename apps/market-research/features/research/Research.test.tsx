@@ -38,7 +38,7 @@ const record = {
 };
 const brief = {
   clients: { total: 40, needSite: 25, siteUnknown: 3, noPhone: 0, contacted: 6 },
-  competitors: { total: 5, noPrice: 2, stalePrice: 1, lastPriceAt: null },
+  competitors: { total: 5, noPrice: 2, stalePrice: 1, changedPrice: 0, lastPriceAt: null },
   sources: { total: 4, stale: 0 },
 };
 let answers: Record<string, unknown> = {};

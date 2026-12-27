@@ -849,6 +849,8 @@
     "priceAmount": "Amount",
     "pricePeriod": "Period",
     "priceStatus": "Verification",
+    "pageChanged": "Its page changed",
+    "pageGone": "Its page is gone",
     "classDirect": "Direct",
     "classIndirect": "Indirect",
     "classSubstitute": "Substitute",

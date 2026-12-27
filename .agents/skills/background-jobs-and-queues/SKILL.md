@@ -21,7 +21,7 @@ Not for: a webhook the provider calls (`payments-and-billing` for money, `backen
 ## Required investigation
 
 1. Read `vercel.json`. It declares **two different mechanisms**: `crons` (legacy Vercel Cron Jobs) and `schedules` (Vercel Schedules). They have different limits and different jitter, so read both before saying "the cron".
-2. Read the handler the entry points at: `api/cron/social.ts` → `handleSocialCron` → `publishDueAcrossWorkspaces` in `api/_lib/socialCron.ts` and `api/_lib/socialPublish.ts`; `api/channels/feed.ts` → `runScheduledSync` → `syncStaleFeeds` in `api/_lib/channelFeeds.ts`.
+2. Read the handler the entry points at: `api/cron/social.ts` → `handleSocialCron` → `publishDueAcrossWorkspaces` in `api/_lib/socialCron.ts` and `api/_lib/socialPublish.ts`; `api/channels/feed.ts` → `runScheduledSync` → `syncStaleFeeds` in `api/_lib/channelFeeds.ts`, then `rereadDuePages` in `api/_lib/pageRereads.ts`.
 3. Read the claim the effect uses. There are four, and they are not interchangeable: `claimPostForPublishing` (`crm.social_posts`, status plus `xmin::text` version), `pullCommsQueue` (`crm.comms_outbox`, `for update skip locked`), `syncStaleFeeds` (`crm.channel_feeds.next_attempt_at`), and `runJobStep` (`crm.jobs` row lock plus `crm.job_items.position`).
 4. Read how the run reports: the JSON body it returns, the `console.error` lines it writes, and whether any rule in `ops/alerts.json` reads a signal it produces.
 5. Read `CRON_SECRET` handling in the handler you are touching. Both refuse with 503 when the secret is unset, and compare with `safeEqual` from `api/_lib/secretBox.ts`.

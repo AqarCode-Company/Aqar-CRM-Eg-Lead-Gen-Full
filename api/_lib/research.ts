@@ -16,6 +16,7 @@
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { NEWEST_PRICE } from './pageRereads.js';
 import { CONTACTED } from './prospects.js';
 import { competitorScopeClauses, parsePlace, projectScopeClauses, scopeClauses } from './scope.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
@@ -276,19 +277,23 @@ export async function researchBrief(user: AuthUser, body: unknown): Promise<DbAp
         select count(*)::int as total,
                count(*) filter (where price.seen is null)::int as "noPrice",
                count(*) filter (where price.seen < now() - interval '${STALE_DAYS} days')::int as "stalePrice",
+               count(*) filter (where price.changed)::int as "changedPrice",
                max(price.seen) as "lastPriceAt"
           from crm.competitors t
           left join lateral (
-            select max(o.observed_at) as seen from crm.competitor_pricing_observations o
-             where o.workspace_id = t.workspace_id and o.competitor_id = t.id) price on true
+            select max(p.observed_at) as seen,
+                   bool_or(p.page_changed_at is not null and ${NEWEST_PRICE}) as changed
+              from crm.competitor_pricing_observations p
+             where p.workspace_id = t.workspace_id and p.competitor_id = t.id) price on true
          where t.workspace_id = $1 and t.is_deleted = false${clause('t')}`,
       competitorScopeClauses,
     ),
     read(
       (clause) => `
         select count(*)::int as total,
-               count(*) filter (where cited.fetched_at is null or cited.fetched_at < now() - interval '${STALE_DAYS} days')::int as stale
-          from (select distinct s.id, s.fetched_at
+               count(*) filter (where cited.fetched_at is null or cited.fetched_at < now() - interval '${STALE_DAYS} days')::int as stale,
+               count(*) filter (where cited.page_changed_at is not null)::int as changed
+          from (select distinct s.id, s.fetched_at, s.page_changed_at
                   from crm.research_projects p
                   join crm.research_findings f on f.workspace_id = p.workspace_id and f.project_id = p.id
                   join crm.research_finding_sources l on l.workspace_id = f.workspace_id and l.finding_id = f.id

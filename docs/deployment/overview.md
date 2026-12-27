@@ -10,8 +10,8 @@
    also applies the per-instance fixed-window limits to `/api/channels/feed` and the SPA fallback, and it
    serves `/api/ready` and `/api/metrics`.
 2. **Vercel (`vercel.json`):** Builds the static Vite client (`pnpm run build`, output `dist/`) and routes
-   `/api/*` to the serverless functions in `api/`. Only `main` deploys: `git.deploymentEnabled` turns
-   every other branch off.
+   `/api/*` to the serverless functions in `api/`. Only `main` deploys, through
+   `deploy-changed-apps.yml`.
 
 ## What runs today (2026-12-27)
 
@@ -22,7 +22,7 @@ There is one Vercel project per application, and one more for the API. The owner
 | `aqar-crm-eg`, `aqar-commercial-hub`, `aqar-delivery-success`, `aqar-growth-operations`, `aqar-market-research`, `aqar-solution-studio`, `aqar-venture-studio` | one application each; the hosts are listed once, in `packages/ui/src/shell/apps.ts` | `apps/<name>` |
 | `aqar-api` | the functions in `api/` | the repository root |
 
-- **Deploying.** A push to `main` builds every connected project. There are no preview deployments, on purpose: `git.deploymentEnabled` turns every other branch off, because CI already builds the change and the free plan allows 100 deployments a day for all projects together. When that limit is reached Vercel refuses the build and the site keeps serving the previous commit, so a green merge is not proof that the site moved. `/health` is.
+- **Deploying.** On a push to `main`, `deploy-changed-apps.yml` deploys only the projects the change reaches ([Quota discipline](#quota-discipline)). There are no preview deployments, on purpose: `git.deploymentEnabled` is off for every branch, because CI already builds the change and the free plan allows 100 deployments a day for all projects together. When that limit is reached Vercel refuses the build and the site keeps serving the previous commit, so a green merge is not proof that the site moved. `/health` is.
 - **Reaching the API.** The browser calls `NEXT_PUBLIC_API_BASE_URL`, which is compiled into each application. The API answers only the origins listed in `CORS_ALLOWED_ORIGINS` on the API project, comma-separated and matched exactly. A new application host has to be added there, or the application deploys and cannot read one row.
 - **Signing in.** Firebase keeps the session in the browser for one origin, and requests carry a bearer token, not a cookie. A person signs in once per application. Each host has to be an authorized domain in the Firebase project.
 - **Browser headers.** Every application refuses to be framed by another site and sends the other headers set in its `next.config.ts`; `tests/security-headers.test.ts` holds all seven and the legacy client to the same list.
@@ -53,7 +53,7 @@ These steps have not been rehearsed on production.
 - **The session does not cross origins.** A person signs in once per application. Do not work around it with a token in a link.
 - **The shell stays one copy.** Every application takes navigation, layout and styles from `packages/ui` and `packages/design-tokens`. A copy inside an application is how seven sites drift apart.
 - **The list of hosts is one map**, `packages/ui/src/shell/apps.ts`. A new application needs a row there, its host in `CORS_ALLOWED_ORIGINS`, and its host as an authorized domain in Firebase.
-- **All projects share one daily limit.** A push to `main` can spend eight deployments. Merge related changes together when several are ready.
+- **All projects share one daily limit.** A push to `main` that reaches `packages/` or the lockfile can spend eight deployments. Merge related changes together when several are ready.
 
 ### Project settings
 
@@ -70,9 +70,18 @@ A project reads the `vercel.json` in its own Root Directory, so the rule that on
 
 Hobby allows 100 deployments per 86400 seconds and Pro allows 6000 ([Vercel Limits](https://vercel.com/docs/limits), checked 2026-12-22). The window is 86400 seconds, not a calendar day.
 
-- Only `main` deploys: `git.deploymentEnabled` is `"**": false, "main": true`. The pattern is `**` and not `*`, because `*` stops at a slash and lets a branch named `feat/x` through.
+- Vercel deploys nothing by itself: `git.deploymentEnabled` is `"**": false, "main": false` in all eight files, and the workflow below deploys `main`. The pattern is `**` and not `*`, because `*` stops at a slash and lets a branch named `feat/x` through.
 - Preview deployments stay off for branches. CI already builds the change.
-- An Ignored Build Step saves build time, not quota: Vercel counts a cancelled deployment ([Monorepos](https://vercel.com/docs/monorepos)).
+- An Ignored Build Step saves build time, not quota: Vercel counts a cancelled deployment ([Monorepos](https://vercel.com/docs/monorepos)). In the commit statuses of 26 and 27 December 2026, about 80 of the 103 deployments that started were cancelled that way.
+- "Skip deployment" does save quota, but it treats a file outside the workspace packages as a change to every project ([Monorepos](https://vercel.com/docs/monorepos)). Here that is `docs/`, `api/`, `e2e/`, `db/` and `.github/`, which most merges touch.
+
+So the decision is made before a deployment exists, in `scripts/deploy-changed.mjs`:
+
+- **What reaches a project.** An application is its own folder, the packages it depends on, and the files the workspace installs from. The API is `api/`, `packages/contracts` and its configuration. Documents, tests, migrations and pipelines reach nothing. `tests/deploy-changed.test.ts` holds the API's list to its imports.
+- **Compared with what is deployed.** Each project is compared with the commit it last deployed, so several merges become one deployment and a failed one is tried again.
+- **A budget.** A merge deploys at once while the last 24 hours are under 60 deployments. Past that it waits for the run every six hours.
+
+**When it cannot deploy.** The workflow needs the repository secret `VERCEL_TOKEN`, a Vercel access token for the team. Without it, or with an expired one, the run fails and the sites stay as they are. A manual run is a dry run by default: it lists what it would deploy and the deployments used in the last 24 hours, and it may run from a branch. To hand deploying back to Vercel, set `git.deploymentEnabled.main` to `true` in the eight `vercel.json` files; the workflow then leaves every project alone, so nothing is deployed twice.
 
 ### Environment variables
 
@@ -94,7 +103,7 @@ The old Vite client in `src/` still serves people at `LEGACY_APP_HOST` in `packa
 
 ### Division of responsibility
 
-CI is the gate and builds everything: install, type checks, the migration replay, the database suites and the production build. Vercel builds and deploys. No CI step deploys what Vercel is about to build.
+CI is the gate and builds everything: install, type checks, the migration replay, the database suites and the production build. Vercel builds and serves. `deploy-changed-apps.yml` only asks Vercel to build, and never for a project whose Git integration still deploys `main`.
 
 ### One trap worth writing down
 
@@ -115,7 +124,7 @@ merged" about work that is on `main`. Read the pull request's `merge_commit_sha`
 | `skills-index.yml` | Push to `main` that changes a skill, the catalog or the generator, and manual | Regenerates `docs/agents/skills-index.json` and `.md` and commits them as `github-actions[bot]` when they differ |
 | `release.yml` | Manual dispatch with a version | Requires a green CI run on the exact `main` commit, tags it and drafts a GitHub release. `-beta.N` and `-rc.N` tags are marked as pre-releases. See [versioning](../engineering/versioning.md) |
 | `smoke-deployed.yml` | Every six hours, and manual | Asks every deployed application whether it serves the right application, renders its sign-in page and reaches its API. Signs nobody in and writes nothing |
-| `deploy-changed-apps.yml` | Manual dispatch | Deploys one Vercel project when its Git connection is off. Needs secrets that are not set today |
+| `deploy-changed-apps.yml` | Push to `main`, every six hours, and manual | Deploys the Vercel projects a change reaches, or one by name. Off until `VERCEL_TOKEN` is set and the switch in [Quota discipline](#quota-discipline) is made |
 | `branch-cleanup.yml` | Manual dispatch | Lists branches whose pull request was merged into `main` and that have not moved since, and deletes them when the mode is `delete`. Never touches a protected branch or one an open pull request uses |
 
 ## Scheduled work

@@ -991,14 +991,14 @@ table > thead > tr > th,
     border-radius: var(--radius-shell);
     background: var(--shell-row-background);
     box-shadow: var(--shadow-card);
-    font-size: var(--text-3xs);
+    font-size: var(--text-2xs);
     line-height: var(--leading-snug);
     color: var(--muted-foreground);
   }
-  @media (min-width: 40rem) {
-    .crm-shell-footer {
-      font-size: var(--text-2xs);
-    }
+  /* On a phone the row holds the three links or the name, not both, and the header has the name. */
+  @media (max-width: 39.99rem) {
+    .crm-shell-footer > span { display: none; }
+    .crm-shell-footer-nav { inline-size: 100%; margin: 0; justify-content: space-between; gap: var(--space-2); }
   }
   .crm-shell-footer-nav {
     display: flex;

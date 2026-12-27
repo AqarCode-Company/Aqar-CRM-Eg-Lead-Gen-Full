@@ -28,4 +28,10 @@ describe('documentation guard', () => {
     expect(valid.errors).toEqual([]);
     expect(valid.mdFiles).toHaveLength(1);
   });
+
+  it('rejects a document the index does not list', () => {
+    const files = { 'docs/README.md': '[one](./one.md#part)\n', 'docs/one.md': '# One\n' };
+    expect(checkDocs(fixture(files)).errors).toEqual([]);
+    expect(checkDocs(fixture({ ...files, 'docs/a/two.md': '# Two\n' })).errors).toEqual(['docs/a/two.md: not listed in docs/README.md']);
+  });
 });

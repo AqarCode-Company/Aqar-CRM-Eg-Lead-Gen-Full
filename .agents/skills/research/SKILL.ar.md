@@ -17,8 +17,8 @@
 
 ابحث في المستودع أولًا، واستخدم السجلات بدل البحث الأعمى.
 
-- `docs/README.md` يخطّط التوثيق، و`docs/database/documentation-register.md` يقول أي مستند قاعدة بيانات هو الحالي.
-- `docs/architecture/current-state-assessment.md` للحالة الحالية الموثقة، و`architecture-gap-analysis.md` للفجوات المعروفة، و`conflict-duplication-register.md` للوثائق المتناقضة.
+- `docs/README.md` يخطّط التوثيق، و`docs/database/schema-inventory.md` مولّد من تطبيق المهاجرات.
+- `docs/architecture/overview.md` للحالة الحالية الموثقة، و`execution-backlog.md` للفجوات المعروفة، و`conflict-duplication-register.md` للوثائق المتناقضة.
 - `docs/decisions/decision-log.md` لما حُسم، حتى لا يُعاد فتح السؤال نفسه.
 - `docs/architecture/api-contract.md` و`docs/architecture/api-contract.json` مولّدان من `api/_lib/db.ts`؛ والمولد هو المرجع لا النثر بجانبه.
 - `docs/agents/skills-catalog.md` لمعرفة إن كانت مهارة تجيب السؤال أصلًا.

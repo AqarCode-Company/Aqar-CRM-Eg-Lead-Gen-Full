@@ -2,7 +2,7 @@
 
 - **Purpose:** One register of the risks that keep the stack migration (#200) and the surrounding program from being claimed "done". Every row cites its evidence; nothing in this document authorizes a change.
 - **Backlog row:** B-02 (Phase 0, "risk register").
-- **Seeded from:** [Architecture Gap Analysis](../architecture/architecture-gap-analysis.md), [Open defects](../reports/open-defects.md), the proposed decisions in [Decision Log](../decisions/decision-log.md) (D-004, D-010), the [Phase 0 Acceptance Report](../reports/phase-0-acceptance-report.md) gate-0 table, the [Bun-to-pnpm sweep](bun-to-pnpm-sweep.md) and the [Cutover plan](cutover-plan.md).
+- **Seeded from:** [Architecture Gap Analysis](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/architecture/architecture-gap-analysis.md), [Open defects](../reports/open-defects.md), the proposed decisions in [Decision Log](../decisions/decision-log.md) (D-004, D-010), the [Phase 0 Acceptance Report](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/reports/phase-0-acceptance-report.md) gate-0 table, the [Bun-to-pnpm sweep](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/migration/bun-to-pnpm-sweep.md) and the [Cutover plan](cutover-plan.md).
 - **Conventions:** *Open* = the risk is live and its mitigation is not yet in the tree. *Mitigating* = the mitigation is in flight (named). *Closed* = evidence shows the risk is gone; the row is kept as a record. One row per risk; a row closes only with source evidence, not with a date.
 - **Living document:** update a row in the same commit that changes its evidence.
 

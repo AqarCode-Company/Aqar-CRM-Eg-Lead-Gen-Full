@@ -2,7 +2,7 @@
 
 ## Zero-Feature-Loss Migration to Next.js + pnpm + Seven Independent Business Journey Frontends
 
-Repository: Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full
+Repository: AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full
 
 **Primary objective:** Transform the existing application into a production-grade, multi-application Business Management Platform using Next.js App Router, pnpm workspaces, reusable shared packages, independent frontend deployments, and explicit business-domain ownership.
 

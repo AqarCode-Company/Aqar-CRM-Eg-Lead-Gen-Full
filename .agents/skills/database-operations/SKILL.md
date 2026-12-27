@@ -21,7 +21,7 @@ Not for: deploying or configuring the pipeline (`devops-vercel`), or changing th
 2. Read `api/_lib/db.ts` for the pool configuration and the failure behaviour, and `server.ts` for `/api/health`, `/api/ready` and `/api/metrics`.
 3. Read `ops/alerts.json` and `scripts/check-alerts.mjs`: alerts are data evaluated by a script, and the exit code is the signal.
 4. Read the rate limiter that is actually in the path (`express-rate-limit` behind `api/_lib/rateLimit.ts`, with `consumeApiRateLimit` and `crm.api_rate_limits`), not the one you expect.
-5. Read `docs/database/discovery.md` and `docs/database/documentation-register.md` for the current object inventory and which document is authoritative.
+5. Read `docs/database/architecture-map.md` and `docs/database/schema-inventory.md` for how the database is used and what is in it.
 6. For a retention or deletion question, read `firestore.rules` and the classification section below before deciding what may be deleted, because a deletion that reaches a table with a foreign key is a schema decision too.
 
 ## Engineering principles

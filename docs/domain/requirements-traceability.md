@@ -3,7 +3,7 @@
 - **Purpose:** Tie each target business capability to what actually exists, so a capability is never reported as delivered because a screen or a document exists.
 - **Source baseline:** Repository snapshot verified 2026-12-20; implementation evidence from the 79-table registry, the 124-action dispatcher map and the frontend route inventory.
 - **Status:** Phase 1 assessment. "Implemented" means code, storage and tests exist for the core behavior; "Partial" means some evidence exists but a material part is missing; "Missing" means no canonical implementation was verified.
-- **Related:** [Context Map](context-map.md), [Canonical Entity Registry](canonical-entity-registry.md), [Architecture Gap Analysis](../architecture/architecture-gap-analysis.md), [Phase 0 Acceptance Report](../reports/phase-0-acceptance-report.md).
+- **Related:** [Context Map](context-map.md), [Canonical Entity Registry](canonical-entity-registry.md), [Architecture Gap Analysis](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/architecture/architecture-gap-analysis.md), [Phase 0 Acceptance Report](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/reports/phase-0-acceptance-report.md).
 
 ## 1. Status rules
 

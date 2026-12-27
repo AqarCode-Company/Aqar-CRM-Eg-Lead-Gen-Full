@@ -2,9 +2,9 @@
 
 Issues for this repository live in GitHub Issues.
 
-- **Repository:** `Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full`
-- **Issues:** https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues
-- **Pull requests:** https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/pulls
+- **Repository:** `AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full`
+- **Issues:** https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/issues
+- **Pull requests:** https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/pulls
 - **CLI:** Use `gh` from a checkout of this repository. Confirm the target with `gh repo view --json nameWithOwner` before the first issue write in a session.
 - **PRs as a request surface:** no. Implementation requests belong in Issues; PRs are review/delivery artifacts.
 

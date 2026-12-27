@@ -20,7 +20,7 @@ Not for: deciding whether a concept deserves to be an entity (`domain-modeling`)
 1. Read `docs/database/architecture-map.md` §4 and confirm no existing table already owns the concept.
 2. Read the two nearest existing tables in `db/migrations` and copy their shape, not a generic template.
 3. Re-measure any count you intend to quote. Every number below is a snapshot at the version named beside it; replay the chain and read the catalog before quoting one as current.
-4. Check `docs/architecture/domain-ownership-matrix.md` for the domain that owns the entity, and `docs/database/documentation-register.md` for which schema document is current.
+4. Check `docs/architecture/domain-ownership-matrix.md` for the domain that owns the entity, and `docs/database/schema-inventory.md` for the tables that exist.
 5. Search `WRITE_RELATIONSHIPS` in `api/_lib/db.ts` and `scripts/audit-tenant-integrity.mjs`. A relationship is declared in three places and all three are consulted.
 6. Find every seed that writes to the table you are changing (`src/services/seed*.ts` and its test). A seed is a write path that runs during first sign-in, so a constraint change is a seed change.
 7. Read the constraint's own lock and validation behaviour before choosing how to add it (`database-migrations`).
@@ -58,7 +58,7 @@ Read from the live catalog of the replayed migration chain, not from memory. A c
 | JSONB | Used for snapshots and payloads (`audit_logs.previous_values`, `assistant_proposals.payload`, `campaigns.settings`, `saved_views.filters`). Validated in TypeScript at write time; **no GIN index exists anywhere in the schema** | live catalog |
 | Arrays | `text[]` for tag ids, scopes, flags. A foreign key cannot express them, so they are validated in `validateWriteRelationships` | `companies.tag_ids`; `WRITE_RELATIONSHIPS` |
 | Indexes | 213 at `0030`; partial indexes for conditional hot paths (`channel_feeds_due_idx … where direction = 'in'`, `channel_handoffs_open_idx … where resolved_at is null`) | live catalog |
-| Triggers and functions | None. All behaviour is in TypeScript. Do not add a trigger. A requirement that seems to need one is a decision that changes this row: update it, the counts in `docs/database/discovery.md`, and the note in `database-performance` in the same commit, because every skill and document that says zero becomes wrong the moment the trigger lands. | source review through `0036`: 0 triggers, 0 `crm` functions; current chain replay remains pending |
+| Triggers and functions | None. All behaviour is in TypeScript. Do not add a trigger. A requirement that seems to need one is a decision that changes this row: update it, the counts in `docs/database/schema-inventory.md`, and the note in `database-performance` in the same commit, because every skill and document that says zero becomes wrong the moment the trigger lands. | source review through `0036`: 0 triggers, 0 `crm` functions; current chain replay remains pending |
 | Global tables | `crm.website_pricing_*` are intentionally not workspace-scoped and only dedicated admin handlers write them | migration `0017`, `0022`; `websitePricing.ts` |
 
 ## Implementation guidelines

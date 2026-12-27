@@ -127,7 +127,7 @@ The checked-in e2e/journey.mjs directly navigates through /, /companies, and /pr
 
 **Still open:** non-TSX and runtime/config-driven component consumers; every control-to-service callback; all route-specific data dependencies and UI states; exact API action-to-handler-to-SQL-to-authorization-to-test links; action-level roles and record permissions; complete deep-link/navigation and back/forward verification; route-specific keyboard/responsive/RTL/LTR behavior; actual usage telemetry; and architecture review of the complete Gate 0 package.
 
-No route is classified for consolidation or removal in this audit. The workflow remains at Phase 0 until the remaining evidence gates in docs/roadmap/implementation-backlog.md are reviewed.
+No route is classified for consolidation or removal in this audit. The workflow remains at Phase 0 until the remaining evidence gates in docs/architecture/execution-backlog.md are reviewed.
 
 
 ### Static TSX import-graph pass

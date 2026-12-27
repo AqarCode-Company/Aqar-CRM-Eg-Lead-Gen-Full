@@ -1,12 +1,12 @@
 ---
 name: documentation-standards
-description: Write, move or correct documentation in Aqar CRM - the index every document is listed in, which register says a document is canonical or historical, how a claim is dated, and the generated files nobody edits by hand.
+description: Write, move or correct documentation in Aqar CRM - the index every document is listed in, which document is canonical for a subject, how a claim is dated, and the generated files nobody edits by hand.
 ---
 # Documentation Standards
 
 ## Purpose and scope
 
-Owns the documentation set as a system: where a document belongs, which document is canonical for a subject, how a claim about the tree is dated, how a superseded document is marked rather than deleted, and which files are generated. It does not own the decision log's format or statuses (`decision-records`), the skills and their maintenance (`skill-maintenance`), or the API contract's content (`backend-api`).
+Owns the documentation set as a system: where a document belongs, which document is canonical for a subject, how a claim about the tree is dated, when a finished document leaves the tree, and which files are generated. It does not own the decision log's format or statuses (`decision-records`), the skills and their maintenance (`skill-maintenance`), or the API contract's content (`backend-api`).
 
 The division to keep: a **skill** states the rule an agent follows, a **document** holds the facts and the evidence behind it, and a **generated file** is the output of a script. A fact copied into all three is three places to drift.
 
@@ -23,10 +23,10 @@ The division to keep: a **skill** states the rule an agent follows, a **document
 
 Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24.
 
-- **`docs/README.md` is the index.** Every Markdown file under `docs/` is listed there, grouped by subject rather than by folder, with the folder it lives in. It states its own rule: a new document gets a line in the list it belongs to, and a superseded document is marked as historical rather than deleted.
+- **`docs/README.md` is the index.** Every Markdown file under `docs/` is listed there, grouped by subject rather than by folder, with the folder it lives in. It states its own rule: a new document gets a line in the list it belongs to, and a superseded document is deleted.
 - **`pnpm run check:docs` resolves the links.** `scripts/check-docs.mjs` walks every `.md` file outside `node_modules`, `.git` and `dist`, fails on a relative link that does not resolve and on an empty file, and prints the count it checked: `docs: clean (213 markdown files checked)` at `afb3e37`. It checks links, not whether a sentence is true.
 - **Counts that are scripted are not prose.** `pnpm run check:db-counts` compares the migration range and table counts that documents and skills state against `db/migrations`, and CI runs it before install. A number that a script checks is written the way the script expects; a number nobody checks carries its own date and its own command.
-- **Registers exist, and one is authoritative per subject.** `docs/database/documentation-register.md` holds a status vocabulary and says which database document is canonical and which is historical; `docs/agents/skills-catalog.md` is the skills table; `docs/decisions/decision-log.md` is the only decision log, and `decision-records` owns its format.
+- **Registers exist, and one is authoritative per subject.** `docs/agents/skills-catalog.md` is the skills table; `docs/decisions/decision-log.md` is the only decision log, and `decision-records` owns its format; `docs/database/schema-inventory.md` is generated from a replay and is the only table inventory.
 - **Generated files, and the command that writes each:** `docs/architecture/api-contract.md` and `docs/architecture/api-contract.json` from `pnpm run contract:api`; `docs/a11y/a11y-audit.md` and `docs/a11y/a11y-audit.json` from `pnpm run audit:a11y`; `docs/agents/skills-index.md` and `docs/agents/skills-index.json` from `node scripts/generate-skills-index.mjs`; `packages/contracts/src/db-actions.ts` from `pnpm run contracts:generate`. `pnpm run check:skills-index` fails when the index is stale, and `tests/contracts.test.ts` fails on contract drift.
 - **The root documents are part of the set:** `README.md`, `CONTRIBUTING.md`, `AGENTS.md`, `ACCESSIBILITY.md`, `SECURITY.md`. `AGENTS.md` is the routing surface every agent reads first, and `CONTRIBUTING.md` carries setup, commands and the tenant invariants.
 - **`docs/agents/` holds the tracker and glossary conventions**: `docs/agents/issue-tracker.md` for issues, labels and PR conventions, `docs/agents/domain.md` for the glossary and decision-record conventions.
@@ -34,7 +34,7 @@ Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24.
 ## Required investigation
 
 1. Does a document already own this subject? Search `docs/README.md` and the relevant register before writing a new file; a second document on the same subject is the defect this skill exists to prevent.
-2. Is the document canonical, historical, or a report of what was true at a commit? Read the register row before editing a body that is deliberately preserved as evidence.
+2. Is the document canonical, or a report of what was true at a commit? A report is not edited to look better.
 3. Is the file generated? If a script writes it, the change goes in the script or its input, never in the output.
 4. Which claim in this document does the tree now contradict? Name the file or command that shows it before rewriting the sentence.
 5. Does the document state a number? Find the script that checks it, or give the number a date and the command that printed it.
@@ -44,7 +44,7 @@ Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24.
 
 - **One canonical document per subject.** Everything else links to it. A second document that restates the first is a future contradiction, not extra help.
 - **Date every claim about the tree.** A statement about the stack, a count or a phase names the commit or the date it was checked. An undated present tense goes stale silently.
-- **Preserve history, mark it.** A superseded body stays and gains a status line pointing at what replaced it, as `docs/database/documentation-register.md` does with its "Later corrections" section. Deleting a document deletes the evidence that a decision was made.
+- **The tree holds what is true or still open; Git holds the rest.** A finished report, a superseded baseline, a prompt or a pull request body is deleted once nothing open depends on it (owner request, 2026-12-27). Move any open item to the backlog first, and link evidence that a decision cites as a permalink to a commit.
 - **Facts in documents, rules in skills, output in generated files.** Do not restate a skill's rule in a document, and do not put a fact in a skill that a document already holds.
 - **A generated file is never hand-edited.** If the output is wrong, the input or the generator is wrong.
 - **A document that is not in the index does not exist.** The index line is part of the change, not a follow-up.
@@ -63,19 +63,19 @@ Re-read the tree; this is a snapshot at `main` `afb3e37` on 2026-12-24.
 ### Correcting a false document
 
 1. Find the evidence: the file, the script output or the commit that shows the tree disagrees.
-2. If the body is a record of what was true at a commit, do not rewrite it. Add a dated correction section that names what is false now and where the current truth lives, which is the shape `docs/database/documentation-register.md` uses.
+2. If the body is a record of what was true at a commit, do not rewrite it. Correct it if it is still used, or delete it if it is only a record.
 3. If the body is current instruction, correct it and date the correction.
 4. If the false sentence also exists in a skill, correct the skill through `skill-maintenance` and say so in the task summary; a document corrected while its skill still lies is half a fix.
 
 ### Numbers, ranges and counts
 
 - A count that a script checks is written where the script looks, and the script runs: `pnpm run check:db-counts` for the migration range and table counts, `pnpm run check:skills-index` for the skills index.
-- A count nobody checks carries the command that printed it and the commit it was printed at, in the same paragraph. `docs/database/documentation-register.md` does this for the migration range it recorded at `f2ceb19`.
+- A count nobody checks carries the command that printed it and the commit it was printed at, in the same paragraph.
 - A count that will change with every phase is written as a rule plus a date rather than a number, unless a reader needs the number to act.
 
 ### Reports and phase evidence
 
-A report is a record of a moment, not a live document: it names its commit, its commands and their output, what passed, what did not, and what remains unverified. `docs/reports/phase-0-acceptance-report.md` and `docs/reports/open-defects.md` are the shape. A report is never edited to look better later; a later report supersedes it.
+A report is a record of a moment, not a live document: it names its commit, its commands and their output, what passed, what did not, and what remains unverified. `docs/reports/post-migration-review.md` is the shape. A report is never edited to look better later; a later report supersedes it.
 
 ### Generated files
 
@@ -93,7 +93,7 @@ Editing one of these by hand produces a file that the next run overwrites and a 
 - A new document on a subject that already has a canonical one.
 - A document that restates a skill's rules instead of linking to it.
 - A stack or count claim with no commit and no date.
-- Deleting a superseded document, or rewriting a historical body so it reads as if it were always true.
+- Keeping a superseded document beside its replacement, or rewriting a historical body so it reads as if it were always true.
 - Hand-editing a generated file, or committing a generated file the generator would not produce.
 - A document with no line in `docs/README.md`.
 - A relative link to a file that does not exist yet, left for a later commit.
@@ -123,7 +123,7 @@ Report the command and its output. "Documentation updated" without the check is 
 
 - The change edits the canonical document, or adds one and says why the subject had none.
 - Every claim about the tree is dated or carries the command that shows it.
-- A superseded body is marked historical and points at its replacement, not deleted.
+- A superseded document is deleted, its open items are in the backlog, and its links are repaired.
 - `docs/README.md` lists the new document, and `pnpm run check:docs` is clean.
 - No generated file was hand-edited; the generator was run instead.
 - What remains unverified, or unchecked, is written down rather than left implicit.

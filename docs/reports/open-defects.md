@@ -315,7 +315,7 @@ Status values: **fixed**, **open**, **needs his call**.
   need a look from the owner; the preview sits behind the CRM's own Google sign-in.
 
 ### Repo name and the stored PAT (context for whoever works here next)
-- `Mostafa-SAID7/aqar-crm` redirects to `Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full`; the old
+- `Mostafa-SAID7/aqar-crm` redirects to `AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full`; the old
   remote URL keeps working, but the API and the Vercel project page use the new name.
 - A vault entry labelled "GitHub PAT (Mostafa-SAID7 Midtown-Hostel)" carries write across his
   repos, not just that one. It is what pushes to this repo. The label is misleading; narrow or

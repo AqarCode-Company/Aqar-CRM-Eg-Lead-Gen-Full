@@ -12,7 +12,7 @@ Read the relevant existing evidence first:
 
 - `docs/architecture/domain-ownership-matrix.md`
 - `docs/architecture/workflows-catalog-and-diagrams.md`
-- `docs/architecture/current-state-assessment.md`
+- `docs/architecture/overview.md`
 - `docs/database/relational-ownership-and-integrity-map.md`
 - The actual table definitions and migrations for the area being changed
 

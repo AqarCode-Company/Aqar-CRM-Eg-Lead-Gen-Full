@@ -22,8 +22,8 @@ Not for: a single ticket with clear acceptance criteria, or a task where the des
 The repository already holds the evidence a plan needs. Read it before writing one.
 
 - `docs/README.md` is the map of the documentation; start there rather than searching blind.
-- `docs/architecture/current-state-assessment.md` for what is true now, `architecture-gap-analysis.md` for what is missing, and `conflict-duplication-register.md` for where two documents disagree.
-- `docs/roadmap/universal-platform-evolution-plan.md` and `implementation-backlog.md` for what is already proposed, so a new plan does not become a third backlog.
+- `docs/architecture/overview.md` for what is true now, `execution-backlog.md` for what is missing, and `conflict-duplication-register.md` for where two documents disagree.
+- `docs/architecture/general-plan.md` and `docs/roadmap/universal-platform-evolution-plan.md` for what is already proposed, so a new plan does not become a second backlog.
 - `docs/decisions/decision-log.md` for what has already been decided, and `decision-records` for how to add to it.
 - `docs/agents/issue-tracker.md` for the tracker conventions, and the open issues and PRs for what is already in flight.
 - The actual code for the area, because a plan built from documents alone plans for a system that may not exist.

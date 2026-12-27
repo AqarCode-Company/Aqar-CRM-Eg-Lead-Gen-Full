@@ -3,7 +3,7 @@
 - **Purpose:** One register of the invariants the product actually enforces, where each is enforced, and which ones are not enforced yet.
 - **Source baseline:** Repository snapshot verified 2026-12-20 (no `.git`). Every rule below was read from source; line numbers are given where the enforcing code was read directly.
 - **Status:** Current-state catalogue. It is not a specification of proposed workflow rules, and it does not authorize schema changes.
-- **Related:** [Canonical Entity Registry](canonical-entity-registry.md), [Context Map](context-map.md), [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md), [Phase 0 Acceptance Report](../reports/phase-0-acceptance-report.md).
+- **Related:** [Canonical Entity Registry](canonical-entity-registry.md), [Context Map](context-map.md), [Action-Level Authorization Matrix](../security/action-level-authorization-matrix.md), [Phase 0 Acceptance Report](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/reports/phase-0-acceptance-report.md).
 
 ## 1. Enforcement legend
 

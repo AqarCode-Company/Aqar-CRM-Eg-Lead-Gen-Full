@@ -2,11 +2,10 @@
 /**
  * Check the numbers the documentation states about the migration chain against the tree.
  *
- * The chain's size appears in ten documents: the root README (twice), CONTRIBUTING, the docs index,
- * the database overview, the object inventory (twice), the migration strategy, the current-state
- * assessment, the canonical entity registry, and both languages of the `database-migrations` skill.
- * Every one of them has been wrong at least once, and the last drift was an off-by-one that survived
- * review because the number looked plausible.
+ * The chain's size appears in the root README, CONTRIBUTING, the docs index, the database overview,
+ * the schema inventory, the migration strategy, the canonical entity registry, and both languages of
+ * the `database-migrations` skill. Every one of them has been wrong at least once, and the last drift
+ * was an off-by-one that survived review because the number looked plausible.
  *
  * So the numbers are checked, not trusted. This script reads `db/migrations/`, works out the facts
  * (first version, last version, up-file count, table count), and then holds each stated number to
@@ -19,11 +18,9 @@
  *   node scripts/check-db-counts.mjs            # exit 1 on any mismatch
  *   node scripts/check-db-counts.mjs --root DIR # check a fixture instead of this repository
  *
- * Historical documents are deliberately not checked. `consolidation-report.md`, the Phase 4 scope
- * note in `relational-ownership-and-integrity-map.md`, `schema-inventory.md`, the phase-0
- * acceptance report, `discovery.md`, `architecture-map.md`, `documentation-register.md`,
- * `skills-coverage.md` and the chatbot staging runbook describe the chain as it stood when they
- * were written, and rewriting their numbers would falsify the record.
+ * Two documents are deliberately not checked: the scope note in
+ * `relational-ownership-and-integrity-map.md` and the chatbot staging runbook describe the chain as it
+ * stood when they were written.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -39,19 +36,14 @@ export const CLAIMS = [
     facts: ['first', 'last'],
   },
   {
-    file: 'README.md',
-    re: /versioned SQL migrations \(`db\/migrations\/\d{4}`[–-]`(\d{4})`\)/,
-    facts: ['last'],
-  },
-  {
     file: 'CONTRIBUTING.md',
     re: /chain currently runs `(\d{4})` to `(\d{4})`, (\d+)\s+migrations/,
     facts: ['first', 'last', 'upCount'],
   },
   {
-    file: 'docs/database/migration-object-inventory.md',
-    re: /\*\*Scope:\*\* Migration files `(\d{4})`[–-]`(\d{4})`/,
-    facts: ['first', 'last'],
+    file: 'docs/database/schema-inventory.md',
+    re: /chain `(\d{4})` to `(\d{4})` defines (\d+) tables/,
+    facts: ['first', 'last', 'tableCount'],
   },
   {
     file: 'docs/domain/canonical-entity-registry.md',
@@ -69,24 +61,9 @@ export const CLAIMS = [
     facts: ['first', 'last'],
   },
   {
-    file: 'docs/database/migration-object-inventory.md',
-    re: /migration range `(\d{4})`[–-]`(\d{4})`/,
-    facts: ['first', 'last'],
-  },
-  {
-    file: 'docs/database/migration-object-inventory.md',
-    re: /chain defines (\d+) tables/,
-    facts: ['tableCount'],
-  },
-  {
     file: 'docs/architecture/migration-compatibility-strategy.md',
     re: /contains (\d+) up migrations through `(\d{4})`/,
     facts: ['upCount', 'last'],
-  },
-  {
-    file: 'docs/architecture/current-state-assessment.md',
-    re: /runs `(\d{4})` to `(\d{4})`/,
-    facts: ['first', 'last'],
   },
   {
     file: '.agents/skills/database-migrations/SKILL.md',

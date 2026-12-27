@@ -42,7 +42,7 @@ It never deletes a label. Labels this repository does not own are therefore unto
 
 1. Add or edit the label in `.github/labels.json`, and add its path rules to `.github/labeler.yml` when it is an area label.
 2. Push to `main`. The workflow applies the change; check its run log for the `created`, `updated` and `renamed` lines.
-3. Update this file and the PR labels row in [devops-automation-status.md](devops-automation-status.md).
+3. Update this file.
 
 ## Behaviour and limits
 

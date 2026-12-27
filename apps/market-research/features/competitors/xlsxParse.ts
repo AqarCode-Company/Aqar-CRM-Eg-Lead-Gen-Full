@@ -1,4 +1,4 @@
-import type { WorkBook } from 'xlsx';
+import { readSheet } from './xlsxSheet';
 
 export interface XlsxParseResult {
   sheetNames: string[];
@@ -15,24 +15,6 @@ export interface XlsxParseResult {
  * successful import.
  */
 
-function extractSheet(workbook: WorkBook, sheetName: string, xlsx: typeof import('xlsx')): XlsxParseResult {
-  const sheet = workbook.Sheets[sheetName];
-  if (!sheet) throw new Error('The selected worksheet could not be found.');
-  const rawRows = xlsx.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
-  const headersSet = new Set<string>();
-  for (const row of rawRows.slice(0, 10)) {
-    for (const key of Object.keys(row)) headersSet.add(key);
-  }
-  const rows = rawRows.map((row) => {
-    const clean: Record<string, string> = {};
-    for (const [key, value] of Object.entries(row)) {
-      clean[key] = value === null || value === undefined ? '' : String(value).trim();
-    }
-    return clean;
-  });
-  return { sheetNames: workbook.SheetNames, activeSheet: sheetName, headers: [...headersSet], rows };
-}
-
 async function parseOnMainThread(buffer: ArrayBuffer, requestedSheet?: string): Promise<XlsxParseResult> {
   const xlsx = await import('xlsx');
   const workbook = xlsx.read(buffer.slice(0), { type: 'array' });
@@ -40,7 +22,7 @@ async function parseOnMainThread(buffer: ArrayBuffer, requestedSheet?: string): 
     ? requestedSheet
     : workbook.SheetNames[0];
   if (!activeSheet) return { sheetNames: [], activeSheet: 'Sheet1', headers: [], rows: [] };
-  return extractSheet(workbook, activeSheet, xlsx);
+  return readSheet(workbook, activeSheet, xlsx);
 }
 
 /** The worker, or null when this environment has none at all - the case the main thread is for. */

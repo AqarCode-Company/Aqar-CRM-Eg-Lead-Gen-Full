@@ -1,4 +1,5 @@
 import { normalizeArabicText } from '@aqar/shared-utils';
+import { LINK_COLUMN_SUFFIX } from './xlsxSheet';
 
 /**
  * Import mapping for the competitor research workbook.
@@ -50,8 +51,9 @@ export function suggestCompetitorColumnMapping(
 ): Record<string, CompetitorImportField> {
   const mapping: Record<string, CompetitorImportField> = {};
   for (const header of headers) {
-    const match = HEADER_HINTS.find(([pattern]) => pattern.test(header));
-    mapping[header] = match ? match[1] : 'ignore';
+    const field = HEADER_HINTS.find(([pattern]) => pattern.test(header))?.[1] ?? 'ignore';
+    // The address behind a linked name or price is not that name or price; only a source is one.
+    mapping[header] = header.endsWith(LINK_COLUMN_SUFFIX) && field !== 'sourceUrl' ? 'ignore' : field;
   }
   return mapping;
 }
@@ -263,6 +265,16 @@ function splitNames(raw: string): { displayName: string; nameAr: string | null; 
   };
 }
 
+/**
+ * The first web address in the columns mapped to the source, and the words when there is none.
+ *
+ * A page title is not an address: stored as one it becomes a dead link and a source nobody can open.
+ */
+function readSource(cells: string[]): { url: string | null; words: string | null } {
+  const url = cells.join(' ').match(/https?:\/\/[^\s|،]+/i)?.[0] ?? null;
+  return { url, words: url ? null : cells.join(' ').trim() || null };
+}
+
 export interface AnalyzeResult {
   rows: ParsedCompetitorRow[];
   duplicates: Array<{ name: string; existing: string }>;
@@ -307,6 +319,9 @@ export function analyzeCompetitorRows(
     seen.set(normalized, rawName);
 
     const names = splitNames(rawName);
+    const source = readSource(
+      Object.entries(mapping).flatMap(([header, field]) => (field === 'sourceUrl' ? [row[header] ?? ''] : [])),
+    );
     result.rows.push({
       ...names,
       normalizedName: normalized,
@@ -320,8 +335,8 @@ export function analyzeCompetitorRows(
       customerSegment: fieldOf(row, 'customer'),
       strength: fieldOf(row, 'strength'),
       weakness: fieldOf(row, 'weakness'),
-      sourceUrl: fieldOf(row, 'sourceUrl'),
-      notes: fieldOf(row, 'notes'),
+      sourceUrl: source.url,
+      notes: [fieldOf(row, 'notes'), source.words].filter(Boolean).join(' — ') || null,
     });
   });
 

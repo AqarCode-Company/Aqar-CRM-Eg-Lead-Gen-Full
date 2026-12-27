@@ -198,7 +198,7 @@ export function CompetitorDetailView({
             {t('competitors.classificationLabel')}: {classLabel(competitor.classification)}
           </span>
           {competitor.city && <span>{competitor.city}</span>}
-          {competitor.website && (
+          {/^https?:\/\//i.test(competitor.website ?? '') && competitor.website && (
             <a
               href={competitor.website}
               target="_blank"

@@ -202,6 +202,27 @@ describe('row analysis', () => {
   });
 });
 
+describe('the source of a competitor', () => {
+  const linked = suggestCompetitorColumnMapping(['المنافس', 'المنافس (رابط)', 'المصدر', 'المصدر (رابط)']);
+
+  it('takes the address behind a titled link, never the page title', () => {
+    const result = analyzeCompetitorRows(
+      [{ المنافس: 'ألف', 'المنافس (رابط)': '', المصدر: 'صفحة الأسعار', 'المصدر (رابط)': 'https://a.example/pricing' }],
+      linked,
+    );
+    expect(result.rows[0]).toMatchObject({ sourceUrl: 'https://a.example/pricing', notes: null });
+  });
+
+  it('keeps words that are not an address as a note', () => {
+    const result = analyzeCompetitorRows([{ المنافس: 'ألف', المصدر: 'صفحة الأسعار' }], linked);
+    expect(result.rows[0]).toMatchObject({ sourceUrl: null, notes: 'صفحة الأسعار' });
+  });
+
+  it('does not read the address behind a linked name as the name', () => {
+    expect(linked['المنافس (رابط)']).toBe('ignore');
+  });
+});
+
 describe('package names in a published price', () => {
   it('names the package when the cell names exactly one', () => {
     const result = parsePackageName('الباقة الأساسية 1,500 ج.م شهرياً');

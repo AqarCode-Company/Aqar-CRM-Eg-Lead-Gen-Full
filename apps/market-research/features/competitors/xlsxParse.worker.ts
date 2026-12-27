@@ -1,5 +1,6 @@
 import * as XLSX from 'xlsx';
 import type { XlsxParseResult } from './xlsxParse';
+import { readSheet } from './xlsxSheet';
 
 self.onmessage = (event: MessageEvent<{ buffer: ArrayBuffer; requestedSheet?: string }>) => {
   try {
@@ -16,26 +17,7 @@ self.onmessage = (event: MessageEvent<{ buffer: ArrayBuffer; requestedSheet?: st
       });
       return;
     }
-    const sheet = workbook.Sheets[activeSheet];
-    if (!sheet) throw new Error('The selected worksheet could not be found.');
-    const rawRows = XLSX.utils.sheet_to_json<Record<string, unknown>>(sheet, { defval: '' });
-    const headersSet = new Set<string>();
-    for (const row of rawRows.slice(0, 10)) {
-      for (const key of Object.keys(row)) headersSet.add(key);
-    }
-    const rows = rawRows.map((row) => {
-      const clean: Record<string, string> = {};
-      for (const [key, value] of Object.entries(row)) {
-        clean[key] = value === null || value === undefined ? '' : String(value).trim();
-      }
-      return clean;
-    });
-    const result: XlsxParseResult = {
-      sheetNames: workbook.SheetNames,
-      activeSheet,
-      headers: [...headersSet],
-      rows,
-    };
+    const result = readSheet(workbook, activeSheet, XLSX);
     (self as unknown as Worker).postMessage({ type: 'result', result });
   } catch (error) {
     (self as unknown as Worker).postMessage({ type: 'error', error: error instanceof Error ? error.message : 'XLSX parsing failed' });

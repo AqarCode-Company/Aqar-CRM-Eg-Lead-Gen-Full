@@ -42,4 +42,23 @@ describe('XLSX parsing', () => {
     const result = await parseXlsxOffMainThread(makeWorkbook(), 'Missing');
     expect(result.activeSheet).toBe('Leads');
   });
+
+  it('gives the address behind a linked cell a column of its own, on the right row', async () => {
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ['المنافس', 'المصدر'],
+      ['شركة ألف', 'صفحة الأسعار'],
+      [],
+      ['شركة باء', 'https://b.example/pricing'],
+      ['شركة جيم', 'من غير رابط'],
+    ]);
+    sheet['B2'].l = { Target: 'https://a.example/pricing' };
+    sheet['B4'].l = { Target: 'https://b.example/pricing' };
+    const workbook = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(workbook, sheet, 'Leads');
+    const result = await parseXlsxOffMainThread(XLSX.write(workbook, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer);
+
+    expect(result.headers).toEqual(['المنافس', 'المصدر', 'المصدر (رابط)']);
+    expect(result.rows.map((row) => row['المصدر (رابط)'])).toEqual(['https://a.example/pricing', '', '']);
+    expect(result.rows[0]?.['المصدر']).toBe('صفحة الأسعار');
+  });
 });

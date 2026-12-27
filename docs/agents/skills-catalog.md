@@ -1,11 +1,12 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-24. The repository contains 44 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
+Review date: 2026-12-27. The repository contains 45 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
 
 | Skill | Stated scope | English | العربية |
 |---|---|---|---|
 | wayfinder | Plan a large initiative or a multi-phase mission: outcome, current state with evidence paths, phase gates, stop conditions and open decisions  | [SKILL.md](../../.agents/skills/wayfinder/SKILL.md) | [SKILL.ar.md](../../.agents/skills/wayfinder/SKILL.ar.md) |
 | research | Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven  | [SKILL.md](../../.agents/skills/research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/research/SKILL.ar.md) |
+| market-research | Study one market in one place: what to choose, size, pains, competitors and prices, offer, call list, and the record each answer becomes | [SKILL.md](../../.agents/skills/market-research/SKILL.md) | [SKILL.ar.md](../../.agents/skills/market-research/SKILL.ar.md) |
 | grilling | Resolve decisions the repository cannot answer  | [SKILL.md](../../.agents/skills/grilling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/grilling/SKILL.ar.md) |
 | domain-modeling | Bounded contexts, the context map, ubiquitous language, and aggregate ownership and lifecycle  | [SKILL.md](../../.agents/skills/domain-modeling/SKILL.md) | [SKILL.ar.md](../../.agents/skills/domain-modeling/SKILL.ar.md) |
 | application-architecture | Where logic lives inside an app, the dependency rule, adapters versus business rules, and the criteria for extracting an app  | [SKILL.md](../../.agents/skills/application-architecture/SKILL.md) | [SKILL.ar.md](../../.agents/skills/application-architecture/SKILL.ar.md) |

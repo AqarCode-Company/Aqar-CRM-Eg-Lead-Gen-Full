@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { createAuthRuntime, AuthProvider, useAuth, type AuthRuntime } from '@aqar/auth';
-import { configureApiClient, doc, getDoc, serverTimestamp, setDoc, type DbHandle } from '@aqar/api-client';
+import { configureApiClient, doc, getDoc, markDataLayerRejection, serverTimestamp, setDoc, type DbHandle } from '@aqar/api-client';
 import { I18nProvider, useI18n, type Locale } from '@aqar/i18n';
 import { TenantProvider, type Workspace } from '@aqar/tenant-context';
 import { ToastProvider } from '@aqar/ui';
@@ -46,12 +47,13 @@ function initializeAuthRuntime(): AuthRuntime {
     },
   });
   configureApiClient({
+    baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL || '/api/db',
     getToken: async () => {
       const user = nextRuntime.auth.currentUser;
       if (!user) throw new Error('auth/session-required');
       return user.getIdToken();
     },
-    markRejection: (error) => error,
+    markRejection: markDataLayerRejection,
   });
   authRuntime = nextRuntime;
   return nextRuntime;
@@ -125,7 +127,18 @@ type WorkspaceState =
   | { uid: string; status: 'error' }
   | null;
 
-export function WorkspaceBootstrap({ children }: { children: ReactNode }) {
+export function WorkspaceBootstrap({
+  children,
+  followWorkspaceLocale,
+}: {
+  children: ReactNode;
+  /**
+   * Whether the workspace's saved language may set the page's. True only for a browser that has not
+   * recorded a language yet: once the `locale` cookie exists it is what the reader last chose, and
+   * applying the workspace's value on every load undid a switch made in the header.
+   */
+  followWorkspaceLocale: boolean;
+}) {
   const { user, authReady, signOut } = useAuth();
   const { setLocale, t } = useI18n();
   const [state, setState] = useState<WorkspaceState>(null);
@@ -142,7 +155,7 @@ export function WorkspaceBootstrap({ children }: { children: ReactNode }) {
     void loadAuthenticatedWorkspace(user)
       .then((workspace) => {
         if (!current) return;
-        setLocale(workspace.locale);
+        if (followWorkspaceLocale) setLocale(workspace.locale);
         setState({ uid: user.uid, status: 'ready', workspace });
       })
       .catch(() => {
@@ -152,7 +165,7 @@ export function WorkspaceBootstrap({ children }: { children: ReactNode }) {
     return () => {
       current = false;
     };
-  }, [authReady, user, attempt, setLocale]);
+  }, [authReady, user, attempt, setLocale, followWorkspaceLocale]);
 
   if (!authReady || (user && (!state || state.uid !== user.uid || state.status === 'loading'))) {
     return <p role="status">{t('app.loadingWorkspace')}</p>;
@@ -179,7 +192,19 @@ export function WorkspaceBootstrap({ children }: { children: ReactNode }) {
   return <TenantProvider workspace={state.workspace}>{children}</TenantProvider>;
 }
 
-export function AppProviders({ children, initialLocale }: { children: ReactNode; initialLocale: Locale }) {
+export function AppProviders({
+  children,
+  initialLocale,
+  localeRecorded,
+}: {
+  children: ReactNode;
+  initialLocale: Locale;
+  /** Whether the request carried a `locale` cookie, as opposed to falling back to the default. */
+  localeRecorded: boolean;
+}) {
+  // Server-rendered metadata is read from the `locale` cookie, so a language switch in place has to
+  // ask the server for the route again; otherwise the page changes language and its title does not.
+  const router = useRouter();
   // Built during render, the way the other six applications build it. Creating the runtime in an
   // effect made this the only app whose AuthProvider - and with it the redirect check that the
   // session runs on mount - appeared a render late, behind a loading screen. The session's sign-in
@@ -211,14 +236,14 @@ export function AppProviders({ children, initialLocale }: { children: ReactNode;
   }
 
   return (
-    <I18nProvider initialLocale={initialLocale}>
+    <I18nProvider initialLocale={initialLocale} onLocaleApplied={() => router.refresh()}>
       <AuthProvider
         auth={runtime.auth}
         googleProvider={runtime.googleProvider}
         configured={runtime.isConfigured}
       >
         <ToastProvider>
-          <WorkspaceBootstrap>{children}</WorkspaceBootstrap>
+          <WorkspaceBootstrap followWorkspaceLocale={!localeRecorded}>{children}</WorkspaceBootstrap>
         </ToastProvider>
       </AuthProvider>
     </I18nProvider>

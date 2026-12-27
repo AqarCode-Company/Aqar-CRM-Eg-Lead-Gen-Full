@@ -33,7 +33,7 @@ afterEach(() => {
 
 describe('Commercial Hub shell auth boundary', () => {
   it('keeps shell chrome mounted while signed-in status is unresolved', () => {
-    render(<AppShellHost initialLocale="ar"><div>Protected page</div></AppShellHost>);
+    render(<AppShellHost><div>Protected page</div></AppShellHost>);
     expect(screen.getByTestId('app-shell')).toBeTruthy();
     expect(screen.getByText('Resolving shell auth')).toBeTruthy();
     expect(screen.queryByText('Protected page')).toBeNull();
@@ -42,14 +42,14 @@ describe('Commercial Hub shell auth boundary', () => {
   it('keeps shell chrome for a resolved signed-in user', () => {
     auth.authReady = true;
     auth.user = { uid: 'user-1' };
-    render(<AppShellHost initialLocale="ar"><div>Protected page</div></AppShellHost>);
+    render(<AppShellHost><div>Protected page</div></AppShellHost>);
     expect(screen.getByTestId('app-shell')).toBeTruthy();
     expect(screen.getByText('Protected page')).toBeTruthy();
   });
 
   it('strips shell chrome only after authentication resolves without a user', () => {
     auth.authReady = true;
-    render(<AppShellHost initialLocale="ar"><div>Sign in required</div></AppShellHost>);
+    render(<AppShellHost><div>Sign in required</div></AppShellHost>);
     expect(screen.queryByTestId('app-shell')).toBeNull();
     expect(screen.getByText('Sign in required')).toBeTruthy();
     expect(screen.getByTestId('signed-out-frame').textContent).toContain('Sign in required');

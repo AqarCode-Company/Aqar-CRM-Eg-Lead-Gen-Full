@@ -164,3 +164,18 @@ describe('what the sections do not change', () => {
     expect(SERVED['venture-studio']).toContain('/ideas');
   });
 });
+
+describe('a host that renders only some of the routes', () => {
+  it('selects its own routes and links the others to the application that serves them', () => {
+    const onSelect = () => {};
+    const items = shellNavigation({ currentApp: 'legacy', activeId: 'ideas', onSelect, hostRoutes: new Set(['ideas']), t })
+      .flatMap((group) => group.items);
+    const ideas = items.find((item) => item.id === 'ideas');
+    const solutions = items.find((item) => item.id === 'solutions');
+
+    expect(ideas?.onSelect).toBeTypeOf('function');
+    expect(ideas?.active).toBe(true);
+    expect(solutions?.onSelect).toBeUndefined();
+    expect(solutions?.href).toBe(`${DEFAULT_APP_URLS['solution-studio']}/solutions`);
+  });
+});

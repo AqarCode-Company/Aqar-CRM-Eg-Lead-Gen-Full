@@ -14,9 +14,11 @@ const mocks = vi.hoisted(() => ({
   serverTimestamp: vi.fn(() => '__SERVER_TIMESTAMP__'),
   setDoc: vi.fn(),
   createAuthRuntime: vi.fn(() => ({ auth: {}, googleProvider: {}, isConfigured: true })),
-  setLocale: vi.fn(),
+  markDataLayerRejection: vi.fn((error: unknown) => error),
+  refresh: vi.fn(),
 }));
 
+vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 vi.mock('@aqar/auth', () => ({
   AuthProvider: ({ children }: { children: import('react').ReactNode }) => children,
   createAuthRuntime: mocks.createAuthRuntime,
@@ -26,6 +28,7 @@ vi.mock('@aqar/api-client', () => ({
   configureApiClient: mocks.configureApiClient,
   doc: mocks.doc,
   getDoc: mocks.getDoc,
+  markDataLayerRejection: mocks.markDataLayerRejection,
   serverTimestamp: mocks.serverTimestamp,
   setDoc: mocks.setDoc,
 }));
@@ -72,7 +75,7 @@ describe('Venture Studio authenticated workspace runtime', () => {
   it('loads tenant presentation data through the token-backed API and follows its locale', async () => {
     render(
       <I18nProvider initialLocale="ar">
-        <WorkspaceBootstrap>
+        <WorkspaceBootstrap followWorkspaceLocale>
           <Probe />
         </WorkspaceBootstrap>
       </I18nProvider>,
@@ -80,6 +83,18 @@ describe('Venture Studio authenticated workspace runtime', () => {
 
     expect(await screen.findByText('workspace-a:en')).toBeTruthy();
     expect(mocks.doc).toHaveBeenCalledWith({ kind: 'postgres-api' }, 'workspaces', 'workspace-a');
+  });
+
+  it('keeps the language the reader already chose over the workspace one', async () => {
+    render(
+      <I18nProvider initialLocale="ar">
+        <WorkspaceBootstrap followWorkspaceLocale={false}>
+          <Probe />
+        </WorkspaceBootstrap>
+      </I18nProvider>,
+    );
+
+    expect(await screen.findByText('workspace-a:ar')).toBeTruthy();
   });
 
   it('creates a missing workspace through the authenticated API before loading it', async () => {
@@ -120,6 +135,7 @@ describe('Venture Studio authenticated workspace runtime', () => {
 
 
   it('wires the complete Firebase config and token provider in the app runtime', async () => {
+    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://api.example.test/api/db');
     vi.stubEnv('NEXT_PUBLIC_FIREBASE_API_KEY', 'test-api-key');
     vi.stubEnv('NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN', 'test.firebaseapp.com');
     vi.stubEnv('NEXT_PUBLIC_FIREBASE_PROJECT_ID', 'test-project');
@@ -135,7 +151,7 @@ describe('Venture Studio authenticated workspace runtime', () => {
     } as never);
 
     render(
-      <AppProviders initialLocale="ar">
+      <AppProviders initialLocale="ar" localeRecorded>
         <p>runtime-ready</p>
       </AppProviders>,
     );
@@ -154,7 +170,13 @@ describe('Venture Studio authenticated workspace runtime', () => {
         },
       }),
     );
-    const runtime = mocks.configureApiClient.mock.calls[0]?.[0] as { getToken: () => Promise<string> };
+    const runtime = mocks.configureApiClient.mock.calls[0]?.[0] as {
+      baseUrl: string;
+      getToken: () => Promise<string>;
+      markRejection: unknown;
+    };
+    expect(runtime.baseUrl).toBe('https://api.example.test/api/db');
+    expect(runtime.markRejection).toBe(mocks.markDataLayerRejection);
     await expect(runtime.getToken()).resolves.toBe('verified-id-token');
     expect(getIdToken).toHaveBeenCalledTimes(1);
   });

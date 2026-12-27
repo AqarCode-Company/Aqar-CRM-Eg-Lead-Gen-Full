@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '@aqar/i18n';
 
 /**
  * The command palette finds records, not only screens.
@@ -71,9 +72,11 @@ const CONTACT = {
 
 function renderShell() {
   return render(
-    <AppShellHost initialLocale="en">
-      <div>page</div>
-    </AppShellHost>,
+    <I18nProvider initialLocale="en">
+      <AppShellHost>
+        <div>page</div>
+      </AppShellHost>
+    </I18nProvider>,
   );
 }
 
@@ -190,9 +193,11 @@ describe('the shell palette’s record search', () => {
     mocks.auth.current = { uid: 'ws-b', email: 'b@example.test', displayName: 'B' };
     mocks.searchGlobalRecords.mockReturnValue(new Promise(() => {}));
     rerender(
-      <AppShellHost initialLocale="en">
-        <div>page</div>
-      </AppShellHost>,
+      <I18nProvider initialLocale="en">
+        <AppShellHost>
+          <div>page</div>
+        </AppShellHost>
+      </I18nProvider>,
     );
 
     await waitFor(() => expect(screen.queryByRole('option', { name: /شركة النيل للتطوير/ })).toBeNull());

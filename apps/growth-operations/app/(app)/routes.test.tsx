@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { existsSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
+import { I18nProvider } from '@aqar/i18n';
 
 /**
  * Every workspace route renders inside the one shell.
@@ -42,7 +43,7 @@ describe('the workspace routes render inside the shell', () => {
   });
 
   it('renders the shell navigation around whatever the group contains', async () => {
-    const { container } = render(await WorkspaceLayout({ children: <div>route content</div> }));
+    const { container } = render(<I18nProvider initialLocale="ar">{await WorkspaceLayout({ children: <div>route content</div> })}</I18nProvider>);
     // The real AppShell, not a mock: `crm-shell-nav` is its sidebar navigation and
     // `crm-shell-footer` is the footer, so both landmarks prove the chrome is there.
     expect(container.querySelector('.crm-shell-nav')).toBeTruthy();

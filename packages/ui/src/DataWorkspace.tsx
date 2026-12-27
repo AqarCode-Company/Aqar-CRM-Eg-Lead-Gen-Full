@@ -190,7 +190,10 @@ export function DataPagination({
   const LastIcon = isRtl ? ChevronsLeft : ChevronsRight;
 
   return (
-    <div className="crm-data-pagination flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] py-2.5 text-xs text-[var(--muted-foreground)] shadow-[var(--shadow-card)]">
+    <nav
+      className="crm-card crm-data-pagination"
+      aria-label={locale === 'ar' ? 'ترقيم الصفحات' : 'Pagination'}
+    >
       <div className="crm-row" data-space="loose">
         <span className="font-mono-tech tabular-nums">
           {locale === 'ar'
@@ -251,6 +254,7 @@ export function DataPagination({
                 key={item}
                 type="button"
                 onClick={() => onPageChange(item)}
+                aria-current={item === safePage ? 'page' : undefined}
                 className={cn(
                   'h-8 min-w-[var(--control-min-width-xs)] px-2 rounded-lg text-xs font-mono-tech tabular-nums transition-colors cursor-pointer',
                   item === safePage
@@ -290,6 +294,6 @@ export function DataPagination({
           <LastIcon className="w-3.5 h-3.5" />
         </Button>
       </div>
-    </div>
+    </nav>
   );
 }

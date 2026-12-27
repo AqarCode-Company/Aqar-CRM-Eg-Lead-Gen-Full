@@ -125,7 +125,8 @@ describe('the solution route', () => {
 
     expect(await screen.findByText('A checklist per stage.')).toBeTruthy();
     expect(screen.getByText('Owner unavailable at launch')).toBeTruthy();
-    expect(screen.getByText('Severity: High · Mitigation: Book the week before')).toBeTruthy();
+    expect(screen.getByText('Severity: High')).toBeTruthy();
+    expect(screen.getByText('· Mitigation: Book the week before')).toBeTruthy();
     expect(screen.getByText('Functional · Must')).toBeTruthy();
     expect(screen.getByText('This solution is draft.')).toBeTruthy();
     // The form is seeded from the stored brief, not from a blank slate.
@@ -207,11 +208,10 @@ describe('the solution route', () => {
       createdAt: STORED,
     });
     renderRoute();
-    await screen.findByLabelText('Requirement');
-
-    fireEvent.change(screen.getByLabelText('Requirement'), { target: { value: 'One owner per stage.' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add requirement' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Requirement' }), { target: { value: 'One owner per stage.' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add requirement' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save requirement' }));
     });
 
     await waitFor(() =>
@@ -235,11 +235,10 @@ describe('the solution route', () => {
       createdAt: STORED,
     });
     renderRoute();
-    await screen.findByLabelText('Risk');
-
-    fireEvent.change(screen.getByLabelText('Risk'), { target: { value: 'The pilot slips a week' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Add risk' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Risk' }), { target: { value: 'The pilot slips a week' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Add risk' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Save risk' }));
     });
 
     await waitFor(() =>
@@ -265,11 +264,8 @@ describe('the solution route', () => {
     renderRoute();
     await screen.findByText('A checklist per stage.');
 
-    // The first Edit on the page belongs to the requirement, the second to the risk.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[0]!);
-    // Two fields carry this label while a row is being edited: the row's own, first in the DOM,
-    // and the add form below it.
-    fireEvent.change(screen.getAllByLabelText('Requirement')[0]!, {
+    fireEvent.click(screen.getByRole('button', { name: 'Edit: A checklist per stage.' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Requirement' }), {
       target: { value: 'A checklist per stage, signed by the owner.' },
     });
     await act(async () => {
@@ -293,13 +289,13 @@ describe('the solution route', () => {
     renderRoute();
     await screen.findByText('A checklist per stage.');
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[0]!);
+    fireEvent.click(screen.getByRole('button', { name: 'Remove: A checklist per stage.' }));
     expect(await screen.findByText('Remove this requirement?')).toBeTruthy();
     // Nothing is deleted by the first click.
     expect(service.removeRequirement).not.toHaveBeenCalled();
 
     await act(async () => {
-      fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]!);
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     });
     await waitFor(() => expect(service.removeRequirement).toHaveBeenCalledWith('req-1'));
     await waitFor(() => expect(service.fetchSolution).toHaveBeenCalledTimes(2));
@@ -318,8 +314,8 @@ describe('the solution route', () => {
     renderRoute();
     await screen.findByText('Owner unavailable at launch');
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Edit' })[1]!);
-    fireEvent.change(screen.getAllByLabelText('Risk')[0]!, { target: { value: 'Owner unavailable for launch week' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Edit: Owner unavailable at launch' }));
+    fireEvent.change(screen.getByRole('textbox', { name: 'Risk' }), { target: { value: 'Owner unavailable for launch week' } });
     await act(async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Save risk' }));
     });
@@ -332,10 +328,10 @@ describe('the solution route', () => {
       }),
     );
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[1]!);
+    fireEvent.click(screen.getByRole('button', { name: /^Remove: Owner unavailable/ }));
     expect(await screen.findByText('Remove this risk?')).toBeTruthy();
     await act(async () => {
-      fireEvent.click(screen.getAllByRole('button', { name: 'Remove' })[2]!);
+      fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     });
     await waitFor(() => expect(service.removeRisk).toHaveBeenCalledWith('risk-1'));
   });

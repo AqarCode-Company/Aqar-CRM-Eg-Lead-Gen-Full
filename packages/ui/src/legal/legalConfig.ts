@@ -16,7 +16,7 @@ export const LEGAL = {
 } as const;
 
 export const LEGAL_LINKS = [
-  { href: '/privacy-policy', label: 'سياسة الخصوصية' },
-  { href: '/terms', label: 'شروط الاستخدام' },
-  { href: '/data-deletion', label: 'حذف البيانات' },
+  { href: '/privacy-policy', label: 'سياسة الخصوصية', labelEn: 'Privacy policy' },
+  { href: '/terms', label: 'شروط الاستخدام', labelEn: 'Terms of use' },
+  { href: '/data-deletion', label: 'حذف البيانات', labelEn: 'Data deletion' },
 ] as const;

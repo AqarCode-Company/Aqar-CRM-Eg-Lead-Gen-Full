@@ -6,6 +6,7 @@ import { LoginScreen } from '@aqar/auth/login-screen';
 import { useI18n } from '@aqar/i18n';
 import { useOptionalTenant } from '@aqar/tenant-context';
 import { LoadingState } from '@aqar/ui/primitives';
+import { SetupNotice } from '@aqar/ui/workspace';
 import { resolveSessionGate } from '@aqar/permissions/session-gate';
 
 /**
@@ -22,14 +23,7 @@ export function HomeGate() {
 
   if (gate.state === 'loading') return <LoadingState rows={4} />;
   if (gate.state === 'unconfigured') {
-    return (
-      <section className="crm-foundation">
-        <section className="crm-foundation-card">
-          <h1 className="crm-foundation-title">{t('authConfig.title')}</h1>
-          <p className="crm-foundation-text">{t('authConfig.body')}</p>
-        </section>
-      </section>
-    );
+    return <SetupNotice title={t('authConfig.title')} body={t('authConfig.body')} />;
   }
   if (gate.state === 'signed-out') return <LoginScreen />;
 

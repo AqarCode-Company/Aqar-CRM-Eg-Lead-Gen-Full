@@ -20,6 +20,8 @@ export function ShellFrame({
   skipLabel,
   mainId = 'crm-main',
   footer = true,
+  surface = 'canvas',
+  locale = 'ar',
 }: {
   sidebar: ReactNode;
   header: ReactNode;
@@ -30,6 +32,11 @@ export function ShellFrame({
    *  public shell, where a visitor with no account needs it; the signed-in app turns it off,
    *  because the legal pages are not part of the CRM workspace. */
   footer?: boolean;
+  /** `canvas` for a workspace, whose regions are cards of their own; `panel` for a page of prose,
+   *  which needs a surface to sit on. */
+  surface?: 'canvas' | 'panel';
+  /** The language of the footer row. The public pages are written in Arabic, so that is the default. */
+  locale?: 'ar' | 'en';
 }) {
   return (
     <div className="crm-shell">
@@ -44,11 +51,11 @@ export function ShellFrame({
       <div className="crm-shell-content">
         <header className="crm-shell-header">{header}</header>
 
-        <main id={mainId} tabIndex={-1} className="crm-shell-scroll crm-scroll-content">
+        <main id={mainId} tabIndex={-1} className="crm-shell-scroll crm-scroll-content" data-surface={surface}>
           {children}
         </main>
 
-        {footer ? <ShellFooter /> : null}
+        {footer ? <ShellFooter locale={locale} /> : null}
       </div>
     </div>
   );
@@ -58,14 +65,14 @@ export function ShellFrame({
  * The footer row: the product name and the three public pages, one thin line, on the bottom edge
  * of the window. The public pages render it; the signed-in app does not (see `footer` above).
  */
-export function ShellFooter() {
+export function ShellFooter({ locale = 'ar' }: { locale?: 'ar' | 'en' }) {
   return (
     <footer className="crm-shell-footer">
       <span>{LEGAL.product}</span>
-      <nav aria-label="روابط قانونية" className="crm-shell-footer-nav">
+      <nav aria-label={locale === 'ar' ? 'روابط قانونية' : 'Legal links'} className="crm-shell-footer-nav">
         {LEGAL_LINKS.map((link) => (
           <a key={link.href} href={link.href}>
-            {link.label}
+            {locale === 'ar' ? link.label : link.labelEn}
           </a>
         ))}
       </nav>

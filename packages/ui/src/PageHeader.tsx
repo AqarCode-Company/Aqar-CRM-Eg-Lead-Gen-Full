@@ -110,7 +110,7 @@ export function PageHeader({
   const hasLead = Boolean(back || breadcrumbs);
   const descriptionText = subtitle ?? description;
   return (
-    <header className={cn('crm-page-header', className)}>
+    <header className={cn('crm-card crm-page-header', className)}>
       <div className="crm-page-header-text">
         {hasLead && (
           <div className="flex min-w-0 flex-wrap items-center gap-[var(--space-2)]">

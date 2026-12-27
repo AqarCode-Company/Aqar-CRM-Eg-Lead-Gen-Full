@@ -216,7 +216,7 @@ export function AppShell({
   mainId = 'crm-main',
   children,
 }: AppShellProps) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const Link: ElementType = linkComponent ?? 'a';
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
@@ -489,6 +489,7 @@ export function AppShell({
     <>
       <ShellFrame
         footer={footer}
+        locale={locale}
         skipLabel={labels.skipToContent}
         mainId={mainId}
         sidebar={

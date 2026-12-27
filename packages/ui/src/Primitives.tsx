@@ -1567,6 +1567,7 @@ export function SegmentedControl<T extends string>({
             <button
               key={opt.value}
               type="button"
+              aria-pressed={active}
               onClick={() => onChange(opt.value)}
               className={cn(
                 'h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap shrink-0 transition-all duration-150 cursor-pointer',
@@ -1795,10 +1796,10 @@ export function EmptyState({
 }) {
   const Heading = headingLevel === 2 ? 'h2' : 'h3';
   return (
-    <div className="flex flex-col items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-6 py-12 text-center shadow-[var(--shadow-card)]">
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] text-[var(--muted-foreground)]">
-        <Icon className="w-5 h-5" />
-      </div>
+    <div className="crm-empty-state">
+      <span className="crm-icon-tile" data-tone="muted" aria-hidden="true">
+        <Icon />
+      </span>
       <Heading className="text-sm font-semibold text-[var(--foreground)]">{title}</Heading>
       {description && (
         <p className="mt-1 max-w-md text-xs text-[var(--muted-foreground)]">{description}</p>
@@ -1810,7 +1811,7 @@ export function EmptyState({
 
 export function LoadingState({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="space-y-2.5 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-4">
+    <div className="crm-loading-state">
       {Array.from({ length: rows }).map((_, i) => (
         <div
           key={i}

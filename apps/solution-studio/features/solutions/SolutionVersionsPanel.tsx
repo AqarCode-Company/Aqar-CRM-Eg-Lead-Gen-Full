@@ -3,7 +3,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { callApi } from '@aqar/api-client';
 import type { Locale } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
+import { Alert, Grid, Inset } from '@aqar/ui/layout';
 import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
+import { SectionCard } from '@aqar/ui/workspace';
 import {
   briefStatusLabel,
   feasibilityOptions,
@@ -99,26 +101,39 @@ export function SolutionVersionsPanel({ briefId, locale }: { briefId: string; lo
   const left = versions.find((v) => v.id === first);
   const right = versions.find((v) => v.id === second);
   const options = versions.map((v) => <option key={v.id} value={v.id}>v{v.versionNo} · {v.label}</option>);
-  return <section className="crm-foundation-card crm-stack">
-    <h2 className="crm-foundation-title">{copy.title}</h2>
-    {error && <p role="alert">{error}</p>}
-    <FormField label={copy.label}><Input value={label} maxLength={200} onChange={(e) => setLabel(e.target.value)} /></FormField>
-    <div className="crm-row">
-      <Button disabled={busy || !label.trim()} onClick={() => void capture('version')}>{copy.version}</Button>
-      <Button disabled={busy || !label.trim()} variant="secondary" onClick={() => void capture('alternative')}>{copy.alternative}</Button>
-    </div>
-    {olderLimit !== null && <p>{copy.older(olderLimit)}</p>}
-    {versions.length > 1 && <>
-      <FormField label={copy.first}><Select value={first} onChange={(e) => { setFirst(e.target.value); setComparing(false); }}>
-        <option value="">—</option>{options}
-      </Select></FormField>
-      <FormField label={copy.second}><Select value={second} onChange={(e) => { setSecond(e.target.value); setComparing(false); }}>
-        <option value="">—</option>{options}
-      </Select></FormField>
-      <Button disabled={!first || !second || first === second} onClick={() => setComparing(true)}>{copy.compare}</Button>
-      {comparing && left && right && <Comparison first={left} second={right} locale={locale} />}
-    </>}
-  </section>;
+  return (
+    <SectionCard title={copy.title} count={versions.length || null}>
+      {error && <Alert tone="error">{error}</Alert>}
+      <div className="crm-row" data-align="end" data-space="loose">
+        <FormField label={copy.label} className="min-w-0 flex-1">
+          <Input value={label} maxLength={200} onChange={(e) => setLabel(e.target.value)} />
+        </FormField>
+        <Button size="sm" disabled={busy || !label.trim()} onClick={() => void capture('version')}>{copy.version}</Button>
+        <Button size="sm" disabled={busy || !label.trim()} variant="secondary" onClick={() => void capture('alternative')}>{copy.alternative}</Button>
+      </div>
+      {olderLimit !== null && <p className="crm-card-heading-note">{copy.older(olderLimit)}</p>}
+      {versions.length > 1 && (
+        <>
+          <div className="crm-row" data-align="end" data-space="loose" data-divider="top">
+            <FormField label={copy.first} className="min-w-0 flex-1">
+              <Select value={first} onChange={(e) => { setFirst(e.target.value); setComparing(false); }}>
+                <option value="">—</option>
+                {options}
+              </Select>
+            </FormField>
+            <FormField label={copy.second} className="min-w-0 flex-1">
+              <Select value={second} onChange={(e) => { setSecond(e.target.value); setComparing(false); }}>
+                <option value="">—</option>
+                {options}
+              </Select>
+            </FormField>
+            <Button size="sm" variant="secondary" disabled={!first || !second || first === second} onClick={() => setComparing(true)}>{copy.compare}</Button>
+          </div>
+          {comparing && left && right && <Comparison first={left} second={right} locale={locale} />}
+        </>
+      )}
+    </SectionCard>
+  );
 }
 
 function Comparison({ first, second, locale }: { first: SolutionVersion; second: SolutionVersion; locale: Locale }) {
@@ -135,11 +150,17 @@ function Comparison({ first, second, locale }: { first: SolutionVersion; second:
       first: row.first && rowText(row.list, row.first, locale), second: row.second && rowText(row.list, row.second, locale),
     })),
   ];
-  return <div className="crm-stack">{rows.map((row) => <article key={row.key} className="crm-stack">
-    <h3>{row.name}</h3>
-    <div className="crm-grid" data-columns="2">
-      <p dir="auto">v{first.versionNo} · {row.first || copy.missing}</p>
-      <p dir="auto">v{second.versionNo} · {row.second || copy.missing}</p>
+  return (
+    <div className="crm-stack">
+      {rows.map((row) => (
+        <Inset key={row.key}>
+          <h3 className="text-xs font-semibold">{row.name}</h3>
+          <Grid columns={2}>
+            <p className="text-sm" dir="auto">v{first.versionNo} · {row.first || copy.missing}</p>
+            <p className="text-sm" dir="auto">v{second.versionNo} · {row.second || copy.missing}</p>
+          </Grid>
+        </Inset>
+      ))}
     </div>
-  </article>)}</div>;
+  );
 }

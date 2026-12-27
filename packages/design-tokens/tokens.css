@@ -223,6 +223,15 @@
   /* The sign-in card: one column, wide enough for the form and no wider. */
   --auth-card-width: 26rem;
   --section-gap: var(--space-6);
+  /* Between the regions of a workspace screen (header, summary, filters, data, pagination) and
+     between the cards of a grid. One step, the shell gutter's, so the cards of a page and the
+     shell around them read as one grid. */
+  --page-gap: var(--space-4);
+  --summary-min: 11rem;
+  --launch-min: 17rem;
+  --filter-min: 9.5rem;
+  --icon-tile: 2.5rem;
+  --icon-tile-small: 2rem;
 
   /* The shell frame. Each region is a panel: the gutter is the space between the window
      edge and a panel, and between two panels; the radius and the edge are the card's, so

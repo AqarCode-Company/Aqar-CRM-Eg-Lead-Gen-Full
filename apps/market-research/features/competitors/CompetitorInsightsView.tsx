@@ -9,6 +9,7 @@ import {
   SummaryLine,
 } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
+import { useScope } from '@aqar/ui/shell/scope';
 import { TrendingUp } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -37,12 +38,16 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
   const [reload, setReload] = useState(0);
   const guard = useMemo(() => createRequestSequenceGuard(), []);
 
+  const scope = useScope();
   useEffect(() => {
     if (!user) return;
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void Promise.all([getCompetitorOverview(user.uid), getMarketInsights(user.uid)])
+    void Promise.all([
+      getCompetitorOverview(user.uid, { market: scope.market, place: scope.place }),
+      getMarketInsights(user.uid, { market: scope.market, place: scope.place }),
+    ])
       .then(([nextOverview, nextInsights]) => {
         if (!guard.isCurrent(requestId)) return;
         setOverview(nextOverview);
@@ -54,7 +59,7 @@ export function CompetitorInsightsView({ refreshTick }: { refreshTick: number })
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, refreshTick, reload, locale, guard]);
+  }, [user, refreshTick, reload, locale, guard, scope.market, scope.place]);
 
   if (loading) return <LoadingState rows={6} />;
   if (error) return <ErrorState message={error} onRetry={() => setReload((n) => n + 1)} />;

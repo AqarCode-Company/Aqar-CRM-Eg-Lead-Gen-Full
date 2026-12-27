@@ -17,7 +17,7 @@ describe('competitor statements are workspace scoped', () => {
       'detailCompetitor',
       'compareCompetitors',
       'insightsNeeds',
-      'insightsCoverage',
+      'insightsFindingCount',
     ]) {
       expect(COMPETITOR_SQL).toHaveProperty(name);
     }

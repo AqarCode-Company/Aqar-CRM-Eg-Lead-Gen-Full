@@ -157,6 +157,47 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     expect(await competitors(`${other}-alex`)).toEqual([]);
   });
 
+  it('narrows the competitor overview and insights to the place and the market', async () => {
+    // The competitors of the case above are in place; these findings and needs belong to them and to a market.
+    const { runCompetitorOverview, runMarketInsights } = await import('./db');
+    await pool.query(
+      `insert into crm.competitor_findings (id, workspace_id, competitor_id, title) values
+         ($1 || 'f1', $2, $1 || 'alex', 'alex finding'), ($1 || 'f2', $2, $1 || 'luxor', 'luxor finding')`,
+      [`${ws}-`, ws],
+    );
+    await pool.query(
+      `insert into crm.market_needs (id, workspace_id, need, sector_id) values
+         ($1 || 'n1', $2, 'hotel need', $1 || 'hotels'), ($1 || 'n2', $2, 'travel need', $1 || 'travel')`,
+      [`${ws}-`, ws],
+    );
+    const overview = async (scope: Record<string, string>) =>
+      (await runCompetitorOverview(user, scope)).body as {
+        totals: { competitors: number };
+        findings: { byStatus: Record<string, number> };
+        openNeeds: { bySeverity: Record<string, number> };
+      };
+    expect((await overview({})).totals.competitors).toBe(6);
+    const alex = await overview({ place: id('alex') });
+    expect(alex.totals.competitors).toBe(3);
+    expect(alex.findings.byStatus).toEqual({ new: 1 });
+    // Competitors carry no market, so the market narrows the needs and leaves the competitors.
+    const hotels = await overview({ market: id('stays') });
+    expect(hotels.totals.competitors).toBe(6);
+    expect(hotels.openNeeds.bySeverity).toEqual({ medium: 1 });
+
+    const insights = async (scope: Record<string, string>) =>
+      (await runMarketInsights(user, scope)).body as {
+        needs: { data: { need: string } }[];
+        findings: { data: { title: string } }[];
+        coverage: { openNeeds: number; openFindings: number };
+      };
+    const luxor = await insights({ place: id('luxor'), market: id('hotels') });
+    expect(luxor.findings.map((row) => row.data.title)).toEqual(['luxor finding']);
+    expect(luxor.needs.map((row) => row.data.need)).toEqual(['hotel need']);
+    expect(luxor.coverage).toMatchObject({ openNeeds: 1, openFindings: 1 });
+    expect((await insights({})).coverage).toMatchObject({ openNeeds: 2, openFindings: 2 });
+  });
+
   it('reads a business and a niche as every type under them', async () => {
     expect(await read({ market: id('proptech') })).toEqual(['c1', 'c3']);
     expect(await read({ market: id('stays') })).toEqual(['c1', 'c3']);

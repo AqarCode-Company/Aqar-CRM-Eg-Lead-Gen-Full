@@ -44,7 +44,7 @@ export function CompetitorsView({
   const { t, locale } = useI18n();
   const { showToast } = useToast();
   const scope = useScope();
-  const { place } = scope;
+  const { place, market } = scope;
   const [rows, setRows] = useState<Competitor[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(1);
@@ -73,7 +73,7 @@ export function CompetitorsView({
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void listCompetitorsPage(ownerUid, { search, status, competitorType, place, page, pageSize })
+    void listCompetitorsPage(ownerUid, { search, status, competitorType, place, market, page, pageSize })
       .then((result) => {
         if (!guard.isCurrent(requestId)) return;
         // A filter can leave the current page past the end: fall back to a page that exists
@@ -92,7 +92,7 @@ export function CompetitorsView({
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [ownerUid, search, status, competitorType, place, page, pageSize, refreshTick, reload, locale, guard]);
+  }, [ownerUid, search, status, competitorType, place, market, page, pageSize, refreshTick, reload, locale, guard]);
 
   const statusLabel = (value: CompetitorStatus): string =>
     value === 'active'
@@ -228,14 +228,14 @@ export function CompetitorsView({
           title={
             search || status !== 'all' || competitorType !== 'all'
               ? t('competitors.noMatchTitle')
-              : place
+              : place || market
                 ? t('competitors.noneHereTitle')
               : t('competitors.emptyTitle')
           }
           description={
             search || status !== 'all' || competitorType !== 'all'
               ? t('competitors.noMatchBody')
-              : place
+              : place || market
                 ? t('competitors.noneHereBody')
               : t('competitors.emptyDescription')
           }
@@ -252,8 +252,8 @@ export function CompetitorsView({
               >
                 {t('common.resetFilters')}
               </Button>
-            ) : place ? (
-              <Button variant="secondary" size="sm" onClick={() => setScope({ ...scope, place: '' })}>
+            ) : place || market ? (
+              <Button variant="secondary" size="sm" onClick={() => setScope({ market: '', place: '' })}>
                 {t('competitors.showEveryPlace')}
               </Button>
             ) : (

@@ -21,6 +21,7 @@ import { normalizeArabicText } from '@aqar/shared-utils';
 /** The shared client is stateless; the handle is the token the Firestore-shaped API expects. */
 const db: DbHandle = { kind: 'postgres-api' };
 import type {
+  CompetitorMarket,
   Competitor,
   CompetitorComparisonColumn,
   CompetitorDetail,
@@ -112,6 +113,7 @@ export async function getCompetitorDetail(
     competitor: { id: string; data: DocumentData };
     services: Array<{ id: string; data: DocumentData }>;
     marketPresence: Array<{ id: string; data: DocumentData }>;
+    markets?: CompetitorMarket[];
     digitalPresence: { id: string; data: DocumentData } | null;
     techClaims: Array<{ id: string; data: DocumentData }>;
     pricingObservations: Array<{ id: string; data: DocumentData }>;
@@ -156,6 +158,7 @@ export async function getCompetitorDetail(
       verifiedAt: toDate(entry.data.verifiedAt),
       sortOrder: Number(entry.data.sortOrder ?? 0),
     })),
+    markets: result.markets ?? [],
     marketPresence: result.marketPresence.map((entry) => ({
       id: entry.id,
       competitorId: String(entry.data.competitorId ?? ''),
@@ -727,6 +730,8 @@ export interface CompetitorsPageParams {
   city?: string;
   /** A country, a region, or one direction of a country, as the header picks it. */
   place?: string;
+  /** A market of the tree; competitors with no market recorded stay in every one (BR-71). */
+  market?: string;
   page?: number;
   pageSize?: number;
 }
@@ -763,6 +768,7 @@ export async function listCompetitorsPage(
       competitorType: params.competitorType ?? 'all',
       city: params.city ?? '',
       place: params.place ?? '',
+      market: params.market ?? '',
     },
     page: params.page ?? 1,
     pageSize: params.pageSize ?? 25,
@@ -774,4 +780,10 @@ export async function listCompetitorsPage(
     pageSize: Number(result.pageSize ?? 25),
     hasMore: Boolean(result.hasMore),
   };
+}
+
+/** Replace the markets a competitor works in; an empty list clears them (BR-71). */
+export async function setCompetitorMarkets(competitorId: string, sectorIds: string[]): Promise<CompetitorMarket[]> {
+  const result = await callApi<{ markets: CompetitorMarket[] }>('competitor-markets-set', { competitorId, sectorIds });
+  return result.markets ?? [];
 }

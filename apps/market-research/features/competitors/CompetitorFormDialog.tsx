@@ -1,7 +1,10 @@
 'use client';
 import { FormDialog } from '@aqar/ui/workspace';
 import { useEffect, useState } from 'react';
+import { fetchScopeOptions } from '@aqar/api-client';
+import { treePaths } from '@aqar/ui/shell';
 import { useI18n } from '@aqar/i18n';
+import { Checkbox } from '@aqar/ui/choice';
 import { FormField, Input, Select, Textarea } from '@aqar/ui/primitives';
 import type { Competitor, CompetitorClassification, CompetitorType } from './types';
 
@@ -42,6 +45,7 @@ export function competitorChanges(
 export function CompetitorFormDialog({
   open,
   competitor,
+  markets: savedMarkets = [],
   onClose,
   onSubmit,
 }: {
@@ -49,9 +53,11 @@ export function CompetitorFormDialog({
   /** The competitor to edit; leave out to add one. */
   competitor?: Competitor;
   onClose: () => void;
-  onSubmit: (values: CompetitorFormValues) => Promise<void>;
+  /** The markets it works in when editing (BR-71); the form offers the whole market tree. */
+  markets?: string[];
+  onSubmit: (values: CompetitorFormValues, marketIds: string[]) => Promise<void>;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
   const [competitorType, setCompetitorType] = useState<CompetitorType>('agency');
@@ -61,6 +67,11 @@ export function CompetitorFormDialog({
   const [website, setWebsite] = useState('');
   const [positioning, setPositioning] = useState('');
   const [notes, setNotes] = useState('');
+  const [marketIds, setMarketIds] = useState<string[]>([]);
+  const [marketOptions, setMarketOptions] = useState<Array<{ id: string; label: string }> | null>(null);
+  const [marketsFailed, setMarketsFailed] = useState(false);
+  // The saved markets as one value, so a new list with the same markets does not reset the form.
+  const savedKey = savedMarkets.join('|');
 
   // Each opening starts from the record as it is now, so a cancelled edit leaves nothing behind.
   useEffect(() => {
@@ -74,7 +85,28 @@ export function CompetitorFormDialog({
     setWebsite(competitor?.website ?? '');
     setPositioning(competitor?.positioning ?? '');
     setNotes(competitor?.notes ?? '');
-  }, [open, competitor]);
+    setMarketIds(savedKey ? savedKey.split('|') : []);
+  }, [open, competitor, savedKey]);
+
+  useEffect(() => {
+    if (!open || !competitor || marketOptions) return;
+    let live = true;
+    fetchScopeOptions()
+      .then((options) => {
+        if (live) setMarketOptions(treePaths(options.markets, (node) => (locale === 'ar' ? node.nameAr : node.nameEn)));
+      })
+      .catch(() => {
+        if (live) setMarketsFailed(true);
+      });
+    return () => {
+      live = false;
+    };
+  }, [open, competitor, marketOptions, locale]);
+
+  const sameMarkets =
+    marketIds.length === savedMarkets.length && marketIds.every((marketId) => savedMarkets.includes(marketId));
+  const toggleMarket = (marketId: string, on: boolean) =>
+    setMarketIds((current) => (on ? [...current, marketId] : current.filter((entry) => entry !== marketId)));
 
   const values: CompetitorFormValues = {
     nameAr: blank(nameAr),
@@ -87,7 +119,9 @@ export function CompetitorFormDialog({
     positioning: blank(positioning),
     notes: blank(notes),
   };
-  const unchanged = competitor ? Object.keys(competitorChanges(competitor, values).changes).length === 0 : false;
+  const unchanged = competitor
+    ? Object.keys(competitorChanges(competitor, values).changes).length === 0 && sameMarkets
+    : false;
 
   return (
     <FormDialog
@@ -97,7 +131,7 @@ export function CompetitorFormDialog({
       subtitle={competitor?.displayName}
       submitLabel={t('common.save')}
       submitDisabled={(!values.nameAr && !values.nameEn) || unchanged}
-      onSubmit={() => onSubmit(values)}
+      onSubmit={() => onSubmit(values, marketIds)}
     >
       <FormField label={t('competitors.fieldNameAr')} required>
         <Input value={nameAr} onChange={(event) => setNameAr(event.target.value)} />
@@ -141,6 +175,26 @@ export function CompetitorFormDialog({
       <FormField label={t('competitors.fieldWebsite')}>
         <Input dir="ltr" value={website} onChange={(event) => setWebsite(event.target.value)} />
       </FormField>
+      {competitor && (
+        <FormField label={t('competitors.fieldMarkets')} hint={t('competitors.fieldMarketsHint')}>
+          {marketsFailed ? (
+            <p role="alert" className="text-xs text-[var(--error-text)]">
+              {t('competitors.marketsFailed')}
+            </p>
+          ) : (
+            <div className="crm-stack max-h-48 overflow-y-auto">
+              {(marketOptions ?? []).map((option) => (
+                <Checkbox
+                  key={option.id}
+                  label={option.label}
+                  checked={marketIds.includes(option.id)}
+                  onChange={(event) => toggleMarket(option.id, event.target.checked)}
+                />
+              ))}
+            </div>
+          )}
+        </FormField>
+      )}
       {competitor && (
         <FormField label={t('competitors.fieldPositioning')}>
           <Textarea rows={2} value={positioning} onChange={(event) => setPositioning(event.target.value)} />

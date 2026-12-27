@@ -61,6 +61,7 @@ export const DB_ACTIONS = [
   "competitor-detail",
   "competitor-capability-coverage",
   "competitor-compare",
+  "competitor-markets-set",
   "market-insights",
   "assistant-models",
   "assistant-settings",

@@ -69,15 +69,18 @@ export function projectScopeClauses(
  * presence holds it, so a competitor that covers the whole country is listed under each governorate.
  * One with no recorded presence is listed under its own country and nowhere narrower.
  *
- * A competitor carries no market, only the free text of its segment, so the market is not read here.
+ * The market is read through the markets a competitor works in (0063, BR-71): one filed at the
+ * market or under it, or at a business or niche that holds it, is in it. A competitor with no market
+ * recorded is listed under every market, because nothing says it is not there.
  */
 export function competitorScopeClauses(
-  scope: { place?: unknown },
+  scope: { place?: unknown; market?: unknown },
   alias: string,
   add: (value: unknown) => string,
 ): string[] {
+  const clauses = competitorMarketClause(scope.market, alias, add);
   const { id, direction } = parsePlace(scope.place);
-  if (!id) return [];
+  if (!id) return clauses;
   const place = add(id);
   const country = 'coalesce(m.country_id, spot.country_id)';
   // The narrowest region of a presence. Without one, the presence is the whole country.
@@ -88,7 +91,7 @@ export function competitorScopeClauses(
     : `(${place} in (${country}, spot.id, up.id, top.id)
          or (${region} is null and ${country} = picked.country_id)
          or ${region} in (picked_up.id, picked_top.id))`;
-  return [
+  clauses.push(
     `(exists (
         select 1 from crm.competitor_market_presence m
           left join crm.regions spot on spot.workspace_id = $1 and spot.id = ${region}
@@ -105,6 +108,26 @@ export function competitorScopeClauses(
             select 1 from crm.countries c
              where c.workspace_id = $1 and c.id = ${place} and upper(c.code) = upper(${alias}.country_code)
                and ${direction ? 'false' : 'true'})))`,
+  );
+  return clauses;
+}
+
+/** The competitors on `alias` that work in the market, or that have no market recorded (BR-71). */
+function competitorMarketClause(value: unknown, alias: string, add: (value: unknown) => string): string[] {
+  const market = identifier(value);
+  if (!market) return [];
+  const p = add(market);
+  return [
+    `(not exists (
+        select 1 from crm.competitor_markets cm where cm.workspace_id = $1 and cm.competitor_id = ${alias}.id)
+      or exists (
+        select 1 from crm.competitor_markets cm
+          join crm.sectors s on s.workspace_id = cm.workspace_id and s.id = cm.sector_id
+          left join crm.sectors niche on niche.workspace_id = s.workspace_id and niche.id = s.parent_id
+          left join crm.sectors picked on picked.workspace_id = $1 and picked.id = ${p}
+          left join crm.sectors picked_up on picked_up.workspace_id = $1 and picked_up.id = picked.parent_id
+         where cm.workspace_id = $1 and cm.competitor_id = ${alias}.id
+           and (${p} in (s.id, s.parent_id, niche.parent_id) or s.id in (picked.parent_id, picked_up.parent_id))))`,
   ];
 }
 

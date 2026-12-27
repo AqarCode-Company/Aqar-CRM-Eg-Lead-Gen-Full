@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T23:16:01.134Z",
+  "generatedAt": "2026-12-27T23:35:41.082Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -774,6 +774,16 @@
       },
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "competitor-markets-set",
+      "handler": "competitorMarketsSet",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "market-insights",

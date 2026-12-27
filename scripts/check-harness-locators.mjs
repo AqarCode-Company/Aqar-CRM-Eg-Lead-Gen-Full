@@ -38,6 +38,18 @@ const OFFENDERS = [
   { pattern: /getByRole\(\s*['"`]main['"`]/, what: "getByRole('main')" },
 ];
 
+/**
+ * The route-level loading fallback, and the landmark it must not paint.
+ *
+ * `apps/<app>/app/loading.tsx` sits *above* `(app)/layout.tsx`. While a workspace route streams, its
+ * markup is in the document at the same time as the shell's `<main id="crm-main">`: two landmarks in
+ * one document, which a screen reader announces twice and a strict locator refuses to resolve. The
+ * shell owns the landmark. The nested boundary (`(app)/loading.tsx`) was already written without
+ * one; these seven files were the half that still painted it.
+ */
+const ROUTE_LEVEL_FALLBACK = /^apps\/[^/]+\/app\/loading\.tsx$/;
+const LANDMARK_IN_FALLBACK = [/<main[\s>]/, /createElement\(\s*['"`]main['"`]/];
+
 function walk(dir, out = []) {
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.name === 'node_modules' || entry.name === 'test-results' || entry.name === 'playwright-report') continue;
@@ -82,6 +94,45 @@ for (const file of files) {
   }
 }
 
+// The other half of the same rule: the fallback must not paint a landmark at all.
+const fallbacks = readdirSync(join(ROOT, 'apps'), { withFileTypes: true })
+  .filter((entry) => entry.isDirectory())
+  .map((entry) => join(ROOT, 'apps', entry.name, 'app', 'loading.tsx'))
+  .filter((file) => {
+    try {
+      statSync(file);
+      return true;
+    } catch {
+      return false;
+    }
+  });
+
+if (fallbacks.length < 7) {
+  console.error(`check-harness-locators: found ${fallbacks.length} route-level loading fallbacks, expected one per app.`);
+  process.exit(1);
+}
+
+const fallbackHits = [];
+for (const file of fallbacks) {
+  const rel = relative(ROOT, file).split('\\').join('/');
+  if (!ROUTE_LEVEL_FALLBACK.test(rel)) continue;
+  for (const { line, number } of codeLines(readFileSync(file, 'utf8'))) {
+    if (LANDMARK_IN_FALLBACK.some((pattern) => pattern.test(line))) {
+      fallbackHits.push({ file: rel, line: number, text: line.trim() });
+    }
+  }
+}
+
+if (fallbackHits.length > 0) {
+  console.error('check-harness-locators: a route-level loading fallback paints a main landmark.');
+  for (const hit of fallbackHits) console.error(`  ${hit.file}:${hit.line}\n      ${hit.text}`);
+  console.error('');
+  console.error('That file is above (app)/layout.tsx, so during a streamed navigation its <main> is in');
+  console.error('the document next to the shell\'s <main id="crm-main">. Use a <div>: the shell owns the');
+  console.error('landmark, the fallback only has to hold the space.');
+  process.exit(1);
+}
+
 if (hits.length > 0) {
   console.error('check-harness-locators: the harness addresses a landmark by its tag.');
   for (const hit of hits) console.error(`  ${hit.file}:${hit.line}  ${hit.what}\n      ${hit.text}`);
@@ -94,4 +145,6 @@ if (hits.length > 0) {
   process.exit(1);
 }
 
-console.log(`check-harness-locators: ${files.length} harness files address landmarks by id.`);
+console.log(
+  `check-harness-locators: ${files.length} harness files address landmarks by id, ${fallbacks.length} route-level loading fallbacks paint none.`,
+);

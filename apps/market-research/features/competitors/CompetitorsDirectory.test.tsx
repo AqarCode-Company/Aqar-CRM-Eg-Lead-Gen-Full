@@ -65,8 +65,9 @@ describe('migrated competitor directory', () => {
     listCompetitorsPage.mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 25, hasMore: false });
     setScope({ market: 'hotels', place: 'luxor' });
     renderView();
-    fireEvent.click(await screen.findByRole('button', { name: 'عرض كل الأماكن' }));
+    const everyPlace = await screen.findByRole('button', { name: 'عرض كل الأماكن' });
     expect(listCompetitorsPage).toHaveBeenLastCalledWith('ws-1', expect.objectContaining({ place: 'luxor' }));
+    fireEvent.click(everyPlace);
     await waitFor(() =>
       expect(listCompetitorsPage).toHaveBeenLastCalledWith('ws-1', expect.objectContaining({ place: '' })),
     );

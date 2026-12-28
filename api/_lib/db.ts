@@ -99,6 +99,7 @@ import {
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
 import { competitorMarkets, competitorMarketsSet } from './competitorMarkets.js';
 import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea } from './marketSystems.js';
+import { websiteCheckAction } from './websiteCheck.js';
 import { marketPricingMap, pricePackageSave, pricePromotionSave } from './marketPricing.js';
 import {
   researchBrief,
@@ -3370,6 +3371,9 @@ export async function handleDbAction(
       case 'company-pains-get':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await companyPainsGet(auth, payload);
+      case 'website-check':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await websiteCheckAction(auth, payload, { query: (text, values) => getPool().query(text, values) });
       case 'company-pain-set':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await companyPainSet(auth, payload);

@@ -31,6 +31,7 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 import { PageHeaderBadge } from '@aqar/ui/page-header-badge';
 import { WebsiteBuilderField } from './WebsiteBuilderField';
 import { CompanyPainsCard } from './CompanyPainsCard';
+import { WebsiteCheckCard } from './WebsiteCheckCard';
 import { useAuth } from '@aqar/auth';
 import { TabNav } from '@aqar/ui/tab-nav';
 import { websiteStatusLabel } from '../crm/companyLabels';
@@ -660,6 +661,7 @@ export function CompanyDetailView({
               </Card>
               <WebsiteBuilderField companyId={company.id} onChanged={onDataChanged} />
               <CompanyPainsCard companyId={company.id} sectorId={company.sectorId} />
+              <WebsiteCheckCard companyId={company.id} website={company.website} />
             </>
           }
         />

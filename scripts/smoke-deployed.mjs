@@ -98,6 +98,24 @@ export function appHomes(source = readFileSync(join(ROOT, 'packages/ui/src/shell
  * product's address does not pass on to its application, scripts that do not load from there, or two
  * applications that name different Firebase projects.
  */
+/** The first hops of a redirect chain, so a loop says which host sends where. Empty when there is none. */
+async function redirectTrail(start, fetchImpl, hops = 4) {
+  const trail = [];
+  let target = start;
+  try {
+    for (let hop = 0; hop < hops; hop += 1) {
+      const response = await fetchImpl(target, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS) });
+      const next = response.headers?.get?.('location');
+      if (response.status < 300 || response.status >= 400 || !next) break;
+      target = new URL(next, target).href;
+      trail.push(`${response.status} -> ${target}`);
+    }
+  } catch {
+    // The trail only explains a failure already reported.
+  }
+  return trail.length ? `; redirects: ${trail.join(', ')}` : '';
+}
+
 export async function checkProduct({ origin, homes, authProjects, fetchImpl = fetch }) {
   const problems = [];
   const names = [...new Set(Object.values(authProjects).filter(Boolean))];
@@ -112,7 +130,9 @@ export async function checkProduct({ origin, homes, authProjects, fetchImpl = fe
         const asset = await get(`${origin}${script}`);
         if (asset.status !== 200) throw new Error(`its script answered HTTP ${asset.status}`);
       } catch (error) {
-        problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+        // undici says only "fetch failed"; the cause (a redirect loop, a refused connection) is the reason.
+        const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : '';
+        problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}${cause}${await redirectTrail(`${origin}${path}`, fetchImpl)}`);
       }
     }),
   );

@@ -71,7 +71,10 @@ export function assetPrefixFor(app: AppSlug): string | undefined {
 export function oneAddressScript(app: AppSlug): string {
   if (app === 'crm-sales') return '';
   const host = new URL(APP_HOSTS[app]).hostname;
-  return `if(location.hostname===${JSON.stringify(host)})location.replace(${JSON.stringify(PRODUCT_ORIGIN)}+location.pathname+location.search+location.hash);`;
+  // The bare host (Vercel's "Visit" button) opens this application's first screen, not CRM & Sales's,
+  // which is what "/" means on the product's address.
+  const home = JSON.stringify(APP_HOME[app]);
+  return `if(location.hostname===${JSON.stringify(host)})location.replace(${JSON.stringify(PRODUCT_ORIGIN)}+(location.pathname==="/"?${home}:location.pathname)+location.search+location.hash);`;
 }
 
 /** The ports each application runs on when a developer has more than one up. */

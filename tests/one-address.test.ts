@@ -42,7 +42,11 @@ describe('the one address', () => {
 
   it('sends screens and scripts to the deployed hosts, and /api to the API', () => {
     const rewrites = zoneRewrites({ production: true });
-    expect(rewrites).toContainEqual({ source: '/competitors/:path*', destination: `${APP_HOSTS['market-research']}/competitors/:path*` });
+    expect(rewrites).toContainEqual({ source: '/competitors', destination: `${APP_HOSTS['market-research']}/competitors` });
+    expect(rewrites).toContainEqual({ source: '/competitors/:path+', destination: `${APP_HOSTS['market-research']}/competitors/:path+` });
+    // A bare screen path is never passed on with a trailing slash: the app's 308 back to it would loop.
+    const screens = rewrites.filter((rule) => rule.source !== '/api/:path*' && !rule.source.includes('/_next/'));
+    expect(screens.some((rule) => rule.source.endsWith(':path*'))).toBe(false);
     expect(rewrites).toContainEqual({
       source: '/zones/venture-studio/_next/:path*',
       destination: `${APP_HOSTS['venture-studio']}/zones/venture-studio/_next/:path*`,
@@ -66,5 +70,14 @@ describe('the one address', () => {
     expect(run(new URL(PRODUCT_ORIGIN).hostname)).not.toHaveBeenCalled();
     expect(run('127.0.0.1')).not.toHaveBeenCalled();
     expect(oneAddressScript('crm-sales')).toBe('');
+  });
+
+  it("opens the application's own first screen from its bare host, not CRM & Sales's", () => {
+    const run = (hostname: string) => {
+      const replace = vi.fn();
+      new Function('location', oneAddressScript('solution-studio'))({ hostname, pathname: '/', search: '', hash: '', replace });
+      return replace;
+    };
+    expect(run(new URL(APP_HOSTS['solution-studio']).hostname)).toHaveBeenCalledWith(`${PRODUCT_ORIGIN}${APP_HOME['solution-studio']}`);
   });
 });

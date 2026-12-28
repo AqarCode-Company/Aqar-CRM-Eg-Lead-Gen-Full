@@ -67,4 +67,13 @@ describe('the one address', () => {
     expect(run('127.0.0.1')).not.toHaveBeenCalled();
     expect(oneAddressScript('crm-sales')).toBe('');
   });
+
+  it("opens the application's own first screen from its bare host, not CRM & Sales's", () => {
+    const run = (hostname: string) => {
+      const replace = vi.fn();
+      new Function('location', oneAddressScript('solution-studio'))({ hostname, pathname: '/', search: '', hash: '', replace });
+      return replace;
+    };
+    expect(run(new URL(APP_HOSTS['solution-studio']).hostname)).toHaveBeenCalledWith(`${PRODUCT_ORIGIN}${APP_HOME['solution-studio']}`);
+  });
 });

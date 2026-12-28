@@ -3,6 +3,7 @@ import { SummaryCard, SummaryGrid } from '@aqar/ui/workspace';
 import { useEffect, useMemo, useState } from 'react';
 import { Lightbulb } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
+import { useScope } from '@aqar/ui/shell/scope';
 import { useI18n } from '@aqar/i18n';
 import { competitorLabel, formatAppError } from '@aqar/shared-utils';
 import { formatNumber } from '@aqar/ui/formatting';
@@ -31,6 +32,7 @@ import { PageHeader } from '@aqar/ui/page-header';
  */
 export function MarketIntelligenceView({ refreshTick }: { refreshTick: number }) {
   const { user } = useAuth();
+  const scope = useScope();
   const { t, locale } = useI18n();
   const [data, setData] = useState<MarketInsights | null>(null);
   const [loading, setLoading] = useState(true);
@@ -47,7 +49,8 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
     const requestId = guard.begin();
     setLoading(true);
     setError(null);
-    void getMarketInsights(user.uid)
+    // The needs, pains and findings of the market and the place in the header (BR-74).
+    void getMarketInsights(user.uid, { market: scope.market, place: scope.place })
       .then((next) => {
         if (guard.isCurrent(requestId)) setData(next);
       })
@@ -57,16 +60,19 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
       .finally(() => {
         if (guard.isCurrent(requestId)) setLoading(false);
       });
-  }, [user, refreshTick, reload, locale, guard]);
+  }, [user, refreshTick, reload, locale, guard, scope.market, scope.place]);
 
   const runDetection = async () => {
     if (!user) return;
     setDetecting(true);
     setNotice(null);
     try {
-      const [coverage, competitors] = await Promise.all([
+      const scoped = Boolean(scope.market || scope.place);
+      const [coverage, competitors, everyFinding] = await Promise.all([
         getCapabilityCoverage(user.uid),
         listCompetitors(user.uid, {}),
+        // A finding already recorded under another market must not be recorded again from this one.
+        scoped ? getMarketInsights(user.uid).then((all) => all.findings) : Promise.resolve(data?.findings ?? []),
       ]);
       const candidates = detectFindings({
         needs: data?.needs ?? [],
@@ -74,7 +80,7 @@ export function MarketIntelligenceView({ refreshTick }: { refreshTick: number })
         coverage,
         competitorNames: competitors.map((competitor) => competitor.displayName),
       });
-      const fresh = newCandidatesOnly(candidates, data?.findings ?? []);
+      const fresh = newCandidatesOnly(candidates, everyFinding);
       const ids = await createFindings(user.uid, fresh, user.email ?? user.uid);
       setNotice(
         ids.length === 0

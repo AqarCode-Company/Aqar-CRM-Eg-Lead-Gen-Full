@@ -5,7 +5,7 @@ import { Archive, Building2, Plus, SquareArrowOutUpRight } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError, createRequestSequenceGuard } from '@aqar/shared-utils';
-import { archiveCompetitor, createCompetitor, listCompetitorsPage } from './competitorService';
+import { archiveCompetitor, createCompetitor, listCompetitorsPage, setCompetitorMarkets } from './competitorService';
 import { CompetitorFormDialog } from './CompetitorFormDialog';
 import type { Competitor, CompetitorStatus, CompetitorType } from './types';
 import { useToast } from '@aqar/ui/toast';
@@ -389,7 +389,18 @@ export function CompetitorsView({
           if (!user) return;
           // A refused save leaves the dialog open, with its reason and everything that was typed in it.
           const id = await createCompetitor(user.uid, input, user.email ?? user.uid);
-          showToast(t('competitors.createdToast'), 'success');
+          // A competitor added while a market is picked works in that market (BR-74). It is already
+          // saved, so a refused market is said and the record still opens; the edit form can fix it.
+          if (scope.market) {
+            try {
+              await setCompetitorMarkets(id, [scope.market]);
+              showToast(t('competitors.createdInMarketToast'), 'success');
+            } catch {
+              showToast(t('competitors.marketNotSaved'), 'error');
+            }
+          } else {
+            showToast(t('competitors.createdToast'), 'success');
+          }
           onOpenCompetitor(id);
         }}
       />

@@ -774,6 +774,8 @@
     "emptyTitle": "No competitors yet",
     "emptyDescription": "Add the first competitor, or import the competitor sheet from the import centre.",
     "createdToast": "Competitor added",
+    "createdInMarketToast": "Competitor added under the market picked above",
+    "marketNotSaved": "Competitor added, but its market was not saved. Pick it from the competitor’s edit form.",
     "archivedToast": "Competitor archived",
     "archiveTitle": "Archive competitor",
     "archiveBody": "Archiving hides the competitor from active lists and keeps its history. It can be restored later.",

@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { websiteStatusLabel } from '../crm/companyLabels';
 import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
+import { useScope } from '@aqar/ui/shell/scope';
+import { placeDefaults, sectorsInMarket } from '../crm/scopeDefaults';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { dateInputInTimezone, dateTimeInTimezoneToUtc } from '../activities/timezone';
@@ -38,6 +40,9 @@ export function CompanyFormDialog({
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const scope = useScope();
+  // A new client starts in the market and the place picked in the header (BR-74).
+  const marketSectors = useMemo(() => sectorsInMarket(refs.sectors, scope.market), [refs.sectors, scope.market]);
 
   const [nameAr, setNameAr] = useState('');
   const [nameEn, setNameEn] = useState('');
@@ -105,11 +110,12 @@ export function CompanyFormDialog({
     } else {
       setNameAr('');
       setNameEn('');
-      setSectorId(refs.sectors[0]?.id ?? '');
-      setCountryId(refs.countries[0]?.id ?? '');
-      setGovernorateId('');
-      setCityId('');
-      setAreaId('');
+      const startPlace = placeDefaults(scope.place, refs.regions, new Set(refs.countries.map((c) => c.id)));
+      setSectorId(marketSectors[0]?.id ?? '');
+      setCountryId(startPlace.countryId || (refs.countries[0]?.id ?? ''));
+      setGovernorateId(startPlace.governorateId);
+      setCityId(startPlace.cityId);
+      setAreaId(startPlace.areaId);
       setRegionLabel('');
       setPropertyType('');
       setRoomCount('');
@@ -139,6 +145,10 @@ export function CompanyFormDialog({
       (!governorateId || r.parentId === governorateId || r.id === cityId),
   );
   const stages = refs.pipelineStages.filter((s) => s.sectorId === sectorId);
+  // A client being edited keeps its own type in the list even when the header names another market.
+  const sectorOptions = marketSectors.some((s) => s.id === sectorId)
+    ? marketSectors
+    : [...refs.sectors.filter((s) => s.id === sectorId), ...marketSectors];
 
   useEffect(() => {
     if (!open || !user || !countryId || editingCompany) return;
@@ -280,7 +290,7 @@ export function CompanyFormDialog({
         <div className="crm-grid-3">
           <FormField label={t('companies.sector')} required>
             <Select value={sectorId} onChange={(e) => setSectorId(e.target.value)} required>
-              {refs.sectors.map((s) => (
+              {sectorOptions.map((s) => (
                 <option key={s.id} value={s.id}>
                   {locale === 'ar' ? s.nameAr : s.nameEn}
                 </option>

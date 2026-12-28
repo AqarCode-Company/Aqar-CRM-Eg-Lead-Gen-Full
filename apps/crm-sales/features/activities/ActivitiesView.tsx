@@ -8,6 +8,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
+import { useScope } from '@aqar/ui/shell/scope';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
@@ -74,6 +75,7 @@ export function ActivitiesView({
   refreshTick,
 }: ActivitiesViewProps) {
   const { user } = useAuth();
+  const scope = useScope();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
 
@@ -122,8 +124,8 @@ export function ActivitiesView({
     try {
       const items =
         mode === 'follow-ups'
-          ? await listOpenFollowUps(user.uid, startOfDayInTimezone(new Date(), timezone, 7), 1000, signal)
-          : await listActivities(user.uid, 500, signal);
+          ? await listOpenFollowUps(user.uid, startOfDayInTimezone(new Date(), timezone, 7), 1000, signal, scope)
+          : await listActivities(user.uid, 500, signal, scope);
       if (!requestGuard.isCurrent(requestId)) return;
       setActivities(items);
     } catch (err) {
@@ -139,7 +141,7 @@ export function ActivitiesView({
       requestAbort.abort();
       requestGuard.invalidate();
     };
-  }, [user?.uid, refreshTick, mode, timezone]);
+  }, [user?.uid, refreshTick, mode, timezone, scope.market, scope.place]);
 
   const followUpsByBucket = useMemo(() => {
     const now = new Date();

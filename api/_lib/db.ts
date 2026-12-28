@@ -1464,12 +1464,14 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
  */
 
 interface DashboardBody {
+  market?: unknown;
+  place?: unknown;
   weekAgo?: unknown;
   startOfToday?: unknown;
   endOfToday?: unknown;
   next7Days?: unknown;
 }
-async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiResult> {
+export async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiResult> {
   const client = getPool();
   await ensureWorkspace(client, user);
   const dateValue = (value: unknown, fallback: Date) => {
@@ -1482,6 +1484,29 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
   const startOfToday = dateValue(body.startOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const endOfToday = dateValue(body.endOfToday, new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999));
   const next7Days = dateValue(body.next7Days, new Date(new Date(endOfToday).getTime() + 7 * 86400000));
+  // The figures are for the market and the place in the header, like every list (BR-74). A company is
+  // in scope by its own sector and region; a deal or an activity by its company's. Imports and the
+  // audit trail stay workspace-wide: they are about the account, not a market.
+  const inScope = (params: unknown[], column: string) => {
+    const clauses = scopeClauses(body, 'sc', (value) => '$' + params.push(value));
+    return clauses.length
+      ? ` and ${column} in (select sc.id from crm.companies sc where sc.workspace_id = $1 and ${clauses.join(' and ')})`
+      : '';
+  };
+  const summaryParams: unknown[] = [user.uid, weekAgo];
+  const summaryScope = inScope(summaryParams, 'id');
+  const websiteParams: unknown[] = [user.uid];
+  const websiteScope = inScope(websiteParams, 'id');
+  const regionParams: unknown[] = [user.uid];
+  const regionScope = inScope(regionParams, 'c.id');
+  const aggregateParams: unknown[] = [user.uid];
+  const aggregateScope = inScope(aggregateParams, 'company_id');
+  const topParams: unknown[] = [user.uid];
+  const topScope = inScope(topParams, 'company_id');
+  const dueParams: unknown[] = [user.uid, startOfToday, endOfToday, next7Days];
+  const dueScope = inScope(dueParams, 'company_id');
+  const recentParams: unknown[] = [user.uid];
+  const recentScope = inScope(recentParams, 't.company_id');
   let dashboardQueryCount = 0;
   const dashboardStartedAt = Date.now();
   const measured = async <T extends { rows: unknown[] }>(name: string, run: () => Promise<T>): Promise<T> => {
@@ -1509,12 +1534,12 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
   };
   const [companyTotals, websiteGroups, regionGroups, opportunityGroups, topDeals, activityDue, imports, activities, audits] = await Promise.all([
     measured('companies.summary', () => client.query(
-      'select count(*) filter (where is_deleted = false)::text as total_companies, count(*) filter (where is_deleted = false and created_at >= $2)::text as added_this_week from crm.companies where workspace_id = $1',
-      [user.uid, weekAgo],
+      'select count(*) filter (where is_deleted = false)::text as total_companies, count(*) filter (where is_deleted = false and created_at >= $2)::text as added_this_week from crm.companies where workspace_id = $1' + summaryScope,
+      summaryParams,
     )),
     measured('companies.website_breakdown', () => client.query(
-      "select coalesce(website_status, 'unknown') as status, count(*)::text as count from crm.companies where workspace_id = $1 and is_deleted = false group by coalesce(website_status, 'unknown')",
-      [user.uid],
+      "select coalesce(website_status, 'unknown') as status, count(*)::text as count from crm.companies where workspace_id = $1 and is_deleted = false" + websiteScope + " group by coalesce(website_status, 'unknown')",
+      websiteParams,
     )),
     measured('companies.region_breakdown', () => client.query(
       `select c.country_id,
@@ -1554,7 +1579,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
             limit 1
          ) inferred_region on true
          left join crm.regions inferred_parent on inferred_parent.id = inferred_region.parent_id and inferred_parent.workspace_id = c.workspace_id
-        where c.workspace_id = $1 and c.is_deleted = false
+        where c.workspace_id = $1 and c.is_deleted = false${regionScope}
         group by c.country_id,
           coalesce(c.governorate_id, explicit_city.parent_id, explicit_area_parent.parent_id,
             case when inferred_region.level = 'governorate' then inferred_region.id when inferred_region.level = 'city' then inferred_region.parent_id when inferred_region.level = 'area' then inferred_parent.parent_id end),
@@ -1564,7 +1589,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
             explicit_area.parent_id),
           coalesce(c.area_id, case when inferred_region.level = 'area' then inferred_region.id end),
           c.region_label`,
-      [user.uid],
+      regionParams,
     )),
     measured('opportunities.aggregates', () => client.query(
       `with source as (
@@ -1580,7 +1605,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
                        else 20 end
                 end as probability
            from crm.opportunities
-          where workspace_id = $1 and is_deleted = false
+          where workspace_id = $1 and is_deleted = false${aggregateScope}
        ), calculated as (
          select *, round(value * probability / 100) as weighted_value from source
        )
@@ -1598,7 +1623,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
               coalesce(sum(value) filter (where status not in ('won', 'lost')), 0)::text as sector_open_value
          from calculated
         group by stage_code, sector_id, currency`,
-      [user.uid],
+      aggregateParams,
     )),
     measured('opportunities.top_deals', () => client.query(
       `with source as (
@@ -1612,7 +1637,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
                        when 'lost' then 0 when 'deferred' then 25 else 20 end
                 end as probability
            from crm.opportunities
-          where workspace_id = $1 and is_deleted = false and status = 'open' and estimated_value > 0
+          where workspace_id = $1 and is_deleted = false and status = 'open' and estimated_value > 0${topScope}
        )
        , ranked as (
          select id, company_id, company_name, title, stage_code, value::text as estimated_value,
@@ -1629,7 +1654,7 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
          from ranked
         where rn <= 5
         order by weighted_value::numeric desc, id desc`,
-      [user.uid],
+      topParams,
     )),
     measured('activities.due_summary', () => client.query(
       `select
@@ -1637,16 +1662,16 @@ async function runDashboard(user: AuthUser, body: DashboardBody): Promise<DbApiR
          count(*) filter (where due_at >= $2 and due_at <= $3)::text as due_today_count,
          count(*) filter (where due_at > $3 and due_at <= $4)::text as upcoming_7_days_count
        from crm.activities
-      where workspace_id = $1 and is_completed = false and due_at is not null`,
-      [user.uid, startOfToday, endOfToday, next7Days],
+      where workspace_id = $1 and is_completed = false and due_at is not null${dueScope}`,
+      dueParams,
     )),
     measured('imports.recent', () => client.query(
       'select id, to_jsonb(t) as doc from crm.import_batches t where workspace_id = $1 order by created_at desc, id desc limit 5',
       [user.uid],
     )),
     measured('activities.recent', () => client.query(
-      'select id, to_jsonb(t) as doc from crm.activities t where workspace_id = $1 order by occurred_at desc, id desc limit 8',
-      [user.uid],
+      `select id, to_jsonb(t) as doc from crm.activities t where workspace_id = $1${recentScope} order by occurred_at desc, id desc limit 8`,
+      recentParams,
     )),
     measured('audit_logs.recent', () => client.query(
       'select id, to_jsonb(t) as doc from crm.audit_logs t where workspace_id = $1 order by created_at desc, id desc limit 8',
@@ -1753,6 +1778,47 @@ export async function runBoard(
 }
 
 
+
+interface ActivitiesListBody {
+  market?: unknown;
+  place?: unknown;
+  /** `follow-ups`: open ones due before `before`, the most overdue first. Anything else: the newest. */
+  mode?: unknown;
+  before?: unknown;
+  limit?: unknown;
+}
+
+/**
+ * The activities of the market and the place in the header (BR-74). An activity is in scope by its
+ * company, the same rule as deals and contacts, so a follow-up for a hostel is not listed under hotels.
+ */
+export async function runActivitiesList(user: AuthUser, body: ActivitiesListBody): Promise<DbApiResult> {
+  const client = getPool();
+  await ensureWorkspace(client, user);
+  const followUps = body.mode === 'follow-ups';
+  const limit = Math.min(Math.max(Number(body.limit) || (followUps ? 1000 : 500), 1), 1000);
+  const params: unknown[] = [user.uid];
+  const clauses = ['t.workspace_id = $1'];
+  if (followUps) {
+    const before = typeof body.before === 'string' ? new Date(body.before) : new Date();
+    if (Number.isNaN(before.getTime())) throw new DbError(400, 'Invalid follow-up boundary.');
+    params.push(before.toISOString());
+    clauses.push('t.is_completed = false', 't.due_at is not null', `t.due_at < $${params.length}`);
+  }
+  const scoped = scopeClauses(body, 'sc', (value) => '$' + params.push(value));
+  if (scoped.length) {
+    clauses.push(`t.company_id in (select sc.id from crm.companies sc where sc.workspace_id = $1 and ${scoped.join(' and ')})`);
+  }
+  params.push(limit);
+  const rows = await client.query<{ doc: Record<string, unknown> }>(
+    `select to_jsonb(t) as doc from crm.activities t
+      where ${clauses.join(' and ')}
+      order by ${followUps ? 't.due_at asc' : 't.occurred_at desc'}, t.id desc
+      limit $${params.length}`,
+    params,
+  );
+  return { status: 200, body: { activities: rows.rows.map((row) => rowToDoc(row.doc)) } };
+}
 
 interface CompaniesPageBody {
   filters?: Record<string, unknown>; page?: unknown; pageSize?: unknown;
@@ -3018,6 +3084,8 @@ export async function handleDbAction(
         return await runWrite(auth, payload as { ops?: WriteOp[] });
       case 'board':
         return await runBoard(auth, payload as { market?: unknown; place?: unknown });
+      case 'activities-list':
+        return await runActivitiesList(auth, payload as ActivitiesListBody);
       case 'dashboard':
         return await runDashboard(auth, payload as DashboardBody);
       case 'reference-data':

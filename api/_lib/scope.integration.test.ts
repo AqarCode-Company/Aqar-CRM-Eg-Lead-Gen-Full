@@ -228,6 +228,46 @@ integration('the market and place a list is read for (PostgreSQL)', () => {
     expect(await listed({ market: `${other}-hotels` })).toEqual([]);
   });
 
+  it('narrows competitors by the markets they work in, and keeps those with none under every market', async () => {
+    const { competitorMarketsSet } = await import('./competitorMarkets');
+    const { runCompetitorsPage } = await import('./db');
+    for (const name of ['hotel-tech', 'clinic-soft', 'unknown']) {
+      await pool.query(
+        "insert into crm.competitors (id, workspace_id, display_name, normalized_name, country_code) values ($1, $2, $3, $3, 'EG')",
+        [id(name), ws, name],
+      );
+    }
+    expect((await competitorMarketsSet(user, { competitorId: id('hotel-tech'), sectorIds: [id('hotels')] })).status).toBe(200);
+    // Another workspace's market is refused.
+    expect((await competitorMarketsSet(user, { competitorId: id('clinic-soft'), sectorIds: [id('travel')] })).status).toBe(200);
+    expect((await competitorMarketsSet(user, { competitorId: id('unknown'), sectorIds: [`${other}-hotels`] })).body).toMatchObject({
+      code: 'bad_market',
+    });
+    const names = async (market: string) =>
+      (
+        (await runCompetitorsPage(user, { filters: { market }, pageSize: 100 })).body as {
+          items: { data: { displayName: string } }[];
+        }
+      ).items
+        .map((item) => item.data.displayName)
+        .filter((name) => ['hotel-tech', 'clinic-soft', 'unknown'].includes(name))
+        .sort();
+    expect(await names('')).toEqual(['clinic-soft', 'hotel-tech', 'unknown']);
+    expect(await names(id('hotels'))).toEqual(['hotel-tech', 'unknown']);
+    expect(await names(id('stays'))).toEqual(['hotel-tech', 'unknown']);
+    expect(await names(id('travel'))).toEqual(['clinic-soft', 'unknown']);
+
+    // A competitor filed at the business works in every market under it.
+    await competitorMarketsSet(user, { competitorId: id('hotel-tech'), sectorIds: [id('proptech')] });
+    expect(await names(id('hotels'))).toEqual(['hotel-tech', 'unknown']);
+    const audit = await pool.query(
+      "select previous_values, new_values from crm.audit_logs where workspace_id = $1 and action = 'competitor.markets_set' and entity_id = $2 order by created_at desc limit 1",
+      [ws, id('hotel-tech')],
+    );
+    expect(audit.rows[0]).toMatchObject({ previous_values: { markets: [id('hotels')] }, new_values: { markets: [id('proptech')] } });
+    expect((await competitorMarketsSet({ ...user, uid: other }, { competitorId: id('hotel-tech'), sectorIds: [] })).status).toBe(404);
+  });
+
   it('reads a business and a niche as every type under them', async () => {
     expect(await read({ market: id('proptech') })).toEqual(['c1', 'c3']);
     expect(await read({ market: id('stays') })).toEqual(['c1', 'c3']);

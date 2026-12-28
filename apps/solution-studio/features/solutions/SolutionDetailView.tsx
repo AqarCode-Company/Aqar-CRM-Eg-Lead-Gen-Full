@@ -14,6 +14,7 @@ import {
   StatusText,
   Textarea,
 } from '@aqar/ui/primitives';
+import { DEFAULT_APP_URLS } from '@aqar/ui/shell';
 import { DataCard, FactsGrid, FormDialog, RecordItem, RecordList, SectionCard, SplitLayout } from '@aqar/ui/workspace';
 import {
   allowedStatusMoves,
@@ -31,7 +32,14 @@ import {
 } from './solutionLabels';
 import { SolutionVersionsPanel } from './SolutionVersionsPanel';
 import { SolutionBlueprintPanel } from './SolutionBlueprintPanel';
-import type { SolutionBrief, SolutionDetail, SolutionRequirement, SolutionRisk } from './solutionService';
+import {
+  fetchMarketSystems,
+  type MarketSystemOption,
+  type SolutionBrief,
+  type SolutionDetail,
+  type SolutionRequirement,
+  type SolutionRisk,
+} from './solutionService';
 
 /** The brief's editable fields, as the form holds them. */
 export interface BriefFields {
@@ -42,6 +50,8 @@ export interface BriefFields {
   scopeExcluded: string;
   feasibilityVerdict: string;
   feasibilityNotes: string;
+  /** The market system this solution builds; empty for none (BR-72). */
+  systemId: string;
 }
 
 const fieldsOf = (brief: SolutionBrief): BriefFields => ({
@@ -52,6 +62,7 @@ const fieldsOf = (brief: SolutionBrief): BriefFields => ({
   scopeExcluded: brief.scopeExcluded,
   feasibilityVerdict: brief.feasibilityVerdict,
   feasibilityNotes: brief.feasibilityNotes,
+  systemId: brief.system?.id ?? '',
 });
 
 /**
@@ -101,6 +112,24 @@ export function SolutionDetailView({
   const [form, setForm] = useState<BriefFields>(() => fieldsOf(brief));
   const [titleError, setTitleError] = useState<string | null>(null);
   const titleRef = useRef<HTMLInputElement>(null);
+  // The systems the brief can build. A failed read leaves the stored link on the list, so a save
+  // can never drop it by accident; only the choice of "none" removes it.
+  const [systems, setSystems] = useState<MarketSystemOption[] | null>(null);
+  useEffect(() => {
+    let live = true;
+    fetchMarketSystems().then(
+      (rows) => live && setSystems(rows),
+      () => live && setSystems([]),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const systemName = (system: MarketSystemOption) => (locale === 'ar' ? system.nameAr : system.nameEn) || system.nameEn;
+  const systemOptions =
+    brief.system && !(systems ?? []).some((row) => row.id === brief.system?.id)
+      ? [brief.system, ...(systems ?? [])]
+      : (systems ?? []);
 
   // The form follows the stored brief, not the other way round. It is reseeded when a re-read
   // brings a brief that changed - a save of this form, or someone else's - and left alone when the
@@ -200,6 +229,16 @@ export function SolutionDetailView({
               ))}
             </Select>
           </FormField>
+              <FormField label={copy.systemField} hint={copy.systemHint}>
+            <Select value={form.systemId} onChange={(event) => set('systemId')(event.target.value)}>
+              <option value="">{copy.noSystem}</option>
+              {systemOptions.map((system) => (
+                <option key={system.id} value={system.id}>
+                  {systemName(system)}
+                </option>
+              ))}
+            </Select>
+          </FormField>
               <FormField label={copy.feasibilityNotesField}>
             <Textarea
               rows={2}
@@ -235,6 +274,16 @@ export function SolutionDetailView({
                 items={[
                   { label: copy.created, value: formatDay(brief.createdAt, locale) },
                   { label: copy.updated, value: formatDay(brief.updatedAt, locale) },
+                  {
+                    label: copy.systemField,
+                    value: brief.system ? (
+                      <a href={`${DEFAULT_APP_URLS['market-research']}/systems`}>
+                        {systemName(brief.system)}
+                      </a>
+                    ) : (
+                      copy.noSystem
+                    ),
+                  },
                 ]}
               />
             </SectionCard>
@@ -441,6 +490,9 @@ const COPY = {
     scopeOutField: 'Out of scope',
     feasibilityField: 'Feasibility',
     feasibilityNotesField: 'Feasibility notes',
+    systemField: 'The system it builds',
+    systemHint: 'A system from the market map, so the solution is counted against the market that needs it.',
+    noSystem: 'Not tied to a system',
     save: 'Save the brief',
     statusHeading: 'Status',
     statusNow: (label: string) => `This solution is ${label.toLowerCase()}.`,
@@ -483,6 +535,9 @@ const COPY = {
     scopeOutField: 'برّا النطاق',
     feasibilityField: 'الجدوى',
     feasibilityNotesField: 'ملاحظات الجدوى',
+    systemField: 'النظام اللي بيبنيه',
+    systemHint: 'نظام من خريطة السوق، عشان الحل يتحسب على السوق اللي محتاجه.',
+    noSystem: 'مش مربوط بنظام',
     save: 'احفظ الموجز',
     statusHeading: 'الحالة',
     statusNow: (label: string) => `الحل حاليًا: ${label}.`,

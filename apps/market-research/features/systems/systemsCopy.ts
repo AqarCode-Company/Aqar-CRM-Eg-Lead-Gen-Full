@@ -31,6 +31,7 @@ const en = {
   competitors: (count: string, of: string) =>
     `Offered by ${count} of ${of} competitors reviewed`,
   competitorsUnknown: "No competitor capability matches it",
+  solutions: (count: string) => `${count} solution${count === "1" ? "" : "s"} building it`,
   pains: "Pains it answers",
   needs: "Needs",
   noPains: "No pain filed under this system.",
@@ -113,6 +114,7 @@ const ar: SystemsCopy = {
   competitors: (count: string, of: string) =>
     `${count} منافس بيقدمه من ${of} اتراجعت مزاياهم`,
   competitorsUnknown: "مفيش ميزة منافسين بتقابله",
+  solutions: (count: string) => `حلول بتبنيه: ${count}`,
   pains: "المشاكل اللي بيحلها",
   needs: "الاحتياجات",
   noPains: "مفيش مشكلة متسجلة تحت النظام ده.",

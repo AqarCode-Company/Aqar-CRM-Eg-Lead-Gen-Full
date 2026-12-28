@@ -96,14 +96,24 @@ export interface BriefRow {
   feasibility_verdict: string;
   feasibility_notes: string;
   status: string;
+  system_id: string | null;
+  system_name_ar: string | null;
+  system_name_en: string | null;
   created_at: Date;
   updated_at: Date;
   requirement_count?: string;
   risk_count?: string;
 }
 
+/**
+ * The market system a brief builds (migration 0063, BR-72) is read by name with the brief, so the
+ * screen never shows a bare id. The foreign key keeps it inside the workspace.
+ */
 const BRIEF_COLUMNS = `b.id, b.workspace_id, b.title, b.problem, b.proposed_solution,
   b.scope_included, b.scope_excluded, b.feasibility_verdict, b.feasibility_notes, b.status,
+  b.system_id,
+  (select s.name_ar from crm.market_systems s where s.workspace_id = b.workspace_id and s.id = b.system_id) as system_name_ar,
+  (select s.name_en from crm.market_systems s where s.workspace_id = b.workspace_id and s.id = b.system_id) as system_name_en,
   b.created_at, b.updated_at`;
 
 function toBrief(row: BriefRow) {
@@ -117,6 +127,9 @@ function toBrief(row: BriefRow) {
     feasibilityVerdict: row.feasibility_verdict,
     feasibilityNotes: row.feasibility_notes,
     status: row.status,
+    system: row.system_id
+      ? { id: row.system_id, nameAr: row.system_name_ar ?? '', nameEn: row.system_name_en ?? '' }
+      : null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
     requirementCount: row.requirement_count === undefined ? undefined : Number(row.requirement_count),
@@ -283,6 +296,14 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
   const tooLong = tooLongFailure(payload, BRIEF_TEXT_FIELDS);
   if (tooLong) return tooLong;
 
+  // The market system the brief builds (BR-72): present means set, empty or null means none. One of
+  // another workspace is refused in words here, before the foreign key would answer with a 500.
+  const systemId = has('systemId') ? text(payload.systemId, 80) || null : undefined;
+  if (systemId) {
+    const known = await pool.query('select 1 from crm.market_systems where workspace_id = $1 and id = $2', [user.uid, systemId]);
+    if (!known.rowCount) return fail(400, 'That system is not in this workspace.', 'bad_system');
+  }
+
   // Update only the fields present in this request. Avoid read-then-write snapshots:
   // concurrent partial updates to different fields must not overwrite one another.
   if (requestedId) {
@@ -300,14 +321,17 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
       values.push(text(payload[field.key], field.max));
       assignments.push(`${field.column} = $${values.length}`);
     }
+    if (systemId !== undefined) {
+      values.push(systemId);
+      assignments.push(`system_id = $${values.length}`);
+    }
     if (assignments.length === 0) return fail(400, 'No brief fields were supplied.', 'no_fields');
     assignments.push('updated_at = now()');
     const updated = await pool.query<BriefRow>(
-      `update crm.solution_briefs
+      `update crm.solution_briefs b
           set ${assignments.join(', ')}
-        where id = $1 and workspace_id = $2
-        returning id, workspace_id, title, problem, proposed_solution, scope_included,
-                  scope_excluded, feasibility_verdict, feasibility_notes, status, created_at, updated_at`,
+        where b.id = $1 and b.workspace_id = $2
+        returning ${BRIEF_COLUMNS}`,
       values,
     );
     if (!updated.rows[0]) return fail(404, 'No such brief.', 'not_found');
@@ -315,12 +339,11 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
   }
 
   const saved = await pool.query<BriefRow>(
-    `insert into crm.solution_briefs
+    `insert into crm.solution_briefs as b
        (id, workspace_id, title, problem, proposed_solution, scope_included, scope_excluded,
-        feasibility_verdict, feasibility_notes, status, created_by_uid)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $2)
-     returning id, workspace_id, title, problem, proposed_solution, scope_included,
-               scope_excluded, feasibility_verdict, feasibility_notes, status, created_at, updated_at`,
+        feasibility_verdict, feasibility_notes, status, created_by_uid, system_id)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $2, $11)
+     returning ${BRIEF_COLUMNS}`,
     [
       randomUUID(),
       user.uid,
@@ -332,6 +355,7 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
       has('feasibilityVerdict') ? text(payload.feasibilityVerdict, 40) : 'unknown',
       text(payload.feasibilityNotes, 4000),
       has('status') ? text(payload.status, 20) : 'draft',
+      systemId ?? null,
     ],
   );
   return { status: 200, body: { brief: toBrief(saved.rows[0]) } };

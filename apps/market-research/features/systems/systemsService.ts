@@ -35,6 +35,8 @@ export interface MarketSystem {
   service: OurService | null;
   /** Competitors that offer it, of those whose capabilities were recorded; null when nothing matches it. */
   competitors: number | null;
+  /** Solution briefs in Solution Studio that build it, archived ones left out (BR-72). */
+  solutions?: number;
 }
 
 export interface SystemPain {

@@ -10,6 +10,9 @@ const user = vi.hoisted(() => ({ uid: 'ws-1', email: 'owner@example.com' }));
 const getCompetitorDetail = vi.fn();
 const addPricingObservation = vi.fn();
 const updateCompetitor = vi.fn();
+const setCompetitorMarkets = vi.fn();
+const fetchScopeOptions = vi.hoisted(() => vi.fn(async () => ({ markets: [] as unknown[], countries: [], regions: [] })));
+vi.mock('@aqar/api-client', async (actual) => ({ ...(await actual<object>()), fetchScopeOptions }));
 vi.mock('@aqar/auth', () => ({
   useAuth: () => ({ user }),
 }));
@@ -17,6 +20,7 @@ vi.mock('./competitorService', () => ({
   getCompetitorDetail: (...args: unknown[]) => getCompetitorDetail(...args),
   addPricingObservation: (...args: unknown[]) => addPricingObservation(...args),
   updateCompetitor: (...args: unknown[]) => updateCompetitor(...args),
+  setCompetitorMarkets: (...args: unknown[]) => setCompetitorMarkets(...args),
   setCompetitorLastVerified: vi.fn(),
   removeCompanyWebsiteBuilder: vi.fn(),
 }));
@@ -85,6 +89,7 @@ afterEach(() => {
   cleanup();
   getCompetitorDetail.mockReset();
   updateCompetitor.mockReset();
+  setCompetitorMarkets.mockReset();
   // The provider keeps the chosen language, and the next test reads the screen in Arabic.
   localStorage.clear();
 });
@@ -197,6 +202,33 @@ describe('competitor record', () => {
     );
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(getCompetitorDetail).toHaveBeenCalledTimes(2);
+  });
+
+  it('records the markets a competitor works in, and only them when nothing else changed', async () => {
+    getCompetitorDetail.mockResolvedValue({ ...detail, markets: [] });
+    setCompetitorMarkets.mockResolvedValue([]);
+    fetchScopeOptions.mockResolvedValueOnce({
+      markets: [
+        { id: 'proptech', nameAr: 'تقنية عقارية', nameEn: 'PropTech', parentId: null },
+        { id: 'hotels', nameAr: 'فنادق', nameEn: 'Hotels', parentId: 'proptech' },
+      ],
+      countries: [],
+      regions: [],
+    });
+    render(
+      <I18nProvider initialLocale="en">
+        <ToastProvider>
+          <CompetitorDetailView competitorId="cmp-1" onBack={() => {}} refreshTick={0} />
+        </ToastProvider>
+      </I18nProvider>,
+    );
+    expect(await screen.findByText(/every market \(none recorded\)/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'PropTech › Hotels' }));
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(setCompetitorMarkets).toHaveBeenCalledWith('cmp-1', ['hotels']));
+    expect(updateCompetitor).not.toHaveBeenCalled();
   });
 
   it('keeps the edit open with its reason when the save is refused', async () => {

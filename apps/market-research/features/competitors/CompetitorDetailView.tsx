@@ -18,6 +18,7 @@ import { getResearchReferences, stageName } from './researchCrm';
 import {
   getCompetitorDetail,
   updateCompetitor,
+  setCompetitorMarkets,
   removeCompanyWebsiteBuilder,
   setCompetitorLastVerified,
 } from './competitorService';
@@ -163,6 +164,7 @@ export function CompetitorDetailView({
   if (!detail) return null;
 
   const { competitor } = detail;
+  const marketIds = (detail.markets ?? []).map((market) => market.id);
 
   return (
     <div className="crm-page-stack">
@@ -216,6 +218,12 @@ export function CompetitorDetailView({
             {t('competitors.classificationLabel')}: {classLabel(competitor.classification)}
           </span>
           {competitor.city && <span>{competitor.city}</span>}
+          <span>
+            {t('competitors.fieldMarkets')}:{' '}
+            {detail.markets?.length
+              ? detail.markets.map((market) => (locale === 'ar' ? market.nameAr : market.nameEn)).join('، ')
+              : t('competitors.everyMarket')}
+          </span>
           {/^https?:\/\//i.test(competitor.website ?? '') && competitor.website && (
             <a
               href={competitor.website}
@@ -627,12 +635,18 @@ export function CompetitorDetailView({
       <CompetitorFormDialog
         open={editing}
         competitor={competitor}
+        markets={marketIds}
         onClose={() => setEditing(false)}
-        onSubmit={async (values) => {
+        onSubmit={async (values, nextMarkets) => {
           if (!user) return;
           const { changes, previous } = competitorChanges(competitor, values);
           // A refused save leaves the dialog open with its reason and what was typed.
-          await updateCompetitor(user.uid, competitor.id, changes, user.email ?? user.uid, previous);
+          if (Object.keys(changes).length) {
+            await updateCompetitor(user.uid, competitor.id, changes, user.email ?? user.uid, previous);
+          }
+          const sameMarkets =
+            nextMarkets.length === marketIds.length && nextMarkets.every((marketId) => marketIds.includes(marketId));
+          if (!sameMarkets) await setCompetitorMarkets(competitor.id, nextMarkets);
           showToast(t('competitors.updatedToast'), 'success');
           setReload((n) => n + 1);
         }}

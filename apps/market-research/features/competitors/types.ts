@@ -204,10 +204,19 @@ export interface MarketPain {
   ourAnswer: string | null;
 }
 
+export interface CompetitorMarket {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  level: string;
+}
+
 export interface CompetitorDetail {
   competitor: Competitor;
   services: CompetitorService[];
   marketPresence: CompetitorMarketPresence[];
+  /** The markets it works in (BR-71); none means it is listed under every market. */
+  markets: CompetitorMarket[];
   digitalPresence: CompetitorDigitalPresence | null;
   techClaims: CompetitorTechClaim[];
   pricingObservations: CompetitorPricingObservation[];

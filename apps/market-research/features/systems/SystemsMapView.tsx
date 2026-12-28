@@ -272,6 +272,14 @@ export function SystemsMapView() {
                 formatNumber(system.competitors),
                 formatNumber(data?.competitorsReviewed ?? 0),
               )}
+          {system.solutions ? (
+            <>
+              {" · "}
+              <a href={`${DEFAULT_APP_URLS["solution-studio"]}/solutions`}>
+                {copy.solutions(formatNumber(system.solutions))}
+              </a>
+            </>
+          ) : null}
         </p>
         {pains.length ? (
           <RecordList label={`${copy.pains}: ${name(system)}`}>

@@ -1086,14 +1086,18 @@
     "noMatchTitle": "No matching competitors",
     "noMatchBody": "No competitor matches this search or filter.",
     "noneHereTitle": "No competitor recorded here",
-    "noneHereBody": "No competitor is recorded as working in this place. A competitor appears here once its page says where it works.",
-    "showEveryPlace": "Show every place",
+    "noneHereBody": "No competitor is recorded as working in this market or place. A competitor appears here once its record says where and in which market it works.",
+    "showEveryPlace": "Show every market and place",
     "importErrorMissingName": "This row has no competitor name",
     "edit": "Edit",
     "editCompetitor": "Edit competitor",
     "updatedToast": "Competitor saved",
     "fieldStatus": "Status",
-    "fieldPositioning": "Positioning"
+    "fieldPositioning": "Positioning",
+    "fieldMarkets": "Markets",
+    "fieldMarketsHint": "The markets it works in. With none, it is listed under every market.",
+    "marketsFailed": "The markets could not be read. The other fields still save.",
+    "everyMarket": "every market (none recorded)"
   },
   "assistant": {
     "title": "Assistant",

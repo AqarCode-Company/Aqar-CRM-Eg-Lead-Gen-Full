@@ -26,7 +26,7 @@ export { ShellNotifications } from './ShellNotifications';
 export type { ShellNotificationItem, ShellNotificationSnapshot } from './ShellNotifications';
 export { ShellQuickAdd } from './ShellQuickAdd';
 export { ShellScope } from './ShellScope';
-export { ScopeFields } from './ScopeFields';
+export { ScopeFields, treePaths } from './ScopeFields';
 export type { ScopeNode, ScopeOptions } from './ScopeFields';
 export { setScope, useScope } from './scope';
 export type { Scope } from './scope';

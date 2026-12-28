@@ -61,17 +61,21 @@ describe('migrated competitor directory', () => {
     setScope({ market: '', place: '' });
   });
 
-  it('reads the place chosen in the header, and offers the way out when nobody works there', async () => {
+  it('reads the market and place chosen in the header, and offers the way out when nobody works there', async () => {
     listCompetitorsPage.mockResolvedValue({ items: [], totalCount: 0, page: 1, pageSize: 25, hasMore: false });
     setScope({ market: 'hotels', place: 'luxor' });
     renderView();
-    const everyPlace = await screen.findByRole('button', { name: 'عرض كل الأماكن' });
-    expect(listCompetitorsPage).toHaveBeenLastCalledWith('ws-1', expect.objectContaining({ place: 'luxor' }));
-    fireEvent.click(everyPlace);
-    await waitFor(() =>
-      expect(listCompetitorsPage).toHaveBeenLastCalledWith('ws-1', expect.objectContaining({ place: '' })),
+    const everywhere = await screen.findByRole('button', { name: 'عرض كل المجالات والأماكن' });
+    expect(listCompetitorsPage).toHaveBeenLastCalledWith(
+      'ws-1',
+      expect.objectContaining({ place: 'luxor', market: 'hotels' }),
     );
-    expect(new URL(window.location.href).searchParams.get('market')).toBe('hotels');
+    // The market narrows competitors too now (BR-71), so the way out clears both.
+    fireEvent.click(everywhere);
+    await waitFor(() =>
+      expect(listCompetitorsPage).toHaveBeenLastCalledWith('ws-1', expect.objectContaining({ place: '', market: '' })),
+    );
+    expect(new URL(window.location.href).searchParams.get('market')).toBeNull();
   });
 
   it('lists what the server returned', async () => {

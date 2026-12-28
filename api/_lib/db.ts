@@ -97,6 +97,7 @@ import {
   deliveryProjectSave,
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
+import { competitorMarkets, competitorMarketsSet } from './competitorMarkets.js';
 import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea } from './marketSystems.js';
 import { marketPricingMap, pricePackageSave, pricePromotionSave } from './marketPricing.js';
 import {
@@ -2624,7 +2625,7 @@ async function runCompetitorDetail(user: AuthUser, body: CompetitorIdBody): Prom
   if (!row) return { status: 404, body: { error: 'Competitor not found in this workspace' } };
 
   const params = [user.uid, id];
-  const [services, presence, digital, claims, pricing, reviews, links, findings, evidence] =
+  const [services, presence, digital, claims, pricing, reviews, links, findings, evidence, markets] =
     await Promise.all([
       client.query(COMPETITOR_SQL.detailServices, params),
       client.query(COMPETITOR_SQL.detailPresence, params),
@@ -2635,6 +2636,7 @@ async function runCompetitorDetail(user: AuthUser, body: CompetitorIdBody): Prom
       client.query(COMPETITOR_SQL.detailCompanyLinks, params),
       client.query(COMPETITOR_SQL.detailFindings, params),
       client.query(COMPETITOR_SQL.detailEvidence, params),
+      competitorMarkets(user.uid, id),
     ]);
 
   const docs = (result: { rows: Array<{ doc: Record<string, unknown> }> }) =>
@@ -2646,6 +2648,7 @@ async function runCompetitorDetail(user: AuthUser, body: CompetitorIdBody): Prom
       competitor: rowToDoc(row.doc as Record<string, unknown>),
       services: docs(services),
       marketPresence: docs(presence),
+      markets,
       digitalPresence: docs(digital)[0] ?? null,
       techClaims: docs(claims),
       pricingObservations: docs(pricing),
@@ -3033,6 +3036,9 @@ export async function handleDbAction(
         return await runCompetitorCoverage(auth);
       case 'competitor-compare':
         return await runCompetitorCompare(auth, payload as CompetitorCompareBody);
+      case 'competitor-markets-set':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await competitorMarketsSet(auth, payload);
       case 'market-insights':
         return await runMarketInsights(auth, (payload ?? {}) as { place?: unknown; market?: unknown });
       // The in-app assistant. The key is sealed server-side and never returned; the tool registry

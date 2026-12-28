@@ -15,7 +15,7 @@ Arabic (RTL) by default · English (LTR) · light and dark
 ![TypeScript 7](https://img.shields.io/badge/TypeScript-7-3178C6?logo=typescript&logoColor=white)
 ![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-4169E1?logo=postgresql&logoColor=white)
 
-[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
+[Quick start](#quick-start) · [Applications](#the-seven-applications) · [Live addresses](#live-addresses) · [Architecture](#architecture) · [Documentation](docs/README.md) · [Changelog](CHANGELOG.md) · [Contributing](.github/CONTRIBUTING.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/assets/dashboard-dark.jpg">
@@ -37,6 +37,23 @@ They share one sign-in provider, one navigation, one design system, one API and 
 | [`crm-sales`](apps/crm-sales) | Companies, contacts, prospects, opportunities, activities and follow-ups |
 | [`delivery-success`](apps/delivery-success) | Projects, onboarding, milestones and deliverables after the sale |
 | [`growth-operations`](apps/growth-operations) | Campaigns, social, channels, imports, workflows, jobs, the AI assistant and settings |
+
+## Live addresses
+
+Open everything from the one address, **https://aqar-crm-eg.vercel.app**: one sign-in opens all seven applications, and each application answers under its own paths there. Each application also has its own Vercel host; opening it moves the browser to the same screen on the one address.
+
+| Application | Name | Open it (one address) | Its own Vercel host |
+| --- | --- | --- | --- |
+| `crm-sales` | CRM & Sales | https://aqar-crm-eg.vercel.app/ | https://aqar-crm-eg.vercel.app |
+| `market-research` | Market Research | https://aqar-crm-eg.vercel.app/competitors | https://aqar-market-research.vercel.app |
+| `venture-studio` | Venture Studio | https://aqar-crm-eg.vercel.app/venture-studio | https://aqar-venture-studio.vercel.app |
+| `solution-studio` | Solution Studio | https://aqar-crm-eg.vercel.app/solution-studio | https://aqar-solution-studio.vercel.app |
+| `commercial-hub` | Commercial Hub | https://aqar-crm-eg.vercel.app/commercial-hub | https://aqar-commercial-hub.vercel.app |
+| `delivery-success` | Delivery & Success | https://aqar-crm-eg.vercel.app/delivery-success | https://aqar-delivery-success.vercel.app |
+| `growth-operations` | Growth & Operations | https://aqar-crm-eg.vercel.app/growth-operations | https://aqar-growth-operations.vercel.app |
+| `api` | API (no screens) | https://aqar-crm-eg.vercel.app/api | https://api-aqar-crm.vercel.app |
+
+The hosts come from `APP_HOSTS` in `packages/ui/src/shell/apps.ts` and `API_HOST` in `apps/crm-sales/zones.ts`; `tests/one-address.test.ts` fails when this table and those maps disagree.
 
 ## Architecture
 

@@ -1,4 +1,4 @@
-import { existsSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it, vi } from 'vitest';
 import { API_HOST, ZONES, zoneRewrites } from '../apps/crm-sales/zones';
@@ -79,5 +79,19 @@ describe('the one address', () => {
       return replace;
     };
     expect(run(new URL(APP_HOSTS['solution-studio']).hostname)).toHaveBeenCalledWith(`${PRODUCT_ORIGIN}${APP_HOME['solution-studio']}`);
+  });
+});
+
+describe('the README lists the live addresses', () => {
+  it('names every application with its one-address home and its own host', () => {
+    const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
+    for (const [app, host] of Object.entries(APP_HOSTS)) {
+      const home = APP_HOME[app as AppSlug];
+      const row = readme.split('\n').find((line) => line.startsWith(`| \`${app}\` |`));
+      expect(row, app).toBeDefined();
+      expect(row).toContain(`| ${PRODUCT_ORIGIN}${home} |`);
+      expect(row).toContain(`| ${host} |`);
+    }
+    expect(readme).toContain(`| ${API_HOST} |`);
   });
 });

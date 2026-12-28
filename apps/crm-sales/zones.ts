@@ -63,7 +63,13 @@ export function zoneRewrites({
     const assets = `${assetPrefixFor(app)}/_next/:path*`;
     return [
       { source: assets, destination: `${origin}${assets}` },
-      ...segments.map((segment) => ({ source: `/${segment}/:path*`, destination: `${origin}/${segment}/:path*` })),
+      // The bare path gets its own rule. On Vercel, `/:segment/:path*` with nothing after it reaches the
+      // application as `/:segment/`, which Next.js answers with a relative 308 to `/:segment`; the
+      // browser resolves that against this address and asks again, forever.
+      ...segments.flatMap((segment) => [
+        { source: `/${segment}`, destination: `${origin}/${segment}` },
+        { source: `/${segment}/:path+`, destination: `${origin}/${segment}/:path+` },
+      ]),
     ];
   });
   const api = apiOrigin ?? (production ? API_HOST : undefined);

@@ -42,7 +42,11 @@ describe('the one address', () => {
 
   it('sends screens and scripts to the deployed hosts, and /api to the API', () => {
     const rewrites = zoneRewrites({ production: true });
-    expect(rewrites).toContainEqual({ source: '/competitors/:path*', destination: `${APP_HOSTS['market-research']}/competitors/:path*` });
+    expect(rewrites).toContainEqual({ source: '/competitors', destination: `${APP_HOSTS['market-research']}/competitors` });
+    expect(rewrites).toContainEqual({ source: '/competitors/:path+', destination: `${APP_HOSTS['market-research']}/competitors/:path+` });
+    // A bare screen path is never passed on with a trailing slash: the app's 308 back to it would loop.
+    const screens = rewrites.filter((rule) => rule.source !== '/api/:path*' && !rule.source.includes('/_next/'));
+    expect(screens.some((rule) => rule.source.endsWith(':path*'))).toBe(false);
     expect(rewrites).toContainEqual({
       source: '/zones/venture-studio/_next/:path*',
       destination: `${APP_HOSTS['venture-studio']}/zones/venture-studio/_next/:path*`,

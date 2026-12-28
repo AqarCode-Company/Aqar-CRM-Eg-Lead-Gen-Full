@@ -260,7 +260,14 @@ async function projectDelivers(
        join crm.companies c on c.workspace_id = s.workspace_id and c.id = $2
       where s.workspace_id = $1 and s.is_active
         and (s.plan_id = $3 or s.addon_id = any($4::text[]))
-        and (c.sector_id is null or s.sector_id = c.sector_id)
+        and (c.sector_id is null or s.sector_id in (
+              select held.id from crm.sectors held where held.workspace_id = c.workspace_id and held.id = c.sector_id
+               union all
+              select held.parent_id from crm.sectors held where held.workspace_id = c.workspace_id and held.id = c.sector_id
+               union all
+              select niche.parent_id from crm.sectors held
+                join crm.sectors niche on niche.workspace_id = held.workspace_id and niche.id = held.parent_id
+               where held.workspace_id = c.workspace_id and held.id = c.sector_id))
       order by s.position, s.name_ar`,
     [workspaceId, companyId, proposal.tier_id, proposal.addon_ids ?? []],
   );

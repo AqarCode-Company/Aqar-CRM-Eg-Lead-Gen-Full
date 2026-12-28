@@ -33,6 +33,29 @@ export function marketClause(value: unknown, alias: string, add: (value: unknown
 }
 
 /**
+ * The rows of `alias` that apply to the market: filed under it, under anything below it, or under the
+ * niche or business above it. What a niche knows (its systems, packages, offers, pains) holds for every
+ * type inside it, so a hostel is shown the systems of the hospitality niche it belongs to (BR-73).
+ */
+export function marketAppliesClause(value: unknown, alias: string, add: (value: unknown) => string): string[] {
+  const market = identifier(value);
+  if (!market) return [];
+  const p = add(market);
+  return [
+    `(${alias}.sector_id in (
+        select s.id from crm.sectors s
+          left join crm.sectors niche on niche.id = s.parent_id and niche.workspace_id = s.workspace_id
+         where s.workspace_id = $1 and ${p} in (s.id, s.parent_id, niche.parent_id))
+      or ${alias}.sector_id in (
+        select picked.parent_id from crm.sectors picked where picked.workspace_id = $1 and picked.id = ${p}
+         union all
+        select up.parent_id from crm.sectors picked
+          join crm.sectors up on up.workspace_id = picked.workspace_id and up.id = picked.parent_id
+         where picked.workspace_id = $1 and picked.id = ${p}))`,
+  ];
+}
+
+/**
  * The clauses for research projects on `alias`: the studies of the market and the place, and of
  * anything inside them. A study of the whole country is not a study of one governorate, so it is not
  * listed under one.

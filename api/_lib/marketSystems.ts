@@ -11,7 +11,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { getDbPool, type AuthUser, type DbApiResult } from "./db.js";
-import { competitorScopeClauses, marketClause, scopeClauses } from "./scope.js";
+import { competitorScopeClauses, marketAppliesClause, scopeClauses } from "./scope.js";
 import { assertWritableWorkspace } from "./workspaceGuard.js";
 
 const PAIN_STATES = ["suspected", "confirmed", "denied"] as const;
@@ -67,7 +67,7 @@ export async function marketSystemsMap(
     return (await pool.query<Record<string, unknown>>(sql, params)).rows;
   };
   const market: typeof scopeClauses = (asked, alias, add) =>
-    marketClause(asked.market, alias, add);
+    marketAppliesClause(asked.market, alias, add);
 
   const [systems, pains, needs, updates, clients, competitors] =
     await Promise.all([

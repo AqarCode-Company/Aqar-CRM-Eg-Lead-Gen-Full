@@ -16,7 +16,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { getDbPool, type AuthUser, type DbApiResult } from "./db.js";
-import { marketClause } from "./scope.js";
+import { marketAppliesClause } from "./scope.js";
 import { assertWritableWorkspace } from "./workspaceGuard.js";
 import { publishedTierFloors } from "../../packages/contracts/src/website-pricing.js";
 
@@ -149,7 +149,7 @@ export async function marketPricingMap(user: AuthUser, body: unknown): Promise<D
   const pool = getDbPool();
   const params: unknown[] = [user.uid];
   const market = (alias: string) =>
-    marketClause(scope.market, alias, (value) => `$${params.push(value)}`)
+    marketAppliesClause(scope.market, alias, (value) => `$${params.push(value)}`)
       .map((part) => ` and ${part}`)
       .join("");
   const systemsSql = `

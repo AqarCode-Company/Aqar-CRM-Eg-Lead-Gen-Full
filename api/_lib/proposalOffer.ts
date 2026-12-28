@@ -34,6 +34,8 @@ type PackageRow = { id: string; sector_id: string; name_ar: string; plan_id: str
 type PromotionRow = {
   id: string; sector_id: string | null; package_id: string | null; name_ar: string; kind: 'percent' | 'amount';
   value: string; max_uses: number | null; days_left: number; running: boolean; uses: number;
+  /** The package's market is the offer's market or a type inside it (BR-73). */
+  fits_package: boolean;
 };
 
 export async function proposalOfferDiscount(
@@ -88,9 +90,17 @@ export async function proposalOfferDiscount(
               (pr.is_active and current_date between pr.starts_on and pr.ends_on) as running,
               (select count(*)::int from crm.commercial_proposals cp
                 where cp.workspace_id = pr.workspace_id and cp.promotion_id = pr.id
-                  and cp.id <> $3 and cp.status in ('issued', 'accepted')) as uses
+                  and cp.id <> $3 and cp.status in ('issued', 'accepted')) as uses,
+              ($4::text is null or pr.sector_id is null or pr.sector_id in (
+                 select held.id from crm.sectors held where held.workspace_id = $1 and held.id = $4
+                  union all
+                 select held.parent_id from crm.sectors held where held.workspace_id = $1 and held.id = $4
+                  union all
+                 select niche.parent_id from crm.sectors held
+                   join crm.sectors niche on niche.workspace_id = held.workspace_id and niche.id = held.parent_id
+                  where held.workspace_id = $1 and held.id = $4)) as fits_package
          from crm.price_promotions pr where pr.workspace_id = $1 and pr.id = $2`,
-      [workspaceId, promotionId, input.proposalId],
+      [workspaceId, promotionId, input.proposalId, pkg?.sector_id ?? null],
     );
     promotion = found.rows[0] ?? null;
     if (!promotion) return fail(400, 'bad_offer', 'That offer is not in this workspace.');
@@ -101,7 +111,7 @@ export async function proposalOfferDiscount(
     if (promotion.package_id && promotion.package_id !== packageId) {
       return fail(400, 'offer_not_for_package', 'That offer is for another package.');
     }
-    if (pkg && promotion.sector_id && promotion.sector_id !== pkg.sector_id) {
+    if (pkg && !promotion.fits_package) {
       return fail(400, 'offer_not_for_package', 'That offer is for another market.');
     }
     const base = pkg ? Number(pkg.price_egp) : input.tierPrice;

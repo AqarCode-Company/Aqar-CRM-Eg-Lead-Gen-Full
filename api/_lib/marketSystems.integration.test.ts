@@ -161,6 +161,29 @@ describe.skipIf(!databaseUrl)("market systems (PostgreSQL)", () => {
     });
   });
 
+  it("shows on a type the systems and pains filed under its niche, and not another market's (BR-73)", async () => {
+    await pool.query(
+      `insert into crm.market_systems (id, workspace_id, sector_id, code, name_ar, name_en, category, stance, position)
+         values ($2, $1, $3, 'shared', 'مشترك', 'Shared', 'messaging', 'build', 3)`,
+      [wsA, a("shared"), a("small")],
+    );
+    await pool.query(
+      "insert into crm.market_pains (id, workspace_id, sector_id, pain, impact, spread) values ($2, $1, $3, 'shared pain', 2, 2)",
+      [wsA, a("p-shared"), a("small")],
+    );
+    try {
+      const hotels = await map({ market: a("hotels") });
+      expect(hotels.systems.map((row) => row.id)).toContain(a("shared"));
+      expect(hotels.pains.map((row) => row.id)).toContain(a("p-shared"));
+      const clinics = await map({ market: a("clinics") });
+      expect(clinics.systems.map((row) => row.id)).not.toContain(a("shared"));
+      expect(clinics.pains.map((row) => row.id)).not.toContain(a("p-shared"));
+    } finally {
+      await pool.query("delete from crm.market_pains where id = $1", [a("p-shared")]);
+      await pool.query("delete from crm.market_systems where id = $1", [a("shared")]);
+    }
+  });
+
   it("marks the likely pains of a client and keeps what the client said", async () => {
     const pains = async (companyId: string) =>
       (

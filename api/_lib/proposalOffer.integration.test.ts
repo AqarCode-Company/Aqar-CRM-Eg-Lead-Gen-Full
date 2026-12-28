@@ -179,4 +179,29 @@ integration('proposals priced from a package and an offer (PostgreSQL)', () => {
     expect(await ids({ market: sector })).toEqual([id]);
     expect(await ids({ market: `${wsB}_sec_other` })).toEqual([]);
   });
+
+  it('takes an offer filed under the niche on a package of a type inside it, and refuses another market (BR-73)', async () => {
+    const niche = `${wsA}_sec_stays`;
+    const clinics = `${wsA}_sec_clinics`;
+    await pool.query(
+      `insert into crm.sectors (id, workspace_id, code, name_ar, name_en, level, parent_id) values
+         ($4, $3, 'proptech', 'تقنية عقارية', 'PropTech', 'business', null),
+         ($1, $3, 'stays', 'إقامة', 'Stays', 'niche', $4), ($2, $3, 'clinics', 'عيادات', 'Clinics', 'type', null)`,
+      [niche, clinics, wsA, `${wsA}_sec_proptech`],
+    );
+    await pool.query('update crm.sectors set parent_id = $1 where id = $2', [niche, sector]);
+    await pool.query(
+      `insert into crm.price_promotions (id, workspace_id, sector_id, package_id, code, name_ar, kind, value, starts_on, ends_on, max_uses)
+       values ($1 || '-niche', $2, $3, null, 'niche', 'كل الإقامة', 'amount', 500, current_date - 1, current_date + 30, null),
+              ($1 || '-clinics', $2, $4, null, 'clinics', 'عيادات', 'amount', 500, current_date - 1, current_date + 30, null)`,
+      [promo, wsA, niche, clinics],
+    );
+    const discount = parts() - 19500 + 500;
+    const saved = await proposals.commercialProposalSave(userA, draft({ packageId: pkg, promotionId: `${promo}-niche`, quote: quote(discount) }));
+    expect(saved.status).toBe(200);
+    expect(await proposals.commercialProposalSave(userA, draft({ packageId: pkg, promotionId: `${promo}-clinics`, quote: quote(discount) }))).toMatchObject({
+      status: 400,
+      body: { code: 'offer_not_for_package' },
+    });
+  });
 });

@@ -51,6 +51,7 @@ export const DB_ACTIONS = [
   "count",
   "write",
   "board",
+  "activities-list",
   "dashboard",
   "reference-data",
   "global-search",

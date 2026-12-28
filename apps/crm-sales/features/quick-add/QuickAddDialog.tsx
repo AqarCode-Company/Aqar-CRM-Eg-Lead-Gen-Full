@@ -1,8 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { websiteStatusLabel } from '../crm/companyLabels';
 import { createRequestSequenceGuard } from '@aqar/shared-utils';
 import { AlertTriangle } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
+import { useScope } from '@aqar/ui/shell/scope';
+import { placeDefaults, sectorsInMarket } from '../crm/scopeDefaults';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { normalizePhoneNumber } from '@aqar/shared-utils';
@@ -41,6 +43,9 @@ export function QuickAddDialog({
   const { user } = useAuth();
   const { t, locale } = useI18n();
   const { showToast } = useToast();
+  const scope = useScope();
+  // The quick add starts in the market and the place picked in the header (BR-74).
+  const marketSectors = useMemo(() => sectorsInMarket(refs.sectors, scope.market), [refs.sectors, scope.market]);
 
   const [companyName, setCompanyName] = useState('');
   const [sectorId, setSectorId] = useState('');
@@ -59,13 +64,19 @@ export function QuickAddDialog({
 
   useEffect(() => {
     if (open) {
-      setSectorId((prev) => prev || refs.sectors[0]?.id || '');
-      setCountryId((prev) => prev || refs.countries[0]?.id || '');
+      setSectorId((prev) => (marketSectors.some((sector) => sector.id === prev) ? prev : marketSectors[0]?.id || ''));
+      const startPlace = placeDefaults(scope.place, refs.regions, new Set(refs.countries.map((c) => c.id)));
+      if (startPlace.countryId) {
+        setCountryId(startPlace.countryId);
+        setGovernorateId(startPlace.governorateId);
+      } else {
+        setCountryId((prev) => prev || refs.countries[0]?.id || '');
+      }
       setErrorMsg(null);
       setDuplicates([]);
       setAllowDuplicate(false);
     }
-  }, [open, refs]);
+  }, [open, refs, marketSectors, scope.place]);
 
   const governorates = refs.regions.filter(
     (r) => r.countryId === countryId && r.level === 'governorate',
@@ -194,7 +205,7 @@ export function QuickAddDialog({
         <div className="crm-grid-2">
           <FormField label={t('companies.sector')} required>
             <Select value={sectorId} onChange={(e) => setSectorId(e.target.value)} required>
-              {refs.sectors.map((s) => (
+              {marketSectors.map((s) => (
                 <option key={s.id} value={s.id}>
                   {locale === 'ar' ? s.nameAr : s.nameEn}
                 </option>

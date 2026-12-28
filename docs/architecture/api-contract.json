@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-27T23:35:41.082Z",
+  "generatedAt": "2026-12-28T23:47:42.338Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -600,12 +600,59 @@
       "literalStatus": null
     },
     {
+      "action": "activities-list",
+      "handler": "runActivitiesList",
+      "auth": "session-or-api-token",
+      "requestBody": {
+        "type": "ActivitiesListBody",
+        "fields": [
+          {
+            "name": "market",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "place",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "mode",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "before",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "type": "unknown"
+          }
+        ]
+      },
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
       "action": "dashboard",
       "handler": "runDashboard",
       "auth": "session-or-api-token",
       "requestBody": {
         "type": "DashboardBody",
         "fields": [
+          {
+            "name": "market",
+            "required": false,
+            "type": "unknown"
+          },
+          {
+            "name": "place",
+            "required": false,
+            "type": "unknown"
+          },
           {
             "name": "weekAgo",
             "required": false,

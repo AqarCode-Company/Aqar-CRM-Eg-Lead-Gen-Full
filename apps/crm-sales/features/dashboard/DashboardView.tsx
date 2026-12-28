@@ -6,6 +6,7 @@ import { formatAppError } from '@aqar/shared-utils';
 import { CardTitle } from '@aqar/ui/primitives';
 import { Building2, Plus, Upload } from 'lucide-react';
 import { useAuth } from '@aqar/auth';
+import { useScope } from '@aqar/ui/shell/scope';
 import { useI18n } from '@aqar/i18n';
 import { stageLabel } from '../crm/stageLabels';
 import { formatDateTime, formatNumber } from '@aqar/ui/formatting';
@@ -48,6 +49,7 @@ export function DashboardView({
   refreshTick,
 }: DashboardViewProps) {
   const { user } = useAuth();
+  const scope = useScope();
   const { t, locale } = useI18n();
   const [metrics, setMetrics] = useState<DashboardMetrics | null>(null);
   const [loading, setLoading] = useState(true);
@@ -65,7 +67,7 @@ export function DashboardView({
     setLoading(true);
     setError(null);
     try {
-      const data = await fetchDashboardMetrics(user.uid, refs, 'ar', signal);
+      const data = await fetchDashboardMetrics(user.uid, refs, 'ar', signal, scope);
       if (!requestGuard.isCurrent(requestId)) return;
       setMetrics(data);
     } catch (err) {
@@ -83,7 +85,7 @@ export function DashboardView({
       requestAbort.abort();
       requestGuard.invalidate();
     };
-  }, [user?.uid, refreshTick]);
+  }, [user?.uid, refreshTick, scope.market, scope.place]);
 
   if (loading) return <LoadingState rows={6} />;
   if (error || !metrics) {

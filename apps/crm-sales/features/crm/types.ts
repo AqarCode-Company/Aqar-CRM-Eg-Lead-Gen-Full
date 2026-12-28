@@ -32,6 +32,8 @@ export interface Sector {
   isActive: boolean;
   createdAt: Date | null;
   updatedAt: Date | null;
+  /** The type, its niche and its business, in that order, so a form can follow the market picked in the header. */
+  lineage?: string[];
 }
 
 export interface Country {

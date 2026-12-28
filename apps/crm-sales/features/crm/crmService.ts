@@ -162,11 +162,37 @@ function mapActivity(id: string, d: DocumentData): Activity {
   };
 }
 
+/** The market and the place in the header; empty strings mean the whole workspace. */
+export interface WorkScope {
+  market: string;
+  place: string;
+}
+const NO_SCOPE: WorkScope = { market: '', place: '' };
+const inScope = (scope: WorkScope) => ({
+  ...(scope.market ? { market: scope.market } : {}),
+  ...(scope.place ? { place: scope.place } : {}),
+});
+
+async function scopedActivities(
+  scope: WorkScope,
+  request: { mode?: 'follow-ups'; before?: string; limit: number },
+  signal?: AbortSignal,
+): Promise<Activity[]> {
+  const response = await callApi<{ activities: Array<{ id: string; data: DocumentData }> }>(
+    'activities-list',
+    { ...inScope(scope), ...request },
+    signal,
+  );
+  return response.activities.map((doc) => mapActivity(doc.id, doc.data));
+}
+
 export async function listActivities(
   ownerId: string,
   maxRows = 150,
   signal?: AbortSignal,
+  scope: WorkScope = NO_SCOPE,
 ): Promise<Activity[]> {
+  if (scope.market || scope.place) return scopedActivities(scope, { limit: maxRows }, signal);
   const snap = await getDocs(
     query(col(ownerId, 'activities'), orderBy('occurredAt', 'desc'), limit(maxRows)),
     { signal },
@@ -185,7 +211,11 @@ export async function listOpenFollowUps(
   before: Date,
   maxRows = 1000,
   signal?: AbortSignal,
+  scope: WorkScope = NO_SCOPE,
 ): Promise<Activity[]> {
+  if (scope.market || scope.place) {
+    return scopedActivities(scope, { mode: 'follow-ups', before: before.toISOString(), limit: maxRows }, signal);
+  }
   const snap = await getDocs(
     query(
       col(ownerId, 'activities'),
@@ -538,6 +568,16 @@ export async function fetchReferenceData(ownerId: string): Promise<ReferenceData
     ];
 
     // Businesses and niches share the table; a company is only ever filed under a type.
+    const parentOf = new Map(
+      secSnap.docs.map((s) => [s.id, s.data().parentId ? String(s.data().parentId) : null] as const),
+    );
+    const lineageOf = (id: string) => {
+      const chain = [id];
+      for (let up = parentOf.get(id); up && chain.length < 4 && !chain.includes(up); up = parentOf.get(up)) {
+        chain.push(up);
+      }
+      return chain;
+    };
     const sectors: Sector[] = secSnap.docs
       .filter((s) => (s.data().level ?? 'type') === 'type')
       .map((s) => {
@@ -552,6 +592,7 @@ export async function fetchReferenceData(ownerId: string): Promise<ReferenceData
           isActive: Boolean(d.isActive),
           createdAt: toDate(d.createdAt),
           updatedAt: toDate(d.updatedAt),
+          lineage: lineageOf(s.id),
         };
       })
       .sort((a, b) => a.sortOrder - b.sortOrder);
@@ -744,13 +785,14 @@ export function fetchDashboardMetrics(
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
   signal?: AbortSignal,
+  scope: WorkScope = NO_SCOPE,
 ): Promise<DashboardMetrics> {
-  if (signal) return fetchDashboardMetricsUncached(ownerId, refs, locale, signal);
-  const cacheKey = `${ownerId}:${locale}`;
+  if (signal) return fetchDashboardMetricsUncached(ownerId, refs, locale, signal, scope);
+  const cacheKey = `${ownerId}:${locale}:${scope.market}:${scope.place}`;
   const inFlight = dashboardMetricsInFlight.get(cacheKey);
   if (inFlight) return inFlight;
 
-  const request = fetchDashboardMetricsUncached(ownerId, refs, locale);
+  const request = fetchDashboardMetricsUncached(ownerId, refs, locale, undefined, scope);
   dashboardMetricsInFlight.set(cacheKey, request);
   void request.finally(() => {
     if (dashboardMetricsInFlight.get(cacheKey) === request) {
@@ -768,6 +810,7 @@ async function fetchDashboardMetricsUncached(
   refs?: ReferenceDataBundle,
   locale: 'ar' | 'en' = 'ar',
   signal?: AbortSignal,
+  scope: WorkScope = NO_SCOPE,
 ): Promise<DashboardMetrics> {
   try {
     const now = new Date();
@@ -804,6 +847,7 @@ async function fetchDashboardMetricsUncached(
     const snapshot = await measureDashboardQuery(
       'dashboard.snapshot',
       () => callApi<DashboardSnapshot>('dashboard', {
+        ...inScope(scope),
         weekAgo: weekAgo.toISOString(),
         startOfToday: startOfToday.toISOString(),
         endOfToday: endOfToday.toISOString(),

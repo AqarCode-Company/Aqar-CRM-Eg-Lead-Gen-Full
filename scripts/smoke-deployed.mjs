@@ -112,7 +112,9 @@ export async function checkProduct({ origin, homes, authProjects, fetchImpl = fe
         const asset = await get(`${origin}${script}`);
         if (asset.status !== 200) throw new Error(`its script answered HTTP ${asset.status}`);
       } catch (error) {
-        problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}`);
+        // undici says only "fetch failed"; the cause (a redirect loop, a refused connection) is the reason.
+        const cause = error instanceof Error && error.cause instanceof Error ? ` (${error.cause.message})` : '';
+        problems.push(`${path}: ${error instanceof Error ? error.message : String(error)}${cause}`);
       }
     }),
   );

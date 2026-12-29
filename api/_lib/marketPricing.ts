@@ -185,8 +185,9 @@ export async function marketPricingMap(user: AuthUser, body: unknown): Promise<D
     pool.query<Record<string, unknown>>(
       `select pr.id, pr.sector_id, pr.package_id, pr.code, pr.name_ar, pr.kind, pr.value, pr.starts_on::text,
               pr.ends_on::text, pr.max_uses, pr.conditions_ar, pr.is_active,
-              (select count(*)::int from crm.commercial_proposals q
-                where q.workspace_id = pr.workspace_id and q.promotion_id = pr.id and q.status in ('issued', 'accepted')) as uses,
+              (select count(*)::int from crm.promotion_redemptions r
+                 join crm.commercial_proposals q on q.workspace_id = r.workspace_id and q.id = r.proposal_id
+                where r.workspace_id = pr.workspace_id and r.promotion_id = pr.id and q.status in ('issued', 'accepted')) as uses,
               case when not pr.is_active then 'stopped'
                    when current_date < pr.starts_on then 'upcoming'
                    when current_date > pr.ends_on then 'ended'

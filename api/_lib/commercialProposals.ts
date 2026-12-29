@@ -508,11 +508,18 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
     if (row.promotion_id) {
       // The offer is held for the rest of this transaction, so two proposals issued at once cannot
       // both take its last place.
+      await client.query('select id from crm.price_promotions where workspace_id = $1 and id = $2 for update',
+        [user.uid, row.promotion_id]);
+      // Read usage in a new statement after acquiring the lock.
       const held = await client.query<{ running: boolean; max_uses: number | null; uses: number }>(
         `select (pr.is_active and current_date between pr.starts_on and pr.ends_on) as running, pr.max_uses,
-                (select count(*)::int from crm.commercial_proposals cp
-                  where cp.workspace_id = pr.workspace_id and cp.promotion_id = pr.id
-                    and cp.id <> $3 and cp.status in ('issued', 'accepted')) as uses
+                (select count(*)::int from crm.promotion_redemptions r
+                   join crm.commercial_proposals cp on cp.workspace_id = r.workspace_id and cp.id = r.proposal_id
+                  where r.workspace_id = pr.workspace_id and r.promotion_id = pr.id
+                    and cp.id <> $3
+                    and cp.id is distinct from (select supersedes_id from crm.commercial_proposals
+                      where workspace_id = $1 and id = $3)
+                    and cp.status in ('issued', 'accepted')) as uses
            from crm.price_promotions pr where pr.workspace_id = $1 and pr.id = $2 for update of pr`,
         [user.uid, row.promotion_id, id],
       );

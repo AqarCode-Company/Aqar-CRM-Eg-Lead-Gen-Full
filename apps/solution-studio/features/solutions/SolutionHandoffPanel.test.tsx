@@ -21,7 +21,7 @@ afterEach(cleanup);
 describe('solution handoffs', () => {
   it('links the selected proposal to the brief', async () => {
     render(<SolutionHandoffPanel briefId="s1" locale="en" />);
-    const picker = screen.getByRole('combobox', { name: 'Commercial proposal' });
+    const picker = await screen.findByRole('combobox', { name: 'Commercial proposal' });
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole('option', { name: /CP-1/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Link proposal' }));
@@ -30,7 +30,7 @@ describe('solution handoffs', () => {
 
   it('hands the blueprint to the selected project', async () => {
     render(<SolutionHandoffPanel briefId="s1" locale="en" />);
-    const picker = screen.getByRole('combobox', { name: 'Delivery project' });
+    const picker = await screen.findByRole('combobox', { name: 'Delivery project' });
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole('option', { name: 'Project' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hand off to project' }));
@@ -41,7 +41,7 @@ describe('solution handoffs', () => {
 
   it('keeps the selection and displays a failed write', async () => {
     render(<SolutionHandoffPanel briefId="s1" locale="en" />);
-    const picker = screen.getByRole('combobox', { name: 'Commercial proposal' });
+    const picker = await screen.findByRole('combobox', { name: 'Commercial proposal' });
     fireEvent.click(picker);
     fireEvent.click(await screen.findByRole('option', { name: /CP-1/ }));
     callApi.mockRejectedValueOnce(new Error('write failed'));

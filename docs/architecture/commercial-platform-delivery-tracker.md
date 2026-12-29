@@ -29,7 +29,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records collections and refunds. `0073` reserves, approves and records partner settlements. | Provider reconciliation and independent approval roles remain open. Manual entries do not verify or transfer funds. |
 | 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
 | 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents. `0074` records fixed installment terms and `0075` stores allocations. | Official tax invoices, provider reconciliation and payment integration remain open. ETA requires official specifications and credentials. |
-| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals and exposes cash contribution to Delivery and Commercial Hub. | Accounting profitability, cost categories, recurring revenue and contextual renewal recommendations remain open. |
+| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals. `0076` lists current contracts within their recorded renewal window. | Accounting profitability, cost categories, recurring revenue and upsell recommendations remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
 
 ## Acceptance and release sequence
@@ -101,3 +101,11 @@ projected as an oldest-first opening balance. The server locks the proposal befo
 A deferred database check rejects older writers that omit allocations for scheduled proposals.
 Deploy the updated API with this migration before accepting scheduled collections. Amendments to
 agreed schedules, reminders and provider reconciliation remain open.
+
+## Renewal recommendations data flow
+
+Commercial Hub records a renewal date and lead time for the current agreed contract version in
+`crm.contract_renewal_dates`. The recommendations panel reads accepted proposals and active contracts
+in the same workspace, using the workspace's local calendar date. It includes overdue dates and
+links to the owning proposal. A new agreed version requires a new renewal date. Recommendations
+do not renew contracts, send messages or create sales opportunities automatically.

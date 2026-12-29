@@ -2,6 +2,7 @@ import { callApi } from '@aqar/api-client';
 import type { ProjectProfitability } from '@aqar/contracts/project-profitability';
 import type { PartnerSettlementLedger, SettlementCommand } from '@aqar/contracts/partner-settlement';
 import type { InstallmentAllocation, InstallmentInput, ProposalInstallment } from '@aqar/contracts/proposal-installments';
+import type { RenewalDate, RenewalRecommendation } from '@aqar/contracts/contract-renewal';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
@@ -30,6 +31,7 @@ export type Proposal = {
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
   installments?: ProposalInstallment[];
+  renewal?: RenewalDate | null;
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
   profitability?: ProjectProfitability | null;
@@ -152,12 +154,16 @@ export interface ProposalClient {
   writeSettlement?(input: SettlementCommand): Promise<void>;
   recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string; invoiceId?: string; installmentPosition?: number }): Promise<CollectionSummary>;
   saveInstallments?(input: { proposalId: string; terms: InstallmentInput[] }): Promise<ProposalInstallment[]>;
+  renewals?(): Promise<RenewalRecommendation[]>;
+  saveRenewal?(input: RenewalDate & { proposalId: string }): Promise<RenewalDate>;
   issueDocument?(input: { proposalId: string; collectionEntryId?: string; changeRequestId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
   writeContract?(input: ContractCommand): Promise<CommercialContract>;
 }
 
 export const proposalClient: ProposalClient = {
+  renewals: async () => (await callApi<{ renewals: RenewalRecommendation[] }>('commercial-proposals', { renewalsOnly: true })).renewals,
+  saveRenewal: async (renewalEntry) => (await callApi<{ renewal: RenewalDate }>('commercial-proposal-save', { renewalEntry })).renewal,
   saveInstallments: async (installmentEntry) =>
     (await callApi<{ installments: ProposalInstallment[] }>('commercial-proposal-save', { installmentEntry })).installments,
   writeContract: async (contractEntry) =>

@@ -24,6 +24,8 @@ export type Proposal = {
   promotionId?: string | null;
   partnerId?: string | null;
   partnerAttribution?: { partnerId: string; name: string; commissionBps: number } | null;
+  collection?: CollectionSummary | null;
+  collectionEntries?: CollectionEntry[];
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -92,6 +94,12 @@ export type ProposalDraft = {
 };
 
 export type CommercialPartner = { id: string; name: string; commissionBps: number; isActive: boolean };
+export type CollectionSummary = {
+  collectedPiasters: number; refundedPiasters: number; netPiasters: number; commissionPiasters: number | null;
+};
+export type CollectionEntry = {
+  id: string; kind: 'collection' | 'refund'; amountPiasters: number; reference: string; recordedAt: string;
+};
 
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
@@ -115,9 +123,12 @@ export interface ProposalClient {
   coverageForCompany?(companyId: string): Promise<BusinessCoverage>;
   partners?(): Promise<CommercialPartner[]>;
   savePartner?(input: { id?: string; name: string; commissionBps: number; isActive?: boolean }): Promise<CommercialPartner>;
+  recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string }): Promise<CollectionSummary>;
 }
 
 export const proposalClient: ProposalClient = {
+  recordCollection: async (collectionEntry) =>
+    (await callApi<{ collection: CollectionSummary }>('commercial-proposal-save', { collectionEntry })).collection,
   partners: async () => (await callApi<{ partners: CommercialPartner[] }>('commercial-proposals', { partnersOnly: true })).partners,
   savePartner: async (partnerEntry) =>
     (await callApi<{ partner: CommercialPartner }>('commercial-proposal-save', { partnerEntry })).partner,

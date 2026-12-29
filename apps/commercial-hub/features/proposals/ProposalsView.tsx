@@ -20,6 +20,7 @@ import {
   usePagedList,
 } from '@aqar/ui/workspace';
 import { ProposalClientLink } from './ProposalClientLink';
+import { ProposalCollections } from './ProposalCollections';
 import { ProposalComposer } from './ProposalComposer';
 import { ProposalOpportunityLink } from './ProposalOpportunityLink';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
@@ -114,8 +115,14 @@ export function ProposalsView({
     try {
       await action();
       refresh();
-    } catch {
-      setNotice({ tone: 'error', text: ar ? 'الإجراء اترفض.' : 'The action was refused.' });
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code;
+      const message = code === 'collected_revision'
+        ? ar ? 'العرض له سجل تحصيل. سجّل تغيير النطاق بشكل منفصل.' : 'This proposal has collection history. Record a separate scope change.'
+        : code === 'partner_inactive'
+          ? ar ? 'اتفاق الشريك متوقف. راجع الشريك قبل الإصدار.' : 'The partner is inactive. Review the agreement before issuing.'
+          : ar ? 'الإجراء اترفض.' : 'The action was refused.';
+      setNotice({ tone: 'error', text: message });
     }
   };
 
@@ -361,6 +368,7 @@ export function ProposalsView({
               }
             >
               {proposal.status === 'issued' && <ProposalClientLink proposal={proposal} client={client} />}
+              <ProposalCollections proposal={proposal} client={client} ar={ar} />
             </RecordItem>
           ))}
         </RecordList>

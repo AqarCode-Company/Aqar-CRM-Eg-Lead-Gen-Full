@@ -201,10 +201,13 @@ describe('Import Auto-Mapping & Spreadsheet Formula Injection Protection', () =>
     expect(res3.allE164).toEqual(['+201015265611', '+201024265695']);
   });
 
-  it('parses the 78-row Cairo hospitality TSV dataset and maps all 14 Arabic/English headers cleanly', async () => {
+  it('parses the Cairo hospitality TSV dataset and maps all 14 Arabic/English headers cleanly', async () => {
+    // Derive the expected count from the dataset itself: the fixture grows and shrinks as rows are
+    // corrected, so a hardcoded number breaks the build every time the data changes.
+    const dataRowCount = CAIRO_HOSPITALITY_LEADS_TSV.split('\n').filter((line) => line.trim().length > 0).length - 1;
     const parsed = await parsePastedTableText(`${CAIRO_HOSPITALITY_LEADS_TSV}\n\t\t\t\t\t\t\t\t\t\t\t\t\t+ knabe from need`);
     expect(parsed.headers).toHaveLength(14);
-    expect(parsed.rows).toHaveLength(78);
+    expect(parsed.rows).toHaveLength(dataRowCount);
 
     const mapping = suggestColumnMapping(parsed.headers);
     expect(mapping['الاسم']).toBe('nameAr');

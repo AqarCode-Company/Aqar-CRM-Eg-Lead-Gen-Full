@@ -88,9 +88,13 @@ export async function proposalOfferDiscount(
       `select pr.id, pr.sector_id, pr.package_id, pr.name_ar, pr.kind, pr.value::text, pr.max_uses,
               (pr.ends_on - current_date) as days_left,
               (pr.is_active and current_date between pr.starts_on and pr.ends_on) as running,
-              (select count(*)::int from crm.commercial_proposals cp
-                where cp.workspace_id = pr.workspace_id and cp.promotion_id = pr.id
-                  and cp.id <> $3 and cp.status in ('issued', 'accepted')) as uses,
+              (select count(*)::int from crm.promotion_redemptions r
+                 join crm.commercial_proposals cp on cp.workspace_id = r.workspace_id and cp.id = r.proposal_id
+                where r.workspace_id = pr.workspace_id and r.promotion_id = pr.id
+                  and cp.id <> $3
+                  and cp.id is distinct from (select supersedes_id from crm.commercial_proposals
+                    where workspace_id = $1 and id = $3)
+                  and cp.status in ('issued', 'accepted')) as uses,
               ($4::text is null or pr.sector_id is null or pr.sector_id in (
                  select held.id from crm.sectors held where held.workspace_id = $1 and held.id = $4
                   union all

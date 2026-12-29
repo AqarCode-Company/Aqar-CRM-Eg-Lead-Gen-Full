@@ -101,6 +101,46 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect(refused).toMatchObject({ status: 409, body: { code: 'price_changed' } });
   });
 
+  it('records promotion usage once, serializes the last use and carries a revision forward', async () => {
+    const promotionId = randomUUID();
+    await pool.query(
+      `insert into crm.price_promotions
+        (id, workspace_id, code, name_ar, kind, value, starts_on, ends_on, max_uses)
+       values ($1,$2,$3,'عرض تجريبي','amount',1,current_date,current_date + 30,1)`,
+      [promotionId, userA.uid, `test-${run}`],
+    );
+    const discounted = () => ({
+      ...quote(),
+      discount: { kind: 'amount', value: 1, amount: 1, reason: 'عرض تجريبي', actor: 'Sales' },
+      total: tierPrice - 1,
+    });
+    const drafts: string[] = [];
+    for (const clientName of ['العميل الأول', 'العميل الثاني']) {
+      const saved = await proposals.commercialProposalSave(userA, {
+        clientName, tierId: 'start', addonIds: ['addon:maintenance'], promotionId, quote: discounted(),
+      });
+      expect(saved.status).toBe(200);
+      const draftId = (saved.body as { proposal: { id: string } }).proposal.id;
+      drafts.push(draftId);
+      expect((await proposals.commercialProposalSave(userA, { id: draftId, internalApproval: true })).status).toBe(200);
+    }
+    const issues = await Promise.all(drafts.map((draftId) => proposals.commercialProposalIssue(userA, { id: draftId })));
+    expect(issues.map((result) => result.status).sort()).toEqual([200, 409]);
+    const winner = drafts[issues.findIndex((result) => result.status === 200)];
+    const revised = await proposals.commercialProposalRevise(userA, { id: winner });
+    const revision = (revised.body as { proposal: { id: string } }).proposal.id;
+    expect((await proposals.commercialProposalSave(userA, { id: revision, internalApproval: true })).status).toBe(200);
+    expect((await proposals.commercialProposalIssue(userA, { id: revision })).status).toBe(200);
+    const ledger = await pool.query<{ proposal_id: string; status: string; proposal_discount_egp: string }>(
+      `select r.proposal_id, p.status, r.proposal_discount_egp from crm.promotion_redemptions r
+        join crm.commercial_proposals p on p.workspace_id = r.workspace_id and p.id = r.proposal_id
+       where r.workspace_id = $1 and r.promotion_id = $2`, [userA.uid, promotionId],
+    );
+    expect(ledger.rows).toHaveLength(2);
+    expect(ledger.rows.find((row) => row.proposal_id === winner)?.status).toBe('superseded');
+    expect(ledger.rows.find((row) => row.proposal_id === revision)).toMatchObject({ status: 'issued', proposal_discount_egp: '1.00' });
+  });
+
   it('revises an accepted proposal, and only one of two competing revisions can replace it', async () => {
     const revised = await proposals.commercialProposalRevise(userA, { id });
     const draft = (revised.body as { proposal: { id: string; version: number; status: string; supersedesId: string } }).proposal;

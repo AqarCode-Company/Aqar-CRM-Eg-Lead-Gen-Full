@@ -55,5 +55,5 @@ export function startFromPains(
     from.push(pain.pain);
   }
   const planChoices = [...plans];
-  return { tierId: planChoices.length === 1 ? planChoices[0] : null, planChoices, addonIds, from, unpriced };
+  return { tierId: planChoices.length === 1 ? (planChoices[0] ?? null) : null, planChoices, addonIds, from, unpriced };
 }

@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const callApi = vi.hoisted(() => vi.fn());
+vi.mock('@aqar/api-client', () => ({ callApi }));
+import { SolutionHandoffPanel } from './SolutionHandoffPanel';
+
+beforeEach(() => {
+  callApi.mockReset();
+  callApi.mockImplementation(async (action: string) => {
+    if (action === 'solution-brief-provenance') return { provenance: { producedProposalId: null, proposal: null } };
+    if (action === 'commercial-proposals') return { proposals: [{ id: 'p1', reference: 'CP-1', clientName: 'Client', status: 'draft' }] };
+    if (action === 'solution-blueprint-get') return { blueprint: { id: 'b1', handoffProjectId: null } };
+    if (action === 'delivery-projects-page') return { projects: [{ id: 'd1', name: 'Project' }] };
+    return {};
+  });
+});
+afterEach(cleanup);
+
+describe('solution handoffs', () => {
+  it('links the selected proposal to the brief', async () => {
+    render(<SolutionHandoffPanel briefId="s1" locale="en" />);
+    await screen.findByRole('option', { name: /CP-1/ });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Commercial proposal' }), { target: { value: 'p1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link proposal' }));
+    await waitFor(() => expect(callApi).toHaveBeenCalledWith('solution-brief-link-proposal', { briefId: 's1', proposalId: 'p1' }));
+  });
+
+  it('hands the blueprint to the selected project', async () => {
+    render(<SolutionHandoffPanel briefId="s1" locale="en" />);
+    await screen.findByRole('option', { name: 'Project' });
+    fireEvent.change(screen.getByRole('combobox', { name: 'Delivery project' }), { target: { value: 'd1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Hand off to project' }));
+    await waitFor(() => expect(callApi).toHaveBeenCalledWith('solution-blueprint-save', {
+      id: 'b1', handoffProjectId: 'd1', status: 'handed_off',
+    }));
+  });
+
+  it('keeps the selection and displays a failed write', async () => {
+    render(<SolutionHandoffPanel briefId="s1" locale="en" />);
+    await screen.findByRole('option', { name: /CP-1/ });
+    callApi.mockRejectedValueOnce(new Error('write failed'));
+    const select = screen.getByRole('combobox', { name: 'Commercial proposal' }) as HTMLSelectElement;
+    fireEvent.change(select, { target: { value: 'p1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Link proposal' }));
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    expect(select.value).toBe('p1');
+  });
+});

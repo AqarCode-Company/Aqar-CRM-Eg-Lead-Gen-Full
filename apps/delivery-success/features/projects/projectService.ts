@@ -61,6 +61,7 @@ export interface DeliveryDeliverable {
 /** What a project delivers, read from the client's accepted proposal, else its newest issued one. */
 export interface ProjectDelivers {
   proposal: { id: string; reference: string | null; status: string } | null;
+  ambiguous?: boolean;
   systems: { id: string; nameAr: string; nameEn: string; category: string }[];
 }
 

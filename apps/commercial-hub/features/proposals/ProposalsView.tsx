@@ -21,6 +21,7 @@ import {
 } from '@aqar/ui/workspace';
 import { ProposalClientLink } from './ProposalClientLink';
 import { ProposalComposer } from './ProposalComposer';
+import { ProposalOpportunityLink } from './ProposalOpportunityLink';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
 
 /**
@@ -284,6 +285,7 @@ export function ProposalsView({
               status={<StatusText tone={STATUS_TONE[proposal.status]}>{label(proposal.status)}</StatusText>}
               actions={
                 <>
+                  {proposal.companyId && <ProposalOpportunityLink proposal={proposal} ar={ar} onSaved={refresh} />}
                   {proposal.status === 'draft' &&
                     (proposal.internalApprovedAt ? (
                       <Button size="sm" onClick={() => void act(() => client.issue(proposal.id))}>

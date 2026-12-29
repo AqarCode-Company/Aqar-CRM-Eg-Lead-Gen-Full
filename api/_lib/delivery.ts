@@ -196,7 +196,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
         where workspace_id = $1 and project_id = $2 order by created_at, id`,
       [user.uid, id],
     ),
-    projectDelivers(user.uid, row.company_id),
+    projectDelivers(user.uid, row.opportunity_id, row.company_id),
   ]);
   return {
     status: 200,
@@ -232,28 +232,33 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
 /**
  * What a project delivers, inherited from the proposal its client accepted (BR-70): the market
  * systems that the proposal's plan and add-ons are the service for, in the client's own market.
- * With no accepted proposal the newest issued one is read, and it says which it is. Nothing is
- * stored: a proposal revised later is read again.
+ * Only proposals explicitly linked to the project's opportunity qualify. If several proposals
+ * share the preferred status, no proposal is inferred. Nothing is stored: revisions are read again.
  */
 async function projectDelivers(
   workspaceId: string,
+  opportunityId: string | null,
   companyId: string | null,
 ): Promise<{
   proposal: { id: string; reference: string | null; status: string } | null;
+  ambiguous?: boolean;
   systems: { id: string; nameAr: string; nameEn: string; category: string }[];
 }> {
-  if (!companyId) return { proposal: null, systems: [] };
+  if (!opportunityId) return { proposal: null, systems: [] };
   const pool = getDbPool();
-  const proposal = (
-    await pool.query<{ id: string; reference: string | null; status: string; tier_id: string; addon_ids: string[] }>(
-      `select id, reference, status, tier_id, addon_ids from crm.commercial_proposals
-        where workspace_id = $1 and company_id = $2 and status in ('accepted', 'issued')
+  const candidates = (
+    await pool.query<{ id: string; reference: string | null; status: string; tier_id: string; addon_ids: string[]; company_id: string }>(
+      `select id, reference, status, tier_id, addon_ids, company_id from crm.commercial_proposals
+        where workspace_id = $1 and opportunity_id = $2 and status in ('accepted', 'issued')
+          and ($3::text is null or company_id = $3)
         order by status = 'accepted' desc, coalesce(decided_at, issued_at) desc, id
-        limit 1`,
-      [workspaceId, companyId],
+        limit 2`,
+      [workspaceId, opportunityId, companyId],
     )
-  ).rows[0];
+  ).rows;
+  const proposal = candidates[0];
   if (!proposal) return { proposal: null, systems: [] };
+  if (candidates[1]?.status === proposal.status) return { proposal: null, systems: [], ambiguous: true };
   const systems = await pool.query<{ id: string; nameAr: string; nameEn: string; category: string }>(
     `select s.id, s.name_ar as "nameAr", s.name_en as "nameEn", s.category
        from crm.market_systems s
@@ -269,7 +274,7 @@ async function projectDelivers(
                 join crm.sectors niche on niche.workspace_id = held.workspace_id and niche.id = held.parent_id
                where held.workspace_id = c.workspace_id and held.id = c.sector_id))
       order by s.position, s.name_ar`,
-    [workspaceId, companyId, proposal.tier_id, proposal.addon_ids ?? []],
+    [workspaceId, proposal.company_id, proposal.tier_id, proposal.addon_ids ?? []],
   );
   return {
     proposal: { id: proposal.id, reference: proposal.reference, status: proposal.status },

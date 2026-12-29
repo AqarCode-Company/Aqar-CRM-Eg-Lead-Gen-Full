@@ -38,6 +38,7 @@ export type ProposalPayload = {
   internalApprovedBy: string | null;
   clientName: string;
   companyId: string | null;
+  opportunityId: string | null;
   /** The market package and the dated offer this proposal was priced from (BR-60). */
   packageId: string | null;
   promotionId: string | null;
@@ -75,11 +76,11 @@ const COLUMNS = `id, reference, client_name, company_id, tier_id, addon_ids, ext
   language, discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp,
   discount_egp, total_egp, monthly_egp, yearly_egp, validity_days, quote, status, version,
   supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at,
-  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name, package_id, promotion_id`;
+  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name, package_id, promotion_id, opportunity_id`;
 
 type Row = {
   internal_approved_at?: Date | null; internal_approved_by?: string | null; decided_by_client_name?: string | null;
-  package_id?: string | null; promotion_id?: string | null;
+  package_id?: string | null; promotion_id?: string | null; opportunity_id: string | null;
   id: string; reference: string | null; client_name: string; company_id: string | null; tier_id: string;
   addon_ids: string[]; extra_pages: number; currency: string; language: 'ar' | 'en';
   discount_kind: 'none' | 'percent' | 'amount'; discount_value: string | null;
@@ -101,6 +102,7 @@ function toProposal(row: Row): ProposalPayload {
     internalApprovedBy: row.internal_approved_by ?? null,
     clientName: row.client_name,
     companyId: row.company_id,
+    opportunityId: row.opportunity_id ?? null,
     packageId: row.package_id ?? null,
     promotionId: row.promotion_id ?? null,
     tierId: row.tier_id,
@@ -211,6 +213,50 @@ export function proposalReference(id: string, issuedAt: Date): string {
   return `CP-${day}-${id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
 }
 
+/** Link a proposal to the deal it prices without changing its issued quote snapshot. */
+async function linkProposalOpportunity(user: AuthUser, payload: Record<string, unknown>): Promise<DbApiResult> {
+  const id = text(payload.id, 80);
+  if (!id || !('opportunityId' in payload)) return fail(400, 'Choose a proposal and an opportunity.', 'missing_link');
+  const opportunityId = nullableText(payload.opportunityId, 80);
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const current = await client.query<Row>(
+      `select ${COLUMNS} from crm.commercial_proposals where workspace_id = $1 and id = $2 for update`,
+      [user.uid, id],
+    );
+    const row = current.rows[0];
+    if (!row) {
+      await client.query('rollback');
+      return fail(404, 'No such proposal.', 'not_found');
+    }
+    if (opportunityId) {
+      const deal = await client.query(
+        'select 1 from crm.opportunities where workspace_id = $1 and company_id = $2 and id = $3 and is_deleted = false',
+        [user.uid, row.company_id, opportunityId],
+      );
+      if (!deal.rowCount) {
+        await client.query('rollback');
+        return fail(400, 'Choose an opportunity for the proposal company.', 'bad_opportunity');
+      }
+    }
+    const updated = await client.query<Row>(
+      `update crm.commercial_proposals set opportunity_id = $3, updated_at = now()
+        where workspace_id = $1 and id = $2 returning ${COLUMNS}`,
+      [user.uid, id, opportunityId],
+    );
+    await recordAudit(client, user, id, 'commercial_proposal_opportunity_link',
+      { opportunityId: row.opportunity_id }, { opportunityId }, ['opportunity_id']);
+    await client.query('commit');
+    return { status: 200, body: { proposal: toProposal(updated.rows[0]) } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function commercialProposalSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
@@ -218,6 +264,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   const pool = getDbPool();
   if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
   if (payload.internalApproval === true) return approveCommercialProposal(user, text(payload.id, 80));
+  if (payload.linkOpportunity === true) return linkProposalOpportunity(user, payload);
   const requestedId = text(payload.id, 80);
   const id = requestedId || randomUUID();
 
@@ -240,6 +287,9 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     const extraPages = Number.isFinite(extraPagesRaw) ? Math.min(Math.max(Math.trunc(extraPagesRaw), 0), 200) : 0;
     const language = text(payload.language, 2) === 'en' ? 'en' : 'ar';
     const companyId = 'companyId' in payload ? nullableText(payload.companyId, 80) : (existing?.company_id ?? null);
+    if (existing?.opportunity_id && companyId !== existing.company_id) {
+      return fail(409, 'Remove the opportunity link before changing the company.', 'linked_opportunity');
+    }
     if (companyId) {
       const company = await client.query('select 1 from crm.companies where id = $1 and workspace_id = $2 and is_deleted = false', [companyId, user.uid]);
       if (!company.rowCount) return fail(400, 'Unknown company.', 'bad_company');
@@ -604,11 +654,11 @@ export async function commercialProposalRevise(user: AuthUser, body: unknown): P
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
           total_egp, monthly_egp, yearly_egp, validity_days, quote, version, supersedes_id, created_by,
-          package_id, promotion_id)
+          package_id, promotion_id, opportunity_id)
        select $1, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
           total_egp, monthly_egp, yearly_egp, validity_days, quote, version + 1, id, $3,
-          package_id, promotion_id
+          package_id, promotion_id, opportunity_id
          from crm.commercial_proposals where id = $2 and workspace_id = $4
        returning ${COLUMNS}`,
       [newId, id, user.uid, user.uid],

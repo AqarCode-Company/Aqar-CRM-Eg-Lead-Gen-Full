@@ -1,0 +1,46 @@
+# Commercial platform delivery tracker
+
+This tracker extends the existing execution backlog with the commercial lifecycle. It records
+implementation evidence from the source tree. A proposed capability remains open until its
+persistence, interface and tests are demonstrated together.
+
+## Ownership and data flow
+
+| Producer | Consumer | Existing source of truth |
+| --- | --- | --- |
+| CRM company and market | Market Research, Commercial Hub | `crm.companies`, `crm.sectors`, `crm.company_pains` |
+| Market Research | Solution Studio, Commercial Hub | `crm.market_systems`, `crm.market_pains`, `crm.price_packages`, `crm.price_promotions` |
+| Commercial Hub | CRM & Sales, Delivery & Success | `crm.commercial_proposals`, the published website price list, proposal revision and opportunity links |
+| Solution Studio | Commercial Hub, Delivery & Success | Solution briefs, versions, features and delivery blueprints |
+| Delivery & Success | CRM & Sales | `crm.delivery_projects`, milestones, deliverables and opportunity links |
+
+The proposal quote is a historical snapshot. A linked opportunity identifies the sale; a company
+alone does not. Delivery does not infer a proposal when multiple candidates share the preferred
+status. Migration `0064` leaves existing proposals unlinked for explicit selection.
+
+## Phases
+
+| Phase | Capability | Status and evidence | Dependencies / remaining work |
+| --- | --- | --- | --- |
+| 0 | Architecture and ownership | Partial. See domain ownership matrix, schema inventory and this map. | Complete a per-industry field and cross-app contract inventory before new schemas. |
+| 1 | Price list, packages and offers | Existing. `website-pricing`, `marketPricing.ts`, `commercialProposals.ts`. | General service units, currency support and configurable pricing rules remain open. |
+| 1 | Client needs and recommendation | Partial. `company-pains-get` and `fromPains.ts` use confirmed needs. Conflicting plans require a choice. | Structured business profiles, reusable industry templates and explicit feature coverage remain open. |
+| 1 | Proposal to opportunity and delivery | Implemented in `0064` and the proposal and delivery screens. PostgreSQL integration tests cover multiple candidates. | Existing proposals need explicit linking; verify the migration ledger before deployment. |
+| 2 | Coupons and partners | Partial. Market offers and package discounts exist. | Redemption ledger, attribution, commission and payout lifecycle remain open. |
+| 3 | Documents and scope | Partial. Proposal revisions and client decisions, solution versions and blueprints exist. | Contract versions, approved change requests, invoice and receipt documents remain open. |
+| 4 | Financial operations | Open. | Define invoice, allocation, refund and reconciliation accounting before payment integration. ETA requires official specifications and credentials. |
+| 5 | Commercial intelligence | Partial. Market comparisons and system mapping exist. | Cost capture, consistent profitability measures and contextual renewal recommendations remain open. |
+| 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
+
+## Acceptance and release sequence
+
+1. Establish profile and requirement ownership, then connect recommendation reasons to explicit
+   capabilities and published prices. Avoid automatically choosing a more expensive plan.
+2. Model coupon redemption and partner attribution separately. Derive commissions from eligible
+   collected amounts, including adjustments for refunds.
+3. Add approved contract and scope revisions before issuing financial documents.
+4. Implement payment allocations and refunds with transactional reconciliation before profitability.
+5. Run the requested hostel, referral, scope change, refund and multilingual document journeys
+   against disposable data. Publish evidence per exact commit.
+
+No production migration, financial transaction or official tax submission is implied by this tracker.

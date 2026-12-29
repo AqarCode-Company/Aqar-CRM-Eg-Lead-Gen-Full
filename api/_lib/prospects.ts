@@ -8,6 +8,7 @@
  * A deal already won keeps its stage: it is changed from the opportunities screen, never from here.
  */
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { stageProbability } from '@aqar/contracts/opportunity-stage';
 import { competitorScopeClauses, parsePlace, scopeClauses } from './scope.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
@@ -499,11 +500,12 @@ export async function prospectSetStage(user: AuthUser, body: unknown): Promise<D
     );
     await client.query(
       `update crm.opportunities
-          set stage_code = $3, stage_id = $4, status = $5, updated_at = now()
+          set stage_code = $3, stage_id = $4, status = $5,
+              probability = coalesce($6::integer, probability), updated_at = now()
         where company_id = $1 and workspace_id = $2
           -- A won deal is sales history: excluding the company later must not turn it into a loss.
           and status is distinct from 'won'`,
-      [companyId, user.uid, stageCode, stage.rows[0].id, outcomeType === 'won' ? 'won' : outcomeType === 'lost' ? 'lost' : 'open'],
+      [companyId, user.uid, stageCode, stage.rows[0].id, outcomeType === 'won' ? 'won' : outcomeType === 'lost' ? 'lost' : outcomeType === 'deferred' ? 'deferred' : 'open', stageProbability(stageCode)],
     );
     await client.query('commit');
   } catch (err) {

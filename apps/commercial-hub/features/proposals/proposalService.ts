@@ -22,6 +22,8 @@ export type Proposal = {
   opportunityId?: string | null;
   packageId?: string | null;
   promotionId?: string | null;
+  partnerId?: string | null;
+  partnerAttribution?: { partnerId: string; name: string; commissionBps: number } | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -86,7 +88,10 @@ export type ProposalDraft = {
   /** The market package and the running offer the quote was priced from (BR-60). */
   packageId?: string | null;
   promotionId?: string | null;
+  partnerId?: string | null;
 };
+
+export type CommercialPartner = { id: string; name: string; commissionBps: number; isActive: boolean };
 
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
@@ -108,9 +113,14 @@ export interface ProposalClient {
   /** A client's name and the pains of its market with what it said, for a proposal started from CRM. */
   forCompany?(companyId: string): Promise<{ name: string; pains: ClientPain[] }>;
   coverageForCompany?(companyId: string): Promise<BusinessCoverage>;
+  partners?(): Promise<CommercialPartner[]>;
+  savePartner?(input: { id?: string; name: string; commissionBps: number; isActive?: boolean }): Promise<CommercialPartner>;
 }
 
 export const proposalClient: ProposalClient = {
+  partners: async () => (await callApi<{ partners: CommercialPartner[] }>('commercial-proposals', { partnersOnly: true })).partners,
+  savePartner: async (partnerEntry) =>
+    (await callApi<{ partner: CommercialPartner }>('commercial-proposal-save', { partnerEntry })).partner,
   coverageForCompany: (companyId) => callApi<BusinessCoverage>('company-business-coverage', { companyId }),
   market: (market) => getMarketPricing({ market }),
   forCompany: async (companyId) => {

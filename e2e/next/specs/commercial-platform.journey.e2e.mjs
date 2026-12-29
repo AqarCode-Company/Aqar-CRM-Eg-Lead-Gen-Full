@@ -17,6 +17,7 @@ test('a linked CRM requirement suggests a published plan in the proposal', async
   const [company] = await query('select sector_id from crm.companies where workspace_id = $1 and id = $2',
     [commercial.workspaceId, companyId]);
   const systemId = randomUUID();
+  const clientName = `عميل رحلة الربط ${systemId}`;
   await query(`insert into crm.market_systems
     (id, workspace_id, sector_id, code, name_ar, name_en, category, stance, plan_id)
     values ($1, $2, $3, $1, 'نظام الحجز للاختبار', 'Test booking system', 'direct_sales', 'build', 'start')`,
@@ -41,12 +42,20 @@ test('a linked CRM requirement suggests a published plan in the proposal', async
     await expect(page.getByText('الحجز المباشر', { exact: true }).first()).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText(/نظام الحجز للاختبار/).first()).toBeVisible();
     await page.getByRole('button', { name: 'طبّق الاقتراحات بدل الاختيارات الحالية' }).click();
+    await page.getByLabel('اسم العميل').fill(clientName);
     await page.getByRole('button', { name: 'احفظ المسودة' }).click();
     await expect(page.getByRole('button', { name: 'احفظ المسودة' })).toBeHidden({ timeout: 60_000 });
     const [proposal] = await query(`select tier_id, status from crm.commercial_proposals
-      where workspace_id = $1 and company_id = $2 order by created_at desc limit 1`, [commercial.workspaceId, companyId]);
+      where workspace_id = $1 and company_id = $2 and client_name = $3 order by created_at desc limit 1`,
+    [commercial.workspaceId, companyId, clientName]);
     expect(proposal).toMatchObject({ tier_id: 'start', status: 'draft' });
   } finally {
-    await query('delete from crm.market_systems where workspace_id = $1 and id = $2', [commercial.workspaceId, systemId]);
+    try {
+      // The next spec reseeds companies, so remove only this test's draft first.
+      await query(`delete from crm.commercial_proposals where workspace_id = $1 and company_id = $2
+        and client_name = $3 and status = 'draft'`, [commercial.workspaceId, companyId, clientName]);
+    } finally {
+      await query('delete from crm.market_systems where workspace_id = $1 and id = $2', [commercial.workspaceId, systemId]);
+    }
   }
 });

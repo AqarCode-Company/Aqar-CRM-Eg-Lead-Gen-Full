@@ -84,7 +84,7 @@ export function SolutionHandoffPanel({ briefId, locale }: { briefId: string; loc
       {data && <>
         {linkedProposal && <p dir="auto">{copy.current} · {linkedProposal.reference ?? linkedProposal.clientName}</p>}
         <FormField label={copy.proposal}>
-          <Select value={proposalId} onChange={(event) => setProposalId(event.target.value)}>
+          <Select aria-label={copy.proposal} value={proposalId} onChange={(event) => setProposalId(event.target.value)}>
             <option value="">{copy.choose}</option>
             {proposals.map((item) => <option key={item.id} value={item.id}>{item.reference ?? item.clientName} · {item.status}</option>)}
           </Select>
@@ -98,7 +98,7 @@ export function SolutionHandoffPanel({ briefId, locale }: { briefId: string; loc
         </div>
         {!data.blueprint ? <p>{copy.noBlueprint}</p> : <>
           <FormField label={copy.project}>
-            <Select value={projectId} onChange={(event) => setProjectId(event.target.value)}>
+            <Select aria-label={copy.project} value={projectId} onChange={(event) => setProjectId(event.target.value)}>
               <option value="">{copy.choose}</option>
               {projects.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
             </Select>

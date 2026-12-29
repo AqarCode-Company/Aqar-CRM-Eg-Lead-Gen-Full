@@ -8,7 +8,8 @@ import type { CommercialContract, ContractCommand, Proposal, ProposalClient } fr
 import type { RenewalDate } from '@aqar/contracts/contract-renewal';
 import { ContractRenewalForm } from './ContractRenewals';
 import { ContractRecurringForm } from './ContractRecurring';
-import type { RecurringTerms } from '@aqar/contracts/contract-recurring';
+import type { RecurringInvoice, RecurringTerms } from '@aqar/contracts/contract-recurring';
+import { RecurringInvoicesPanel } from './RecurringInvoices';
 
 const CHANGE_STATUS = {
   pending: ['معلق', 'Pending'],
@@ -22,6 +23,7 @@ export function ProposalContract({ proposal, client, ar }: { proposal: Proposal;
   const [contract, setContract] = useState<CommercialContract | null>(null);
   const [renewal, setRenewal] = useState<RenewalDate | null>(null);
   const [recurring, setRecurring] = useState<RecurringTerms | null>(null);
+  const [recurringInvoices, setRecurringInvoices] = useState<RecurringInvoice[]>([]);
   const [editing, setEditing] = useState(false);
   const [scope, setScope] = useState('');
   const [terms, setTerms] = useState('');
@@ -45,6 +47,7 @@ export function ProposalContract({ proposal, client, ar }: { proposal: Proposal;
       setContract(current.contract ?? null);
       setRenewal(current.renewal ?? null);
       setRecurring(current.recurring ?? null);
+      setRecurringInvoices(current.recurringInvoices ?? []);
       setBilledChanges((current.documents ?? []).flatMap((doc) => doc.changeRequestId ? [doc.changeRequestId] : []));
     }
     catch { setError(true); } finally { setBusy(false); }
@@ -97,6 +100,8 @@ export function ProposalContract({ proposal, client, ar }: { proposal: Proposal;
                 renewal={renewal?.version === contract.currentVersion ? renewal : null} client={client} ar={ar} onSaved={setRenewal} />
               <ContractRecurringForm key={`recurring-${contract.currentVersion}`} proposalId={proposal.id} version={contract.currentVersion}
                 terms={recurring?.version === contract.currentVersion ? recurring : null} client={client} ar={ar} onSaved={setRecurring} />
+              <RecurringInvoicesPanel proposalId={proposal.id} terms={recurring?.version === contract.currentVersion ? recurring : null}
+                invoices={recurringInvoices} client={client} ar={ar} onChange={setRecurringInvoices} />
               {contract.versions.map((version) => (
                 <SectionCard key={version.version} title={`${ar ? 'نسخة العقد' : 'Contract version'} ${version.version}`}>
                   <SummaryLine label={ar ? 'الإجمالي دون الضريبة' : 'Total excluding tax'} value={money(version.amountPiasters)} />

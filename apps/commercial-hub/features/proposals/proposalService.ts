@@ -3,7 +3,7 @@ import type { ProjectProfitability } from '@aqar/contracts/project-profitability
 import type { PartnerSettlementLedger, SettlementCommand } from '@aqar/contracts/partner-settlement';
 import type { InstallmentAllocation, InstallmentInput, ProposalInstallment } from '@aqar/contracts/proposal-installments';
 import type { RenewalDate, RenewalRecommendation } from '@aqar/contracts/contract-renewal';
-import type { RecurringCadence, RecurringRevenue, RecurringTerms } from '@aqar/contracts/contract-recurring';
+import type { RecurringCadence, RecurringInvoice, RecurringRevenue, RecurringTerms } from '@aqar/contracts/contract-recurring';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
@@ -34,6 +34,7 @@ export type Proposal = {
   installments?: ProposalInstallment[];
   renewal?: RenewalDate | null;
   recurring?: RecurringTerms | null;
+  recurringInvoices?: RecurringInvoice[];
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
   profitability?: ProjectProfitability | null;
@@ -162,12 +163,15 @@ export interface ProposalClient {
   saveRenewal?(input: RenewalDate & { proposalId: string }): Promise<RenewalDate>;
   recurringRevenue?(): Promise<RecurringRevenue[]>;
   saveRecurring?(input: { proposalId: string; version: number; cadence: RecurringCadence; amount: string; startsOn: string; endsOn: string | null; description: string; reference: string }): Promise<RecurringTerms>;
+  recurringInvoice?(input: { proposalId: string; operation: 'issue'; version: number; periodIndex: number } |
+    { proposalId: string; operation: 'entry'; invoiceId: string; kind: 'collection' | 'refund'; amount: string; reference: string }): Promise<RecurringInvoice[]>;
   issueDocument?(input: { proposalId: string; collectionEntryId?: string; changeRequestId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
   writeContract?(input: ContractCommand): Promise<CommercialContract>;
 }
 
 export const proposalClient: ProposalClient = {
+  recurringInvoice: async (recurringInvoiceEntry) => (await callApi<{ invoices: RecurringInvoice[] }>('commercial-proposal-save', { recurringInvoiceEntry })).invoices,
   recurringRevenue: async () => (await callApi<{ recurring: RecurringRevenue[] }>('commercial-proposals', { recurringOnly: true })).recurring,
   saveRecurring: async (recurringEntry) => (await callApi<{ recurring: RecurringTerms }>('commercial-proposal-save', { recurringEntry })).recurring,
   upsellContext: (upsellProposalId) => callApi<UpsellContext>('commercial-proposals', { upsellProposalId }),

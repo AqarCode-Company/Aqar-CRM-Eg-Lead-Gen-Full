@@ -250,6 +250,42 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     });
   });
 
+  it('versions agreed contracts only after internal and recorded client approval', async () => {
+    const saved = await proposals.commercialProposalSave(userA, {
+      clientName: 'عميل العقد', tierId: 'start', addonIds: ['addon:maintenance'], quote: quote(),
+    });
+    const proposalId = (saved.body as { proposal: { id: string } }).proposal.id;
+    const contract = (command: Record<string, unknown>) => proposals.commercialProposalSave(userA, {
+      contractEntry: { proposalId, ...command },
+    });
+    const baseline = { operation: 'create', scope: 'الموقع', terms: 'التسليم خلال شهر', reference: 'signed-1' };
+    expect((await contract(baseline)).status).toBe(409);
+    await proposals.commercialProposalSave(userA, { id: proposalId, internalApproval: true });
+    await proposals.commercialProposalIssue(userA, { id: proposalId });
+    await proposals.commercialProposalDecide(userA, { id: proposalId, decision: 'accepted' });
+    const created = await contract(baseline);
+    expect(created).toMatchObject({ status: 200, body: { contract: { currentVersion: 1,
+      versions: [{ version: 1, scope: 'الموقع', amountPiasters: tierPrice * 100 }] } } });
+    const change = { operation: 'request', scope: 'الموقع والحجز', terms: 'التسليم خلال شهرين',
+      amount: '12345.67', reason: 'إضافة الحجز' };
+    await contract(change);
+    const requested = await contract(change);
+    const changes = (requested.body as { contract: { changes: Array<{ id: string }> } }).contract.changes;
+    const [first, second] = changes.map((entry) => entry.id);
+    expect((await contract({ operation: 'approve', changeId: first, reference: 'client-1' })).status).toBe(409);
+    await contract({ operation: 'internal_approve', changeId: first });
+    await contract({ operation: 'internal_approve', changeId: second });
+    const approved = await contract({ operation: 'approve', changeId: first, reference: 'client-1' });
+    expect(approved).toMatchObject({ status: 200, body: { contract: { currentVersion: 2,
+      versions: [{ version: 1, scope: 'الموقع' }, { version: 2, scope: 'الموقع والحجز', amountPiasters: 1234567 }] } } });
+    expect((await contract({ operation: 'approve', changeId: second, reference: 'client-2' })).status).toBe(409);
+    expect((await contract({ operation: 'reject', changeId: second, reference: 'rejected-2' })).status).toBe(200);
+    const revised = await proposals.commercialProposalRevise(userA, { id: proposalId });
+    const revisionId = (revised.body as { proposal: { id: string } }).proposal.id;
+    await proposals.commercialProposalSave(userA, { id: revisionId, internalApproval: true });
+    expect((await proposals.commercialProposalIssue(userA, { id: revisionId })).status).toBe(409);
+  });
+
   it('revises an accepted proposal, and only one of two competing revisions can replace it', async () => {
     const revised = await proposals.commercialProposalRevise(userA, { id });
     const draft = (revised.body as { proposal: { id: string; version: number; status: string; supersedesId: string } }).proposal;

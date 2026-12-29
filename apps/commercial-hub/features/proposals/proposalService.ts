@@ -27,6 +27,7 @@ export type Proposal = {
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
   documents?: CommercialDocument[];
+  contract?: CommercialContract | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -110,6 +111,13 @@ export type CommercialDocument = {
     vatRatePercent: number | null; vatRegistrationNumber: string | null; transactionReference: string | null;
   };
 };
+export type ContractVersion = { version: number; scope: string; terms: string; amountPiasters: number;
+  acceptanceReference: string | null; acceptedAt: string | null };
+export type ContractChange = { id: string; baseVersion: number; scope: string; terms: string; amountPiasters: number;
+  reason: string; status: 'pending' | 'internal_approved' | 'approved' | 'rejected'; decisionReference: string | null };
+export type CommercialContract = { id: string; currentVersion: number; versions: ContractVersion[]; changes: ContractChange[] };
+export type ContractCommand = { proposalId: string; operation: 'create' | 'request' | 'internal_approve' | 'approve' | 'reject';
+  changeId?: string; scope?: string; terms?: string; amount?: string; reason?: string; reference?: string };
 
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
@@ -136,9 +144,12 @@ export interface ProposalClient {
   recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string }): Promise<CollectionSummary>;
   issueDocument?(input: { proposalId: string; collectionEntryId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
+  writeContract?(input: ContractCommand): Promise<CommercialContract>;
 }
 
 export const proposalClient: ProposalClient = {
+  writeContract: async (contractEntry) =>
+    (await callApi<{ contract: CommercialContract }>('commercial-proposal-save', { contractEntry })).contract,
   issueDocument: async (documentEntry) =>
     (await callApi<{ document: CommercialDocument }>('commercial-proposal-save', { documentEntry })).document,
   getDocument: async (id, documentId) =>

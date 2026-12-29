@@ -29,6 +29,7 @@ import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave }
 import { attributeProposal, commercialPartners, proposalAttributions, saveCommercialPartner, type PartnerAttribution } from './commercialPartners.js';
 import { collectionEntries, collectionSummaries, recordProposalCollection, type CollectionEntry, type CollectionSummary } from './proposalCollections.js';
 import { getCommercialDocument, issueCommercialDocument, listCommercialDocuments, type CommercialDocument } from './commercialDocuments.js';
+import { readCommercialContract, writeCommercialContract, type CommercialContract } from './commercialContracts.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -50,6 +51,7 @@ export type ProposalPayload = {
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
   documents?: CommercialDocument[];
+  contract?: CommercialContract | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -275,6 +277,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
   if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
   if (payload.documentEntry !== undefined) return issueCommercialDocument(user, asRecord(payload.documentEntry));
+  if (payload.contractEntry !== undefined) return writeCommercialContract(user, asRecord(payload.contractEntry));
   if (payload.internalApproval === true) return approveCommercialProposal(user, text(payload.id, 80));
   if (payload.linkOpportunity === true) return linkProposalOpportunity(user, payload);
   const requestedId = text(payload.id, 80);
@@ -437,7 +440,8 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   const collection = (await collectionSummaries(getDbPool(), user.uid, [id])).get(id) ?? null;
   const entries = await collectionEntries(user.uid, id);
   const documents = await listCommercialDocuments(user.uid, id);
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents } } };
+  const contract = await readCommercialContract(user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
@@ -544,7 +548,9 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
         [user.uid, row.supersedes_id]);
       const invoiced = await client.query('select 1 from crm.commercial_documents where workspace_id = $1 and proposal_id = $2 limit 1',
         [user.uid, row.supersedes_id]);
-      if (collected.rowCount || invoiced.rowCount) {
+      const contracted = await client.query('select 1 from crm.commercial_contracts where workspace_id = $1 and proposal_id = $2',
+        [user.uid, row.supersedes_id]);
+      if (collected.rowCount || invoiced.rowCount || contracted.rowCount) {
         await client.query('rollback');
         return fail(409, 'A proposal with financial records cannot be replaced. Use a separate scope change.', 'collected_revision');
       }

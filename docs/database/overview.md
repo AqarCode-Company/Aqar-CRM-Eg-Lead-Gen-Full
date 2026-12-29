@@ -11,7 +11,7 @@
 
 ## Migrations (`db/migrations/`)
 
-The repository uses versioned SQL migrations (`0000` through `0069`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, `0038` adds capability-specific evidence links, `0039` tenant-qualifies seeded constant ids, and `0040` adds the Solution Studio brief, requirements and risks tables, and `0041` adds the Delivery & Success project, milestone and deliverable tables, `0042` adds the Commercial Hub proposal table, `0043` stores the tax line a proposal was issued under, `0045` links a solution brief to the commercial proposal it produced, `0046` links a delivery project to the company and the opportunity that sold it and adds the qualification checklist, and `0047` adds the Solution Studio feature and delivery blueprint tables:
+The repository uses versioned SQL migrations (`0000` through `0070`), each paired with a `.down.sql` rollback script. Migration `0034` adds the Ideas domain, `0035` validates the API rate-limit workspace FK, `0036` adds the workflow foundation, `0037` tenant-qualifies competitor/evidence references, `0038` adds capability-specific evidence links, `0039` tenant-qualifies seeded constant ids, and `0040` adds the Solution Studio brief, requirements and risks tables, and `0041` adds the Delivery & Success project, milestone and deliverable tables, `0042` adds the Commercial Hub proposal table, `0043` stores the tax line a proposal was issued under, `0045` links a solution brief to the commercial proposal it produced, `0046` links a delivery project to the company and the opportunity that sold it and adds the qualification checklist, and `0047` adds the Solution Studio feature and delivery blueprint tables:
 
 - `0000_base_schema.sql` — Core CRM tables
 - `0001_competitor_intelligence.sql` — Competitor intelligence module
@@ -50,6 +50,7 @@ The repository uses versioned SQL migrations (`0000` through `0069`), each paire
 - `0067_commercial_partners` — Stores partner agreements and proposal attribution snapshots.
 - `0068_proposal_collections` — Records manual net collections and refunds.
 - `0069_commercial_documents` — Stores internal invoice and receipt snapshots.
+- `0070_commercial_contracts` — Records contract versions and scope change decisions.
 - `0050_commercial_catalog_approval` — Adds commercial catalog entries and internal proposal approval.
 - `0049_solution_brief_versions` — Stores immutable brief versions and alternatives.
 - `0048_blueprint_step_order` — Makes step positions deferrable for atomic swaps.

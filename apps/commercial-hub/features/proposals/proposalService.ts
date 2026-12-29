@@ -18,6 +18,7 @@ export type Proposal = {
   reference: string | null;
   clientName: string;
   companyId: string | null;
+  opportunityId?: string | null;
   packageId?: string | null;
   promotionId?: string | null;
   tierId: string;

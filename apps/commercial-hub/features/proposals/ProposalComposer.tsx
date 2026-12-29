@@ -101,6 +101,7 @@ export function ProposalComposer({
     const start = startFromPains(company.pains, published);
     setPainStart(start);
     if (start.tierId) setTierId(start.tierId);
+    else if (start.planChoices.length > 1) setTierId('');
     if (start.addonIds.length) setAddonIds(start.addonIds);
   }, [company, published, painStart]);
 
@@ -280,6 +281,11 @@ export function ProposalComposer({
             (ar
               ? ` ومن غير سعر منشور: ${painStart.unpriced.join('، ')}.`
               : ` No published price for: ${painStart.unpriced.join(', ')}.`)}
+          {painStart.planChoices.length > 1 && (
+            ar
+              ? ' المشاكل المؤكدة مرتبطة بباقات مختلفة. اختار الباقة المناسبة بعد مراجعة خصائصها.'
+              : ' Confirmed needs point to different plans. Review their features and choose a suitable plan.'
+          )}
         </Alert>
       )}
       <SplitLayout
@@ -333,10 +339,11 @@ export function ProposalComposer({
                     value={tierId}
                     onValueChange={(next) => {
                       setTierId(next);
-                      setAddonIds([]);
+                      if (tierId) setAddonIds([]);
                       setPackageId('');
                     }}
                   >
+                    {!tierId && <option value="">{ar ? 'اختار الباقة' : 'Choose a plan'}</option>}
                     {(published?.plans ?? []).map((plan) => (
                       <option key={plan.id} value={plan.id}>
                         {ar ? plan.nameAr : plan.nameEn}

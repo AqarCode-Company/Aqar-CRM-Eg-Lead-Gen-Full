@@ -10,6 +10,8 @@ export type ClientPain = {
 
 export type PainStart = {
   tierId: string | null;
+  /** Distinct published plans linked to confirmed needs. More than one needs a seller's decision. */
+  planChoices: string[];
   addonIds: string[];
   /** The confirmed pains the choices came from, named on the screen. */
   from: string[];
@@ -20,8 +22,8 @@ export type PainStart = {
 /**
  * The first draft of a proposal for a client: the services that answer the pains it confirmed.
  *
- * Only a pain the client confirmed counts; a suspected one is a question to ask first. Of the plans,
- * the largest wins, because the bigger site holds what the smaller one does. An add-on is chosen only
+ * Only confirmed pains count. A single linked plan can be preselected. Conflicting plan links
+ * require a choice because price alone cannot establish feature coverage. An add-on is chosen only
  * while the published list prices it.
  */
 export function startFromPains(
@@ -29,7 +31,7 @@ export function startFromPains(
   published: { plans: WebsitePlan[]; addons: WebsiteAddon[] },
 ): PainStart {
   const confirmed = pains.filter((pain) => pain.state === 'confirmed' && pain.service);
-  let tier: WebsitePlan | null = null;
+  const plans = new Set<string>();
   const addonIds: string[] = [];
   const from: string[] = [];
   const unpriced: string[] = [];
@@ -41,7 +43,7 @@ export function startFromPains(
         unpriced.push(pain.pain);
         continue;
       }
-      if (!tier || plan.priceEgp > tier.priceEgp) tier = plan;
+      plans.add(plan.id);
     } else {
       const addon = published.addons.find((entry) => entry.id === service.id);
       if (!addon || addon.priceEgp === null) {
@@ -52,5 +54,6 @@ export function startFromPains(
     }
     from.push(pain.pain);
   }
-  return { tierId: tier?.id ?? null, addonIds, from, unpriced };
+  const planChoices = [...plans];
+  return { tierId: planChoices.length === 1 ? planChoices[0] : null, planChoices, addonIds, from, unpriced };
 }

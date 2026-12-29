@@ -70,7 +70,8 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
   });
 
   it('inherits the systems of the proposal the client accepted, in the client market', async () => {
-    const { id, companyId } = await linkedProject();
+    const { id, companyId, opportunityId } = await linkedProject();
+    const proposals = await import('./commercialProposals');
     const read = async () =>
       ((await delivery.deliveryProjectGet(userA, { id })).body as {
         delivers: { proposal: { id: string; status: string } | null; systems: { nameEn: string }[] };
@@ -101,15 +102,30 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
         [`${wsA}-${key}`, wsA, companyId, tier, addons, status, decided],
       );
     await proposal('issued', 'issued', 'store', [], null);
+    // A proposal for the same company is not necessarily for this opportunity.
+    expect(await read()).toEqual({ proposal: null, systems: [] });
+    const link = (key: string, deal: string | null) => proposals.commercialProposalSave(userA, {
+      id: `${wsA}-${key}`, linkOpportunity: true, opportunityId: deal,
+    });
+    expect(await link('issued', 'missing-opportunity')).toMatchObject({ status: 400 });
+    expect((await link('issued', opportunityId)).status).toBe(200);
     expect(await read()).toEqual({
       proposal: { id: `${wsA}-issued`, reference: `${wsA}-issued`, status: 'issued' },
       systems: [expect.objectContaining({ nameEn: 'Gift shop' })],
     });
     // An accepted proposal wins over a newer issued one; the clinic system of the same plan stays out.
     await proposal('accepted', 'accepted', 'start', ['addon:geo'], '2027-01-02T10:00:00Z');
+    expect((await link('accepted', opportunityId)).status).toBe(200);
     const after = await read();
     expect(after.proposal).toMatchObject({ id: `${wsA}-accepted`, status: 'accepted' });
     expect(after.systems.map((system) => system.nameEn)).toEqual(['Hotel website', 'Maps listing']);
+    await proposal('other-accepted', 'accepted', 'store', [], '2027-01-03T10:00:00Z');
+    expect((await link('other-accepted', opportunityId)).status).toBe(200);
+    expect(await read()).toEqual({ proposal: null, systems: [], ambiguous: true });
+    expect((await link('other-accepted', null)).status).toBe(200);
+    expect((await read()).proposal?.id).toBe(`${wsA}-accepted`);
+    const revision = await proposals.commercialProposalRevise(userA, { id: `${wsA}-accepted` });
+    expect(revision.body).toMatchObject({ proposal: { opportunityId, status: 'draft' } });
     expect((await delivery.deliveryProjectGet(userB, { id })).status).toBe(404);
   });
 

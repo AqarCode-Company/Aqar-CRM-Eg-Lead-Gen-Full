@@ -27,6 +27,7 @@ import { vatSnapshotFrom } from './proposalTax.js';
 import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
 import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave } from './commercialTemplates.js';
 import { attributeProposal, commercialPartners, proposalAttributions, saveCommercialPartner, type PartnerAttribution } from './commercialPartners.js';
+import { collectionEntries, collectionSummaries, recordProposalCollection, type CollectionEntry, type CollectionSummary } from './proposalCollections.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -45,6 +46,8 @@ export type ProposalPayload = {
   promotionId: string | null;
   partnerId: string | null;
   partnerAttribution?: PartnerAttribution | null;
+  collection?: CollectionSummary | null;
+  collectionEntries?: CollectionEntry[];
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -268,6 +271,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   const pool = getDbPool();
   if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
   if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
+  if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
   if (payload.internalApproval === true) return approveCommercialProposal(user, text(payload.id, 80));
   if (payload.linkOpportunity === true) return linkProposalOpportunity(user, payload);
   const requestedId = text(payload.id, 80);
@@ -421,7 +425,9 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   const row = await loadOwned(getDbPool(), user.uid, id);
   if (!row) return fail(404, 'No such proposal.', 'not_found');
   const attribution = (await proposalAttributions(user.uid, [id])).get(id) ?? null;
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution } } };
+  const collection = (await collectionSummaries(getDbPool(), user.uid, [id])).get(id) ?? null;
+  const entries = await collectionEntries(user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
@@ -464,6 +470,7 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
   const attributions = await proposalAttributions(user.uid, page.filter((row) => row.partner_id).map((row) => row.id));
+  const collections = await collectionSummaries(getDbPool(), user.uid, page.map((row) => row.id));
   const last = page[page.length - 1];
   // The live link of each issued proposal on this page: when it ends and whether the client opened it.
   // The link itself cannot be shown again, because only its hash is stored.
@@ -489,7 +496,8 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
     status: 200,
     body: {
       ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp })) } : {}),
-      proposals: page.map((row) => ({ ...toProposal(row), partnerAttribution: attributions.get(row.id) ?? null, clientLink: links.get(row.id) ?? null })),
+      proposals: page.map((row) => ({ ...toProposal(row), partnerAttribution: attributions.get(row.id) ?? null,
+        collection: collections.get(row.id) ?? null, clientLink: links.get(row.id) ?? null })),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,
     },
@@ -518,6 +526,16 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
     if (!row.internal_approved_at) {
       await client.query('rollback');
       return fail(409, 'Internal approval is required before issuing this proposal.', 'approval_required');
+    }
+    if (row.supersedes_id) {
+      await client.query('select id from crm.commercial_proposals where workspace_id = $1 and id = $2 for update',
+        [user.uid, row.supersedes_id]);
+      const collected = await client.query('select 1 from crm.proposal_collection_entries where workspace_id = $1 and proposal_id = $2 limit 1',
+        [user.uid, row.supersedes_id]);
+      if (collected.rowCount) {
+        await client.query('rollback');
+        return fail(409, 'A proposal with collection records cannot be replaced. Use a separate scope change.', 'collected_revision');
+      }
     }
     if (row.promotion_id) {
       // The offer is held for the rest of this transaction, so two proposals issued at once cannot

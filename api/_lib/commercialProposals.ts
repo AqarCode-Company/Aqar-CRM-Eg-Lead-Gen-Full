@@ -28,6 +28,7 @@ import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLink
 import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave } from './commercialTemplates.js';
 import { attributeProposal, commercialPartners, proposalAttributions, saveCommercialPartner, type PartnerAttribution } from './commercialPartners.js';
 import { collectionEntries, collectionSummaries, recordProposalCollection, type CollectionEntry, type CollectionSummary } from './proposalCollections.js';
+import { getCommercialDocument, issueCommercialDocument, listCommercialDocuments, type CommercialDocument } from './commercialDocuments.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -48,6 +49,7 @@ export type ProposalPayload = {
   partnerAttribution?: PartnerAttribution | null;
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
+  documents?: CommercialDocument[];
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -272,6 +274,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
   if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
   if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
+  if (payload.documentEntry !== undefined) return issueCommercialDocument(user, asRecord(payload.documentEntry));
   if (payload.internalApproval === true) return approveCommercialProposal(user, text(payload.id, 80));
   if (payload.linkOpportunity === true) return linkProposalOpportunity(user, payload);
   const requestedId = text(payload.id, 80);
@@ -420,14 +423,21 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
 }
 
 export async function commercialProposalGet(user: AuthUser, body: unknown): Promise<DbApiResult> {
-  const id = text(asRecord(body).id, 80);
+  const payload = asRecord(body);
+  const id = text(payload.id, 80);
   if (!id) return fail(400, 'Which proposal?', 'no_id');
+  const documentId = text(payload.documentId, 80);
+  if (documentId) {
+    const document = await getCommercialDocument(user.uid, id, documentId);
+    return document ? { status: 200, body: { document } } : fail(404, 'No such document.', 'not_found');
+  }
   const row = await loadOwned(getDbPool(), user.uid, id);
   if (!row) return fail(404, 'No such proposal.', 'not_found');
   const attribution = (await proposalAttributions(user.uid, [id])).get(id) ?? null;
   const collection = (await collectionSummaries(getDbPool(), user.uid, [id])).get(id) ?? null;
   const entries = await collectionEntries(user.uid, id);
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries } } };
+  const documents = await listCommercialDocuments(user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
@@ -532,9 +542,11 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
         [user.uid, row.supersedes_id]);
       const collected = await client.query('select 1 from crm.proposal_collection_entries where workspace_id = $1 and proposal_id = $2 limit 1',
         [user.uid, row.supersedes_id]);
-      if (collected.rowCount) {
+      const invoiced = await client.query('select 1 from crm.commercial_documents where workspace_id = $1 and proposal_id = $2 limit 1',
+        [user.uid, row.supersedes_id]);
+      if (collected.rowCount || invoiced.rowCount) {
         await client.query('rollback');
-        return fail(409, 'A proposal with collection records cannot be replaced. Use a separate scope change.', 'collected_revision');
+        return fail(409, 'A proposal with financial records cannot be replaced. Use a separate scope change.', 'collected_revision');
       }
     }
     if (row.promotion_id) {

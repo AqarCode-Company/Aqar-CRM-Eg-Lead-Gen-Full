@@ -2,7 +2,7 @@
 
 ## Current baseline
 
-- `main` currently contains 69 up migrations through `0068`, each with a paired down file. Recount both the target branch and open pull requests when selecting a new number. The verified object counts are in the generated `docs/database/schema-inventory.md`.
+- `main` currently contains 70 up migrations through `0069`, each with a paired down file. Recount both the target branch and open pull requests when selecting a new number. The verified object counts are in the generated `docs/database/schema-inventory.md`.
 - Every listed up migration has a paired `.down.sql` file.
 - `package.json` exposes `db:migrate:dry`, `db:migrate`, and `db:apply`.
 - CI starts PostgreSQL 16, applies migrations, then runs database integration suites.

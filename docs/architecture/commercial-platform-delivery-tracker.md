@@ -27,8 +27,8 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 1 | Client needs and recommendation | Implemented for explicitly linked functions and integrations. `0065` stores the profile; the composer explains links to current published services and requires a choice for conflicting plans. | General pricing models and automatic discovery of missing links remain open. |
 | 1 | Proposal to opportunity and delivery | Implemented in `0064` and the proposal and delivery screens. PostgreSQL integration tests cover multiple candidates. | Existing proposals need explicit linking; verify the migration ledger before deployment. |
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records operator-confirmed net EGP collections and refunds and calculates commission on their cumulative net amount at the snapshotted rate. | Partner payout approvals, settlement and provider reconciliation remain open. Manual entries do not verify or transfer funds. |
-| 3 | Documents and scope | Partial. Proposal revisions and client decisions, solution versions and blueprints exist. | Contract versions, approved change requests, invoice and receipt documents remain open. |
-| 4 | Financial operations | Partial. `0068` records manual net allocations and refunds against accepted proposals. | Invoice and receipt documents, provider reconciliation, settlement and payment integration remain open. ETA requires official specifications and credentials. |
+| 3 | Documents and scope | Partial. Proposal revisions, client decisions, solution versions and blueprints exist. `0069` adds internal invoice and receipt snapshots with printable copies. | Contract versions and approved change requests remain open. |
+| 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents from those records and accepted proposals. | Official tax invoices, provider reconciliation, settlement and payment integration remain open. ETA requires official specifications and credentials. |
 | 5 | Commercial intelligence | Partial. Market comparisons and system mapping exist. | Cost capture, consistent profitability measures and contextual renewal recommendations remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
 
@@ -50,6 +50,7 @@ No production migration, financial transaction or official tax submission is imp
 Collection entries allocate externally confirmed amounts excluding tax to an accepted EGP
 proposal's one-time total. Recurring charges and tax are outside this ledger. Refunds reduce
 the net allocation and its calculated commission. A reference identifies one entry per workspace.
-Proposals with any collection history cannot be replaced by a revision. Record a separate scope
-change when that is required. Commission is rounded once on the cumulative net amount in piasters.
-These records do not create invoices, confirm provider transactions or authorize partner payouts.
+Proposals with collection history or issued internal documents cannot be replaced by a revision.
+Record a separate scope change when that is required. Commission is rounded once on the cumulative
+net amount in piasters. Internal invoice and receipt snapshots exclude tax and do not constitute
+official electronic tax documents. These records do not confirm provider transactions or authorize payouts.

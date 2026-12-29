@@ -25,3 +25,20 @@ it('records an externally confirmed collection and refreshes its history', async
   expect(await screen.findByText(/bank-1/)).toBeTruthy();
   expect(recordCollection).toHaveBeenCalledWith({ proposalId: 'p1', kind: 'collection', amount: '100.10', reference: 'bank-1' });
 });
+
+it('issues an internal invoice and links to its stored print copy', async () => {
+  const proposal = { id: 'p1', status: 'accepted', currency: 'EGP' } as Proposal;
+  const invoice = { id: 'd1', kind: 'invoice', number: 'INV-1' };
+  const get = vi.fn().mockResolvedValueOnce({ ...proposal, documents: [] })
+    .mockResolvedValueOnce({ ...proposal, documents: [invoice] });
+  const issueDocument = vi.fn(async () => invoice);
+  const client = { get, issueDocument, recordCollection: vi.fn() } as unknown as ProposalClient;
+  render(<I18nProvider initialLocale="en"><ProposalCollections proposal={proposal} client={client} ar={false} /></I18nProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Collection ledger' }));
+  const button = await screen.findByRole('button', { name: 'Issue internal invoice' });
+  await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
+  fireEvent.click(button);
+  const link = await screen.findByRole('link', { name: /Internal invoice.*INV-1/ });
+  expect(link.getAttribute('href')).toBe('/proposals/p1/documents/d1/print');
+  expect(issueDocument).toHaveBeenCalledWith({ proposalId: 'p1' });
+});

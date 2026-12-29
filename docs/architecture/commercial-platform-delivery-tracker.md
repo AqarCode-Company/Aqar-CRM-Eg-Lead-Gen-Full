@@ -72,9 +72,10 @@ rewrite issued invoices or increase the collection limit on the original proposa
 | CRM & Sales links the delivery project and commercial proposal to the same opportunity. | The profitability query attributes revenue only when exactly one accepted EGP proposal matches. An absent or ambiguous link leaves contribution unavailable. Relinking changes the current report. |
 | Commercial Hub records collections and refunds in `crm.proposal_collection_entries` and snapshots partner commission in `crm.proposal_partner_attributions`. | Both the project and proposal collection views read the same report. Cash contribution equals net collections less recorded costs and calculated commission. |
 
-This is an operational cash measure in EGP, excluding tax and recurring charges. It is not accrual
-profit or a provider balance. Costs and collections are operator-confirmed. No payment is initiated.
-Missing costs, provider reconciliation, exchange rates and recurring revenue require separate work.
+This is an operational cash measure in EGP, including recorded recurring collections and excluding tax.
+Commission applies to the original proposal ledger only. It is not accrual profit or a provider balance.
+Costs and collections are operator-confirmed. No payment is initiated. Missing costs, recurring
+commission policy, provider reconciliation and exchange rates require separate work.
 
 ## Partner settlement data flow
 

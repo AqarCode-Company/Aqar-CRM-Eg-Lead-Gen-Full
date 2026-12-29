@@ -83,8 +83,10 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
             </>
           )}
           {profitability && profitability.contributionPiasters !== null && <>
+            {!!profitability.recurringCollectedPiasters && <p>{ar ? 'صافي تحصيل الخدمات المتكررة' : 'Net recurring collections'} {money(profitability.recurringCollectedPiasters)}</p>}
             <p>{ar ? 'تكاليف المشروع المسجلة' : 'Recorded project costs'} {money(profitability.costPiasters)}</p>
             <p>{ar ? 'المساهمة النقدية بعد التكلفة والعمولة' : 'Cash contribution after costs and commission'} {money(profitability.contributionPiasters)}</p>
+            <p>{ar ? 'العمولة تخص العرض الأصلي فقط.' : 'Commission covers the original proposal only.'}</p>
           </>}
           {entries.map((entry) => (
             <p key={entry.id}><bdi>{entry.reference}</bdi> · {entry.kind === 'collection' ? (ar ? 'تحصيل' : 'Collection') : (ar ? 'استرداد' : 'Refund')} · {money(entry.amountPiasters)}

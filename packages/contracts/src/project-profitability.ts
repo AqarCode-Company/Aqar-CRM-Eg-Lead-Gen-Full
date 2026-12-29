@@ -3,10 +3,12 @@ export type ProjectCostEntry = {
   description: string; reversesId: string | null; recordedAt: string;
 };
 
-/** Cash contribution excludes tax, recurring charges and unrecorded costs. */
+/** Cash contribution includes recorded recurring collections and excludes tax and unrecorded costs.
+ * Commission applies to the original proposal ledger only. */
 export type ProjectProfitability = {
   projectId: string; costPiasters: number; proposalId: string | null;
   netCollectedPiasters: number | null; commissionPiasters: number | null;
+  recurringCollectedPiasters: number | null;
   contributionPiasters: number | null;
 };
 

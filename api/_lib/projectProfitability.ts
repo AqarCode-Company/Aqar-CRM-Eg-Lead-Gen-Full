@@ -15,12 +15,16 @@ const fail = (status: number, code: string, error: string): DbApiResult => ({ st
 
 /** Revenue is attributed only when the opportunity identifies exactly one accepted proposal. */
 export async function projectProfitability(db: Queryable, workspace: string, projectId: string): Promise<ProjectProfitability | null> {
-  const { rows } = await db.query<{ cost: string; proposal_id: string | null; collected: string; bps: number | null }>(
+  const { rows } = await db.query<{ cost: string; proposal_id: string | null; collected: string; recurring: string; bps: number | null }>(
     `select coalesce((select sum(case when kind = 'cost' then amount_piasters else -amount_piasters end)
          from crm.delivery_project_costs where workspace_id = p.workspace_id and project_id = p.id), 0)::text as cost,
        q.id as proposal_id,
        coalesce((select sum(case when kind = 'collection' then amount_piasters else -amount_piasters end)
          from crm.proposal_collection_entries where workspace_id = p.workspace_id and proposal_id = q.id), 0)::text as collected,
+       coalesce((select sum(case when e.kind = 'collection' then e.amount_piasters else -e.amount_piasters end)
+         from crm.recurring_invoice_entries e join crm.recurring_invoices i on i.workspace_id = e.workspace_id and i.id = e.invoice_id
+         join crm.commercial_contracts c on c.workspace_id = i.workspace_id and c.id = i.contract_id
+         where e.workspace_id = p.workspace_id and c.proposal_id = q.id), 0)::text as recurring,
        a.commission_bps as bps
      from crm.delivery_projects p
      left join lateral (
@@ -32,11 +36,11 @@ export async function projectProfitability(db: Queryable, workspace: string, pro
      where p.workspace_id = $1 and p.id = $2`, [workspace, projectId]);
   const row = rows[0];
   if (!row) return null;
-  const cost = Number(row.cost), collected = Number(row.collected);
+  const cost = Number(row.cost), collected = Number(row.collected), recurring = Number(row.recurring);
   const commission = row.proposal_id ? commissionPiasters(collected, row.bps) : null;
   return { projectId, costPiasters: cost, proposalId: row.proposal_id,
-    netCollectedPiasters: row.proposal_id ? collected : null, commissionPiasters: commission,
-    contributionPiasters: row.proposal_id ? collected - cost - (commission ?? 0) : null };
+    netCollectedPiasters: row.proposal_id ? collected : null, recurringCollectedPiasters: row.proposal_id ? recurring : null,
+    commissionPiasters: commission, contributionPiasters: row.proposal_id ? collected + recurring - cost - (commission ?? 0) : null };
 }
 
 export async function proposalProfitability(workspace: string, proposalId: string): Promise<ProjectProfitability | null> {

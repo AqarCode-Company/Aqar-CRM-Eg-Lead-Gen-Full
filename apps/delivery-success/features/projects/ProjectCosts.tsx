@@ -34,8 +34,10 @@ export function ProjectCosts({ projectId, initial, locale }: { projectId: string
     <SummaryLine label={ar ? 'التكاليف المسجلة' : 'Recorded costs'} value={money(report.costPiasters)} />
     {report.netCollectedPiasters !== null ? <>
       <SummaryLine label={ar ? 'صافي التحصيل' : 'Net collected'} value={money(report.netCollectedPiasters)} />
+      {report.recurringCollectedPiasters != null && <SummaryLine label={ar ? 'صافي تحصيل الخدمات المتكررة' : 'Net recurring collections'} value={money(report.recurringCollectedPiasters)} />}
       <SummaryLine label={ar ? 'العمولة المحسوبة' : 'Calculated commission'} value={money(report.commissionPiasters ?? 0)} />
       <SummaryLine total label={ar ? 'المساهمة النقدية' : 'Cash contribution'} value={money(report.contributionPiasters ?? 0)} />
+      <p>{ar ? 'العمولة تشمل العرض الأصلي فقط.' : 'Commission covers the original proposal only.'}</p>
     </> : <p>{ar ? 'يلزم عرض مقبول واحد مرتبط بفرصة المشروع بعملة الجنيه.' : 'A single accepted EGP proposal linked to the project opportunity is required.'}</p>}
     <p>{ar ? 'المبالغ دون الضريبة أو الرسوم المتكررة. تشمل التكاليف المسجلة فقط.' : 'Amounts exclude tax and recurring charges. Only recorded costs are included.'}</p>
     {ledger.entries.map((entry) => <p key={entry.id}><bdi>{entry.reference}</bdi> · {entry.description} · {entry.kind === 'reversal' ? (ar ? 'عكس' : 'Reversal') : (ar ? 'تكلفة' : 'Cost')} · {money(entry.amountPiasters)}</p>)}

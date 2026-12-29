@@ -9,7 +9,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 it('records a cost and refreshes the shared contribution', async () => {
   const profitability = { projectId: 'p1', proposalId: 'q1', costPiasters: 0,
-    netCollectedPiasters: 50000, commissionPiasters: null, contributionPiasters: 50000 };
+    netCollectedPiasters: 50000, recurringCollectedPiasters: 0, commissionPiasters: null, contributionPiasters: 50000 };
   const initial = { entries: [], profitability };
   service.recordProjectCost.mockResolvedValue(undefined);
   service.fetchProject.mockResolvedValue({ costLedger: { entries: [{ id: 'c1', kind: 'cost', amountPiasters: 12550,

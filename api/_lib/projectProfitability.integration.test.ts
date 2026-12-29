@@ -65,6 +65,17 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('project costs across delivery a
     expect(reversed.map((r) => r.status).sort()).toEqual([200, 409]);
     expect((await delivery.deliveryProjectGet(user, { id: project })).body)
       .toMatchObject({ costLedger: { profitability: { costPiasters: 0, contributionPiasters: 36000 } } });
+    const save = (body: unknown) => commercial.commercialProposalSave(user, body);
+    expect((await save({ contractEntry: { proposalId: proposal, operation: 'create', scope: 'Support', terms: 'Terms', reference: 'signed' } })).status).toBe(200);
+    expect((await save({ recurringEntry: { proposalId: proposal, version: 1, cadence: 'monthly', amount: '100',
+      startsOn: '2000-01-01', description: 'Support', reference: 'signed' } })).status).toBe(200);
+    const issued = await save({ recurringInvoiceEntry: { proposalId: proposal, operation: 'issue', version: 1, periodIndex: 0 } });
+    const invoiceId = (issued.body as { invoices: Array<{ id: string }> }).invoices[0]!.id;
+    expect((await save({ recurringInvoiceEntry: { proposalId: proposal, operation: 'entry', invoiceId,
+      kind: 'collection', amount: '50', reference: 'recurring-paid' } })).status).toBe(200);
+    expect((await delivery.deliveryProjectGet(user, { id: project })).body).toMatchObject({ costLedger: { profitability: {
+      netCollectedPiasters: 40000, recurringCollectedPiasters: 5000, commissionPiasters: 4000, contributionPiasters: 41000,
+    } } });
   });
 
   it('withholds attribution when multiple accepted proposals share the opportunity', async () => {

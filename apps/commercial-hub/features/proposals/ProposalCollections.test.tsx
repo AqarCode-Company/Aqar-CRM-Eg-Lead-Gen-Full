@@ -7,6 +7,24 @@ import type { Proposal, ProposalClient } from './proposalService';
 
 afterEach(cleanup);
 
+it('records a collection against the selected installment', async () => {
+  const proposal = { id: 'p1', status: 'accepted', currency: 'EGP' } as Proposal;
+  const installments = [1, 2].map((position) => ({ position, dueDate: `2026-0${position}-01`, amountPiasters: 50000,
+    allocatedPiasters: 0, outstandingPiasters: 50000 }));
+  const recordCollection = vi.fn().mockResolvedValue({});
+  const client = { get: vi.fn().mockResolvedValue({ ...proposal, installments }), recordCollection } as unknown as ProposalClient;
+  render(<I18nProvider initialLocale="en"><ProposalCollections proposal={proposal} client={client} ar={false} /></I18nProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Collection ledger' }));
+  await screen.findByRole('heading', { name: 'Installment schedule' });
+  fireEvent.click(screen.getByRole('combobox', { name: 'Installment allocation' }));
+  fireEvent.click(await screen.findByRole('option', { name: /Term 2/ }));
+  fireEvent.change(screen.getByLabelText('Amount in EGP'), { target: { value: '100' } });
+  fireEvent.change(screen.getByLabelText('Transaction reference'), { target: { value: 'target-1' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Record confirmed entry' }));
+  await waitFor(() => expect(recordCollection).toHaveBeenCalledWith({ proposalId: 'p1', kind: 'collection',
+    amount: '100', reference: 'target-1', installmentPosition: 2 }));
+});
+
 it('shows the contribution returned by the project report', async () => {
   const proposal = { id: 'p1', status: 'accepted', currency: 'EGP' } as Proposal;
   const client = { recordCollection: vi.fn(), get: vi.fn().mockResolvedValue({ ...proposal, profitability: {

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { allocateInstallments } from '../../packages/contracts/src/proposal-installments.js';
+import { allocateInstallmentEntry, allocateInstallments } from '../../packages/contracts/src/proposal-installments.js';
 import { parseInstallments } from './proposalInstallments.js';
 
 it('rejects invalid dates, ordering and amounts and allocates refunds oldest-first', () => {
@@ -9,6 +9,10 @@ it('rejects invalid dates, ordering and amounts and allocates refunds oldest-fir
   const terms = [{ position: 1, dueDate: '2026-01-01', amountPiasters: 6000 }, { position: 2, dueDate: '2026-02-01', amountPiasters: 4000 }];
   expect(allocateInstallments(terms, 7500).map((t) => t.outstandingPiasters)).toEqual([0, 2500]);
   expect(allocateInstallments(terms, 5000).map((t) => t.outstandingPiasters)).toEqual([1000, 4000]);
+  const balances = allocateInstallments(terms, 5000);
+  expect(allocateInstallmentEntry(balances, 'collection', 4000, 2)).toEqual([{ position: 2, amountPiasters: 4000 }]);
+  expect(allocateInstallmentEntry(balances, 'refund', 1, 2)).toBeNull();
+  expect(allocateInstallmentEntry(balances, 'refund', 3000, null)).toEqual([{ position: 1, amountPiasters: 3000 }]);
 });
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('proposal installments (PostgreSQL)', () => {
@@ -49,5 +53,35 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('proposal installments (PostgreS
     await pool.query('update crm.workspaces set is_demo = true where id = $1', [ws]);
     try { expect((await save()).status).toBe(403); }
     finally { await pool.query('update crm.workspaces set is_demo = false where id = $1', [ws]); }
+  });
+  it('preserves targeted allocations, legacy opening balances, retries and concurrent limits', async () => {
+    const second = randomUUID();
+    await pool.query(`insert into crm.commercial_proposals
+      (id,workspace_id,client_name,tier_id,addon_ids,extra_pages,currency,language,discount_kind,subtotal_egp,
+       discount_egp,total_egp,validity_days,quote,created_by,status,reference,issued_at,decided_at)
+      values ($1,$2,'Client','start','{}',0,'EGP','en','none',1000,0,1000,14,'{}',$2,'accepted',$1,now(),now())`, [second, ws]);
+    const write = (kind: string, amount: string, reference: string, installmentPosition?: number) =>
+      commercial.commercialProposalSave(user, { collectionEntry: { proposalId: second, kind, amount, reference: `second-${reference}`, installmentPosition } });
+    // Seed a previous-release entry and schedule without allocation rows.
+    await pool.query(`insert into crm.proposal_collection_entries (workspace_id,id,proposal_id,kind,amount_piasters,reference,recorded_by)
+      values ($1,$2,$3,'collection',20000,'legacy',$1)`, [ws, randomUUID(), second]);
+    await pool.query(`insert into crm.proposal_installments (workspace_id,proposal_id,position,due_date,amount_piasters,created_by)
+      values ($1,$2,1,'2026-01-01',60000,$1),($1,$2,2,'2026-02-01',40000,$1)`, [ws, second]);
+    await expect(pool.query(`insert into crm.proposal_collection_entries (workspace_id,id,proposal_id,kind,amount_piasters,reference,recorded_by)
+      values ($1,$2,$3,'collection',100,'old-writer',$1)`, [ws, randomUUID(), second])).rejects.toMatchObject({ code: '23514' });
+    expect((await write('collection', '300', 'target', 2)).status).toBe(200);
+    expect((await write('collection', '300', 'target', 2)).status).toBe(200);
+    expect((await write('collection', '300', 'target', 1)).status).toBe(409);
+    expect((await write('refund', '301', 'too-much', 2)).status).toBe(409);
+    expect((await write('collection', '300', 'auto')).status).toBe(200);
+    expect((await write('refund', '100', 'refund', 2)).status).toBe(200);
+    const race = await Promise.all(['race-a','race-b'].map((ref) => write('collection', '200', ref, 2)));
+    expect(race.map((r) => r.status).sort()).toEqual([200, 409]);
+    const read = await commercial.commercialProposalGet(user, { id: second });
+    const data = (read.body as { proposal: { installments: Array<{ allocatedPiasters: number }>; collectionEntries: Array<{ reference: string; allocations: unknown[] }> } }).proposal;
+    expect(data.installments.map((t) => t.allocatedPiasters)).toEqual([50000, 40000]);
+    expect(data.collectionEntries.find((e) => e.reference === 'second-target')?.allocations).toEqual([{ position: 2, amountPiasters: 30000 }]);
+    expect(data.collectionEntries.find((e) => e.reference === 'legacy')?.allocations).toEqual([]);
+    expect((await commercial.commercialProposalGet({ uid: other, emailVerified: true }, { id: second })).status).toBe(404);
   });
 });

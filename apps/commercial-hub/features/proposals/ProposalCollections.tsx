@@ -22,6 +22,7 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
   const [invoiceId, setInvoiceId] = useState('');
+  const [position, setPosition] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const money = (piasters: number) => `${new Intl.NumberFormat(ar ? 'ar-EG-u-nu-latn' : 'en-EG', { minimumFractionDigits: 2 }).format(piasters / 100)} EGP`;
@@ -50,7 +51,7 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
     setError(false);
     try {
       const updated = await client.recordCollection({ proposalId: proposal.id, kind, amount: amount.trim(), reference: reference.trim(),
-        ...(invoiceId ? { invoiceId } : {}) });
+        ...(invoiceId ? { invoiceId } : position ? { installmentPosition: Number(position) } : {}) });
       setSummary(updated);
       setAmount('');
       setReference('');
@@ -86,7 +87,8 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
             <p>{ar ? 'المساهمة النقدية بعد التكلفة والعمولة' : 'Cash contribution after costs and commission'} {money(profitability.contributionPiasters)}</p>
           </>}
           {entries.map((entry) => (
-            <p key={entry.id}><bdi>{entry.reference}</bdi> · {entry.kind === 'collection' ? (ar ? 'تحصيل' : 'Collection') : (ar ? 'استرداد' : 'Refund')} · {money(entry.amountPiasters)}</p>
+            <p key={entry.id}><bdi>{entry.reference}</bdi> · {entry.kind === 'collection' ? (ar ? 'تحصيل' : 'Collection') : (ar ? 'استرداد' : 'Refund')} · {money(entry.amountPiasters)}
+              {entry.allocations?.map((part) => <span key={part.position}> · {ar ? 'قسط' : 'Term'} {part.position} {money(part.amountPiasters)}</span>)}</p>
           ))}
           <ProposalInstallments proposal={proposal} client={client} terms={installments} ar={ar} onSaved={reload}
             canCreate={loaded && proposal.status === 'accepted' && !entries.some((entry) => !entry.invoiceId)} />
@@ -128,6 +130,14 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
                 <option value="refund">{ar ? 'استرداد' : 'Refund'}</option>
               </Select>
             </FormField>
+            {!invoiceId && installments.length > 0 && <FormField label={ar ? 'تخصيص القسط' : 'Installment allocation'}>
+              <Select value={position} onValueChange={setPosition}>
+                <option value="">{ar ? 'تلقائي' : 'Automatic'}</option>
+                {installments.map((term) => <option key={term.position} value={String(term.position)}>
+                  {ar ? 'قسط' : 'Term'} {term.position} · {term.dueDate}
+                </option>)}
+              </Select>
+            </FormField>}
             <FormField label={ar ? 'المبلغ بالجنيه' : 'Amount in EGP'}>
               <Input type="text" inputMode="decimal" value={amount} onChange={(event) => setAmount(event.target.value)} />
             </FormField>

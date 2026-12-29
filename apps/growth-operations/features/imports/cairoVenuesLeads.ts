@@ -1,10 +1,10 @@
-"""
+/*
 Cairo venues and events dataset (2,267 rows): wedding halls, floating/nile venues,
 conference halls, clubs, hotel sales desks and travel agencies, from the venues lane's
 TSV of 30 December 2026. Same conventions as cairoHospitalityLeads.ts: typed TSV export,
 travel-agency subtypes carried verbatim in the type column, district labels identical to
 the hotel file, notes and source archived in the Markdown (§18).
-"""
+*/
 export const CAIRO_VENUES_LEADS_TSV = `الاسم	النوع	العنوان	الحي	المنطقة الإدارية	الهاتف	الموقع/فيسبوك	السعة	المصدر	التاريخ	ملاحظات
 امنيتى	قاعة أفراح	طريق صلاح سالم, مصر الجديدة, القاهرة داخل دار القوات الجوية	مصر الجديدة	الشرقية	01115006901	—	—	أرشيف: Markdown §18	30/12/2026	أرشيف: Markdown §18
 سمر كلوب	قاعة أفراح	طريق المطار, منطقة المطار, مصر الجديدة, القاهرة داخل فندق نوفوتيل مطار القاهرة	مصر الجديدة	الشرقية	01111113822	—	—	أرشيف: Markdown §18	30/12/2026	أرشيف: Markdown §18

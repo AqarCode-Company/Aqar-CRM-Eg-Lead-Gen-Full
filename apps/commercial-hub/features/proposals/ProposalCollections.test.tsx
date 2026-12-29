@@ -7,6 +7,16 @@ import type { Proposal, ProposalClient } from './proposalService';
 
 afterEach(cleanup);
 
+it('shows the contribution returned by the project report', async () => {
+  const proposal = { id: 'p1', status: 'accepted', currency: 'EGP' } as Proposal;
+  const client = { recordCollection: vi.fn(), get: vi.fn().mockResolvedValue({ ...proposal, profitability: {
+    projectId: 'd1', proposalId: 'p1', costPiasters: 12550, contributionPiasters: 37450,
+  } }) } as unknown as ProposalClient;
+  render(<I18nProvider initialLocale="en"><ProposalCollections proposal={proposal} client={client} ar={false} /></I18nProvider>);
+  fireEvent.click(screen.getByRole('button', { name: 'Collection ledger' }));
+  expect(await screen.findByText(/Cash contribution after costs and commission.*374.50/)).toBeTruthy();
+});
+
 it('records an externally confirmed collection and refreshes its history', async () => {
   const collection = { collectedPiasters: 10010, refundedPiasters: 0, netPiasters: 10010, commissionPiasters: 751 };
   const proposal = { id: 'p1', status: 'accepted', currency: 'EGP' } as Proposal;

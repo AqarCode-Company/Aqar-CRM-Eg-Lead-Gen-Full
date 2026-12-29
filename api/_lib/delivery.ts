@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { scopeClauses } from './scope.js';
+import { projectCostLedger, recordProjectCost } from './projectProfitability.js';
 
 export const PROJECT_STATUSES = ['planned', 'in_progress', 'blocked', 'delivered', 'closed'] as const;
 export const PROJECT_HEALTH = ['unknown', 'green', 'amber', 'red'] as const;
@@ -185,7 +186,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such project.', 'not_found');
-  const [milestones, deliverables, delivers] = await Promise.all([
+  const [milestones, deliverables, delivers, costLedger] = await Promise.all([
     pool.query<{ id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null }>(
       `select id, name, position, status, due_at, reached_at from crm.delivery_milestones
         where workspace_id = $1 and project_id = $2 order by position, created_at`,
@@ -197,6 +198,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
       [user.uid, id],
     ),
     projectDelivers(user.uid, row.opportunity_id, row.company_id),
+    projectCostLedger(pool, user.uid, id),
   ]);
   return {
     status: 200,
@@ -217,6 +219,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
         reachedAt: item.reached_at,
       })),
       delivers,
+      costLedger,
       deliverables: deliverables.rows.map((item) => ({
         id: item.id,
         name: item.name,
@@ -284,6 +287,7 @@ async function projectDelivers(
 
 export async function deliveryProjectSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  if ('costEntry' in payload) return recordProjectCost(user, asRecord(payload.costEntry));
   const pool = getDbPool();
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;

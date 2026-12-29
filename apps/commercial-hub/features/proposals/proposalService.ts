@@ -1,4 +1,5 @@
 import { callApi } from '@aqar/api-client';
+import type { ProjectProfitability } from '@aqar/contracts/project-profitability';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
@@ -28,6 +29,7 @@ export type Proposal = {
   collectionEntries?: CollectionEntry[];
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
+  profitability?: ProjectProfitability | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;

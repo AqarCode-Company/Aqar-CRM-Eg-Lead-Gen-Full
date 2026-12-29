@@ -29,7 +29,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records operator-confirmed net EGP collections and refunds and calculates commission on their cumulative net amount at the snapshotted rate. | Partner payout approvals, settlement and provider reconciliation remain open. Manual entries do not verify or transfer funds. |
 | 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
 | 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents from those records and accepted proposals. | Official tax invoices, provider reconciliation, settlement and payment integration remain open. ETA requires official specifications and credentials. |
-| 5 | Commercial intelligence | Partial. Market comparisons and system mapping exist. | Cost capture, consistent profitability measures and contextual renewal recommendations remain open. |
+| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals and exposes cash contribution to Delivery and Commercial Hub. | Accounting profitability, cost categories, recurring revenue and contextual renewal recommendations remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
 
 ## Acceptance and release sequence
@@ -63,3 +63,15 @@ client acceptance reference. Changes require internal approval before recording 
 An approval creates a new version and retains earlier versions. Concurrent requests based on an
 older version cannot be approved after another change takes effect. Contract changes do not
 rewrite issued invoices or increase the collection limit on the original proposal.
+
+## Project cost and cash contribution data flow
+
+| Producer and source of truth | Consumer and lifecycle |
+| --- | --- |
+| Delivery & Success records confirmed EGP costs in `crm.delivery_project_costs`. A correction adds a full reversal referencing the original entry. | The project detail shows the ledger and recorded costs. References are unique within a workspace and a cost can be reversed once. |
+| CRM & Sales links the delivery project and commercial proposal to the same opportunity. | The profitability query attributes revenue only when exactly one accepted EGP proposal matches. An absent or ambiguous link leaves contribution unavailable. Relinking changes the current report. |
+| Commercial Hub records collections and refunds in `crm.proposal_collection_entries` and snapshots partner commission in `crm.proposal_partner_attributions`. | Both the project and proposal collection views read the same report. Cash contribution equals net collections less recorded costs and calculated commission. |
+
+This is an operational cash measure in EGP, excluding tax and recurring charges. It is not accrual
+profit or a provider balance. Costs and collections are operator-confirmed. No payment is initiated.
+Missing costs, provider reconciliation, exchange rates and recurring revenue require separate work.

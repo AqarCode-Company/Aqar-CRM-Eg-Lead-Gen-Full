@@ -6,12 +6,14 @@ import { Alert, FormGrid } from '@aqar/ui/layout';
 import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
 import { SectionCard } from '@aqar/ui/workspace';
 import type { CollectionEntry, CollectionSummary, CommercialDocument, Proposal, ProposalClient } from './proposalService';
+import type { ProjectProfitability } from '@aqar/contracts/project-profitability';
 
 export function ProposalCollections({ proposal, client, ar }: { proposal: Proposal; client: ProposalClient; ar: boolean }) {
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState<CollectionSummary | null>(proposal.collection ?? null);
   const [entries, setEntries] = useState<CollectionEntry[]>([]);
   const [documents, setDocuments] = useState<CommercialDocument[]>([]);
+  const [profitability, setProfitability] = useState<ProjectProfitability | null>(null);
   const [kind, setKind] = useState<'collection' | 'refund'>(proposal.status === 'superseded' ? 'refund' : 'collection');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
@@ -25,6 +27,7 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
     setSummary(current.collection ?? null);
     setEntries(current.collectionEntries ?? []);
     setDocuments(current.documents ?? []);
+    setProfitability(current.profitability ?? null);
   };
   const toggle = async () => {
     if (open) { setOpen(false); return; }
@@ -72,6 +75,10 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
               {summary.commissionPiasters !== null && <p>{ar ? 'العمولة المحسوبة' : 'Calculated commission'} {money(summary.commissionPiasters)}</p>}
             </>
           )}
+          {profitability && profitability.contributionPiasters !== null && <>
+            <p>{ar ? 'تكاليف المشروع المسجلة' : 'Recorded project costs'} {money(profitability.costPiasters)}</p>
+            <p>{ar ? 'المساهمة النقدية بعد التكلفة والعمولة' : 'Cash contribution after costs and commission'} {money(profitability.contributionPiasters)}</p>
+          </>}
           {entries.map((entry) => (
             <p key={entry.id}><bdi>{entry.reference}</bdi> · {entry.kind === 'collection' ? (ar ? 'تحصيل' : 'Collection') : (ar ? 'استرداد' : 'Refund')} · {money(entry.amountPiasters)}</p>
           ))}

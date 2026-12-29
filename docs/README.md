@@ -44,7 +44,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Database
 
-- [Overview](database/overview.md): access and the 72 paired migrations (`0000` to `0071`)
+- [Overview](database/overview.md): access and the 73 paired migrations (`0000` to `0072`)
 - [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
 - [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
 - [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState } from 'react';
 import { useI18n } from '@aqar/i18n';
-import { Button, LoadingState } from '@aqar/ui/primitives';
+import { Button, FormField, LoadingState, Select } from '@aqar/ui/primitives';
 import { SectionCard } from '@aqar/ui/workspace';
 import type { BusinessCoverage } from '@aqar/contracts/business-profile';
 import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
@@ -20,9 +20,10 @@ export function RequirementSuggestions({ companyId, load, published, onApply }: 
   const [failed, setFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const [applied, setApplied] = useState(false);
+  const [selectedPlan, setSelectedPlan] = useState('');
   useEffect(() => {
     let active = true;
-    setCoverage(null); setFailed(false); setApplied(false);
+    setCoverage(null); setFailed(false); setApplied(false); setSelectedPlan('');
     load(companyId).then(value => { if (active) setCoverage(value); }, () => { if (active) setFailed(true); });
     return () => { active = false; };
   }, [companyId, load, reload]);
@@ -46,9 +47,26 @@ export function RequirementSuggestions({ companyId, load, published, onApply }: 
         </p>
       </li>)}
     </ul>
-    {suggestions.planChoices.length > 1 && <p role="status">{ar ? 'المتطلبات تشير لباقات مختلفة. اختار الباقة المناسبة بعد المراجعة.' : 'Requirements point to different plans. Review and choose a plan.'}</p>}
+    {suggestions.planChoices.length > 1 && <>
+      <p role="status">{ar ? 'المتطلبات تشير لباقات مختلفة. اختار الباقة المناسبة بعد المراجعة.' : 'Requirements point to different plans. Review and choose a plan.'}</p>
+      <FormField label={ar ? 'الباقة المقترحة' : 'Suggested plan'}>
+        <Select value={selectedPlan} onValueChange={(value) => { setSelectedPlan(value); setApplied(false); }}>
+          <option value="">{ar ? 'اختر بعد المراجعة' : 'Choose after review'}</option>
+          {suggestions.planCoverage.map(({ id, linkedRequirements }) => {
+            const plan = published.plans.find(item => item.id === id);
+            return <option key={id} value={id}>
+              {ar ? plan?.nameAr : plan?.nameEn} · {linkedRequirements.length} {ar ? 'متطلبات مرتبطة' : 'linked requirements'}
+            </option>;
+          })}
+        </Select>
+      </FormField>
+    </>}
     {(suggestions.planChoices.length > 0 || suggestions.addonIds.length > 0) && <>
-      <Button variant="secondary" onClick={() => { onApply(suggestions.planChoices, suggestions.addonIds); setApplied(true); }}>
+      <Button variant="secondary" disabled={suggestions.planChoices.length > 1 && !selectedPlan}
+        onClick={() => {
+          onApply(suggestions.planChoices.length > 1 ? [selectedPlan] : suggestions.planChoices, suggestions.addonIds);
+          setApplied(true);
+        }}>
         {ar ? 'طبّق الاقتراحات بدل الاختيارات الحالية' : 'Replace current selections with suggestions'}
       </Button>
       {applied && <p role="status">{ar ? 'تم تطبيق الاقتراحات. راجع العرض قبل الحفظ.' : 'Suggestions applied. Review the proposal before saving.'}</p>}

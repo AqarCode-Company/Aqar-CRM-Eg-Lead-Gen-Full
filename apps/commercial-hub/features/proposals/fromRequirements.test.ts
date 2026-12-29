@@ -36,5 +36,22 @@ describe('explicit requirement suggestions', () => {
         service: { kind: 'plan', id: 'store', nameAr: 'متجر', nameEn: 'Store', priceEgp: 200 } }],
     }, published);
     expect(result.planChoices).toEqual(['start', 'store']);
+    expect(result.planCoverage).toEqual([
+      { id: 'start', linkedRequirements: ['A'] },
+      { id: 'store', linkedRequirements: ['B'] },
+    ]);
+  });
+
+  it('orders plans by reviewed links and never invents coverage from price', () => {
+    const result = suggestFromRequirements({
+      requirements: ['A', 'B', 'C'],
+      links: [{ requirement: 'A', systemId: 's1' }, { requirement: 'B', systemId: 's5' }, { requirement: 'C', systemId: 's5' }],
+      systems: [...coverage.systems, { id: 's5', nameAr: 'متجر', nameEn: 'Store', stance: 'build',
+        service: { kind: 'plan', id: 'store', nameAr: 'متجر', nameEn: 'Store', priceEgp: 200 } }],
+    }, published);
+    expect(result.planCoverage).toEqual([
+      { id: 'store', linkedRequirements: ['B', 'C'] },
+      { id: 'start', linkedRequirements: ['A'] },
+    ]);
   });
 });

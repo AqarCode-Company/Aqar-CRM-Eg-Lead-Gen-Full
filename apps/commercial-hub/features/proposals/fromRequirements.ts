@@ -28,5 +28,12 @@ export function suggestFromRequirements(
     else addons.add(service.id);
     return { requirement, system, state: 'suggested' };
   });
-  return { planChoices: [...plans], addonIds: [...addons], reasons };
+  // Count only reviewed links to a published plan. This is not a claim that a
+  // plan covers other requirements, and price never determines the ranking.
+  const planCoverage = [...plans].map(id => ({
+    id,
+    linkedRequirements: reasons.filter(reason => reason.state === 'suggested' &&
+      reason.system?.service?.kind === 'plan' && reason.system.service.id === id).map(reason => reason.requirement),
+  })).sort((a, b) => b.linkedRequirements.length - a.linkedRequirements.length || a.id.localeCompare(b.id));
+  return { planChoices: [...plans], planCoverage, addonIds: [...addons], reasons };
 }

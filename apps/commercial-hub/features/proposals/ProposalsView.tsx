@@ -24,6 +24,7 @@ import { ProposalCollections } from './ProposalCollections';
 import { PartnerSettlements } from './PartnerSettlements';
 import { ProposalContract } from './ProposalContract';
 import { RenewalRecommendations } from './ContractRenewals';
+import { UpsellSuggestions } from './UpsellSuggestions';
 import { ProposalComposer } from './ProposalComposer';
 import { ProposalOpportunityLink } from './ProposalOpportunityLink';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
@@ -75,6 +76,7 @@ export function ProposalsView({
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [composing, setComposing] = useState(false);
   const [forCompany, setForCompany] = useState<string | null>(null);
+  const [suggestedAddonIds, setSuggestedAddonIds] = useState<string[] | undefined>();
 
   // CRM links here with ?company=<id> to start a proposal from the client's confirmed pains. The
   // server checks the company belongs to the workspace; the address only says which one to read.
@@ -152,13 +154,16 @@ export function ProposalsView({
       <ProposalComposer
         client={client}
         companyId={forCompany}
+        suggestedAddonIds={suggestedAddonIds}
         onBack={() => {
           setComposing(false);
           setForCompany(null);
+          setSuggestedAddonIds(undefined);
         }}
         onSaved={() => {
           setComposing(false);
           setForCompany(null);
+          setSuggestedAddonIds(undefined);
           setNotice({ tone: 'success', text: ar ? 'اتحفظت المسودة.' : 'The draft was saved.' });
           refresh();
         }}
@@ -380,6 +385,8 @@ export function ProposalsView({
               }
             >
               {proposal.status === 'issued' && <ProposalClientLink proposal={proposal} client={client} />}
+              {proposal.status === 'accepted' && proposal.companyId && <UpsellSuggestions proposalId={proposal.id} client={client} ar={ar}
+                onStart={(companyId, addonId) => { setForCompany(companyId); setSuggestedAddonIds([addonId]); setComposing(true); }} />}
               <ProposalCollections proposal={proposal} client={client} ar={ar} />
               <ProposalContract proposal={proposal} client={client} ar={ar} />
             </RecordItem>

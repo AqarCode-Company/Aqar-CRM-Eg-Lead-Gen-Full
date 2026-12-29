@@ -7,11 +7,15 @@ import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
 import { SectionCard } from '@aqar/ui/workspace';
 import type { CollectionEntry, CollectionSummary, CommercialDocument, Proposal, ProposalClient } from './proposalService';
 import type { ProjectProfitability } from '@aqar/contracts/project-profitability';
+import type { ProposalInstallment } from '@aqar/contracts/proposal-installments';
+import { ProposalInstallments } from './ProposalInstallments';
 
 export function ProposalCollections({ proposal, client, ar }: { proposal: Proposal; client: ProposalClient; ar: boolean }) {
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState<CollectionSummary | null>(proposal.collection ?? null);
   const [entries, setEntries] = useState<CollectionEntry[]>([]);
+  const [installments, setInstallments] = useState<ProposalInstallment[]>(proposal.installments ?? []);
+  const [loaded, setLoaded] = useState(false);
   const [documents, setDocuments] = useState<CommercialDocument[]>([]);
   const [profitability, setProfitability] = useState<ProjectProfitability | null>(null);
   const [kind, setKind] = useState<'collection' | 'refund'>(proposal.status === 'superseded' ? 'refund' : 'collection');
@@ -26,6 +30,8 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
     const current = await client.get(proposal.id);
     setSummary(current.collection ?? null);
     setEntries(current.collectionEntries ?? []);
+    setInstallments(current.installments ?? []);
+    setLoaded(true);
     setDocuments(current.documents ?? []);
     setProfitability(current.profitability ?? null);
   };
@@ -82,6 +88,8 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
           {entries.map((entry) => (
             <p key={entry.id}><bdi>{entry.reference}</bdi> · {entry.kind === 'collection' ? (ar ? 'تحصيل' : 'Collection') : (ar ? 'استرداد' : 'Refund')} · {money(entry.amountPiasters)}</p>
           ))}
+          <ProposalInstallments proposal={proposal} client={client} terms={installments} ar={ar} onSaved={reload}
+            canCreate={loaded && proposal.status === 'accepted' && !entries.some((entry) => !entry.invoiceId)} />
           {client.issueDocument && (
             <>
               {!documents.some((doc) => doc.kind === 'invoice' && !doc.changeRequestId) && (

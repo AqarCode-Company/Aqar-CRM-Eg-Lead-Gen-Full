@@ -31,6 +31,7 @@ import { collectionEntries, collectionSummaries, recordProposalCollection, type 
 import { getCommercialDocument, issueCommercialDocument, listCommercialDocuments, type CommercialDocument } from './commercialDocuments.js';
 import { readCommercialContract, writeCommercialContract, type CommercialContract } from './commercialContracts.js';
 import { proposalProfitability } from './projectProfitability.js';
+import { partnerSettlementLedger, writePartnerSettlement } from './partnerSettlements.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -276,6 +277,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   const pool = getDbPool();
   if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
   if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
+  if (payload.settlementEntry !== undefined) return writePartnerSettlement(user, asRecord(payload.settlementEntry));
   if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
   if (payload.documentEntry !== undefined) return issueCommercialDocument(user, asRecord(payload.documentEntry));
   if (payload.contractEntry !== undefined) return writeCommercialContract(user, asRecord(payload.contractEntry));
@@ -448,6 +450,7 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  if (payload.settlementsOnly === true) return { status: 200, body: await partnerSettlementLedger(user.uid) };
   if (payload.partnersOnly === true) return commercialPartners(user);
   const params: unknown[] = [user.uid];
   const clauses = ['workspace_id = $1'];

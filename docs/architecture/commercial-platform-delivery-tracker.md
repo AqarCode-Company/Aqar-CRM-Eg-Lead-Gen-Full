@@ -26,7 +26,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 1 | Price list, packages and offers | Existing. `website-pricing`, `marketPricing.ts`, `commercialProposals.ts`. | General service units, currency support and configurable pricing rules remain open. |
 | 1 | Client needs and recommendation | Implemented for explicitly linked functions and integrations. `0065` stores the profile; the composer explains links to current published services and requires a choice for conflicting plans. | General pricing models and automatic discovery of missing links remain open. |
 | 1 | Proposal to opportunity and delivery | Implemented in `0064` and the proposal and delivery screens. PostgreSQL integration tests cover multiple candidates. | Existing proposals need explicit linking; verify the migration ledger before deployment. |
-| 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records operator-confirmed net EGP collections and refunds and calculates commission on their cumulative net amount at the snapshotted rate. | Partner payout approvals, settlement and provider reconciliation remain open. Manual entries do not verify or transfer funds. |
+| 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records collections and refunds. `0073` reserves, approves and records partner settlements. | Provider reconciliation and independent approval roles remain open. Manual entries do not verify or transfer funds. |
 | 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
 | 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents from those records and accepted proposals. | Official tax invoices, provider reconciliation, settlement and payment integration remain open. ETA requires official specifications and credentials. |
 | 5 | Commercial intelligence | Partial. `0072` records project costs and reversals and exposes cash contribution to Delivery and Commercial Hub. | Accounting profitability, cost categories, recurring revenue and contextual renewal recommendations remain open. |
@@ -75,3 +75,15 @@ rewrite issued invoices or increase the collection limit on the original proposa
 This is an operational cash measure in EGP, excluding tax and recurring charges. It is not accrual
 profit or a provider balance. Costs and collections are operator-confirmed. No payment is initiated.
 Missing costs, provider reconciliation, exchange rates and recurring revenue require separate work.
+
+## Partner settlement data flow
+
+| Producer and source of truth | Consumer and lifecycle |
+| --- | --- |
+| Commercial Hub snapshots the partner and rate in `crm.proposal_partner_attributions` at issuance. | Collection and refund entries in `crm.proposal_collection_entries` determine earned commission, rounded per proposal. |
+| `crm.partner_settlements` reserves available commission on request. Review approves or rejects the request. | The settlement panel displays earned, reserved, paid and available amounts. A confirmed external payment changes an approved request to paid and enables its printable statement. |
+| A later refund reduces earned commission. | A negative available balance blocks new requests and approval. Rejection releases a reservation. An externally confirmed payment can still be recorded against an approved request to preserve the actual history. |
+
+Collection writes and settlement transitions lock the same partner row. Statements retain the
+partner name and payment reference. The current workspace identity can perform each step, so
+independent approval requires a future membership and role model. No transfer is initiated here.

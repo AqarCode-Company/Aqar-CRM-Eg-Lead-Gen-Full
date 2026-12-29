@@ -92,6 +92,10 @@ export async function recordProposalCollection(user: AuthUser, input: Record<str
     if (row.currency !== 'EGP' || (row.status !== 'accepted' && !(kind === 'refund' && row.status === 'superseded'))) {
       await client.query('rollback'); return fail(409, 'not_collectible', 'Only accepted EGP proposals can receive collections.');
     }
+    // Serialize commission changes with partner settlement requests and approvals.
+    await client.query(`select p.id from crm.commercial_partners p join crm.proposal_partner_attributions a
+      on a.workspace_id = p.workspace_id and a.partner_id = p.id
+      where a.workspace_id = $1 and a.proposal_id = $2 for update of p`, [user.uid, id]);
     let limit = Math.round(Number(row.total_egp) * 100);
     if (invoiceId) {
       const invoice = await client.query<{ snapshot: { amountPiasters: number } }>(

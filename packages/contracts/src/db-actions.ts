@@ -180,6 +180,8 @@ export const DB_ACTIONS = [
   "research-brief",
   "market-systems-map",
   "company-pains-get",
+  "company-business-profile-get",
+  "company-business-profile-save",
   "website-check",
   "company-pain-set",
   "pain-idea",

@@ -167,3 +167,11 @@ the current rules in the same transaction as the save. Existing issued snapshots
 remain unchanged. Rules currently cover website add-ons. General service and
 plan dependencies remain open. Deploy the migration and API together before
 configuring rules, since older API instances do not enforce them.
+
+## Cross-application browser acceptance
+
+`e2e/next/specs/commercial-platform.journey.e2e.mjs` exercises CRM and Commercial Hub
+with the same isolated workspace. It records a reviewed requirement-to-system link in CRM,
+opens a proposal for that company, applies the published plan suggestion and reads the saved
+draft from PostgreSQL. The test uses a disposable market-system fixture and removes it afterward.
+Other commercial journeys and provider integrations remain separate acceptance work.

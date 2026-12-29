@@ -9,6 +9,7 @@ import { useScope } from '@aqar/ui/shell/scope';
 import { SectionCard, SplitLayout, SummaryLine } from '@aqar/ui/workspace';
 import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 import { buildQuote, PricingError } from '../websites/pricing';
+import { AddonRuleNotice } from '../websites/AddonRuleNotice';
 import { pricingCatalogueUrl } from '../websites/pricingCatalogue';
 import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 import { ProposalTemplates } from './ProposalTemplates';
@@ -217,7 +218,9 @@ export function ProposalComposer({
       return {
         value: null,
         error:
-          error instanceof PricingError
+          error instanceof PricingError && error.code === 'addon_rule'
+            ? ar ? 'الإضافات المختارة فيها اعتماد ناقص أو تعارض. راجع الاختيارات.' : 'The selected add-ons have a missing requirement or conflict.'
+            : error instanceof PricingError
             ? ar
               ? 'الخصم أو الباقة غير مكتملة: راجع القيمة والسبب والاسم.'
               : 'The quote is incomplete: check the discount value, reason and name.'
@@ -401,6 +404,7 @@ export function ProposalComposer({
                   />
                 ))}
               </Grid>
+              <AddonRuleNotice selected={addonIds} catalog={published?.addons ?? []} />
             </SectionCard>
 
             <SectionCard title={ar ? 'الخصم' : 'Discount'}>

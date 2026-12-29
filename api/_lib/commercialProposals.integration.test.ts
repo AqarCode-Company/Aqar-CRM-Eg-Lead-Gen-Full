@@ -106,6 +106,32 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect(refused).toMatchObject({ status: 400, body: { code: 'bad_quote_selection' } });
   });
 
+  it('enforces published add-on requirements and exclusions on the server', async () => {
+    const [a, b, c] = ['a', 'b', 'c'].map(key => `addon:rule-test-${run}-${key}`);
+    try {
+      await pool.query(`insert into crm.website_pricing_addons
+        (id,name_en,name_ar,unit,price_egp,includes_en,includes_ar)
+        select id,id,id,'per_project',10,'{}'::text[],'{}'::text[] from unnest($1::text[]) as id`, [[a, b, c]]);
+      await pool.query(`insert into crm.website_addon_selection_rules (addon_id,related_addon_id,rule_kind)
+        values ($1,$2,'requires'),($1,$3,'excludes')`, [a, b, c]);
+      const save = (ids: string[]) => {
+        const base = tierOnlyQuote();
+        return proposals.commercialProposalSave(userA, {
+          clientName: 'عميل قواعد الكتالوج', tierId: 'start', addonIds: ids,
+          quote: { ...base, lines: [...base.lines, ...ids.map(id => ({
+            id, label: id, amount: 10, kind: 'addon', unit: 'per_project',
+          }))], subtotal: tierPrice + ids.length * 10, total: tierPrice + ids.length * 10 },
+        });
+      };
+      expect(await save([a])).toMatchObject({ status: 400, body: { code: 'addon_rule' } });
+      expect(await save([a, b, c])).toMatchObject({ status: 400, body: { code: 'addon_rule' } });
+      expect((await save([a, b])).status).toBe(200);
+    } finally {
+      await pool.query('delete from crm.website_addon_selection_rules where addon_id = any($1::text[])', [[a, b, c]]);
+      await pool.query('delete from crm.website_pricing_addons where id = any($1::text[])', [[a, b, c]]);
+    }
+  });
+
   it('refuses a quote priced from a list that is no longer published', async () => {
     const stale = quote();
     stale.lines[0].amount = tierPrice - 1000;

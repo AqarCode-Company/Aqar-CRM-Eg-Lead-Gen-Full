@@ -39,10 +39,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('project costs across delivery a
   const cost = (input: Record<string, unknown>) => delivery.deliveryProjectSave(user, { costEntry: { projectId: project, ...input } });
 
   it('propagates costs and collections to both views, with tenant isolation and immutable reversals', async () => {
-    const entry = await cost({ amount: '125.50', reference: 'cost-1', description: 'Hosting' });
+    const entry = await cost({ amount: '125.50', reference: 'cost-1', description: 'Hosting', category: 'infrastructure' });
     expect(entry.status).toBe(200);
     const id = (entry.body as { entry: { id: string } }).entry.id;
-    expect((await cost({ amount: '125.50', reference: 'cost-1', description: 'Hosting' })).body).toMatchObject({ entry: { id } });
+    expect((await cost({ amount: '125.50', reference: 'cost-1', description: 'Hosting', category: 'infrastructure' })).body).toMatchObject({ entry: { id } });
     expect((await delivery.deliveryProjectSave(stranger, { costEntry: { projectId: project, amount: '1', reference: 'x', description: 'x' } })).status).toBe(404);
     expect((await delivery.deliveryProjectGet(stranger, { id: project })).status).toBe(404);
     expect((await commercial.commercialProposalSave(user, { collectionEntry: {
@@ -51,6 +51,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('project costs across delivery a
     const read = await delivery.deliveryProjectGet(user, { id: project });
     const report = { projectId: project, proposalId: proposal, costPiasters: 12550, netCollectedPiasters: 50000, contributionPiasters: 37450 };
     expect(read.body).toMatchObject({ costLedger: { profitability: report } });
+    expect(read.body).toMatchObject({ costLedger: { categories: [{ category: 'infrastructure', amountPiasters: 12550 }] } });
     expect((await commercial.commercialProposalGet(user, { id: proposal })).body).toMatchObject({ proposal: { profitability: report } });
     const partner = randomUUID();
     await pool.query("insert into crm.commercial_partners (workspace_id,id,name,commission_bps) values ($1,$2,'Partner',1000)", [workspace, partner]);
@@ -63,6 +64,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('project costs across delivery a
     } } });
     const reversed = await Promise.all(['reverse-a', 'reverse-b'].map((reference) => cost({ reversesId: id, reference, description: 'Correction' })));
     expect(reversed.map((r) => r.status).sort()).toEqual([200, 409]);
+    expect((await delivery.deliveryProjectGet(user, { id: project })).body)
+      .toMatchObject({ costLedger: { categories: [{ category: 'infrastructure', amountPiasters: 0 }] } });
     expect((await delivery.deliveryProjectGet(user, { id: project })).body)
       .toMatchObject({ costLedger: { profitability: { costPiasters: 0, contributionPiasters: 36000 } } });
     const save = (body: unknown) => commercial.commercialProposalSave(user, body);

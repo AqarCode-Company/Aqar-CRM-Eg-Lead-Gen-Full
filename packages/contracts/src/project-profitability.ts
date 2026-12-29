@@ -1,6 +1,9 @@
+export const PROJECT_COST_CATEGORIES = ['labor', 'contractor', 'infrastructure', 'licenses', 'other', 'uncategorized'] as const;
+export type ProjectCostCategory = typeof PROJECT_COST_CATEGORIES[number];
 export type ProjectCostEntry = {
   id: string; kind: 'cost' | 'reversal'; amountPiasters: number; reference: string;
   description: string; reversesId: string | null; recordedAt: string;
+  category: ProjectCostCategory;
 };
 
 /** Cash contribution includes recorded recurring collections and excludes tax and unrecorded costs.
@@ -12,4 +15,5 @@ export type ProjectProfitability = {
   contributionPiasters: number | null;
 };
 
-export type ProjectCostLedger = { entries: ProjectCostEntry[]; profitability: ProjectProfitability };
+export type ProjectCostLedger = { entries: ProjectCostEntry[]; profitability: ProjectProfitability;
+  categories: Array<{ category: ProjectCostCategory; amountPiasters: number }> };

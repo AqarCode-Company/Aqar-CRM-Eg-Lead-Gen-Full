@@ -3,6 +3,15 @@ export const BUSINESS_MODELS = ['unspecified', 'b2b', 'b2c', 'b2b2c', 'marketpla
 export const BUSINESS_SIZES = ['unspecified', 'solo', 'small', 'medium', 'large'] as const;
 export type BusinessModel = (typeof BUSINESS_MODELS)[number];
 export type BusinessSize = (typeof BUSINESS_SIZES)[number];
+export type RequirementLink = { requirement: string; systemId: string };
+export type BusinessSystem = {
+  id: string;
+  nameAr: string;
+  nameEn: string;
+  stance: 'build' | 'connect' | 'later';
+  service: { kind: 'plan' | 'addon'; id: string; nameAr: string; nameEn: string; priceEgp: number | null } | null;
+};
+export type BusinessCoverage = { requirements: string[]; links: RequirementLink[]; systems: BusinessSystem[] };
 
 export interface BusinessProfile {
   version: number;
@@ -18,6 +27,8 @@ export interface BusinessProfile {
   integrations: string[];
   expectedUsage: string;
   functionality: string[];
+  /** Explicitly reviewed links from discovery text to the market's systems. */
+  requirementLinks?: RequirementLink[];
   growth: string;
   budgetMin: number | null;
   budgetMax: number | null;
@@ -29,7 +40,7 @@ export interface BusinessProfile {
 export const EMPTY_BUSINESS_PROFILE: BusinessProfile = {
   version: 0, model: 'unspecified', size: 'unspecified', category: '', audience: '',
   geographicMarkets: [], primaryLanguage: '', additionalLanguages: [], goals: [],
-  digitalPresence: '', integrations: [], expectedUsage: '', functionality: [], growth: '',
+  digitalPresence: '', integrations: [], expectedUsage: '', functionality: [], requirementLinks: [], growth: '',
   budgetMin: null, budgetMax: null, currency: '', timeline: '', specialRequirements: '',
 };
 

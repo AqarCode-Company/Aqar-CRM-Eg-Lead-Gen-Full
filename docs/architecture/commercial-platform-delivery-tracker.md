@@ -24,7 +24,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | --- | --- | --- | --- |
 | 0 | Architecture and ownership | Partial. See domain ownership matrix, schema inventory and this map. | Complete a per-industry field and cross-app contract inventory before new schemas. |
 | 1 | Price list, packages and offers | Existing. `website-pricing`, `marketPricing.ts`, `commercialProposals.ts`. | General service units, currency support and configurable pricing rules remain open. |
-| 1 | Client needs and recommendation | Partial. `company-pains-get` and `fromPains.ts` use confirmed needs. `0065` adds a versioned business profile and editable industry prompts in the company screen. | Explicit requirement-to-service coverage and recommendation reasons remain open. |
+| 1 | Client needs and recommendation | Implemented for explicitly linked functions and integrations. `0065` stores the profile; the composer explains links to current published services and requires a choice for conflicting plans. | General pricing models and automatic discovery of missing links remain open. |
 | 1 | Proposal to opportunity and delivery | Implemented in `0064` and the proposal and delivery screens. PostgreSQL integration tests cover multiple candidates. | Existing proposals need explicit linking; verify the migration ledger before deployment. |
 | 2 | Coupons and partners | Partial. Market offers and package discounts exist. | Redemption ledger, attribution, commission and payout lifecycle remain open. |
 | 3 | Documents and scope | Partial. Proposal revisions and client decisions, solution versions and blueprints exist. | Contract versions, approved change requests, invoice and receipt documents remain open. |

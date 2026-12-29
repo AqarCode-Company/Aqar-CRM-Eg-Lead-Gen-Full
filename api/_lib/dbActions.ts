@@ -227,6 +227,7 @@ export const DB_ACTIONS = [
   "web-search-decide",
   "solution-brief-provenance",
   "solution-brief-link-proposal",
+  "research-brief-links",
   "solution-features-page",
   "solution-feature-save",
   "solution-feature-delete",

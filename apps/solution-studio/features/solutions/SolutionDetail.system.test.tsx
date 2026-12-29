@@ -33,7 +33,8 @@ let systems: () => Promise<unknown>;
 beforeEach(() => {
   systems = async () => ({ systems: [booking, { id: 'sys-maps', nameAr: 'خرائط', nameEn: 'Maps listing', code: 'geo' }] });
   callApi.mockReset();
-  callApi.mockImplementation(async (action: string) => (action === 'market-systems-map' ? systems() : {}));
+  callApi.mockImplementation(async (action: string) =>
+    action === 'market-systems-map' ? systems() : action === 'research-brief-links' ? { links: [] } : {});
 });
 afterEach(cleanup);
 

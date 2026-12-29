@@ -43,3 +43,7 @@ Two actions have no session: a client opens and decides a proposal through a pri
 - Domains: [context map](../domain/context-map.md), [entities](../domain/canonical-entity-registry.md), [workflows](./workflows-catalog-and-diagrams.md)
 - The plan: [general plan](./general-plan.md), [execution backlog](./execution-backlog.md), [decisions](../decisions/decision-log.md)
 - What runs where: [deployment](../deployment/overview.md)
+# Research and solution provenance
+
+The [research-to-solution data flow](research-solution-data-flow.md) describes the workspace-qualified
+relationship, its two application views, and the transaction used when creating a linked brief.

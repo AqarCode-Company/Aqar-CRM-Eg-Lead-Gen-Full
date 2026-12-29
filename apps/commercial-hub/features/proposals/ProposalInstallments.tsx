@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { Alert, FormGrid } from '@aqar/ui/layout';
-import { Button, FormField, Input } from '@aqar/ui/primitives';
+import { Button, DatePicker, FormField, Input } from '@aqar/ui/primitives';
 import type { ProposalInstallment } from '@aqar/contracts/proposal-installments';
 import type { Proposal, ProposalClient } from './proposalService';
 
@@ -36,7 +36,8 @@ export function ProposalInstallments({ proposal, client, terms, canCreate, ar, o
         'Enter terms that total the proposal before tax. Saved terms cannot be edited.'}</p>
       {draft.map((term, index) => <FormGrid key={index}>
         <FormField label={`${ar ? 'تاريخ الاستحقاق' : 'Due date'} ${index + 1}`}>
-          <Input type="date" value={term.dueDate} onChange={(e) => update(index, 'dueDate', e.target.value)} />
+          <DatePicker value={term.dueDate} onChange={(value) => update(index, 'dueDate', value)}
+            aria-label={`${ar ? 'تاريخ الاستحقاق' : 'Due date'} ${index + 1}`} required />
         </FormField>
         <FormField label={`${ar ? 'المبلغ بالجنيه' : 'Amount in EGP'} ${index + 1}`}>
           <Input inputMode="decimal" value={term.amount} onChange={(e) => update(index, 'amount', e.target.value)} />

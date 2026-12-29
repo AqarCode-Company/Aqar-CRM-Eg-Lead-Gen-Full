@@ -21,16 +21,18 @@ afterEach(cleanup);
 describe('solution handoffs', () => {
   it('links the selected proposal to the brief', async () => {
     render(<SolutionHandoffPanel briefId="s1" locale="en" />);
-    await screen.findByRole('option', { name: /CP-1/ });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Commercial proposal' }), { target: { value: 'p1' } });
+    const picker = screen.getByRole('combobox', { name: 'Commercial proposal' });
+    fireEvent.click(picker);
+    fireEvent.click(await screen.findByRole('option', { name: /CP-1/ }));
     fireEvent.click(screen.getByRole('button', { name: 'Link proposal' }));
     await waitFor(() => expect(callApi).toHaveBeenCalledWith('solution-brief-link-proposal', { briefId: 's1', proposalId: 'p1' }));
   });
 
   it('hands the blueprint to the selected project', async () => {
     render(<SolutionHandoffPanel briefId="s1" locale="en" />);
-    await screen.findByRole('option', { name: 'Project' });
-    fireEvent.change(screen.getByRole('combobox', { name: 'Delivery project' }), { target: { value: 'd1' } });
+    const picker = screen.getByRole('combobox', { name: 'Delivery project' });
+    fireEvent.click(picker);
+    fireEvent.click(await screen.findByRole('option', { name: 'Project' }));
     fireEvent.click(screen.getByRole('button', { name: 'Hand off to project' }));
     await waitFor(() => expect(callApi).toHaveBeenCalledWith('solution-blueprint-save', {
       id: 'b1', handoffProjectId: 'd1', status: 'handed_off',
@@ -39,12 +41,12 @@ describe('solution handoffs', () => {
 
   it('keeps the selection and displays a failed write', async () => {
     render(<SolutionHandoffPanel briefId="s1" locale="en" />);
-    await screen.findByRole('option', { name: /CP-1/ });
+    const picker = screen.getByRole('combobox', { name: 'Commercial proposal' });
+    fireEvent.click(picker);
+    fireEvent.click(await screen.findByRole('option', { name: /CP-1/ }));
     callApi.mockRejectedValueOnce(new Error('write failed'));
-    const select = screen.getByRole('combobox', { name: 'Commercial proposal' }) as HTMLSelectElement;
-    fireEvent.change(select, { target: { value: 'p1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Link proposal' }));
     expect(await screen.findByRole('alert')).toBeTruthy();
-    expect(select.value).toBe('p1');
+    expect(picker.textContent).toContain('CP-1');
   });
 });

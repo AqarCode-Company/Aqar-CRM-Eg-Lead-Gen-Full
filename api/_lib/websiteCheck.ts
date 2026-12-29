@@ -168,6 +168,26 @@ export function copyrightYear(text: string): number | null {
   return years.length ? Math.max(...years) : null;
 }
 
+/**
+ * The page without the inside of its script elements, so Arabic in a tracking snippet does not count as
+ * Arabic content. Only used to answer yes or no, never shown or stored, so it is a plain scan.
+ */
+export function outsideScripts(html: string): string {
+  const lower = html.toLowerCase();
+  let kept = '';
+  let at = 0;
+  while (at < html.length) {
+    const open = lower.indexOf('<script', at);
+    if (open === -1) break;
+    kept += html.slice(at, open);
+    const close = lower.indexOf('</script', open);
+    if (close === -1) return kept;
+    const end = lower.indexOf('>', close);
+    at = end === -1 ? html.length : end + 1;
+  }
+  return kept + html.slice(at);
+}
+
 /** Reads one page. Pure, so it is tested on fixtures and never needs the network. */
 export function assessHtml(
   html: string,
@@ -198,7 +218,7 @@ export function assessHtml(
   const jquery = html.match(/jquery[.-]?(\d)\.(\d+)/i);
   const oldTech = /\.swf\b|<frameset|<marquee|<font\b/i.test(html) || (jquery !== null && Number(jquery[1]) < 2);
   add('modernCode', 'design', !oldTech, jquery ? `jQuery ${jquery[1]}.${jquery[2]}` : undefined);
-  add('arabic', 'design', /[\u0600-\u06FF]{3,}/.test(html.replace(/<script[\s\S]*?<\/script>/gi, '')));
+  add('arabic', 'design', /[\u0600-\u06FF]{3,}/.test(outsideScripts(html)));
   add('socialPreview', 'design', Boolean(metaContent(head, 'og:image')));
   add('structuredData', 'design', /"@type"\s*:\s*"(?:Hotel|LodgingBusiness|Resort|Hostel|BedAndBreakfast|Campground|EventVenue|LocalBusiness)"/i.test(html));
 

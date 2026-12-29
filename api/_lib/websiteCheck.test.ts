@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { assessHtml, checkWebsite, copyrightYear, normaliseSiteUrl, scoreFindings, websiteCheckAction } from './websiteCheck';
+import { assessHtml, checkWebsite, copyrightYear, normaliseSiteUrl, outsideScripts, scoreFindings, websiteCheckAction } from './websiteCheck';
 
 const MODERN = `<!doctype html><html lang="ar" dir="rtl"><head>
 <title>فندق النيل الأزرق | أسوان</title>
@@ -62,6 +62,13 @@ describe('reading a client website', () => {
     expect(copyrightYear('جميع الحقوق محفوظة 2019')).toBe(2019);
     expect(copyrightYear('no year here')).toBeNull();
     expect(byKey(assessHtml('<html></html>', context)).fresh).toBeNull();
+  });
+
+  it('does not count Arabic that only sits inside a script, however the end tag is written', () => {
+    const page = '<p>Welcome</p><script>var t = "مرحبا بيك"</script ><SCRIPT>x="أهلا"</SCRIPT\n>';
+    expect(outsideScripts(page)).toBe('<p>Welcome</p>');
+    expect(byKey(assessHtml(page, context)).arabic).toBe(false);
+    expect(outsideScripts('<p>a</p><script>never closed مرحبا')).toBe('<p>a</p>');
   });
 
   it('reads an address typed without its scheme, and refuses others', () => {

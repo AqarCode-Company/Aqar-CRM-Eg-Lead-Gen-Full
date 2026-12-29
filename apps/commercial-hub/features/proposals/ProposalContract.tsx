@@ -25,6 +25,7 @@ export function ProposalContract({ proposal, client, ar }: { proposal: Proposal;
   const [decisions, setDecisions] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(false);
+  const [billedChanges, setBilledChanges] = useState<string[]>([]);
   const money = (piasters: number) => `${new Intl.NumberFormat(ar ? 'ar-EG-u-nu-latn' : 'en-EG',
     { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(piasters / 100)} EGP`;
 
@@ -33,8 +34,20 @@ export function ProposalContract({ proposal, client, ar }: { proposal: Proposal;
     setOpen(true);
     setBusy(true);
     setError(false);
-    try { setContract((await client.get(proposal.id)).contract ?? null); }
+    try {
+      const current = await client.get(proposal.id);
+      setContract(current.contract ?? null);
+      setBilledChanges((current.documents ?? []).flatMap((doc) => doc.changeRequestId ? [doc.changeRequestId] : []));
+    }
     catch { setError(true); } finally { setBusy(false); }
+  };
+  const bill = async (changeId: string) => {
+    if (!client.issueDocument) return;
+    setBusy(true); setError(false);
+    try {
+      await client.issueDocument({ proposalId: proposal.id, changeRequestId: changeId });
+      setBilledChanges((previous) => [...previous, changeId]);
+    } catch { setError(true); } finally { setBusy(false); }
   };
   const write = async (command: Omit<ContractCommand, 'proposalId'>) => {
     if (!client.writeContract) return;
@@ -96,6 +109,17 @@ export function ProposalContract({ proposal, client, ar }: { proposal: Proposal;
                 <SectionCard key={change.id} title={`${ar ? 'طلب تغيير على النسخة' : 'Change to version'} ${change.baseVersion} · ${CHANGE_STATUS[change.status][ar ? 0 : 1]}`}>
                   <p>{change.reason}</p><p>{change.scope}</p><p>{change.terms}</p>
                   <SummaryLine label={ar ? 'الإجمالي المقترح' : 'Proposed total'} value={money(change.amountPiasters)} />
+                  {change.status === 'approved' && client.issueDocument && (() => {
+                    const base = contract.versions.find((version) => version.version === change.baseVersion);
+                    if (!base || change.amountPiasters <= base.amountPiasters) return (
+                      <p>{ar ? 'التخفيض يحتاج مستند دائن منفصل.' : 'A reduction requires a separate credit document.'}</p>
+                    );
+                    return billedChanges.includes(change.id)
+                      ? <p>{ar ? 'فاتورة التغيير صدرت.' : 'Change invoice issued.'}</p>
+                      : <Button disabled={busy} variant="secondary" onClick={() => void bill(change.id)}>
+                        {ar ? 'إصدار فاتورة التغيير الداخلية' : 'Issue internal change invoice'}
+                      </Button>;
+                  })()}
                   {change.status === 'pending' && <Button disabled={busy} onClick={() => void write({ operation: 'internal_approve', changeId: change.id })}>
                     {ar ? 'اعتماد داخلي' : 'Approve internally'}
                   </Button>}

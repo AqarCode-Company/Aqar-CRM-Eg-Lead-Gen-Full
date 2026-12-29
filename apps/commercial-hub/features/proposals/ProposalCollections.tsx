@@ -15,6 +15,7 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
   const [kind, setKind] = useState<'collection' | 'refund'>(proposal.status === 'superseded' ? 'refund' : 'collection');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
+  const [invoiceId, setInvoiceId] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
   const money = (piasters: number) => `${new Intl.NumberFormat(ar ? 'ar-EG-u-nu-latn' : 'en-EG', { minimumFractionDigits: 2 }).format(piasters / 100)} EGP`;
@@ -39,7 +40,8 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
     setBusy(true);
     setError(false);
     try {
-      const updated = await client.recordCollection({ proposalId: proposal.id, kind, amount: amount.trim(), reference: reference.trim() });
+      const updated = await client.recordCollection({ proposalId: proposal.id, kind, amount: amount.trim(), reference: reference.trim(),
+        ...(invoiceId ? { invoiceId } : {}) });
       setSummary(updated);
       setAmount('');
       setReference('');
@@ -75,14 +77,14 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
           ))}
           {client.issueDocument && (
             <>
-              {!documents.some((doc) => doc.kind === 'invoice') && (
+              {!documents.some((doc) => doc.kind === 'invoice' && !doc.changeRequestId) && (
                 <Button variant="secondary" disabled={busy} onClick={() => void issueDocument()}>
                   {ar ? 'إصدار فاتورة داخلية' : 'Issue internal invoice'}
                 </Button>
               )}
               {documents.map((doc) => (
                 <Link key={doc.id} href={`/proposals/${encodeURIComponent(proposal.id)}/documents/${encodeURIComponent(doc.id)}/print`}>
-                  {doc.kind === 'invoice' ? (ar ? 'فاتورة داخلية' : 'Internal invoice') :
+                  {doc.changeRequestId ? (ar ? 'فاتورة تغيير داخلية' : 'Internal change invoice') : doc.kind === 'invoice' ? (ar ? 'فاتورة داخلية' : 'Internal invoice') :
                     doc.kind === 'receipt' ? (ar ? 'إيصال' : 'Receipt') : (ar ? 'إيصال استرداد' : 'Refund receipt')} · <bdi>{doc.number}</bdi>
                 </Link>
               ))}
@@ -97,6 +99,14 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
             </>
           )}
           <FormGrid>
+            {documents.some((doc) => doc.changeRequestId) && (
+              <FormField label={ar ? 'الفاتورة' : 'Invoice'}>
+                <Select value={invoiceId} onValueChange={setInvoiceId}>
+                  <option value="">{ar ? 'الفاتورة الأصلية' : 'Original invoice'}</option>
+                  {documents.filter((doc) => doc.changeRequestId).map((doc) => <option key={doc.id} value={doc.id}>{doc.number}</option>)}
+                </Select>
+              </FormField>
+            )}
             <FormField label={ar ? 'النوع' : 'Entry type'}>
               <Select value={kind} onValueChange={(next) => setKind(next === 'refund' ? 'refund' : 'collection')}>
                 {proposal.status === 'accepted' && <option value="collection">{ar ? 'تحصيل' : 'Collection'}</option>}

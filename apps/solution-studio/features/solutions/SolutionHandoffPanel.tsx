@@ -15,13 +15,13 @@ type Provenance = { producedProposalId: string | null; proposal: Proposal | null
 const COPY = {
   en: {
     title: 'Solution handoffs', proposal: 'Commercial proposal', project: 'Delivery project',
-    choose: 'Choose a record', link: 'Link proposal', clear: 'Clear proposal link',
+    choose: 'Choose a record', linkProposal: 'Link proposal', clear: 'Clear proposal link',
     handoff: 'Hand off to project', noBlueprint: 'Create a blueprint before handing off.',
     retry: 'Retry', empty: 'No records available.', current: 'Current link',
   },
   ar: {
     title: 'روابط الحل', proposal: 'العرض التجاري', project: 'مشروع التسليم',
-    choose: 'اختر سجلًا', link: 'ربط العرض', clear: 'إزالة رابط العرض',
+    choose: 'اختر سجلًا', linkProposal: 'ربط العرض', clear: 'إزالة رابط العرض',
     handoff: 'تسليم للمشروع', noBlueprint: 'أنشئ مخطط التسليم أولًا.',
     retry: 'إعادة المحاولة', empty: 'لا توجد سجلات متاحة.', current: 'الرابط الحالي',
   },
@@ -92,7 +92,7 @@ export function SolutionHandoffPanel({ briefId, locale }: { briefId: string; loc
         {!proposals.length && <p>{copy.empty}</p>}
         <div className="crm-row" data-space="tight">
           <Button variant="secondary" disabled={busy || !proposalId || proposalId === data.provenance.producedProposalId}
-            onClick={() => void write('solution-brief-link-proposal', { briefId, proposalId })}>{copy.link}</Button>
+            onClick={() => void write('solution-brief-link-proposal', { briefId, proposalId })}>{copy.linkProposal}</Button>
           {linkedProposal && <Button variant="secondary" disabled={busy}
             onClick={() => void write('solution-brief-link-proposal', { briefId, proposalId: '' })}>{copy.clear}</Button>}
         </div>

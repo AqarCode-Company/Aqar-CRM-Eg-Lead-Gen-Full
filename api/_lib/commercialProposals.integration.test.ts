@@ -37,6 +37,9 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     validityDays: 14,
     notes: [],
   });
+  const tierOnlyQuote = () => ({
+    ...quote(), lines: quote().lines.filter(line => line.kind === 'tier'), monthlyTotal: 0,
+  });
 
   beforeAll(async () => {
     process.env.DATABASE_URL = databaseUrl;
@@ -88,6 +91,19 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
       'select status, decided_at from crm.commercial_proposals where id = $1', [id]);
     expect(decided.rows[0].status).toBe('accepted');
     expect(decided.rows[0].decided_at).toBeInstanceOf(Date);
+  });
+
+  it('rejects a quote that omits a selected add-on or changes its billing unit', async () => {
+    const base = { clientName: 'عميل التحقق', tierId: 'start', addonIds: ['addon:maintenance'] };
+    const missing = await proposals.commercialProposalSave(userA, { ...base, quote: tierOnlyQuote() });
+    expect(missing).toMatchObject({ status: 400, body: { code: 'bad_quote_selection' } });
+    const changed = quote();
+    changed.lines[1] = { ...changed.lines[1], unit: 'per_project' };
+    changed.subtotal = tierPrice + addonPrice;
+    changed.total = tierPrice + addonPrice;
+    changed.monthlyTotal = 0;
+    const refused = await proposals.commercialProposalSave(userA, { ...base, quote: changed });
+    expect(refused).toMatchObject({ status: 400, body: { code: 'bad_quote_selection' } });
   });
 
   it('refuses a quote priced from a list that is no longer published', async () => {
@@ -420,7 +436,7 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
   it('returns the whole catalog on a one-row proposal page', async () => {
     for (const clientName of ['عميل أ', 'عميل ب', 'عميل ج']) {
       const saved = await proposals.commercialProposalSave(userA, {
-        clientName, tierId: 'start', addonIds: [], extraPages: 0, quote: quote(),
+        clientName, tierId: 'start', addonIds: [], extraPages: 0, quote: tierOnlyQuote(),
       });
       expect(saved.status).toBe(200);
     }
@@ -433,7 +449,7 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
 
   it('records the workspace user as the approver, which is why approval is a sign-off and not a second pair of eyes', async () => {
     const saved = await proposals.commercialProposalSave(userA, {
-      clientName: 'شركة الاعتماد', tierId: 'start', addonIds: [], extraPages: 0, quote: quote(),
+      clientName: 'شركة الاعتماد', tierId: 'start', addonIds: [], extraPages: 0, quote: tierOnlyQuote(),
     });
     const draftId = (saved.body as { proposal: { id: string } }).proposal.id;
     const approved = await proposals.commercialProposalSave(userA, { id: draftId, internalApproval: true });

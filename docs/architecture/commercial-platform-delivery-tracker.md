@@ -149,3 +149,10 @@ of explicitly linked requirements and lets the seller choose when links point to
 plans. The count does not establish coverage of unlinked requirements. Selecting a plan
 changes the draft form only. The seller reviews and saves the proposal through the existing
 pricing validation. Industry-wide inferred coverage and plan feature limits remain open.
+
+## Catalogue selection validation
+
+Commercial Hub submits the selected plan and add-ons with its quote. The API checks that
+the quote identifies those same records and uses the published add-on billing units.
+This prevents a recurring item from being presented as a one-time charge. Existing
+issued snapshots remain unchanged. Configurable dependencies and exclusions remain open.

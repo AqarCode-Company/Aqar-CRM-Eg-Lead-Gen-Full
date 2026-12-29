@@ -20,6 +20,7 @@ import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
+import { selectedQuoteLinesMatch } from './selectedQuoteLines.js';
 import { proposalOfferDiscount } from './proposalOffer.js';
 import { scopeClauses } from './scope.js';
 import { publishedTierFloors, publishedVat } from '../../packages/contracts/src/website-pricing.js';
@@ -183,7 +184,7 @@ function fail(status: number, error: string, code?: string): DbApiResult {
 
 
 /** What the published price list says, for the two checks the save makes against it. */
-type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null> };
+type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null>; addonUnits: Map<string, string> };
 
 /** The published floor for a tier, from the kit's own values in packages/contracts/src/website-pricing.ts. */
 function publishedTierFloor(tierId: string): number | null {
@@ -194,11 +195,12 @@ function publishedTierFloor(tierId: string): number | null {
 async function publishedPrices(client: PoolClient | ReturnType<typeof getDbPool>): Promise<PublishedPrices> {
   const [plans, addons] = await Promise.all([
     client.query<{ id: string; price_egp: number }>('select id, price_egp from crm.website_pricing_plans'),
-    client.query<{ id: string; price_egp: number | null }>('select id, price_egp from crm.website_pricing_addons'),
+    client.query<{ id: string; price_egp: number | null; unit: string }>('select id, price_egp, unit from crm.website_pricing_addons'),
   ]);
   return {
     plans: new Map(plans.rows.map((row) => [row.id, Number(row.price_egp)])),
     addons: new Map(addons.rows.map((row) => [row.id, row.price_egp === null ? null : Number(row.price_egp)])),
+    addonUnits: new Map(addons.rows.map((row) => [row.id, row.unit])),
   };
 }
 
@@ -347,6 +349,9 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     });
     if (!checked.ok) return fail(checked.code === 'price_changed' ? 409 : 400, checked.error, checked.code);
     const quote = checked.quote;
+    if (!selectedQuoteLinesMatch(quote, tierId, addonIds, prices.addonUnits)) {
+      return fail(400, 'The quote lines do not match the selected catalogue items and billing units.', 'bad_quote_selection');
+    }
 
     // A package and an offer are priced by the server from their records; the quote's discount has to
     // say exactly that, so a hand-built payload cannot claim a larger saving than the records give.

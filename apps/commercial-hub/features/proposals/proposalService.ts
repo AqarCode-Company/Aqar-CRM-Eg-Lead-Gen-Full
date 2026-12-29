@@ -2,6 +2,7 @@ import { callApi } from '@aqar/api-client';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
+import type { BusinessCoverage } from '@aqar/contracts/business-profile';
 
 /**
  * The saved commercial proposal, as the API returns it.
@@ -106,9 +107,11 @@ export interface ProposalClient {
   market?(market: string): Promise<MarketPricing>;
   /** A client's name and the pains of its market with what it said, for a proposal started from CRM. */
   forCompany?(companyId: string): Promise<{ name: string; pains: ClientPain[] }>;
+  coverageForCompany?(companyId: string): Promise<BusinessCoverage>;
 }
 
 export const proposalClient: ProposalClient = {
+  coverageForCompany: (companyId) => callApi<BusinessCoverage>('company-business-coverage', { companyId }),
   market: (market) => getMarketPricing({ market }),
   forCompany: async (companyId) => {
     const [card, pains] = await Promise.all([

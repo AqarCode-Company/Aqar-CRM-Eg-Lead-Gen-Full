@@ -69,7 +69,7 @@ import {
 } from './workMatching.js';
 import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview } from './prospects.js';
 import { companyCard } from './companyCard.js';
-import { companyBusinessProfileGet, companyBusinessProfileSave } from './companyBusinessProfile.js';
+import { companyBusinessProfileGet, companyBusinessProfileSave, companyBusinessCoverage } from './companyBusinessProfile.js';
 import { recordCard } from './recordCard.js';
 import { followupRestart, followupsList } from './followups.js';
 import { competitorScopeClauses, marketClause, scopeClauses } from './scope.js';
@@ -3378,6 +3378,9 @@ export async function handleDbAction(
       case 'company-business-profile-save':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await companyBusinessProfileSave(auth, payload);
+      case 'company-business-coverage':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await companyBusinessCoverage(auth, payload);
       case 'website-check':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await websiteCheckAction(auth, payload, { query: (text, values) => getPool().query(text, values) });

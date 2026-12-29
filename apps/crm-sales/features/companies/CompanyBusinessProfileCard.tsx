@@ -9,7 +9,7 @@ import { Form } from '@aqar/ui/form';
 import { SectionCard } from '@aqar/ui/workspace';
 import {
   BUSINESS_MODELS, BUSINESS_SIZES, EMPTY_BUSINESS_PROFILE, INDUSTRY_TEMPLATES,
-  type BusinessProfile, type IndustryTemplate,
+  type BusinessProfile, type IndustryTemplate, type BusinessCoverage, type BusinessSystem,
 } from '@aqar/contracts/business-profile';
 
 const listKeys = ['geographicMarkets', 'additionalLanguages', 'goals', 'integrations', 'functionality'] as const;
@@ -60,6 +60,8 @@ function toProfile(draft: Draft): BusinessProfile {
   const result = { ...draft, budgetMin: draft.budgetMin.trim() ? Number(draft.budgetMin) : null,
     budgetMax: draft.budgetMax.trim() ? Number(draft.budgetMax) : null, currency: draft.currency.trim().toUpperCase() } as unknown as BusinessProfile;
   for (const key of listKeys) result[key] = [...new Set(draft[key].split('\n').map(s => s.trim()).filter(Boolean))];
+  const requirements = new Set([...result.functionality, ...result.integrations]);
+  result.requirementLinks = (draft.requirementLinks ?? []).filter(link => requirements.has(link.requirement));
   return result;
 }
 
@@ -77,6 +79,9 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
   const [busy, setBusy] = useState(false);
   const [reload, setReload] = useState(0);
   const [template, setTemplate] = useState<IndustryTemplate>('custom');
+  const [systems, setSystems] = useState<BusinessSystem[] | null>(null);
+  const [systemsError, setSystemsError] = useState(false);
+  const [systemsReload, setSystemsReload] = useState(0);
   const pick = (pair: [string, string]) => pair[ar ? 1 : 0];
 
   useEffect(() => {
@@ -88,6 +93,17 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
     );
     return () => { active = false; };
   }, [companyId, reload]);
+
+  useEffect(() => {
+    if (!editing) return;
+    let active = true;
+    setSystems(null); setSystemsError(false);
+    callApi<BusinessCoverage>('company-business-coverage', { companyId }).then(
+      res => { if (active) setSystems(res.systems); },
+      () => { if (active) setSystemsError(true); },
+    );
+    return () => { active = false; };
+  }, [companyId, editing, systemsReload]);
 
   const save = async () => {
     if (busy) return;
@@ -155,6 +171,30 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
       <div className="crm-grid-2">{listKeys.map(key => <FormField key={key} label={pick(labels[key])}>
         <Textarea value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} />
       </FormField>)}</div>
+      <div className="space-y-[var(--space-2)]">
+        <h3>{ar ? 'ربط المتطلبات بأنظمة السوق' : 'Link requirements to market systems'}</h3>
+        <p className="text-xs text-[var(--muted-foreground)]">{ar
+          ? 'اختار النظام الذي يغطي كل وظيفة أو تكامل بعد المراجعة. الربط يتيح اقتراح الخدمة في العرض.'
+          : 'Review each function or integration and link its system. Linked systems can suggest services in a proposal.'}</p>
+        {systemsError && <><p role="alert">{ar ? 'تعذر تحميل الأنظمة.' : 'Systems could not be loaded.'}</p>
+          <Button type="button" variant="secondary" onClick={() => setSystemsReload(n => n + 1)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></>}
+        {!systems && !systemsError && <LoadingState rows={1} />}
+        {systems && [...new Set([draft.functionality, draft.integrations].flatMap(s => s.split('\n').map(v => v.trim()).filter(Boolean)))].map(requirement =>
+          <FormField key={requirement} label={requirement}>
+            <Select value={draft.requirementLinks?.find(link => link.requirement === requirement)?.systemId ?? ''}
+              onValueChange={systemId => setDraft(d => ({
+                ...d, requirementLinks: [
+                  ...(d.requirementLinks ?? []).filter(link => link.requirement !== requirement),
+                  ...(systemId ? [{ requirement, systemId }] : []),
+                ],
+              }))}>
+              <option value="">{ar ? 'بدون ربط' : 'No link'}</option>
+              {(draft.requirementLinks ?? []).filter(link => link.requirement === requirement && !systems.some(s => s.id === link.systemId)).map(link =>
+                <option key={link.systemId} value={link.systemId}>{ar ? 'نظام لم يعد متاحًا' : 'System no longer available'}</option>)}
+              {systems.map(system => <option key={system.id} value={system.id}>{ar ? system.nameAr : system.nameEn}</option>)}
+            </Select>
+          </FormField>)}
+      </div>
       <div className="crm-row">
         <Button type="submit" loading={busy}>{ar ? 'حفظ' : 'Save'}</Button>
         <Button type="button" variant="secondary" disabled={busy} onClick={() => { setDraft(toDraft(profile)); setEditing(false); setError(null); }}>{ar ? 'إلغاء' : 'Cancel'}</Button>

@@ -14,6 +14,12 @@ increments its version and rejects a stale version so two editors do not silentl
 each other. Reloading replaces the unsaved draft. Budget bounds are nonnegative, ordered,
 and require a three-letter currency. Company identity and website are edited on the company.
 
-Commercial recommendations currently use confirmed pains and published services. Mapping
-profile requirements to explicit service coverage remains a separate phase. No automatic
-recommendation is inferred from an industry template.
+Each recorded function or integration can be explicitly linked to one active system in the
+company's market. The system owns its link to a published plan or add-on. The proposal
+composer explains each link and offers the seller an explicit action to replace selections.
+Unlinked, deferred, unpriced or no-longer-published services are not selected. Multiple plans
+require a seller's choice. Changing requirement text removes its old link on save.
+
+Links are stored with the versioned profile. Systems are checked again when suggestions are
+read, so a retired or moved system cannot silently produce a recommendation. Industry prompts
+alone never establish coverage.

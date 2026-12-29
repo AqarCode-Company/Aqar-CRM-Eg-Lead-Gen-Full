@@ -182,6 +182,7 @@ export const DB_ACTIONS = [
   "company-pains-get",
   "company-business-profile-get",
   "company-business-profile-save",
+  "company-business-coverage",
   "website-check",
   "company-pain-set",
   "pain-idea",

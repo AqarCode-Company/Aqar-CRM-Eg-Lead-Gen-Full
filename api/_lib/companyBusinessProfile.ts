@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BUSINESS_MODELS, BUSINESS_SIZES, EMPTY_BUSINESS_PROFILE, type BusinessProfile } from '@aqar/contracts/business-profile';
+import { BUSINESS_MODELS, BUSINESS_SIZES, EMPTY_BUSINESS_PROFILE, type BusinessProfile, type BusinessSystem } from '@aqar/contracts/business-profile';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
@@ -13,6 +13,7 @@ const profileInput = z.object({
   primaryLanguage: line, additionalLanguages: lines, goals: lines,
   digitalPresence: line, integrations: lines, expectedUsage: line,
   functionality: lines, growth: line, budgetMin: amount, budgetMax: amount,
+  requirementLinks: z.array(z.object({ requirement: line.min(1), systemId: z.string().min(1).max(200) }).strict()).max(60).default([]),
   currency: z.string().trim().regex(/^([A-Z]{3})?$/), timeline: line, specialRequirements: line,
 }).strict().refine(p => p.budgetMin === null || p.budgetMax === null || p.budgetMin <= p.budgetMax,
   { message: 'Budget minimum exceeds maximum.' })
@@ -26,6 +27,48 @@ function companyId(body: unknown): string {
 const invalid = (): DbApiResult => ({ status: 400, body: { code: 'invalid_profile', error: 'Check the company and business profile fields.' } });
 const missing = (): DbApiResult => ({ status: 404, body: { code: 'not_found', error: 'This company was not found.' } });
 
+/** The same market hierarchy used for client pains determines available systems. */
+async function companySystems(workspace: string, id: string): Promise<BusinessSystem[] | null> {
+  const result = await getDbPool().query<{
+    company_id: string; system_id: string | null; name_ar: string; name_en: string;
+    stance: BusinessSystem['stance']; plan_id: string | null; addon_id: string | null;
+    service_ar: string | null; service_en: string | null; price: number | null;
+  }>(`select c.id as company_id, s.id as system_id, s.name_ar, s.name_en, s.stance, s.plan_id, s.addon_id,
+            coalesce(p.name_ar, a.name_ar) as service_ar, coalesce(p.name_en, a.name_en) as service_en,
+            coalesce(p.price_egp, a.price_egp) as price
+       from crm.companies c
+       join crm.sectors held on held.workspace_id = c.workspace_id and held.id = c.sector_id
+       left join crm.sectors parent on parent.workspace_id = held.workspace_id and parent.id = held.parent_id
+       left join crm.market_systems s on s.workspace_id = c.workspace_id and s.is_active
+         and s.sector_id in (held.id, held.parent_id, parent.parent_id)
+       left join crm.website_pricing_plans p on p.id = s.plan_id
+       left join crm.website_pricing_addons a on a.id = s.addon_id
+      where c.workspace_id = $1 and c.id = $2 and not c.is_deleted
+      order by s.position, s.name_en, s.id`, [workspace, id]);
+  if (!result.rows.length) return null;
+  return result.rows.flatMap(row => row.system_id ? [{
+    id: row.system_id, nameAr: row.name_ar, nameEn: row.name_en, stance: row.stance,
+    service: (row.plan_id || row.addon_id) && row.service_ar && row.service_en ? {
+      kind: row.plan_id ? 'plan' as const : 'addon' as const, id: (row.plan_id ?? row.addon_id)!,
+      nameAr: row.service_ar, nameEn: row.service_en, priceEgp: row.price === null ? null : Number(row.price),
+    } : null,
+  }] : []);
+}
+
+export async function companyBusinessCoverage(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const id = companyId(body);
+  if (!id) return invalid();
+  const [profile, systems] = await Promise.all([
+    companyBusinessProfileGet(user, { companyId: id }), companySystems(user.uid, id),
+  ]);
+  if (profile.status !== 200 || !systems) return missing();
+  const saved = (profile.body as { profile: BusinessProfile }).profile;
+  return { status: 200, body: {
+    requirements: [...new Set([...saved.functionality, ...saved.integrations])],
+    links: saved.requirementLinks ?? [], systems,
+  } };
+}
+
 export async function companyBusinessProfileGet(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const id = companyId(body);
   if (!id) return invalid();
@@ -33,7 +76,7 @@ export async function companyBusinessProfileGet(user: AuthUser, body: unknown): 
     'select business_profile from crm.companies where workspace_id = $1 and id = $2 and not is_deleted',
     [user.uid, id],
   );
-  return result.rows[0] ? { status: 200, body: { profile: result.rows[0].business_profile ?? EMPTY_BUSINESS_PROFILE } } : missing();
+  return result.rows[0] ? { status: 200, body: { profile: { ...EMPTY_BUSINESS_PROFILE, ...result.rows[0].business_profile } } } : missing();
 }
 
 export async function companyBusinessProfileSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
@@ -42,6 +85,16 @@ export async function companyBusinessProfileSave(user: AuthUser, body: unknown):
   if (!id || !input.success) return invalid();
   const refusal = await assertWritableWorkspace(user.uid);
   if (refusal) return refusal;
+  const requirements = new Set([...input.data.functionality, ...input.data.integrations]);
+  const links = input.data.requirementLinks;
+  if (new Set(links.map(link => link.requirement)).size !== links.length ||
+      links.some(link => !requirements.has(link.requirement))) return invalid();
+  if (links.length) {
+    const systems = await companySystems(user.uid, id);
+    if (!systems) return missing();
+    const available = new Set(systems.map(system => system.id));
+    if (links.some(link => !available.has(link.systemId))) return invalid();
+  }
   const profile = { ...input.data, version: input.data.version + 1 };
   const result = await getDbPool().query(
     `update crm.companies set business_profile = $3::jsonb, updated_at = now()

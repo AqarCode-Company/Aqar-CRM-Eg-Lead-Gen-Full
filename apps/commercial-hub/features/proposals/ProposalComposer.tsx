@@ -14,6 +14,7 @@ import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 import { ProposalTemplates } from './ProposalTemplates';
 import type { MarketPricing } from '../market-pricing/pricingService';
 import { startFromPains, type PainStart } from './fromPains';
+import { RequirementSuggestions } from './RequirementSuggestions';
 import { offersFor, packageOfferDiscount } from './packageOffer';
 import type { ProposalClient } from './proposalService';
 
@@ -287,6 +288,16 @@ export function ProposalComposer({
               : ' Confirmed needs point to different plans. Review their features and choose a suitable plan.'
           )}
         </Alert>
+      )}
+      {companyId && client.coverageForCompany && published && (
+        <RequirementSuggestions companyId={companyId} load={client.coverageForCompany} published={published}
+          onApply={(plans, addons) => {
+            if (plans.length === 1) setTierId(plans[0] ?? '');
+            else if (plans.length > 1) setTierId('');
+            setAddonIds(addons);
+            setPackageId('');
+            setPromotionId('');
+          }} />
       )}
       <SplitLayout
         main={

@@ -1,0 +1,37 @@
+import { randomUUID } from 'node:crypto';
+import { beforeAll, describe, expect, it } from 'vitest';
+import { EMPTY_BUSINESS_PROFILE } from '@aqar/contracts/business-profile';
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('company business profile (PostgreSQL)', () => {
+  const workspace = `profile-${randomUUID().slice(0, 8)}`;
+  const companyId = `${workspace}-company`;
+  const user = { uid: workspace, email: `${workspace}@example.invalid`, emailVerified: true };
+  let api: typeof import('./companyBusinessProfile');
+
+  beforeAll(async () => {
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+    const pool = (await import('./db')).getDbPool();
+    await pool.query('insert into crm.workspaces (id, owner_id, owner_email) values ($1, $1, $2)', [workspace, user.email]);
+    await pool.query("insert into crm.sectors (id, workspace_id, code, name_ar, name_en) values ($1, $2, 'hotels', 'فنادق', 'Hotels')", [`${workspace}-sector`, workspace]);
+    await pool.query("insert into crm.countries (id, workspace_id, code, name_ar, name_en, currency) values ($1, $2, 'EG', 'مصر', 'Egypt', 'EGP')", [`${workspace}-country`, workspace]);
+    await pool.query("insert into crm.companies (id, workspace_id, name_en, sector_id, country_id) values ($1, $2, 'Hostel', $3, $4)", [companyId, workspace, `${workspace}-sector`, `${workspace}-country`]);
+    api = await import('./companyBusinessProfile');
+  });
+
+  it('records discovery without changing the company identity and detects stale edits', async () => {
+    const initial = await api.companyBusinessProfileGet(user, { companyId });
+    expect(initial.body).toEqual({ profile: EMPTY_BUSINESS_PROFILE });
+    const profile = { ...EMPTY_BUSINESS_PROFILE, model: 'b2c', functionality: ['Direct booking'], budgetMin: 1000, budgetMax: 2000, currency: 'EGP' };
+    const saved = await api.companyBusinessProfileSave(user, { companyId, profile });
+    expect(saved.status).toBe(200);
+    expect(saved.body).toEqual({ profile: { ...profile, version: 1 } });
+    expect((await api.companyBusinessProfileGet(user, { companyId })).body).toEqual(saved.body);
+    expect((await api.companyBusinessProfileSave(user, { companyId, profile })).status).toBe(409);
+  });
+
+  it('rejects an inverted budget, missing currency and an unknown company', async () => {
+    expect((await api.companyBusinessProfileSave(user, { companyId, profile: { ...EMPTY_BUSINESS_PROFILE, budgetMin: 20, budgetMax: 10, currency: 'EGP' } })).status).toBe(400);
+    expect((await api.companyBusinessProfileSave(user, { companyId, profile: { ...EMPTY_BUSINESS_PROFILE, budgetMin: 10 } })).status).toBe(400);
+    expect((await api.companyBusinessProfileGet(user, { companyId: 'missing' })).status).toBe(404);
+  });
+});

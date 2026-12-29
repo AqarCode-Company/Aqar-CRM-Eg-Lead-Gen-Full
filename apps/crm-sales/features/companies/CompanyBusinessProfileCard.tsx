@@ -5,6 +5,7 @@ import { callApi } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
 import { formatAppError } from '@aqar/shared-utils';
 import { Button, FormField, Input, LoadingState, Select, Textarea } from '@aqar/ui/primitives';
+import { Form } from '@aqar/ui/form';
 import { SectionCard } from '@aqar/ui/workspace';
 import {
   BUSINESS_MODELS, BUSINESS_SIZES, EMPTY_BUSINESS_PROFILE, INDUSTRY_TEMPLATES,
@@ -126,7 +127,7 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
         </dl>}
       <Button variant="secondary" onClick={() => { setEditing(true); setSaved(false); setError(null); }}>{ar ? 'تعديل الملف' : 'Edit profile'}</Button>
     </>}
-    {profile && editing && <form onSubmit={e => { e.preventDefault(); void save(); }} className="space-y-[var(--space-4)]">
+    {profile && editing && <Form onSubmit={e => { e.preventDefault(); void save(); }} className="space-y-[var(--space-4)]">
       <div className="crm-grid-2">
         {(['model', 'size'] as const).map(key => <FormField key={key} label={pick(labels[key])}>
           <Select value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))}>
@@ -159,6 +160,6 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
         <Button type="button" variant="secondary" disabled={busy} onClick={() => { setDraft(toDraft(profile)); setEditing(false); setError(null); }}>{ar ? 'إلغاء' : 'Cancel'}</Button>
         <Button type="button" variant="secondary" disabled={busy} onClick={() => setReload(n => n + 1)}>{ar ? 'إعادة تحميل الملف' : 'Reload profile'}</Button>
       </div>
-    </form>}
+    </Form>}
   </SectionCard>;
 }

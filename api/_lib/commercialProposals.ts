@@ -26,6 +26,7 @@ import { publishedTierFloors, publishedVat } from '../../packages/contracts/src/
 import { vatSnapshotFrom } from './proposalTax.js';
 import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
 import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave } from './commercialTemplates.js';
+import { attributeProposal, commercialPartners, proposalAttributions, saveCommercialPartner, type PartnerAttribution } from './commercialPartners.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -42,6 +43,8 @@ export type ProposalPayload = {
   /** The market package and the dated offer this proposal was priced from (BR-60). */
   packageId: string | null;
   promotionId: string | null;
+  partnerId: string | null;
+  partnerAttribution?: PartnerAttribution | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -76,11 +79,11 @@ const COLUMNS = `id, reference, client_name, company_id, tier_id, addon_ids, ext
   language, discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp,
   discount_egp, total_egp, monthly_egp, yearly_egp, validity_days, quote, status, version,
   supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at,
-  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name, package_id, promotion_id, opportunity_id`;
+  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name, package_id, promotion_id, opportunity_id, partner_id`;
 
 type Row = {
   internal_approved_at?: Date | null; internal_approved_by?: string | null; decided_by_client_name?: string | null;
-  package_id?: string | null; promotion_id?: string | null; opportunity_id: string | null;
+  package_id?: string | null; promotion_id?: string | null; opportunity_id: string | null; partner_id?: string | null;
   id: string; reference: string | null; client_name: string; company_id: string | null; tier_id: string;
   addon_ids: string[]; extra_pages: number; currency: string; language: 'ar' | 'en';
   discount_kind: 'none' | 'percent' | 'amount'; discount_value: string | null;
@@ -105,6 +108,7 @@ function toProposal(row: Row): ProposalPayload {
     opportunityId: row.opportunity_id ?? null,
     packageId: row.package_id ?? null,
     promotionId: row.promotion_id ?? null,
+    partnerId: row.partner_id ?? null,
     tierId: row.tier_id,
     addonIds: row.addon_ids,
     extraPages: row.extra_pages,
@@ -263,6 +267,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   const payload = asRecord(body);
   const pool = getDbPool();
   if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
+  if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
   if (payload.internalApproval === true) return approveCommercialProposal(user, text(payload.id, 80));
   if (payload.linkOpportunity === true) return linkProposalOpportunity(user, payload);
   const requestedId = text(payload.id, 80);
@@ -287,6 +292,11 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     const extraPages = Number.isFinite(extraPagesRaw) ? Math.min(Math.max(Math.trunc(extraPagesRaw), 0), 200) : 0;
     const language = text(payload.language, 2) === 'en' ? 'en' : 'ar';
     const companyId = 'companyId' in payload ? nullableText(payload.companyId, 80) : (existing?.company_id ?? null);
+    const partnerId = 'partnerId' in payload ? nullableText(payload.partnerId, 80) : (existing?.partner_id ?? null);
+    if (partnerId) {
+      const partner = await client.query('select 1 from crm.commercial_partners where workspace_id = $1 and id = $2 and is_active', [user.uid, partnerId]);
+      if (!partner.rowCount) return fail(400, 'That partner is not active in this workspace.', 'bad_partner');
+    }
     if (existing?.opportunity_id && companyId !== existing.company_id) {
       return fail(409, 'Remove the opportunity link before changing the company.', 'linked_opportunity');
     }
@@ -343,11 +353,12 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
       `insert into crm.commercial_proposals
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
-          total_egp, monthly_egp, yearly_egp, validity_days, quote, created_by, package_id, promotion_id)
-       values ($1,$2,$3,$4,$5,$6::text[],$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23)
+          total_egp, monthly_egp, yearly_egp, validity_days, quote, created_by, package_id, promotion_id, partner_id)
+       values ($1,$2,$3,$4,$5,$6::text[],$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23,$24)
        on conflict (id) do update set
          package_id = excluded.package_id,
          promotion_id = excluded.promotion_id,
+         partner_id = excluded.partner_id,
          client_name = excluded.client_name,
          company_id = excluded.company_id,
          tier_id = excluded.tier_id,
@@ -375,7 +386,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
         quote.discount?.kind ?? 'none', quote.discount?.value ?? null, quote.discount?.reason ?? null,
         quote.discount?.actor ?? null, quote.subtotal, quote.discount?.amount ?? 0, quote.total,
         quote.monthlyTotal ?? null, quote.yearlyTotal ?? null, quote.validityDays, JSON.stringify(quote), user.uid,
-        offer.packageId, offer.promotionId],
+        offer.packageId, offer.promotionId, partnerId],
     );
     const row = saved.rows[0];
     if (!row) {
@@ -409,11 +420,13 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   if (!id) return fail(400, 'Which proposal?', 'no_id');
   const row = await loadOwned(getDbPool(), user.uid, id);
   if (!row) return fail(404, 'No such proposal.', 'not_found');
-  return { status: 200, body: { proposal: toProposal(row) } };
+  const attribution = (await proposalAttributions(user.uid, [id])).get(id) ?? null;
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  if (payload.partnersOnly === true) return commercialPartners(user);
   const params: unknown[] = [user.uid];
   const clauses = ['workspace_id = $1'];
 
@@ -450,6 +463,7 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   );
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
+  const attributions = await proposalAttributions(user.uid, page.filter((row) => row.partner_id).map((row) => row.id));
   const last = page[page.length - 1];
   // The live link of each issued proposal on this page: when it ends and whether the client opened it.
   // The link itself cannot be shown again, because only its hash is stored.
@@ -475,7 +489,7 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
     status: 200,
     body: {
       ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp })) } : {}),
-      proposals: page.map((row) => ({ ...toProposal(row), clientLink: links.get(row.id) ?? null })),
+      proposals: page.map((row) => ({ ...toProposal(row), partnerAttribution: attributions.get(row.id) ?? null, clientLink: links.get(row.id) ?? null })),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,
     },
@@ -533,6 +547,11 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
         return fail(409, 'The offer on this proposal has reached its number of clients.', 'offer_used_up');
       }
     }
+    const attribution = row.partner_id ? await attributeProposal(client, user.uid, id, row.partner_id) : null;
+    if (row.partner_id && !attribution) {
+      await client.query('rollback');
+      return fail(409, 'The selected partner is no longer active.', 'partner_inactive');
+    }
     const vat = vatSnapshotFrom(publishedVat);
     const issuedAt = new Date();
     const updated = await client.query<Row>(
@@ -574,7 +593,7 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
     await recordAudit(client, user, id, 'commercial_proposal_issue', { status: 'draft' },
       { status: 'issued', reference: issued.reference }, ['status', 'reference']);
     await client.query('commit');
-    return { status: 200, body: { proposal: toProposal(issued) } };
+    return { status: 200, body: { proposal: { ...toProposal(issued), partnerAttribution: attribution } } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
     if ((error as { code?: string }).code === '23505') return fail(409, 'That proposal number is already taken.', 'reference_taken');
@@ -661,11 +680,11 @@ export async function commercialProposalRevise(user: AuthUser, body: unknown): P
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
           total_egp, monthly_egp, yearly_egp, validity_days, quote, version, supersedes_id, created_by,
-          package_id, promotion_id, opportunity_id)
+          package_id, promotion_id, opportunity_id, partner_id)
        select $1, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
           total_egp, monthly_egp, yearly_egp, validity_days, quote, version + 1, id, $3,
-          package_id, promotion_id, opportunity_id
+          package_id, promotion_id, opportunity_id, partner_id
          from crm.commercial_proposals where id = $2 and workspace_id = $4
        returning ${COLUMNS}`,
       [newId, id, user.uid, user.uid],

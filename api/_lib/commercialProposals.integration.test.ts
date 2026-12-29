@@ -141,6 +141,39 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect(ledger.rows.find((row) => row.proposal_id === revision)).toMatchObject({ status: 'issued', proposal_discount_egp: '1.00' });
   });
 
+  it('snapshots partner agreements on issue and keeps earlier versions unchanged', async () => {
+    const savedPartner = await proposals.commercialProposalSave(userA, {
+      partnerEntry: { name: 'شريك الإحالة', commissionBps: 750 },
+    });
+    const partner = (savedPartner.body as { partner: { id: string } }).partner;
+    const saved = await proposals.commercialProposalSave(userA, {
+      clientName: 'عميل الشريك', tierId: 'start', addonIds: ['addon:maintenance'], partnerId: partner.id, quote: quote(),
+    });
+    expect(saved.status).toBe(200);
+    const proposalId = (saved.body as { proposal: { id: string } }).proposal.id;
+    await proposals.commercialProposalSave(userA, { id: proposalId, internalApproval: true });
+    const issued = await proposals.commercialProposalIssue(userA, { id: proposalId });
+    expect(issued).toMatchObject({ status: 200, body: { proposal: {
+      partnerAttribution: { partnerId: partner.id, name: 'شريك الإحالة', commissionBps: 750 },
+    } } });
+    await proposals.commercialProposalSave(userA, {
+      partnerEntry: { id: partner.id, name: 'الشريك المحدث', commissionBps: 900 },
+    });
+    const original = await proposals.commercialProposalGet(userA, { id: proposalId });
+    expect(original).toMatchObject({ body: { proposal: { partnerAttribution: { name: 'شريك الإحالة', commissionBps: 750 } } } });
+    const revised = await proposals.commercialProposalRevise(userA, { id: proposalId });
+    const revision = (revised.body as { proposal: { id: string; partnerId: string } }).proposal;
+    expect(revision.partnerId).toBe(partner.id);
+    await proposals.commercialProposalSave(userA, { id: revision.id, internalApproval: true });
+    const next = await proposals.commercialProposalIssue(userA, { id: revision.id });
+    expect(next).toMatchObject({ status: 200, body: { proposal: {
+      partnerAttribution: { partnerId: partner.id, name: 'الشريك المحدث', commissionBps: 900 },
+    } } });
+    expect((await proposals.commercialProposalGet(userA, { id: proposalId }))).toMatchObject({
+      body: { proposal: { partnerAttribution: { commissionBps: 750 } } },
+    });
+  });
+
   it('revises an accepted proposal, and only one of two competing revisions can replace it', async () => {
     const revised = await proposals.commercialProposalRevise(userA, { id });
     const draft = (revised.body as { proposal: { id: string; version: number; status: string; supersedesId: string } }).proposal;

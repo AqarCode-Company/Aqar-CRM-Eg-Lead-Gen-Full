@@ -15,6 +15,7 @@ import { ProposalTemplates } from './ProposalTemplates';
 import type { MarketPricing } from '../market-pricing/pricingService';
 import { startFromPains, type PainStart } from './fromPains';
 import { RequirementSuggestions } from './RequirementSuggestions';
+import { PartnerAttribution } from './PartnerAttribution';
 import { offersFor, packageOfferDiscount } from './packageOffer';
 import type { ProposalClient } from './proposalService';
 
@@ -71,6 +72,7 @@ export function ProposalComposer({
   const [market, setMarket] = useState<MarketPricing | null>(null);
   const [packageId, setPackageId] = useState('');
   const [promotionId, setPromotionId] = useState('');
+  const [partnerId, setPartnerId] = useState('');
   const [company, setCompany] = useState<{ name: string; pains: Parameters<typeof startFromPains>[0] } | null>(null);
   const [painStart, setPainStart] = useState<PainStart | null>(null);
   const [companyError, setCompanyError] = useState(false);
@@ -238,6 +240,7 @@ export function ProposalComposer({
         ...(companyId ? { companyId } : {}),
         packageId: chosenPackage?.id ?? null,
         promotionId: chosenOffer?.id ?? null,
+        ...(partnerId ? { partnerId } : {}),
       });
       onSaved();
     } catch (error) {
@@ -302,6 +305,9 @@ export function ProposalComposer({
       <SplitLayout
         main={
           <>
+            {client.partners && client.savePartner && (
+              <PartnerAttribution client={client} value={partnerId} onChange={setPartnerId} ar={ar} />
+            )}
             {packages.length > 0 && (
               <SectionCard title={ar ? 'باقة السوق والعرض' : 'Market package and offer'}>
                 <FormGrid>

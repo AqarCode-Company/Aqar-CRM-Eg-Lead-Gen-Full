@@ -277,6 +277,12 @@ export function ProposalsView({
                       · <bdi className="font-mono-tech">{proposal.reference}</bdi>
                     </>
                   )}
+                  {proposal.partnerAttribution && (
+                    <span>
+                      {' · '}{ar ? 'شريك الإحالة' : 'Referral partner'}: <bdi>{proposal.partnerAttribution.name}</bdi>
+                      {' · '}{proposal.partnerAttribution.commissionBps / 100}%
+                    </span>
+                  )}
                   {proposal.decidedByClientName && (
                     <> · {ar ? `العميل: ${proposal.decidedByClientName}` : `Client: ${proposal.decidedByClientName}`}</>
                   )}

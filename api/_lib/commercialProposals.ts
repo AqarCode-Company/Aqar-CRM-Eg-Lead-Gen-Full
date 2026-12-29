@@ -36,6 +36,7 @@ import { proposalInstallments, saveProposalInstallments } from './proposalInstal
 import type { ProposalInstallment } from '../../packages/contracts/src/proposal-installments.js';
 import { readRenewalDate, renewalRecommendations, saveRenewalDate } from './contractRenewals.js';
 import { companyBusinessCoverage } from './companyBusinessProfile.js';
+import { readRecurringTerms, recurringRevenue, saveRecurringTerms } from './contractRecurring.js';
 import type { RenewalDate } from '../../packages/contracts/src/contract-renewal.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
@@ -287,6 +288,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   if (payload.settlementEntry !== undefined) return writePartnerSettlement(user, asRecord(payload.settlementEntry));
   if (payload.installmentEntry !== undefined) return saveProposalInstallments(user, asRecord(payload.installmentEntry));
   if (payload.renewalEntry !== undefined) return saveRenewalDate(user, asRecord(payload.renewalEntry));
+  if (payload.recurringEntry !== undefined) return saveRecurringTerms(user, asRecord(payload.recurringEntry));
   if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
   if (payload.documentEntry !== undefined) return issueCommercialDocument(user, asRecord(payload.documentEntry));
   if (payload.contractEntry !== undefined) return writeCommercialContract(user, asRecord(payload.contractEntry));
@@ -456,11 +458,13 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   const profitability = await proposalProfitability(user.uid, id);
   const installments = await proposalInstallments(getDbPool(), user.uid, id);
   const renewal = await readRenewalDate(user.uid, id);
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments, renewal } } };
+  const recurring = await readRecurringTerms(user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments, renewal, recurring } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  if (payload.recurringOnly === true) return { status: 200, body: { recurring: await recurringRevenue(user.uid) } };
   if (payload.upsellProposalId !== undefined) {
     const id = text(payload.upsellProposalId, 80);
     if (!id) return fail(400, 'Provide a proposal.', 'invalid_proposal');

@@ -25,6 +25,7 @@ import { PartnerSettlements } from './PartnerSettlements';
 import { ProposalContract } from './ProposalContract';
 import { RenewalRecommendations } from './ContractRenewals';
 import { UpsellSuggestions } from './UpsellSuggestions';
+import { RecurringRevenuePanel } from './ContractRecurring';
 import { ProposalComposer } from './ProposalComposer';
 import { ProposalOpportunityLink } from './ProposalOpportunityLink';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
@@ -198,6 +199,7 @@ export function ProposalsView({
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
       <PartnerSettlements client={client} ar={ar} />
       <RenewalRecommendations client={client} ar={ar} />
+      <RecurringRevenuePanel client={client} ar={ar} />
 
       {all.length > 0 && (
         <SummaryGrid label={ar ? 'العروض حسب الحالة' : 'Proposals by status'}>

@@ -3,6 +3,7 @@ import type { ProjectProfitability } from '@aqar/contracts/project-profitability
 import type { PartnerSettlementLedger, SettlementCommand } from '@aqar/contracts/partner-settlement';
 import type { InstallmentAllocation, InstallmentInput, ProposalInstallment } from '@aqar/contracts/proposal-installments';
 import type { RenewalDate, RenewalRecommendation } from '@aqar/contracts/contract-renewal';
+import type { RecurringCadence, RecurringRevenue, RecurringTerms } from '@aqar/contracts/contract-recurring';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
@@ -32,6 +33,7 @@ export type Proposal = {
   collectionEntries?: CollectionEntry[];
   installments?: ProposalInstallment[];
   renewal?: RenewalDate | null;
+  recurring?: RecurringTerms | null;
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
   profitability?: ProjectProfitability | null;
@@ -158,12 +160,16 @@ export interface ProposalClient {
   saveInstallments?(input: { proposalId: string; terms: InstallmentInput[] }): Promise<ProposalInstallment[]>;
   renewals?(): Promise<RenewalRecommendation[]>;
   saveRenewal?(input: RenewalDate & { proposalId: string }): Promise<RenewalDate>;
+  recurringRevenue?(): Promise<RecurringRevenue[]>;
+  saveRecurring?(input: { proposalId: string; version: number; cadence: RecurringCadence; amount: string; startsOn: string; endsOn: string | null; description: string; reference: string }): Promise<RecurringTerms>;
   issueDocument?(input: { proposalId: string; collectionEntryId?: string; changeRequestId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
   writeContract?(input: ContractCommand): Promise<CommercialContract>;
 }
 
 export const proposalClient: ProposalClient = {
+  recurringRevenue: async () => (await callApi<{ recurring: RecurringRevenue[] }>('commercial-proposals', { recurringOnly: true })).recurring,
+  saveRecurring: async (recurringEntry) => (await callApi<{ recurring: RecurringTerms }>('commercial-proposal-save', { recurringEntry })).recurring,
   upsellContext: (upsellProposalId) => callApi<UpsellContext>('commercial-proposals', { upsellProposalId }),
   renewals: async () => (await callApi<{ renewals: RenewalRecommendation[] }>('commercial-proposals', { renewalsOnly: true })).renewals,
   saveRenewal: async (renewalEntry) => (await callApi<{ renewal: RenewalDate }>('commercial-proposal-save', { renewalEntry })).renewal,

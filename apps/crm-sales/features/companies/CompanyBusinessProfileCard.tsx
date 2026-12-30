@@ -9,8 +9,10 @@ import { Form } from '@aqar/ui/form';
 import { SectionCard } from '@aqar/ui/workspace';
 import {
   BUSINESS_MODELS, BUSINESS_SIZES, EMPTY_BUSINESS_PROFILE, INDUSTRY_TEMPLATES,
+  EMPTY_HOSPITALITY_DISCOVERY,
   type BusinessProfile, type IndustryTemplate, type BusinessCoverage, type BusinessSystem,
 } from '@aqar/contracts/business-profile';
+import { HospitalityDiscoveryFields } from './HospitalityDiscoveryFields';
 
 const listKeys = ['geographicMarkets', 'additionalLanguages', 'goals', 'integrations', 'functionality'] as const;
 const textKeys = ['category', 'audience', 'primaryLanguage', 'digitalPresence', 'expectedUsage', 'growth', 'timeline', 'specialRequirements'] as const;
@@ -108,6 +110,13 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
   const save = async () => {
     if (busy) return;
     const next = toProfile(draft);
+    if (next.hospitalityDiscovery && [
+      next.hospitalityDiscovery.rooms, next.hospitalityDiscovery.properties,
+      next.hospitalityDiscovery.outlets, next.hospitalityDiscovery.employees,
+    ].some(n => n !== null && (!Number.isInteger(n) || n < 0 || n > 1_000_000))) {
+      setError(ar ? 'راجع أعداد المنشآت والغرف والمنافذ والموظفين.' : 'Check the property, room, outlet and employee counts.');
+      return;
+    }
     if ([next.budgetMin, next.budgetMax].some(n => n !== null && (!Number.isFinite(n) || n < 0)) ||
       (next.budgetMin !== null && next.budgetMax !== null && next.budgetMin > next.budgetMax) ||
       ((next.budgetMin !== null || next.budgetMax !== null) && !/^[A-Z]{3}$/.test(next.currency))) {
@@ -141,6 +150,7 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
             return <div key={key}><dt className="text-xs text-[var(--muted-foreground)]">{pick(labels[key])}</dt><dd>{display}</dd></div>;
           })}
         </dl>}
+      {profile.hospitalityDiscovery && <HospitalityDiscoveryFields value={profile.hospitalityDiscovery} arabic={ar} />}
       <Button variant="secondary" onClick={() => { setEditing(true); setSaved(false); setError(null); }}>{ar ? 'تعديل الملف' : 'Edit profile'}</Button>
     </>}
     {profile && editing && <Form onSubmit={e => { e.preventDefault(); void save(); }} className="space-y-[var(--space-4)]">
@@ -167,6 +177,17 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
         </FormField>
         <Button type="button" variant="secondary" disabled={template === 'custom'} onClick={applyTemplate}>{ar ? 'أضف الوظائف المقترحة' : 'Add suggested functionality'}</Button>
       </div>
+      {draft.hospitalityDiscovery
+        ? <>
+          <HospitalityDiscoveryFields value={draft.hospitalityDiscovery} arabic={ar}
+            onChange={hospitalityDiscovery => setDraft(d => ({ ...d, hospitalityDiscovery }))} />
+          <Button type="button" variant="secondary" onClick={() => setDraft(d => ({
+            ...d, hospitalityDiscovery: null,
+          }))}>{ar ? 'إزالة قسم الضيافة' : 'Remove hospitality section'}</Button>
+        </>
+        : <Button type="button" variant="secondary" onClick={() => setDraft(d => ({
+          ...d, hospitalityDiscovery: { ...EMPTY_HOSPITALITY_DISCOVERY },
+        }))}>{ar ? 'أضف اكتشاف الضيافة' : 'Add hospitality discovery'}</Button>}
       <p className="text-xs text-[var(--muted-foreground)]">{ar ? 'اكتب كل قيمة في سطر منفصل. عدّل اقتراحات القالب قبل الحفظ.' : 'Enter one value per line. Edit template suggestions before saving.'}</p>
       <div className="crm-grid-2">{listKeys.map(key => <FormField key={key} label={pick(labels[key])}>
         <Textarea value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} />

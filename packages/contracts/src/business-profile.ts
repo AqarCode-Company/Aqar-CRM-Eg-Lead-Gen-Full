@@ -13,6 +13,31 @@ export type BusinessSystem = {
 };
 export type BusinessCoverage = { requirements: string[]; links: RequirementLink[]; systems: BusinessSystem[] };
 
+export const HOSPITALITY_PROPERTY_TYPES = [
+  'guest_house', 'hostel', 'boutique_hotel', 'independent_hotel', 'business_hotel',
+  'beach_hotel', 'eco_lodge', 'serviced_apartments', 'resort', 'luxury_resort',
+  'hotel_chain', 'management_group', 'other',
+] as const;
+export type HospitalityPropertyType = (typeof HOSPITALITY_PROPERTY_TYPES)[number];
+export interface HospitalityDiscovery {
+  propertyType: HospitalityPropertyType | '';
+  rooms: number | null;
+  properties: number | null;
+  outlets: number | null;
+  employees: number | null;
+  operatingModel: string;
+  seasonality: string;
+  currentSystems: string;
+  operationalProblems: string;
+  decisionMaker: string;
+  constraints: string;
+}
+export const EMPTY_HOSPITALITY_DISCOVERY: HospitalityDiscovery = {
+  propertyType: '', rooms: null, properties: null, outlets: null, employees: null,
+  operatingModel: '', seasonality: '', currentSystems: '', operationalProblems: '',
+  decisionMaker: '', constraints: '',
+};
+
 export interface BusinessProfile {
   version: number;
   model: BusinessModel;
@@ -29,6 +54,8 @@ export interface BusinessProfile {
   functionality: string[];
   /** Explicitly reviewed links from discovery text to the market's systems. */
   requirementLinks?: RequirementLink[];
+  /** Optional observations about the company, independent of confirmed requirements. */
+  hospitalityDiscovery?: HospitalityDiscovery | null;
   growth: string;
   budgetMin: number | null;
   budgetMax: number | null;

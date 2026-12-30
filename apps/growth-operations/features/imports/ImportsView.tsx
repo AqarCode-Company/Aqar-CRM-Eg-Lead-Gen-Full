@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { CardTitle } from '@aqar/ui/primitives';
 import { AlertCircle, ClipboardPaste, Download, FileSpreadsheet, Link2, RotateCcw, Upload } from 'lucide-react';
 import { CAIRO_HOSPITALITY_LEADS_TSV } from './cairoHospitalityLeads';
+import { CAIRO_VENUES_LEADS_TSV } from './cairoVenuesLeads';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
@@ -34,6 +35,9 @@ import { FilePicker } from '@aqar/ui/file-picker';
 
 import { Form } from '@aqar/ui/form';
 import { PageHeader } from '@aqar/ui/page-header';
+
+const CAIRO_VENUES_LEAD_COUNT = CAIRO_VENUES_LEADS_TSV.split('\n').length - 1;
+
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
   timezone: string;
@@ -251,6 +255,32 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       const hotelSector = refs.sectors.find((s) => s.code === 'hotels' || s.id === 'sec_hotels');
       const egyptCountry = refs.countries.find((c) => c.code === 'EG' || c.id === 'ctr_eg');
       if (hotelSector) setDefaultSectorId(hotelSector.id);
+      if (egyptCountry) setDefaultCountryId(egyptCountry.id);
+      setDefaultRegionId('');
+      setStep(2);
+    } catch (err) {
+      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
+    } finally {
+      setBusy(false);
+      setParseController(null);
+    }
+  };
+
+  const handleLoadCairoVenuesPreset = async () => {
+    const controller = new AbortController();
+    setParseController(controller);
+    setParseProgress(0);
+    setBusy(true);
+    try {
+      const data = await parsePastedTableText(
+        CAIRO_VENUES_LEADS_TSV,
+        `Cairo Venues Lead List (${CAIRO_VENUES_LEAD_COUNT})`,
+        controller.signal,
+        setParseProgress,
+      );
+      setParsed(data);
+      setMapping(suggestColumnMapping(data.headers));
+      const egyptCountry = refs.countries.find((c) => c.code === 'EG' || c.id === 'ctr_eg');
       if (egyptCountry) setDefaultCountryId(egyptCountry.id);
       setDefaultRegionId('');
       setStep(2);
@@ -537,6 +567,16 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               >
                 <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.loadCairoPreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadCairoVenuesPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{t('imports.loadCairoVenuesPreset')}</span>
               </Button>
             </div>
             <Form onSubmit={(e) => void handlePasteParse(e)} className="crm-form-rows">

@@ -1,11 +1,11 @@
-"""
-Cairo venues and events dataset (3,222 rows): wedding halls, floating/nile venues,
-conference halls, clubs, hotel sales desks and travel agencies (27 of them inbound DMCs),
-from the venues lane's final TSV of 30 December 2026. Same conventions as
-cairoHospitalityLeads.ts: typed TSV export, travel-agency subtypes carried verbatim in the
-type column, district labels identical to the hotel file, notes and source archived in the
-Markdown (§18).
-"""
+/**
+ * Cairo venues and events dataset (3,222 rows): wedding halls, floating/nile venues,
+ * conference halls, clubs, hotel sales desks and travel agencies (27 of them inbound DMCs),
+ * from the venues lane's final TSV of 30 December 2026. Same conventions as
+ * cairoHospitalityLeads.ts: typed TSV export, travel-agency subtypes carried verbatim in the
+ * type column, district labels identical to the hotel file, notes and source archived in the
+ * Markdown (§18).
+ */
 export const CAIRO_VENUES_LEADS_TSV = `الاسم	النوع	العنوان	الحي	المنطقة الإدارية	الهاتف	الموقع/فيسبوك	السعة	المصدر	التاريخ	ملاحظات
 امنيتى	قاعة أفراح	طريق صلاح سالم, مصر الجديدة, القاهرة داخل دار القوات الجوية	مصر الجديدة	الشرقية	01115006901	لا يوجد موقع منشور	غير مذكورة على المصدر	يلوبيدجز مصر — قاعات الزفاف في القاهرة، ص 1 · 30 ديسمبر 2026	30 ديسمبر 2026	داخل القوات الجوية — ليس فندقا · الهاتف من findglocal.com (صفحة المكان)، 30 ديسمبر 2026 · لا موقع إلكتروني: لم يظهر موقع للمكان في نتائج البحث عنه (٣٠ ديسمبر ٢٠٢٦)
 سمر كلوب	قاعة أفراح	طريق المطار, منطقة المطار, مصر الجديدة, القاهرة داخل فندق نوفوتيل مطار القاهرة	مصر الجديدة	الشرقية	01111113822	لا يوجد موقع منشور	غير مذكورة على المصدر	يلوبيدجز مصر — قاعات الزفاف في القاهرة، ص 1 · 30 ديسمبر 2026	30 ديسمبر 2026	هاتف الفندق من ملف الفنادق (Novotel Cairo Airport) · داخل فندق/جهة: Novotel Cairo Airport · لا موقع إلكتروني: لم يظهر موقع للمكان في نتائج البحث عنه (٣٠ ديسمبر ٢٠٢٦)

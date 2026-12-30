@@ -22,6 +22,26 @@ beforeEach(() => callApi.mockReset());
 afterEach(cleanup);
 
 describe('the catalog picker', () => {
+  it('creates and selects a native service without a website price reference', async () => {
+    const native = { id: 'native-1', kind: 'service', sourceId: null, nameAr: 'إعداد الفندق', nameEn: 'Hotel setup', priceEgp: 12000, unit: 'per_project' };
+    callApi.mockResolvedValueOnce({ catalog: [] }).mockResolvedValueOnce({ catalogEntry: { id: native.id } })
+      .mockResolvedValueOnce({ catalog: [native] });
+    const onPickCatalog = vi.fn();
+    render(<CommercialCatalogPicker plans={[]} addons={[]} onPick={vi.fn()} onPickCatalog={onPickCatalog} />);
+    await screen.findByText('No catalog entries yet.');
+    fireEvent.click(screen.getByRole('combobox', { name: 'Type' }));
+    fireEvent.click(await screen.findByRole('option', { name: 'Service' }));
+    fireEvent.change(screen.getByLabelText('Arabic item name'), { target: { value: 'إعداد الفندق' } });
+    fireEvent.change(screen.getByLabelText('English item name'), { target: { value: 'Hotel setup' } });
+    fireEvent.change(screen.getByLabelText('Price in EGP'), { target: { value: '12000' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create commercial item' }));
+    expect(callApi).toHaveBeenCalledWith('commercial-proposal-save', { catalogEntry: {
+      kind: 'service', nameAr: 'إعداد الفندق', nameEn: 'Hotel setup', priceEgp: 12000, unit: 'per_project',
+    } });
+    fireEvent.click(await screen.findByRole('button', { name: /Use in proposal: Hotel setup/ }));
+    expect(onPickCatalog).toHaveBeenCalledWith(native);
+  });
+
   it('puts a priced entry in the proposal, and will not offer one with no published price', async () => {
     callApi.mockResolvedValue({ catalog: [entry, { ...entry, id: 'e2', sourceId: 'custom', nameEn: 'Custom', priceEgp: null }] });
     const onPick = show();

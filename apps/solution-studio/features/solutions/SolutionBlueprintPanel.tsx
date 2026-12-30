@@ -3,10 +3,11 @@ import { useCallback, useEffect, useState } from 'react';
 import { ArrowDown, ArrowUp } from 'lucide-react';
 import { callApi } from '@aqar/api-client';
 import type { Locale } from '@aqar/i18n';
+import { HOSPITALITY_BLUEPRINTS, isHospitalityBlueprintKey } from '@aqar/contracts/hospitality-blueprints';
 import { formatAppError } from '@aqar/shared-utils';
 import { Alert, Grid } from '@aqar/ui/layout';
 import { IconButton } from '@aqar/ui/controls';
-import { Button, FormField, Input } from '@aqar/ui/primitives';
+import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
 import { SectionCard } from '@aqar/ui/workspace';
 
 interface Blueprint { id: string }
@@ -22,6 +23,7 @@ export function SolutionBlueprintPanel({ briefId, locale }: { briefId: string; l
   const [features, setFeatures] = useState<Feature[]>([]);
   const [name, setName] = useState('');
   const [feature, setFeature] = useState('');
+  const [template, setTemplate] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
@@ -87,9 +89,20 @@ export function SolutionBlueprintPanel({ briefId, locale }: { briefId: string; l
         </SectionCard>
         <SectionCard title={copy.title} count={steps.length || null}>
           {!blueprint ? (
-            <div>
+            <div className="crm-stack">
               <Button size="sm" variant="secondary" disabled={busy} onClick={() => void run('solution-blueprint-save', { briefId })}>
                 {copy.create}
+              </Button>
+              <FormField label={locale === 'ar' ? 'قالب ضيافة اختياري' : 'Optional hospitality template'}>
+                <Select value={template} onValueChange={setTemplate}>
+                  <option value="">{locale === 'ar' ? 'اختر قالبًا' : 'Choose a template'}</option>
+                  {Object.entries(HOSPITALITY_BLUEPRINTS).map(([key, item]) =>
+                    <option key={key} value={key}>{item.name[locale === 'ar' ? 1 : 0]}</option>)}
+                </Select>
+              </FormField>
+              <Button size="sm" variant="secondary" disabled={busy || !isHospitalityBlueprintKey(template)}
+                onClick={() => void run('solution-blueprint-save', { briefId, templateKey: template, locale })}>
+                {locale === 'ar' ? 'إنشاء مسودة من القالب' : 'Create draft from template'}
               </Button>
             </div>
           ) : (

@@ -18,6 +18,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
+import { HOSPITALITY_BLUEPRINTS, isHospitalityBlueprintKey } from '@aqar/contracts/hospitality-blueprints';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
@@ -347,10 +348,74 @@ export async function solutionBlueprintGet(user: AuthUser, body: unknown): Promi
   return { status: 200, body: { blueprint: toBlueprint(row), steps: steps.rows.map(toStep) } };
 }
 
+/** Create a draft blueprint and its steps together. Existing blueprints are never replaced. */
+async function createHospitalityBlueprint(user: AuthUser, payload: Record<string, unknown>): Promise<DbApiResult> {
+  const key = text(payload.templateKey, 40);
+  const briefId = text(payload.briefId, 80);
+  const locale = payload.locale;
+  if (!isHospitalityBlueprintKey(key) || !briefId || (locale !== 'ar' && locale !== 'en') || payload.id) {
+    return fail(400, 'Choose a brief, template and language.', 'invalid_template');
+  }
+  const template = HOSPITALITY_BLUEPRINTS[key];
+  const language = locale === 'ar' ? 1 : 0;
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const brief = await client.query('select 1 from crm.solution_briefs where id = $1 and workspace_id = $2 for update', [briefId, user.uid]);
+    if (!brief.rowCount) {
+      await client.query('rollback');
+      return fail(404, 'No such brief.', 'not_found');
+    }
+    const existing = await client.query('select 1 from crm.solution_blueprints where brief_id = $1 and workspace_id = $2', [briefId, user.uid]);
+    if (existing.rowCount) {
+      await client.query('rollback');
+      return fail(409, 'This brief already has a delivery blueprint.', 'blueprint_exists');
+    }
+    const blueprintId = randomUUID();
+    const label = user.email ?? user.uid;
+    const created = await client.query<BlueprintRow>(
+      `with written as (
+         insert into crm.solution_blueprints (id, workspace_id, brief_id, summary, status, created_by_uid)
+         values ($1, $2, $3, $4, 'draft', $2) returning ${BLUEPRINT_COLUMNS}
+       ), audited as (
+         insert into crm.audit_logs (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+           previous_values, new_values, changed_fields)
+         select $5, w.workspace_id, 'user', $6, 'solution_blueprint_create', 'solution_blueprint', w.id,
+           null, to_jsonb(w), array(select jsonb_object_keys(to_jsonb(w))) from written w
+       ) select ${BLUEPRINT_COLUMNS} from written`,
+      [blueprintId, user.uid, briefId, template.name[language], randomUUID(), label],
+    );
+    const steps: ReturnType<typeof toStep>[] = [];
+    for (const [position, step] of template.steps.entries()) {
+      const written = await client.query<StepRow>(
+        `with written as (
+           insert into crm.solution_blueprint_steps (id, workspace_id, brief_id, blueprint_id, name, detail, position, created_by_uid)
+           values ($1, $2, $3, $4, $5, $6, $7, $2) returning ${STEP_COLUMNS}
+         ), audited as (
+           insert into crm.audit_logs (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+             previous_values, new_values, changed_fields)
+           select $8, w.workspace_id, 'user', $9, 'solution_blueprint_step_create', 'solution_blueprint_step', w.id,
+             null, to_jsonb(w), array(select jsonb_object_keys(to_jsonb(w))) from written w
+         ) select ${STEP_COLUMNS} from written`,
+        [randomUUID(), user.uid, briefId, blueprintId, step[language], step[language === 0 ? 2 : 3], position, randomUUID(), label],
+      );
+      steps.push(toStep(written.rows[0]));
+    }
+    await client.query('commit');
+    return { status: 200, body: { blueprint: toBlueprint(created.rows[0]), steps } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function solutionBlueprintSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
+  if ('templateKey' in payload) return createHospitalityBlueprint(user, payload);
   const has = (key: string): boolean => Object.prototype.hasOwnProperty.call(payload, key);
   const tooLong = tooLongFailure(payload, [['summary', 4000]]);
   if (tooLong) return tooLong;

@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **133 distinct tables** in schema `crm` across migrations `0000`–`0081` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, proposal templates and client links in `0055`, `competitor_markets` in `0063`, and `promotion_redemptions` in `0066`, and partner agreements and attributions in `0067`, and proposal collection entries in `0068`, and commercial document snapshots in `0069`, and contract versions and changes in `0070`; change billing adds links in `0071` and project costs in `0073`).
+- **134 distinct tables** in schema `crm` across migrations `0000`–`0084` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, proposal templates and client links in `0055`, `competitor_markets` in `0063`, and `promotion_redemptions` in `0066`, and partner agreements and attributions in `0067`, and proposal collection entries in `0068`, and commercial document snapshots in `0069`, and contract versions and changes in `0070`; change billing adds links in `0071` and project costs in `0073`).
 - **124 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -226,3 +226,7 @@ Each requires an owner, lifecycle, authorization policy, API contract, migration
 - [ ] Classify every table's delete/retention semantics (cascade, set null, soft delete, free-text reference).
 
 - Research-to-solution provenance: `crm.research_brief_links` (0081) links existing findings and briefs within a workspace. Each pair is unique and both parents are enforced by composite foreign keys.
+- Commercial catalog selection: `crm.commercial_proposal_catalog_lines` (0082) links workspace proposals to native catalog entries in selection order. Proposal snapshots retain their original prices.
+
+- Expansion provenance: `crm.opportunities.source_delivery_project_id` (0083) references the delivered project for the same company. CRM owns the opportunity and Delivery supplies its origin.
+- Delivery proposal selection: `crm.delivery_projects.selected_proposal_id` (0084) references a proposal for the same opportunity and workspace.

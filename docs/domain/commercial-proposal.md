@@ -11,6 +11,13 @@ shows an ambiguity and does not infer a scope.
 A Commercial Proposal is the priced offer a client receives: a tier, its add-ons, an optional
 attributed discount, a total, a validity window, and a number once it is issued.
 
+The workspace commercial catalog also supports native products, services and packages (0082),
+with project, monthly or yearly prices. A proposal can select these entries instead of website
+tiers. `crm.commercial_proposal_catalog_lines` retains ordered references to the catalog records,
+while the proposal retains the issued price and label snapshot. Revisions copy the references.
+Website pricing and market promotions remain a separate pricing path. Internal sign-off is required
+before issue and currently records the workspace owner, who may also have prepared the draft.
+
 ## What it is not
 
 - Not `crm.website_pricing_plans` / `crm.website_pricing_addons`. Those are the published price list

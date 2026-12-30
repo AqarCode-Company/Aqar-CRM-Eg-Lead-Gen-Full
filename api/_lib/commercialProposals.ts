@@ -21,6 +21,7 @@ import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
 import { selectedQuoteLinesMatch } from './selectedQuoteLines.js';
+import { catalogIdsFromQuote, createNativeCommercialEntry, nativeCatalogQuoteMatches, nativeCommercialEntries, replaceProposalCatalogLines } from './commercialCatalog.js';
 import { proposalOfferDiscount } from './proposalOffer.js';
 import { scopeClauses } from './scope.js';
 import { addonSelectionIssues, publishedTierFloors, publishedVat, type WebsiteAddonRules } from '../../packages/contracts/src/website-pricing.js';
@@ -65,6 +66,7 @@ export type ProposalPayload = {
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
   tierId: string;
+  catalogEntryIds: string[];
   addonIds: string[];
   extraPages: number;
   currency: string;
@@ -129,6 +131,7 @@ function toProposal(row: Row): ProposalPayload {
     promotionId: row.promotion_id ?? null,
     partnerId: row.partner_id ?? null,
     tierId: row.tier_id,
+    catalogEntryIds: catalogIdsFromQuote(row.quote),
     addonIds: row.addon_ids,
     extraPages: row.extra_pages,
     currency: row.currency,
@@ -293,7 +296,10 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   if (readOnly) return readOnly;
   const payload = asRecord(body);
   const pool = getDbPool();
-  if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
+  if (payload.catalogEntry !== undefined) {
+    const entry = asRecord(payload.catalogEntry);
+    return entry.sourceId ? saveCommercialCatalogEntry(user, entry) : createNativeCommercialEntry(user, entry);
+  }
   if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
   if (payload.settlementEntry !== undefined) return writePartnerSettlement(user, asRecord(payload.settlementEntry));
   if (payload.installmentEntry !== undefined) return saveProposalInstallments(user, asRecord(payload.installmentEntry));
@@ -323,6 +329,15 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     const addonIds = Array.isArray(payload.addonIds)
       ? payload.addonIds.map((entry) => text(entry, 120)).filter(Boolean)
       : (existing?.addon_ids ?? []);
+    const catalogEntryIds = Array.isArray(payload.catalogEntryIds)
+      ? payload.catalogEntryIds.map((entry) => text(entry, 80)).filter(Boolean)
+      : (existing ? catalogIdsFromQuote(existing.quote) : []);
+    if (catalogEntryIds.length && (tierId !== `catalog:${catalogEntryIds[0]}` || addonIds.length
+      || payload.packageId || payload.promotionId || Number(payload.extraPages ?? existing?.extra_pages ?? 0))) {
+      return fail(400, 'Native catalog proposals cannot include website pricing selections.', 'bad_quote_selection');
+    }
+    const catalogEntries = catalogEntryIds.length ? await nativeCommercialEntries(client, user.uid, catalogEntryIds) : [];
+    if (!catalogEntries) return fail(400, 'A catalog item is unavailable or repeated.', 'bad_catalog_selection');
     const extraPagesRaw = 'extraPages' in payload ? Number(payload.extraPages) : (existing?.extra_pages ?? 0);
     const extraPages = Number.isFinite(extraPagesRaw) ? Math.min(Math.max(Math.trunc(extraPagesRaw), 0), 200) : 0;
     const language = text(payload.language, 2) === 'en' ? 'en' : 'ar';
@@ -341,7 +356,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     }
 
     const prices = await publishedPrices(client);
-    const tierPrice = prices.plans.get(tierId);
+    const tierPrice = catalogEntries[0]?.priceEgp ?? prices.plans.get(tierId);
     if (tierPrice === undefined) return fail(400, 'That tier is not on the published price list.', 'bad_tier');
     for (const addonId of addonIds) {
       if (!prices.addons.has(addonId)) return fail(400, `The add-on ${addonId} is not on the published price list.`, 'bad_addon');
@@ -356,20 +371,26 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
       addonPrices: prices.addons,
       // The floor is published in the price kit, not in the database: read it there and pass it in,
       // rather than keeping a second copy of the number.
-      tierFloor: publishedTierFloor(tierId),
+      tierFloor: catalogEntries.length ? null : publishedTierFloor(tierId),
     });
     if (!checked.ok) return fail(checked.code === 'price_changed' ? 409 : 400, checked.error, checked.code);
     const quote = checked.quote;
-    if (!selectedQuoteLinesMatch(quote, tierId, addonIds, prices.addonUnits)) {
+    if (catalogEntries.length ? !nativeCatalogQuoteMatches(quote, catalogEntries, language)
+      : !selectedQuoteLinesMatch(quote, tierId, addonIds, prices.addonUnits)) {
       return fail(400, 'The quote lines do not match the selected catalogue items and billing units.', 'bad_quote_selection');
+    }
+    if (catalogEntries.length) {
+      const recurring = (unit: string) => Math.round(catalogEntries.filter(e => e.unit === unit).reduce((sum, e) => sum + e.priceEgp, 0) * 100) / 100;
+      quote.monthlyTotal = recurring('per_month') || undefined;
+      quote.yearlyTotal = recurring('per_year') || undefined;
     }
 
     // A package and an offer are priced by the server from their records; the quote's discount has to
     // say exactly that, so a hand-built payload cannot claim a larger saving than the records give.
     const offer = await proposalOfferDiscount(client, user.uid, {
       proposalId: id,
-      packageId: 'packageId' in payload ? nullableText(payload.packageId, 120) : (existing?.package_id ?? null),
-      promotionId: 'promotionId' in payload ? nullableText(payload.promotionId, 120) : (existing?.promotion_id ?? null),
+      packageId: catalogEntries.length ? null : ('packageId' in payload ? nullableText(payload.packageId, 120) : (existing?.package_id ?? null)),
+      promotionId: catalogEntries.length ? null : ('promotionId' in payload ? nullableText(payload.promotionId, 120) : (existing?.promotion_id ?? null)),
       tierId,
       addonIds,
       tierPrice,
@@ -442,6 +463,9 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
       return current
         ? fail(409, 'That proposal changed while it was being saved.', 'conflict')
         : fail(404, 'No such proposal.', 'not_found');
+    }
+    if (catalogEntryIds.length || (existing && catalogIdsFromQuote(existing.quote).length)) {
+      await replaceProposalCatalogLines(client, user.uid, id, catalogEntryIds);
     }
     await recordAudit(client, user, id, existing ? 'commercial_proposal_update' : 'commercial_proposal_create',
       existing ? { status: existing.status, total: Number(existing.total_egp) } : {},
@@ -553,18 +577,19 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
     : []).map((link) => [link.proposal_id, { expiresAt: link.expires_at.toISOString(), firstOpenedAt: link.first_opened_at?.toISOString() ?? null }]));
   // The catalogue is read by its own statement, so it does not depend on this page's limit or
   // cursor: a page of one proposal still carries the whole workspace catalog.
-  const catalog = payload.includeCatalog === true ? await getDbPool().query<{ id: string; kind: string; source_id: string; name_ar: string; name_en: string; price_egp: number | null }>(
-    `select e.id, e.kind, e.source_id, coalesce(p.name_ar, a.name_ar) as name_ar,
-            coalesce(p.name_en, a.name_en) as name_en, coalesce(p.price_egp, a.price_egp) as price_egp
+  const catalog = payload.includeCatalog === true ? await getDbPool().query<{ id: string; kind: string; source_id: string | null; name_ar: string; name_en: string; price_egp: string | number | null; unit: string }>(
+    `select e.id, e.kind, e.source_id, coalesce(e.name_ar, p.name_ar, a.name_ar) as name_ar,
+            coalesce(e.name_en, p.name_en, a.name_en) as name_en, coalesce(e.price_egp, p.price_egp, a.price_egp) as price_egp,
+            coalesce(e.billing_unit, a.unit, 'per_project') as unit
        from crm.commercial_catalog_entries e
        left join crm.website_pricing_plans p on e.kind = 'package' and p.id = e.source_id
        left join crm.website_pricing_addons a on e.kind in ('product', 'service') and a.id = e.source_id
-      where e.workspace_id = $1 and (p.id is not null or a.id is not null) order by e.kind, e.source_id`, [user.uid],
+      where e.workspace_id = $1 and (e.source_id is null or p.id is not null or a.id is not null) order by e.kind, e.id`, [user.uid],
   ) : null;
   return {
     status: 200,
     body: {
-      ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp })) } : {}),
+      ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp === null ? null : Number(e.price_egp), unit: e.unit })) } : {}),
       proposals: page.map((row) => ({ ...toProposal(row), partnerAttribution: attributions.get(row.id) ?? null,
         collection: collections.get(row.id) ?? null, clientLink: links.get(row.id) ?? null })),
       hasMore,
@@ -785,6 +810,9 @@ export async function commercialProposalRevise(user: AuthUser, body: unknown): P
       await client.query('rollback');
       return fail(409, 'The proposal could not be revised.', 'conflict');
     }
+    await client.query(`insert into crm.commercial_proposal_catalog_lines (workspace_id, proposal_id, catalog_entry_id, position)
+      select workspace_id, $1, catalog_entry_id, position from crm.commercial_proposal_catalog_lines
+      where workspace_id = $2 and proposal_id = $3`, [newId, user.uid, id]);
     await recordAudit(client, user, newId, 'commercial_proposal_revise', { revisedFrom: id },
       { status: 'draft', version: draft.version }, ['version', 'supersedes_id']);
     await client.query('commit');

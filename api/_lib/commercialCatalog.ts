@@ -52,7 +52,9 @@ export function nativeCatalogQuoteMatches(quote: QuoteSnapshot, entries: readonl
 }
 
 export function catalogIdsFromQuote(quote: QuoteSnapshot): string[] {
-  return quote.lines.filter(line => (line.kind === 'tier' || line.kind === 'catalog') && line.id.startsWith('catalog:'))
+  // Older proposals may contain an empty quote snapshot from before line items were recorded.
+  const lines = Array.isArray(quote?.lines) ? quote.lines : [];
+  return lines.filter(line => (line.kind === 'tier' || line.kind === 'catalog') && line.id.startsWith('catalog:'))
     .map(line => line.id.slice('catalog:'.length));
 }
 

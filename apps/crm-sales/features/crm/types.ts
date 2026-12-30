@@ -160,6 +160,7 @@ export interface Opportunity {
   ownerId: string;
   companyId: string;
   companyName: string;
+  sourceDeliveryProjectId?: string | null;
   sectorId: string;
   title: string;
   stageCode: string;

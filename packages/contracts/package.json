@@ -9,6 +9,7 @@
     "./business-profile": "./src/business-profile.ts",
     "./hospitality-blueprints": "./src/hospitality-blueprints.ts",
     "./website-pricing": "./src/website-pricing.ts",
+    "./commercial-catalog": "./src/commercial-catalog.ts",
     "./project-profitability": "./src/project-profitability.ts",
     "./partner-settlement": "./src/partner-settlement.ts",
     "./proposal-installments": "./src/proposal-installments.ts",

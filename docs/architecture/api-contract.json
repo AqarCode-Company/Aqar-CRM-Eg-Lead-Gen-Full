@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T23:04:30.701Z",
+  "generatedAt": "2026-12-30T18:08:19.511Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -2005,6 +2005,14 @@
       "literalStatus": null
     },
     {
+      "action": "delivery-project-expansion-link",
+      "handler": "deliveryExpansionLink",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
       "action": "delivery-checklist-page",
       "handler": "deliveryChecklistPage",
       "auth": "session-or-api-token",
@@ -2027,6 +2035,16 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "market-performance",
+      "handler": "marketPerformanceReport",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "commercial-proposals",

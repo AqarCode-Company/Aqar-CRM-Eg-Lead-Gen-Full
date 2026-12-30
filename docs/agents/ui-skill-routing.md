@@ -5,6 +5,7 @@ The [UI Skills frontend catalog](https://www.ui-skills.com/skills/frontend) is a
 | Candidate | Decision | Reason | Project route | Catalog source |
 |---|---|---|---|---|
 | design-system-boss | CORE | Project adaptation | design-system-boss | [source](https://www.ui-skills.com/skills/arla6ka/design-system-boss) |
+| frontend-design-deslop | ON-DEMAND | Refine generic or repetitive screens within existing Aqar tokens and components | frontend-design-deslop | [source](https://github.com/samber/cc-skills/blob/main/skills/frontend-design-deslop/SKILL.md) |
 | design-system | REJECTED | Tokens already owned by design-tokens and frontend-design | frontend-design | [source](https://www.ui-skills.com/skills/nextlevelbuilder/design-system) |
 | frontend-ui-engineering | REJECTED | Component guidance already covered | frontend-design + react-best-practices | [source](https://www.ui-skills.com/skills/addyosmani/frontend-ui-engineering) |
 | design-system-evolution | ON-DEMAND | Project adaptation | design-system-evolution | [source](https://www.ui-skills.com/skills/kemiljk/design-system-evolution) |

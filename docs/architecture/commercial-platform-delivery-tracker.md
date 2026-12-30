@@ -29,7 +29,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records collections and refunds. `0073` reserves, approves and records partner settlements. | Provider reconciliation and independent approval roles remain open. Manual entries do not verify or transfer funds. |
 | 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
 | 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents. `0074` records fixed installment terms and `0075` stores allocations. | Official tax invoices, provider reconciliation and payment integration remain open. ETA requires official specifications and credentials. |
-| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals. `0076` lists current contracts within their recorded renewal window. The proposal screen suggests explicitly linked, published add-ons. `0077` records agreed recurring terms and reports the monthly equivalent. | Accounting profitability, cost categories, recurring invoicing and provider reconciliation remain open. |
+| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals. `0076` lists current contracts within their recorded renewal window. The proposal screen suggests explicitly linked, published add-ons. `0077` records recurring terms and `0078` records internal invoices and manual collections. | Accounting profitability, cost categories and provider reconciliation remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
 
 ## Acceptance and release sequence
@@ -126,4 +126,13 @@ contract version in `crm.contract_recurring_terms`. A start date is inclusive an
 end date is exclusive. Terms are immutable through the API. A new agreed contract version needs
 its own terms. The report sums the monthly equivalent of currently effective terms, rounding each
 yearly amount to the nearest piaster. It does not represent collected revenue, issue invoices,
-renew contracts or initiate charges. Recurring invoicing and provider reconciliation remain open.
+renew contracts or initiate charges. Provider reconciliation remains open.
+
+## Recurring invoice data flow
+
+Commercial Hub issues complete due periods from the agreed terms into `crm.recurring_invoices`.
+Periods are issued in order and cannot overlap invoices from earlier contract versions. An incomplete
+final period requires a separately agreed adjustment. `crm.recurring_invoice_entries` records
+externally confirmed collections and refunds with reference deduplication and balance checks.
+These internal invoices and entries remain separate from the original proposal ledger and its
+commission and profitability reports. They do not initiate payments or submit tax documents.

@@ -29,7 +29,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records collections and refunds. `0073` reserves, approves and records partner settlements. | Provider reconciliation and independent approval roles remain open. Manual entries do not verify or transfer funds. |
 | 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
 | 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents. `0074` records fixed installment terms and `0075` stores allocations. | Official tax invoices, provider reconciliation and payment integration remain open. ETA requires official specifications and credentials. |
-| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals. `0076` lists current contracts within their recorded renewal window. The proposal screen suggests explicitly linked, published add-ons. `0077` records recurring terms and `0078` records internal invoices and manual collections. | Accounting profitability, cost categories and provider reconciliation remain open. |
+| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals. `0076` lists current contracts within their recorded renewal window. The proposal screen suggests explicitly linked, published add-ons. `0077` records recurring terms and `0078` records internal invoices and manual collections. `0079` classifies project costs. | Accounting profitability and provider reconciliation remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
 
 ## Acceptance and release sequence
@@ -76,6 +76,9 @@ This is an operational cash measure in EGP, including recorded recurring collect
 Commission applies to the original proposal ledger only. It is not accrual profit or a provider balance.
 Costs and collections are operator-confirmed. No payment is initiated. Missing costs, recurring
 commission policy, provider reconciliation and exchange rates require separate work.
+
+Project cost categories are recorded with each entry. Reversals inherit the original category.
+Existing records remain uncategorized. Category totals include reversals and reconcile to recorded costs.
 
 ## Partner settlement data flow
 

@@ -1,16 +1,17 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import type { ProjectCostEntry, ProjectCostLedger, ProjectProfitability } from '../../packages/contracts/src/project-profitability.js';
+import { PROJECT_COST_CATEGORIES, type ProjectCostCategory } from '../../packages/contracts/src/project-profitability.js';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { commissionPiasters, parsePiasters } from './proposalCollections.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 type Queryable = Pick<Pool | PoolClient, 'query'>;
 type CostRow = { id: string; kind: ProjectCostEntry['kind']; amount_piasters: string; reference: string;
-  description: string; reverses_id: string | null; recorded_at: Date };
+  description: string; reverses_id: string | null; recorded_at: Date; category: ProjectCostCategory };
 const toEntry = (row: CostRow): ProjectCostEntry => ({ id: row.id, kind: row.kind,
   amountPiasters: Number(row.amount_piasters), reference: row.reference, description: row.description,
-  reversesId: row.reverses_id, recordedAt: row.recorded_at.toISOString() });
+  reversesId: row.reverses_id, recordedAt: row.recorded_at.toISOString(), category: row.category });
 const fail = (status: number, code: string, error: string): DbApiResult => ({ status, body: { code, error } });
 
 /** Revenue is attributed only when the opportunity identifies exactly one accepted proposal. */
@@ -58,9 +59,16 @@ export async function projectCostLedger(db: Queryable, workspace: string, projec
   const profitability = await projectProfitability(db, workspace, projectId);
   if (!profitability) return null;
   const { rows } = await db.query<CostRow>(
-    `select id, kind, amount_piasters, reference, description, reverses_id, recorded_at
+    `select id, kind, amount_piasters, reference, description, reverses_id, recorded_at, category
        from crm.delivery_project_costs where workspace_id = $1 and project_id = $2 order by recorded_at, id`, [workspace, projectId]);
-  return { entries: rows.map(toEntry), profitability };
+  const entries = rows.map(toEntry);
+  const originals = new Map(entries.filter(e => e.kind === 'cost').map(e => [e.id, e.category]));
+  const sums = new Map<ProjectCostCategory, number>();
+  for (const entry of entries) {
+    const category = entry.kind === 'reversal' ? originals.get(entry.reversesId ?? '') ?? entry.category : entry.category;
+    sums.set(category, (sums.get(category) ?? 0) + (entry.kind === 'cost' ? entry.amountPiasters : -entry.amountPiasters));
+  }
+  return { entries, profitability, categories: [...sums].map(([category, amountPiasters]) => ({ category, amountPiasters })) };
 }
 
 /** Append a confirmed cost or a full reversal. Never initiate a payment or rewrite an entry. */
@@ -71,6 +79,11 @@ export async function recordProjectCost(user: AuthUser, input: Record<string, un
   const reference = typeof input.reference === 'string' ? input.reference.trim() : '';
   const description = typeof input.description === 'string' ? input.description.trim() : '';
   const reverses = typeof input.reversesId === 'string' && input.reversesId ? input.reversesId : null;
+  let category: ProjectCostCategory = 'uncategorized';
+  if (!reverses && input.category !== undefined) {
+    if (!PROJECT_COST_CATEGORIES.some(c => c === input.category)) return fail(400, 'invalid_category', 'Unknown cost category.');
+    category = input.category as ProjectCostCategory;
+  }
   let amount = reverses ? null : parsePiasters(input.amount);
   if (!project || !reference || reference.length > 120 || !description || description.length > 500 || (!reverses && amount === null))
     return fail(400, 'invalid_cost', 'A project, reference, description and positive EGP amount or reversal are required.');
@@ -80,18 +93,19 @@ export async function recordProjectCost(user: AuthUser, input: Record<string, un
     const owned = await client.query('select 1 from crm.delivery_projects where workspace_id = $1 and id = $2 for update', [user.uid, project]);
     if (!owned.rowCount) { await client.query('rollback'); return fail(404, 'not_found', 'No such project.'); }
     if (reverses) {
-      const original = await client.query<{ amount_piasters: string }>(
-        `select amount_piasters from crm.delivery_project_costs where workspace_id = $1 and project_id = $2 and id = $3 and kind = 'cost'`,
+      const original = await client.query<{ amount_piasters: string; category: ProjectCostCategory }>(
+        `select amount_piasters, category from crm.delivery_project_costs where workspace_id = $1 and project_id = $2 and id = $3 and kind = 'cost'`,
         [user.uid, project, reverses]);
       if (!original.rows[0]) { await client.query('rollback'); return fail(404, 'cost_not_found', 'No such project cost.'); }
       amount = Number(original.rows[0].amount_piasters);
+      category = original.rows[0].category;
     }
     const prior = await client.query<CostRow>(
-      `select id, kind, amount_piasters, reference, description, reverses_id, recorded_at
+      `select id, kind, amount_piasters, reference, description, reverses_id, recorded_at, category
          from crm.delivery_project_costs where workspace_id = $1 and reference = $2`, [user.uid, reference]);
     if (prior.rows[0]) {
       const p = prior.rows[0];
-      const same = Number(p.amount_piasters) === amount && p.reverses_id === reverses && p.description === description &&
+      const same = Number(p.amount_piasters) === amount && p.reverses_id === reverses && p.description === description && p.category === category &&
         !!(await client.query('select 1 from crm.delivery_project_costs where workspace_id = $1 and project_id = $2 and id = $3', [user.uid, project, p.id])).rowCount;
       await client.query('rollback');
       return same ? { status: 200, body: { entry: toEntry(p) } } : fail(409, 'reference_used', 'That reference is already recorded.');
@@ -100,9 +114,9 @@ export async function recordProjectCost(user: AuthUser, input: Record<string, un
       await client.query('rollback'); return fail(409, 'already_reversed', 'This cost was already reversed.');
     }
     const inserted = await client.query<CostRow>(
-      `insert into crm.delivery_project_costs (workspace_id, id, project_id, kind, amount_piasters, reference, description, reverses_id, recorded_by)
-       values ($1,$2,$3,$4,$5,$6,$7,$8,$9) returning id, kind, amount_piasters, reference, description, reverses_id, recorded_at`,
-      [user.uid, randomUUID(), project, reverses ? 'reversal' : 'cost', amount, reference, description, reverses, user.uid]);
+      `insert into crm.delivery_project_costs (workspace_id, id, project_id, kind, amount_piasters, reference, description, reverses_id, recorded_by, category)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id, kind, amount_piasters, reference, description, reverses_id, recorded_at, category`,
+      [user.uid, randomUUID(), project, reverses ? 'reversal' : 'cost', amount, reference, description, reverses, user.uid, category]);
     await client.query('commit');
     return { status: 200, body: { entry: toEntry(inserted.rows[0]) } };
   } catch (error) {

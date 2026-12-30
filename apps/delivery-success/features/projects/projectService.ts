@@ -99,7 +99,7 @@ export async function fetchProject(id: string): Promise<ProjectDetail> {
   };
 }
 
-export async function recordProjectCost(input: { projectId: string; reference: string; description: string; amount?: string; reversesId?: string }) {
+export async function recordProjectCost(input: { projectId: string; reference: string; description: string; amount?: string; reversesId?: string; category?: import('@aqar/contracts/project-profitability').ProjectCostCategory }) {
   await callApi('delivery-project-save', { costEntry: input });
 }
 

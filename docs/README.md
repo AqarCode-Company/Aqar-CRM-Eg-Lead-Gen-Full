@@ -38,6 +38,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 - [Context map](domain/context-map.md), [entity registry](domain/canonical-entity-registry.md), [business rules](domain/business-rules-catalogue.md), [events](domain/domain-event-catalogue.md), [requirements traceability](domain/requirements-traceability.md)
 - Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md)
+- Delivery: [expansion opportunities](domain/delivery-expansion.md)
 - CRM discovery: [company business profiles](domain/company-business-profile.md)
 - Vertical guidance: [Hospitality](domain/hospitality-vertical.md)
 - Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md)
@@ -45,7 +46,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Database
 
-- [Overview](database/overview.md): access and the 83 paired migrations (`0000` to `0082`)
+- [Overview](database/overview.md): access and the 84 paired migrations (`0000` to `0083`)
 - [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
 - [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
 - [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)

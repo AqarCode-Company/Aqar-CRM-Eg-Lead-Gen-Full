@@ -98,6 +98,7 @@ import {
   deliveryProjectSave,
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
+import { deliveryExpansionLink } from './deliveryExpansion.js';
 import { competitorMarkets, competitorMarketsSet } from './competitorMarkets.js';
 import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea } from './marketSystems.js';
 import { websiteCheckAction } from './websiteCheck.js';
@@ -1371,6 +1372,8 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         if (field === 'id') continue;
         if (rawValue === undefined) continue;
         let column = toSnake(field);
+        // Expansion provenance is changed through the delivery link command.
+        if (table === 'opportunities' && column === 'source_delivery_project_id') continue;
         // The workspace document's ownerId maps to owner_id; both it and workspace_id
         // are server-controlled tenant-boundary fields and must never be caller-writable.
         if (column === 'workspace_id' && !columns.has('workspace_id') && columns.has('owner_id')) {
@@ -3437,6 +3440,8 @@ export async function handleDbAction(
         return await deliveryDeliverableSave(auth, payload);
       case 'delivery-project-link':
         return await deliveryProjectLink(auth, payload);
+      case 'delivery-project-expansion-link':
+        return await deliveryExpansionLink(auth, payload);
       case 'delivery-checklist-page':
         return await deliveryChecklistPage(auth, payload);
       case 'delivery-checklist-save':

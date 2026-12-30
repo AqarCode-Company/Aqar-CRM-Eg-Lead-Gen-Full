@@ -14,6 +14,7 @@ import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { scopeClauses } from './scope.js';
+import { deliveryExpansions } from './deliveryExpansion.js';
 import { projectCostLedger, recordProjectCost } from './projectProfitability.js';
 
 export const PROJECT_STATUSES = ['planned', 'in_progress', 'blocked', 'delivered', 'closed'] as const;
@@ -186,7 +187,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such project.', 'not_found');
-  const [milestones, deliverables, delivers, costLedger] = await Promise.all([
+  const [milestones, deliverables, delivers, costLedger, expansions] = await Promise.all([
     pool.query<{ id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null }>(
       `select id, name, position, status, due_at, reached_at from crm.delivery_milestones
         where workspace_id = $1 and project_id = $2 order by position, created_at`,
@@ -199,6 +200,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
     ),
     projectDelivers(user.uid, row.opportunity_id, row.company_id),
     projectCostLedger(pool, user.uid, id),
+    deliveryExpansions(user.uid, id),
   ]);
   return {
     status: 200,
@@ -220,6 +222,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
       })),
       delivers,
       costLedger,
+      expansions,
       deliverables: deliverables.rows.map((item) => ({
         id: item.id,
         name: item.name,

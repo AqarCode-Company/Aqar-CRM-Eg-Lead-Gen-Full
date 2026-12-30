@@ -159,7 +159,7 @@ export function OpportunitiesTable({
                 </td>
                 <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
                   <div className="flex h-11 w-full items-center truncate text-[var(--muted-foreground)]">
-                    {opp.title}{opp.sourceDeliveryProjectId && <span className="ms-2 text-2xs">{locale === 'ar' ? 'توسع' : 'Expansion'}</span>}
+                    {opp.title}{opp.sourceDeliveryProjectId && <span className="ms-[var(--space-2)] text-2xs">{locale === 'ar' ? 'توسع' : 'Expansion'}</span>}
                   </div>
                 </td>
                 <td className="border-b border-[var(--border)] align-middle group-hover:bg-[var(--surface-muted)]">
@@ -226,7 +226,7 @@ export function OpportunitiesTable({
                   {opp.companyName}
                 </div>
                 <div className="truncate text-2xs text-[var(--muted-foreground)]">
-                    {opp.title}{opp.sourceDeliveryProjectId && <span className="ms-2 text-2xs">{locale === 'ar' ? 'توسع' : 'Expansion'}</span>}
+                    {opp.title}{opp.sourceDeliveryProjectId && <span className="ms-[var(--space-2)] text-2xs">{locale === 'ar' ? 'توسع' : 'Expansion'}</span>}
                 </div>
               </button>
               <StatusText tone={statusTone(opp.status)}>

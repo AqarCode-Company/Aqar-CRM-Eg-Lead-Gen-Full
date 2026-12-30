@@ -99,6 +99,7 @@ import {
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
 import { competitorMarkets, competitorMarketsSet } from './competitorMarkets.js';
+import { marketPerformanceReport } from './marketPerformance.js';
 import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea } from './marketSystems.js';
 import { websiteCheckAction } from './websiteCheck.js';
 import { marketPricingMap, pricePackageSave, pricePromotionSave } from './marketPricing.js';
@@ -3443,6 +3444,9 @@ export async function handleDbAction(
         return await deliveryChecklistSave(auth, payload);
       case 'delivery-onboarding-start':
         return await deliveryOnboardingStart(auth, payload);
+      case 'market-performance':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await marketPerformanceReport(auth, payload);
       // Commercial Hub (Application 04): the proposal, from draft to decision.
       case 'commercial-proposals':
       case 'commercial-proposal-get':

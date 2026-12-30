@@ -1,5 +1,15 @@
 # Skill improvement log
 
+## 2026-12-30 (skill quality and frontend design)
+
+- The user requested checks for redundant, vague, obvious, default, outdated, duplicate and conflicting instructions. `skill-maintenance` now gives an action for each finding while preserving explicit project rules.
+- Added `frontend-design-deslop` for focused visual hierarchy and repetition work. Its English and Arabic entrypoints defer to Aqar tokens and shared components. The pinned MIT source and references are kept with the skill. General implementation remains with `frontend-design`, and requested critique with `impeccable`.
+
+## 2026-12-30 — UI routing
+
++- Added project adaptations for whole-system coordination, shared API evolution, dashboards and repeated workflows. Existing frontend, accessibility, performance and testing skills remain the owners of their subjects.
++- Evidence and upstream links are in [UI skill routing](ui-skill-routing.md). No external installer, hooks or design system were introduced.
+
 Durable changes to the project skills, newest first, each with its evidence. Entries before 2026-12-23 are in [the earlier version](https://github.com/AqarCode-Company/Aqar-CRM-Eg-Lead-Gen-Full/blob/952f0bf7af2bccc85899823af8766c9d696db6b2/docs/agents/skill-improvements.md).
 
 ## 2026-12-27 (three skills and four reviewers, after reading ECC)

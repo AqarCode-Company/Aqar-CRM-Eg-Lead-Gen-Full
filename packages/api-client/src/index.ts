@@ -16,7 +16,7 @@
 import type { DbAction } from '@aqar/contracts';
 
 /** The server action surface, generated from the server list in @aqar/contracts. */
-export type { DbAction } from '@aqar/contracts';
+export type { DbAction, MarketPerformanceRow } from '@aqar/contracts';
 
 /** Marks this data layer's own rejections so a host boundary can tell them from browser noise. */
 export { isDataLayerRejection, markDataLayerRejection } from './dataLayerRejection';

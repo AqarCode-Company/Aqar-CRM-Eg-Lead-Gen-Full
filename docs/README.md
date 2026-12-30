@@ -42,6 +42,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - CRM discovery: [company business profiles](domain/company-business-profile.md)
 - Vertical guidance: [Hospitality](domain/hospitality-vertical.md)
 - Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md)
+- Reporting: [market performance](domain/market-performance.md)
 - Operations: [workflow engine](domain/workflow-engine.md), [AI assistant](modules/ai-assistant.md), [channel sync](modules/channel-sync.md), [chatbot](modules/chatbot-service.md), [social media](modules/social-media-service.md)
 
 ## Database

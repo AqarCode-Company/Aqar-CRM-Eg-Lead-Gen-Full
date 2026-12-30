@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T16:23:35.111Z",
+  "generatedAt": "2026-12-30T18:08:19.511Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -2035,6 +2035,16 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "market-performance",
+      "handler": "marketPerformanceReport",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "commercial-proposals",

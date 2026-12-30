@@ -51,7 +51,13 @@ export function ProjectDelivers({
   return (
     <SectionCard title={copy.delivers}>
       {!proposal ? (
-        <p className="text-xs text-[var(--muted-foreground)]">{copy.deliversNoProposal}</p>
+        <p className="text-xs text-[var(--muted-foreground)]">
+          {delivers.ambiguous
+            ? locale === 'ar'
+              ? 'في أكتر من عرض بنفس الحالة للفرصة. راجع العروض المرتبطة قبل اعتماد نطاق التسليم.'
+              : 'Multiple proposals share the preferred status for this opportunity. Review the linked offers before using a delivery scope.'
+            : copy.deliversNoProposal}
+        </p>
       ) : (
         <>
           <p className="text-xs text-[var(--muted-foreground)]">

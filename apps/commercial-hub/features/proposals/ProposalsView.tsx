@@ -20,7 +20,14 @@ import {
   usePagedList,
 } from '@aqar/ui/workspace';
 import { ProposalClientLink } from './ProposalClientLink';
+import { ProposalCollections } from './ProposalCollections';
+import { PartnerSettlements } from './PartnerSettlements';
+import { ProposalContract } from './ProposalContract';
+import { RenewalRecommendations } from './ContractRenewals';
+import { UpsellSuggestions } from './UpsellSuggestions';
+import { RecurringRevenuePanel } from './ContractRecurring';
 import { ProposalComposer } from './ProposalComposer';
+import { ProposalOpportunityLink } from './ProposalOpportunityLink';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
 
 /**
@@ -70,6 +77,7 @@ export function ProposalsView({
   const [notice, setNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [composing, setComposing] = useState(false);
   const [forCompany, setForCompany] = useState<string | null>(null);
+  const [suggestedAddonIds, setSuggestedAddonIds] = useState<string[] | undefined>();
 
   // CRM links here with ?company=<id> to start a proposal from the client's confirmed pains. The
   // server checks the company belongs to the workspace; the address only says which one to read.
@@ -91,9 +99,16 @@ export function ProposalsView({
   useEffect(() => {
     if (!linked || !proposals) return;
     const found = proposals.find((proposal) => proposal.id === linked);
-    if (found) setSearch(found.reference ?? found.clientName);
-    setLinked(null);
-  }, [linked, proposals]);
+    if (found) { setSearch(found.reference ?? found.clientName); setLinked(null); return; }
+    let cancelled = false;
+    client.get(linked).then((proposal) => {
+      if (cancelled) return;
+      setProposals((previous) => [proposal, ...(previous ?? []).filter((p) => p.id !== proposal.id)]);
+      setSearch(proposal.reference ?? proposal.clientName);
+      setLinked(null);
+    }).catch(() => { if (!cancelled) { setLoadError(true); setLinked(null); } });
+    return () => { cancelled = true; };
+  }, [client, linked, proposals]);
 
   const scope = useScope();
   const refresh = useCallback(() => {
@@ -113,8 +128,14 @@ export function ProposalsView({
     try {
       await action();
       refresh();
-    } catch {
-      setNotice({ tone: 'error', text: ar ? 'الإجراء اترفض.' : 'The action was refused.' });
+    } catch (error) {
+      const code = (error as { code?: string } | null)?.code;
+      const message = code === 'collected_revision'
+        ? ar ? 'العرض له سجل مالي. سجّل تغيير النطاق بشكل منفصل.' : 'This proposal has financial records. Record a separate scope change.'
+        : code === 'partner_inactive'
+          ? ar ? 'اتفاق الشريك متوقف. راجع الشريك قبل الإصدار.' : 'The partner is inactive. Review the agreement before issuing.'
+          : ar ? 'الإجراء اترفض.' : 'The action was refused.';
+      setNotice({ tone: 'error', text: message });
     }
   };
 
@@ -134,13 +155,16 @@ export function ProposalsView({
       <ProposalComposer
         client={client}
         companyId={forCompany}
+        suggestedAddonIds={suggestedAddonIds}
         onBack={() => {
           setComposing(false);
           setForCompany(null);
+          setSuggestedAddonIds(undefined);
         }}
         onSaved={() => {
           setComposing(false);
           setForCompany(null);
+          setSuggestedAddonIds(undefined);
           setNotice({ tone: 'success', text: ar ? 'اتحفظت المسودة.' : 'The draft was saved.' });
           refresh();
         }}
@@ -173,6 +197,9 @@ export function ProposalsView({
       actions={newProposal}
     >
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
+      <PartnerSettlements client={client} ar={ar} />
+      <RenewalRecommendations client={client} ar={ar} />
+      <RecurringRevenuePanel client={client} ar={ar} />
 
       {all.length > 0 && (
         <SummaryGrid label={ar ? 'العروض حسب الحالة' : 'Proposals by status'}>
@@ -276,6 +303,12 @@ export function ProposalsView({
                       · <bdi className="font-mono-tech">{proposal.reference}</bdi>
                     </>
                   )}
+                  {proposal.partnerAttribution && (
+                    <span>
+                      {' · '}{ar ? 'شريك الإحالة' : 'Referral partner'}: <bdi>{proposal.partnerAttribution.name}</bdi>
+                      {' · '}{proposal.partnerAttribution.commissionBps / 100}%
+                    </span>
+                  )}
                   {proposal.decidedByClientName && (
                     <> · {ar ? `العميل: ${proposal.decidedByClientName}` : `Client: ${proposal.decidedByClientName}`}</>
                   )}
@@ -284,6 +317,7 @@ export function ProposalsView({
               status={<StatusText tone={STATUS_TONE[proposal.status]}>{label(proposal.status)}</StatusText>}
               actions={
                 <>
+                  {proposal.companyId && <ProposalOpportunityLink proposal={proposal} ar={ar} onSaved={refresh} />}
                   {proposal.status === 'draft' &&
                     (proposal.internalApprovedAt ? (
                       <Button size="sm" onClick={() => void act(() => client.issue(proposal.id))}>
@@ -353,6 +387,10 @@ export function ProposalsView({
               }
             >
               {proposal.status === 'issued' && <ProposalClientLink proposal={proposal} client={client} />}
+              {proposal.status === 'accepted' && proposal.companyId && <UpsellSuggestions proposalId={proposal.id} client={client} ar={ar}
+                onStart={(companyId, addonId) => { setForCompany(companyId); setSuggestedAddonIds([addonId]); setComposing(true); }} />}
+              <ProposalCollections proposal={proposal} client={client} ar={ar} />
+              <ProposalContract proposal={proposal} client={client} ar={ar} />
             </RecordItem>
           ))}
         </RecordList>

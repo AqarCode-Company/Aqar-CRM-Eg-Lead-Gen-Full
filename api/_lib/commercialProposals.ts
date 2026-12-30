@@ -20,12 +20,26 @@ import type { PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
+import { selectedQuoteLinesMatch } from './selectedQuoteLines.js';
 import { proposalOfferDiscount } from './proposalOffer.js';
 import { scopeClauses } from './scope.js';
-import { publishedTierFloors, publishedVat } from '../../packages/contracts/src/website-pricing.js';
+import { addonSelectionIssues, publishedTierFloors, publishedVat, type WebsiteAddonRules } from '../../packages/contracts/src/website-pricing.js';
 import { vatSnapshotFrom } from './proposalTax.js';
 import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
 import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave } from './commercialTemplates.js';
+import { attributeProposal, commercialPartners, proposalAttributions, saveCommercialPartner, type PartnerAttribution } from './commercialPartners.js';
+import { collectionEntries, collectionSummaries, recordProposalCollection, type CollectionEntry, type CollectionSummary } from './proposalCollections.js';
+import { getCommercialDocument, issueCommercialDocument, listCommercialDocuments, type CommercialDocument } from './commercialDocuments.js';
+import { readCommercialContract, writeCommercialContract, type CommercialContract } from './commercialContracts.js';
+import { proposalProfitability } from './projectProfitability.js';
+import { partnerSettlementLedger, writePartnerSettlement } from './partnerSettlements.js';
+import { proposalInstallments, saveProposalInstallments } from './proposalInstallments.js';
+import type { ProposalInstallment } from '../../packages/contracts/src/proposal-installments.js';
+import { readRenewalDate, renewalRecommendations, saveRenewalDate } from './contractRenewals.js';
+import { companyBusinessCoverage } from './companyBusinessProfile.js';
+import { readRecurringTerms, recurringRevenue, saveRecurringTerms } from './contractRecurring.js';
+import { recurringInvoices, writeRecurringInvoice } from './recurringInvoices.js';
+import type { RenewalDate } from '../../packages/contracts/src/contract-renewal.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -38,9 +52,18 @@ export type ProposalPayload = {
   internalApprovedBy: string | null;
   clientName: string;
   companyId: string | null;
+  opportunityId: string | null;
   /** The market package and the dated offer this proposal was priced from (BR-60). */
   packageId: string | null;
   promotionId: string | null;
+  partnerId: string | null;
+  partnerAttribution?: PartnerAttribution | null;
+  collection?: CollectionSummary | null;
+  collectionEntries?: CollectionEntry[];
+  installments?: ProposalInstallment[];
+  renewal?: RenewalDate | null;
+  documents?: CommercialDocument[];
+  contract?: CommercialContract | null;
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -75,11 +98,11 @@ const COLUMNS = `id, reference, client_name, company_id, tier_id, addon_ids, ext
   language, discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp,
   discount_egp, total_egp, monthly_egp, yearly_egp, validity_days, quote, status, version,
   supersedes_id, decision_reason, issued_at, decided_at, created_at, updated_at,
-  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name, package_id, promotion_id`;
+  vat_rate_percent, vat_line_applies, vat_registration_number, internal_approved_at, internal_approved_by, decided_by_client_name, package_id, promotion_id, opportunity_id, partner_id`;
 
 type Row = {
   internal_approved_at?: Date | null; internal_approved_by?: string | null; decided_by_client_name?: string | null;
-  package_id?: string | null; promotion_id?: string | null;
+  package_id?: string | null; promotion_id?: string | null; opportunity_id: string | null; partner_id?: string | null;
   id: string; reference: string | null; client_name: string; company_id: string | null; tier_id: string;
   addon_ids: string[]; extra_pages: number; currency: string; language: 'ar' | 'en';
   discount_kind: 'none' | 'percent' | 'amount'; discount_value: string | null;
@@ -101,8 +124,10 @@ function toProposal(row: Row): ProposalPayload {
     internalApprovedBy: row.internal_approved_by ?? null,
     clientName: row.client_name,
     companyId: row.company_id,
+    opportunityId: row.opportunity_id ?? null,
     packageId: row.package_id ?? null,
     promotionId: row.promotion_id ?? null,
+    partnerId: row.partner_id ?? null,
     tierId: row.tier_id,
     addonIds: row.addon_ids,
     extraPages: row.extra_pages,
@@ -159,7 +184,7 @@ function fail(status: number, error: string, code?: string): DbApiResult {
 
 
 /** What the published price list says, for the two checks the save makes against it. */
-type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null> };
+type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null>; addonUnits: Map<string, string>; addonRules: Array<{ id: string } & WebsiteAddonRules> };
 
 /** The published floor for a tier, from the kit's own values in packages/contracts/src/website-pricing.ts. */
 function publishedTierFloor(tierId: string): number | null {
@@ -170,11 +195,19 @@ function publishedTierFloor(tierId: string): number | null {
 async function publishedPrices(client: PoolClient | ReturnType<typeof getDbPool>): Promise<PublishedPrices> {
   const [plans, addons] = await Promise.all([
     client.query<{ id: string; price_egp: number }>('select id, price_egp from crm.website_pricing_plans'),
-    client.query<{ id: string; price_egp: number | null }>('select id, price_egp from crm.website_pricing_addons'),
+    client.query<{ id: string; price_egp: number | null; unit: string }>('select id, price_egp, unit from crm.website_pricing_addons order by id for share'),
   ]);
+  const rules = await client.query<{ addon_id: string; related_addon_id: string; rule_kind: 'requires' | 'excludes' }>(
+    'select addon_id, related_addon_id, rule_kind from crm.website_addon_selection_rules',
+  );
+  const addonRules = addons.rows.map(row => ({ id: row.id, requiresIds: [] as string[], excludesIds: [] as string[] }));
+  const byId = new Map(addonRules.map(row => [row.id, row]));
+  for (const rule of rules.rows) byId.get(rule.addon_id)?.[rule.rule_kind === 'requires' ? 'requiresIds' : 'excludesIds'].push(rule.related_addon_id);
   return {
     plans: new Map(plans.rows.map((row) => [row.id, Number(row.price_egp)])),
     addons: new Map(addons.rows.map((row) => [row.id, row.price_egp === null ? null : Number(row.price_egp)])),
+    addonUnits: new Map(addons.rows.map((row) => [row.id, row.unit])),
+    addonRules,
   };
 }
 
@@ -211,13 +244,67 @@ export function proposalReference(id: string, issuedAt: Date): string {
   return `CP-${day}-${id.replace(/-/g, '').slice(0, 6).toUpperCase()}`;
 }
 
+/** Link a proposal to the deal it prices without changing its issued quote snapshot. */
+async function linkProposalOpportunity(user: AuthUser, payload: Record<string, unknown>): Promise<DbApiResult> {
+  const id = text(payload.id, 80);
+  if (!id || !('opportunityId' in payload)) return fail(400, 'Choose a proposal and an opportunity.', 'missing_link');
+  const opportunityId = nullableText(payload.opportunityId, 80);
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const current = await client.query<Row>(
+      `select ${COLUMNS} from crm.commercial_proposals where workspace_id = $1 and id = $2 for update`,
+      [user.uid, id],
+    );
+    const row = current.rows[0];
+    if (!row) {
+      await client.query('rollback');
+      return fail(404, 'No such proposal.', 'not_found');
+    }
+    if (opportunityId) {
+      const deal = await client.query(
+        'select 1 from crm.opportunities where workspace_id = $1 and company_id = $2 and id = $3 and is_deleted = false',
+        [user.uid, row.company_id, opportunityId],
+      );
+      if (!deal.rowCount) {
+        await client.query('rollback');
+        return fail(400, 'Choose an opportunity for the proposal company.', 'bad_opportunity');
+      }
+    }
+    const updated = await client.query<Row>(
+      `update crm.commercial_proposals set opportunity_id = $3, updated_at = now()
+        where workspace_id = $1 and id = $2 returning ${COLUMNS}`,
+      [user.uid, id, opportunityId],
+    );
+    await recordAudit(client, user, id, 'commercial_proposal_opportunity_link',
+      { opportunityId: row.opportunity_id }, { opportunityId }, ['opportunity_id']);
+    await client.query('commit');
+    return { status: 200, body: { proposal: toProposal(updated.rows[0]) } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 export async function commercialProposalSave(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
   const payload = asRecord(body);
   const pool = getDbPool();
   if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
+  if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
+  if (payload.settlementEntry !== undefined) return writePartnerSettlement(user, asRecord(payload.settlementEntry));
+  if (payload.installmentEntry !== undefined) return saveProposalInstallments(user, asRecord(payload.installmentEntry));
+  if (payload.renewalEntry !== undefined) return saveRenewalDate(user, asRecord(payload.renewalEntry));
+  if (payload.recurringEntry !== undefined) return saveRecurringTerms(user, asRecord(payload.recurringEntry));
+  if (payload.recurringInvoiceEntry !== undefined) return writeRecurringInvoice(user, asRecord(payload.recurringInvoiceEntry));
+  if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
+  if (payload.documentEntry !== undefined) return issueCommercialDocument(user, asRecord(payload.documentEntry));
+  if (payload.contractEntry !== undefined) return writeCommercialContract(user, asRecord(payload.contractEntry));
   if (payload.internalApproval === true) return approveCommercialProposal(user, text(payload.id, 80));
+  if (payload.linkOpportunity === true) return linkProposalOpportunity(user, payload);
   const requestedId = text(payload.id, 80);
   const id = requestedId || randomUUID();
 
@@ -240,6 +327,14 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     const extraPages = Number.isFinite(extraPagesRaw) ? Math.min(Math.max(Math.trunc(extraPagesRaw), 0), 200) : 0;
     const language = text(payload.language, 2) === 'en' ? 'en' : 'ar';
     const companyId = 'companyId' in payload ? nullableText(payload.companyId, 80) : (existing?.company_id ?? null);
+    const partnerId = 'partnerId' in payload ? nullableText(payload.partnerId, 80) : (existing?.partner_id ?? null);
+    if (partnerId) {
+      const partner = await client.query('select 1 from crm.commercial_partners where workspace_id = $1 and id = $2 and is_active', [user.uid, partnerId]);
+      if (!partner.rowCount) return fail(400, 'That partner is not active in this workspace.', 'bad_partner');
+    }
+    if (existing?.opportunity_id && companyId !== existing.company_id) {
+      return fail(409, 'Remove the opportunity link before changing the company.', 'linked_opportunity');
+    }
     if (companyId) {
       const company = await client.query('select 1 from crm.companies where id = $1 and workspace_id = $2 and is_deleted = false', [companyId, user.uid]);
       if (!company.rowCount) return fail(400, 'Unknown company.', 'bad_company');
@@ -251,6 +346,10 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     for (const addonId of addonIds) {
       if (!prices.addons.has(addonId)) return fail(400, `The add-on ${addonId} is not on the published price list.`, 'bad_addon');
     }
+    const selectionIssues = addonSelectionIssues(addonIds, prices.addonRules);
+    if (selectionIssues.length) return {
+      status: 400, body: { code: 'addon_rule', error: 'The selected add-ons violate published selection rules.', issues: selectionIssues },
+    };
 
     const checked = checkQuote(payload.quote, {
       tierPrice,
@@ -261,6 +360,9 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     });
     if (!checked.ok) return fail(checked.code === 'price_changed' ? 409 : 400, checked.error, checked.code);
     const quote = checked.quote;
+    if (!selectedQuoteLinesMatch(quote, tierId, addonIds, prices.addonUnits)) {
+      return fail(400, 'The quote lines do not match the selected catalogue items and billing units.', 'bad_quote_selection');
+    }
 
     // A package and an offer are priced by the server from their records; the quote's discount has to
     // say exactly that, so a hand-built payload cannot claim a larger saving than the records give.
@@ -293,11 +395,12 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
       `insert into crm.commercial_proposals
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
-          total_egp, monthly_egp, yearly_egp, validity_days, quote, created_by, package_id, promotion_id)
-       values ($1,$2,$3,$4,$5,$6::text[],$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23)
+          total_egp, monthly_egp, yearly_egp, validity_days, quote, created_by, package_id, promotion_id, partner_id)
+       values ($1,$2,$3,$4,$5,$6::text[],$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20::jsonb,$21,$22,$23,$24)
        on conflict (id) do update set
          package_id = excluded.package_id,
          promotion_id = excluded.promotion_id,
+         partner_id = excluded.partner_id,
          client_name = excluded.client_name,
          company_id = excluded.company_id,
          tier_id = excluded.tier_id,
@@ -325,7 +428,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
         quote.discount?.kind ?? 'none', quote.discount?.value ?? null, quote.discount?.reason ?? null,
         quote.discount?.actor ?? null, quote.subtotal, quote.discount?.amount ?? 0, quote.total,
         quote.monthlyTotal ?? null, quote.yearlyTotal ?? null, quote.validityDays, JSON.stringify(quote), user.uid,
-        offer.packageId, offer.promotionId],
+        offer.packageId, offer.promotionId, partnerId],
     );
     const row = saved.rows[0];
     if (!row) {
@@ -355,15 +458,50 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
 }
 
 export async function commercialProposalGet(user: AuthUser, body: unknown): Promise<DbApiResult> {
-  const id = text(asRecord(body).id, 80);
+  const payload = asRecord(body);
+  const id = text(payload.id, 80);
   if (!id) return fail(400, 'Which proposal?', 'no_id');
+  const documentId = text(payload.documentId, 80);
+  if (documentId) {
+    const document = await getCommercialDocument(user.uid, id, documentId);
+    return document ? { status: 200, body: { document } } : fail(404, 'No such document.', 'not_found');
+  }
   const row = await loadOwned(getDbPool(), user.uid, id);
   if (!row) return fail(404, 'No such proposal.', 'not_found');
-  return { status: 200, body: { proposal: toProposal(row) } };
+  const attribution = (await proposalAttributions(user.uid, [id])).get(id) ?? null;
+  const collection = (await collectionSummaries(getDbPool(), user.uid, [id])).get(id) ?? null;
+  const entries = await collectionEntries(user.uid, id);
+  const documents = await listCommercialDocuments(user.uid, id);
+  const contract = await readCommercialContract(user.uid, id);
+  const profitability = await proposalProfitability(user.uid, id);
+  const installments = await proposalInstallments(getDbPool(), user.uid, id);
+  const renewal = await readRenewalDate(user.uid, id);
+  const recurring = await readRecurringTerms(user.uid, id);
+  const invoices = await recurringInvoices(getDbPool(), user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments, renewal, recurring, recurringInvoices: invoices } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  if (payload.recurringOnly === true) return { status: 200, body: { recurring: await recurringRevenue(user.uid) } };
+  if (payload.upsellProposalId !== undefined) {
+    const id = text(payload.upsellProposalId, 80);
+    if (!id) return fail(400, 'Provide a proposal.', 'invalid_proposal');
+    const result = await getDbPool().query<{ company_id: string | null; status: ProposalStatus }>(
+      'select company_id, status from crm.commercial_proposals where workspace_id = $1 and id = $2', [user.uid, id]);
+    const proposal = result.rows[0];
+    if (!proposal) return fail(404, 'No such proposal.', 'not_found');
+    if (proposal.status !== 'accepted' || !proposal.company_id) return fail(409, 'An accepted, linked proposal is required.', 'not_eligible');
+    const coverage = await companyBusinessCoverage(user, { companyId: proposal.company_id });
+    if (coverage.status !== 200) return coverage;
+    const included = await getDbPool().query<{ addon_id: string }>(
+      `select distinct unnest(addon_ids) as addon_id from crm.commercial_proposals
+       where workspace_id = $1 and company_id = $2 and status = 'accepted'`, [user.uid, proposal.company_id]);
+    return { status: 200, body: { companyId: proposal.company_id, coverage: coverage.body, includedAddonIds: included.rows.map(row => row.addon_id) } };
+  }
+  if (payload.renewalsOnly === true) return { status: 200, body: { renewals: await renewalRecommendations(user.uid) } };
+  if (payload.settlementsOnly === true) return { status: 200, body: await partnerSettlementLedger(user.uid) };
+  if (payload.partnersOnly === true) return commercialPartners(user);
   const params: unknown[] = [user.uid];
   const clauses = ['workspace_id = $1'];
 
@@ -400,6 +538,8 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   );
   const hasMore = rows.length > limit;
   const page = hasMore ? rows.slice(0, limit) : rows;
+  const attributions = await proposalAttributions(user.uid, page.filter((row) => row.partner_id).map((row) => row.id));
+  const collections = await collectionSummaries(getDbPool(), user.uid, page.map((row) => row.id));
   const last = page[page.length - 1];
   // The live link of each issued proposal on this page: when it ends and whether the client opened it.
   // The link itself cannot be shown again, because only its hash is stored.
@@ -425,7 +565,8 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
     status: 200,
     body: {
       ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp })) } : {}),
-      proposals: page.map((row) => ({ ...toProposal(row), clientLink: links.get(row.id) ?? null })),
+      proposals: page.map((row) => ({ ...toProposal(row), partnerAttribution: attributions.get(row.id) ?? null,
+        collection: collections.get(row.id) ?? null, clientLink: links.get(row.id) ?? null })),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,
     },
@@ -455,14 +596,35 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
       await client.query('rollback');
       return fail(409, 'Internal approval is required before issuing this proposal.', 'approval_required');
     }
+    if (row.supersedes_id) {
+      await client.query('select id from crm.commercial_proposals where workspace_id = $1 and id = $2 for update',
+        [user.uid, row.supersedes_id]);
+      const collected = await client.query('select 1 from crm.proposal_collection_entries where workspace_id = $1 and proposal_id = $2 limit 1',
+        [user.uid, row.supersedes_id]);
+      const invoiced = await client.query('select 1 from crm.commercial_documents where workspace_id = $1 and proposal_id = $2 limit 1',
+        [user.uid, row.supersedes_id]);
+      const contracted = await client.query('select 1 from crm.commercial_contracts where workspace_id = $1 and proposal_id = $2',
+        [user.uid, row.supersedes_id]);
+      if (collected.rowCount || invoiced.rowCount || contracted.rowCount) {
+        await client.query('rollback');
+        return fail(409, 'A proposal with financial records cannot be replaced. Use a separate scope change.', 'collected_revision');
+      }
+    }
     if (row.promotion_id) {
       // The offer is held for the rest of this transaction, so two proposals issued at once cannot
       // both take its last place.
+      await client.query('select id from crm.price_promotions where workspace_id = $1 and id = $2 for update',
+        [user.uid, row.promotion_id]);
+      // Read usage in a new statement after acquiring the lock.
       const held = await client.query<{ running: boolean; max_uses: number | null; uses: number }>(
         `select (pr.is_active and current_date between pr.starts_on and pr.ends_on) as running, pr.max_uses,
-                (select count(*)::int from crm.commercial_proposals cp
-                  where cp.workspace_id = pr.workspace_id and cp.promotion_id = pr.id
-                    and cp.id <> $3 and cp.status in ('issued', 'accepted')) as uses
+                (select count(*)::int from crm.promotion_redemptions r
+                   join crm.commercial_proposals cp on cp.workspace_id = r.workspace_id and cp.id = r.proposal_id
+                  where r.workspace_id = pr.workspace_id and r.promotion_id = pr.id
+                    and cp.id <> $3
+                    and cp.id is distinct from (select supersedes_id from crm.commercial_proposals
+                      where workspace_id = $1 and id = $3)
+                    and cp.status in ('issued', 'accepted')) as uses
            from crm.price_promotions pr where pr.workspace_id = $1 and pr.id = $2 for update of pr`,
         [user.uid, row.promotion_id, id],
       );
@@ -475,6 +637,11 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
         await client.query('rollback');
         return fail(409, 'The offer on this proposal has reached its number of clients.', 'offer_used_up');
       }
+    }
+    const attribution = row.partner_id ? await attributeProposal(client, user.uid, id, row.partner_id) : null;
+    if (row.partner_id && !attribution) {
+      await client.query('rollback');
+      return fail(409, 'The selected partner is no longer active.', 'partner_inactive');
     }
     const vat = vatSnapshotFrom(publishedVat);
     const issuedAt = new Date();
@@ -517,7 +684,7 @@ export async function commercialProposalIssue(user: AuthUser, body: unknown): Pr
     await recordAudit(client, user, id, 'commercial_proposal_issue', { status: 'draft' },
       { status: 'issued', reference: issued.reference }, ['status', 'reference']);
     await client.query('commit');
-    return { status: 200, body: { proposal: toProposal(issued) } };
+    return { status: 200, body: { proposal: { ...toProposal(issued), partnerAttribution: attribution } } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
     if ((error as { code?: string }).code === '23505') return fail(409, 'That proposal number is already taken.', 'reference_taken');
@@ -604,11 +771,11 @@ export async function commercialProposalRevise(user: AuthUser, body: unknown): P
          (id, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
           total_egp, monthly_egp, yearly_egp, validity_days, quote, version, supersedes_id, created_by,
-          package_id, promotion_id)
+          package_id, promotion_id, opportunity_id, partner_id)
        select $1, workspace_id, client_name, company_id, tier_id, addon_ids, extra_pages, currency, language,
           discount_kind, discount_value, discount_reason, discount_actor, subtotal_egp, discount_egp,
           total_egp, monthly_egp, yearly_egp, validity_days, quote, version + 1, id, $3,
-          package_id, promotion_id
+          package_id, promotion_id, opportunity_id, partner_id
          from crm.commercial_proposals where id = $2 and workspace_id = $4
        returning ${COLUMNS}`,
       [newId, id, user.uid, user.uid],

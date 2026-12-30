@@ -12,6 +12,7 @@
   "dependencies": {
     "@aqar/api-client": "workspace:*",
     "@aqar/auth": "workspace:*",
+    "@aqar/contracts": "workspace:*",
     "@aqar/design-tokens": "workspace:*",
     "@aqar/i18n": "workspace:*",
     "@aqar/permissions": "workspace:*",

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { SolutionResearchLinks } from './SolutionResearchLinks';
 import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
@@ -32,6 +33,7 @@ import {
 } from './solutionLabels';
 import { SolutionVersionsPanel } from './SolutionVersionsPanel';
 import { SolutionBlueprintPanel } from './SolutionBlueprintPanel';
+import { SolutionHandoffPanel } from './SolutionHandoffPanel';
 import {
   fetchMarketSystems,
   type MarketSystemOption,
@@ -176,6 +178,7 @@ export function SolutionDetailView({
     >
       {savedAt && <Alert tone="success">{copy.saved(savedAt)}</Alert>}
       {writeError && <Alert tone="error">{writeError}</Alert>}
+      <SolutionResearchLinks key={`research-${brief.id}`} briefId={brief.id} locale={locale} />
 
       <SplitLayout
         main={
@@ -344,6 +347,7 @@ export function SolutionDetailView({
 
       <SolutionVersionsPanel key={`versions-${brief.id}`} briefId={brief.id} locale={locale} />
       <SolutionBlueprintPanel key={`blueprint-${brief.id}`} briefId={brief.id} locale={locale} />
+      <SolutionHandoffPanel key={`handoff-${brief.id}`} briefId={brief.id} locale={locale} />
 
       {requirement && (
         <RequirementDialog

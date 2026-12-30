@@ -63,7 +63,15 @@ describe('what a project delivers', () => {
         onCriteriaAdded={() => {}}
       />,
     );
-    expect(screen.getByText(/no issued or accepted proposal/)).toBeTruthy();
+    expect(screen.getByText(/No issued or accepted proposal is linked to this project/)).toBeTruthy();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('asks for a proposal choice when the preferred status is ambiguous', () => {
+    render(
+      <ProjectDelivers projectId="p1" delivers={{ proposal: null, systems: [], ambiguous: true }} locale="en" onCriteriaAdded={() => {}} />,
+    );
+    expect(screen.getByText(/Multiple proposals share the preferred status/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
   });
 });

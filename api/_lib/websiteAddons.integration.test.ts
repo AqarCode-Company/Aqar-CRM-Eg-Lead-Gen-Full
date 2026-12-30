@@ -39,8 +39,21 @@ describe.skipIf(!testUrl)('published website add-ons', () => {
       expect(await handleDbAction('website-addons-history', {id:addonId}, visitor)).toMatchObject({status:403});
       expect(await handleDbAction('website-addons-history', {id:addonId}, admin)).toMatchObject({status:200,body:{changes:[{actorEmail:'addon-editor@example.test', before:{priceEgp:15000},after:{priceEgp:15123}}]}});
       expect(await handleDbAction('website-addons-save', {...edit, version:original.version+1, priceEgp:null}, admin)).toMatchObject({status:200,body:{addon:{priceEgp:null}}});
+      const rulesEdit = { ...edit, version: original.version + 2, priceEgp: null,
+        requiresIds: ['addon:maintenance'], excludesIds: ['addon:animation'] };
+      expect(await handleDbAction('website-addons-save', { ...rulesEdit, requiresIds: [addonId] }, admin))
+        .toMatchObject({ status: 400, body: { code: 'invalid_rules' } });
+      expect(await handleDbAction('website-addons-save', { ...rulesEdit, excludesIds: ['addon:maintenance'] }, admin))
+        .toMatchObject({ status: 400, body: { code: 'invalid_rules' } });
+      expect(await handleDbAction('website-addons-save', rulesEdit, admin))
+        .toMatchObject({ status: 200, body: { addon: { requiresIds: ['addon:maintenance'], excludesIds: ['addon:animation'] } } });
+      expect((await handlePublicWebsitePricing()).body).toMatchObject({
+        addons: expect.arrayContaining([expect.objectContaining({ id: addonId, requiresIds: ['addon:maintenance'] })]),
+      });
+      expect(await handleDbAction('website-addons-save', rulesEdit, admin)).toMatchObject({ status: 409 });
     } finally {
       if (original) {
+        await getDbPool().query('delete from crm.website_addon_selection_rules where addon_id=$1', [addonId]);
         await getDbPool().query("delete from crm.website_pricing_addon_history where addon_id=$1 and actor_uid='addon-editor'", [addonId]);
         await getDbPool().query('update crm.website_pricing_addons set price_egp=$2, includes_en=$3, version=$4 where id=$1', [addonId, original.priceEgp, original.includesEn, original.version]);
       }

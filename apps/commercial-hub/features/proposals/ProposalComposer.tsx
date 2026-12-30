@@ -9,11 +9,14 @@ import { useScope } from '@aqar/ui/shell/scope';
 import { SectionCard, SplitLayout, SummaryLine } from '@aqar/ui/workspace';
 import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 import { buildQuote, PricingError } from '../websites/pricing';
+import { AddonRuleNotice } from '../websites/AddonRuleNotice';
 import { pricingCatalogueUrl } from '../websites/pricingCatalogue';
 import { CommercialCatalogPicker } from './CommercialCatalogPicker';
 import { ProposalTemplates } from './ProposalTemplates';
 import type { MarketPricing } from '../market-pricing/pricingService';
 import { startFromPains, type PainStart } from './fromPains';
+import { RequirementSuggestions } from './RequirementSuggestions';
+import { PartnerAttribution } from './PartnerAttribution';
 import { offersFor, packageOfferDiscount } from './packageOffer';
 import type { ProposalClient } from './proposalService';
 
@@ -40,12 +43,14 @@ const OFFER_REFUSALS: Record<string, { ar: string; en: string }> = {
 export function ProposalComposer({
   client,
   companyId = null,
+  suggestedAddonIds,
   onBack,
   onSaved,
 }: {
   client: ProposalClient;
   /** A client from CRM: its name, and the services for the pains it confirmed, fill the first draft. */
   companyId?: string | null;
+  suggestedAddonIds?: string[];
   onBack: () => void;
   onSaved: () => void;
 }) {
@@ -70,6 +75,7 @@ export function ProposalComposer({
   const [market, setMarket] = useState<MarketPricing | null>(null);
   const [packageId, setPackageId] = useState('');
   const [promotionId, setPromotionId] = useState('');
+  const [partnerId, setPartnerId] = useState('');
   const [company, setCompany] = useState<{ name: string; pains: Parameters<typeof startFromPains>[0] } | null>(null);
   const [painStart, setPainStart] = useState<PainStart | null>(null);
   const [companyError, setCompanyError] = useState(false);
@@ -101,8 +107,10 @@ export function ProposalComposer({
     const start = startFromPains(company.pains, published);
     setPainStart(start);
     if (start.tierId) setTierId(start.tierId);
-    if (start.addonIds.length) setAddonIds(start.addonIds);
-  }, [company, published, painStart]);
+    else if (start.planChoices.length > 1) setTierId('');
+    const selected = suggestedAddonIds ?? start.addonIds;
+    setAddonIds(selected.filter(id => published.addons.some(addon => addon.id === id && addon.priceEgp !== null)));
+  }, [company, published, painStart, suggestedAddonIds]);
 
   // The market in the top bar names its packages and running offers. Without a market, or a client
   // that can read them, the composer is the plain price list it always was.
@@ -210,7 +218,9 @@ export function ProposalComposer({
       return {
         value: null,
         error:
-          error instanceof PricingError
+          error instanceof PricingError && error.code === 'addon_rule'
+            ? ar ? 'الإضافات المختارة فيها اعتماد ناقص أو تعارض. راجع الاختيارات.' : 'The selected add-ons have a missing requirement or conflict.'
+            : error instanceof PricingError
             ? ar
               ? 'الخصم أو الباقة غير مكتملة: راجع القيمة والسبب والاسم.'
               : 'The quote is incomplete: check the discount value, reason and name.'
@@ -236,6 +246,7 @@ export function ProposalComposer({
         ...(companyId ? { companyId } : {}),
         packageId: chosenPackage?.id ?? null,
         promotionId: chosenOffer?.id ?? null,
+        ...(partnerId ? { partnerId } : {}),
       });
       onSaved();
     } catch (error) {
@@ -280,11 +291,29 @@ export function ProposalComposer({
             (ar
               ? ` ومن غير سعر منشور: ${painStart.unpriced.join('، ')}.`
               : ` No published price for: ${painStart.unpriced.join(', ')}.`)}
+          {painStart.planChoices.length > 1 && (
+            ar
+              ? ' المشاكل المؤكدة مرتبطة بباقات مختلفة. اختار الباقة المناسبة بعد مراجعة خصائصها.'
+              : ' Confirmed needs point to different plans. Review their features and choose a suitable plan.'
+          )}
         </Alert>
+      )}
+      {companyId && client.coverageForCompany && published && (
+        <RequirementSuggestions companyId={companyId} load={client.coverageForCompany} published={published}
+          onApply={(plans, addons) => {
+            if (plans.length === 1) setTierId(plans[0] ?? '');
+            else if (plans.length > 1) setTierId('');
+            setAddonIds(addons);
+            setPackageId('');
+            setPromotionId('');
+          }} />
       )}
       <SplitLayout
         main={
           <>
+            {client.partners && client.savePartner && (
+              <PartnerAttribution client={client} value={partnerId} onChange={setPartnerId} ar={ar} />
+            )}
             {packages.length > 0 && (
               <SectionCard title={ar ? 'باقة السوق والعرض' : 'Market package and offer'}>
                 <FormGrid>
@@ -333,10 +362,11 @@ export function ProposalComposer({
                     value={tierId}
                     onValueChange={(next) => {
                       setTierId(next);
-                      setAddonIds([]);
+                      if (tierId) setAddonIds([]);
                       setPackageId('');
                     }}
                   >
+                    {!tierId && <option value="">{ar ? 'اختار الباقة' : 'Choose a plan'}</option>}
                     {(published?.plans ?? []).map((plan) => (
                       <option key={plan.id} value={plan.id}>
                         {ar ? plan.nameAr : plan.nameEn}
@@ -374,6 +404,7 @@ export function ProposalComposer({
                   />
                 ))}
               </Grid>
+              <AddonRuleNotice selected={addonIds} catalog={published?.addons ?? []} />
             </SectionCard>
 
             <SectionCard title={ar ? 'الخصم' : 'Discount'}>

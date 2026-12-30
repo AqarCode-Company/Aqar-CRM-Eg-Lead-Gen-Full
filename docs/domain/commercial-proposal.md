@@ -2,6 +2,12 @@
 
 **Decision date:** 2026-12-24. **Storage:** `crm.commercial_proposals` (migration `0042`).
 
+Migration `0064` adds an optional link to the opportunity the proposal prices. The opportunity
+must belong to the proposal's company. Existing proposals remain unlinked until explicitly selected.
+Revisions inherit the link. Delivery reads proposals for the project's opportunity, preferring an
+accepted proposal over an issued one. If multiple proposals share the preferred status, delivery
+shows an ambiguity and does not infer a scope.
+
 A Commercial Proposal is the priced offer a client receives: a tier, its add-ons, an optional
 attributed discount, a total, a validity window, and a number once it is issued.
 

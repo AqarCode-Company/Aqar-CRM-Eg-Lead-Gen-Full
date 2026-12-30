@@ -54,6 +54,7 @@ import type {
   WebsiteStatus,
 } from './types';
 import { resolveCompanyLocation } from './location';
+import { stageProbability } from './stageProbability';
 
 /**
  * The CRM data layer for the ported routes.
@@ -358,7 +359,7 @@ export async function createOpportunity(
       stageId: parsed.data.stageId ?? null,
       estimatedValue: parsed.data.estimatedValue ?? null,
       currency: parsed.data.currency ?? 'EGP',
-      probability: parsed.data.probability ?? null,
+      probability: parsed.data.probability ?? stageProbability(parsed.data.stageCode),
       lostReason: parsed.data.lostReason ?? null,
       deferredUntil: parsed.data.deferredUntil
         ? Timestamp.fromDate(parsed.data.deferredUntil)
@@ -419,17 +420,6 @@ export async function transitionOpportunityStage(
     );
   }
 
-  const probMap: Record<string, number> = {
-    new: 10,
-    contacted: 20,
-    qualified: 40,
-    proposal_demo: 60,
-    negotiation: 80,
-    won: 100,
-    lost: 0,
-    deferred: 25,
-  };
-
   const actId = makeId();
   try {
     const batch = writeBatch(db);
@@ -442,7 +432,7 @@ export async function transitionOpportunityStage(
         nextStatus === 'deferred' && options?.deferredUntil
           ? Timestamp.fromDate(options.deferredUntil)
           : null,
-      probability: probMap[targetStage.code] ?? opp.probability ?? 30,
+      probability: stageProbability(targetStage.code, opp.probability),
       updatedAt: serverTimestamp(),
     });
 
@@ -1400,7 +1390,7 @@ export async function quickAddCompany(
       stageId: defaultStage?.id ?? null,
       estimatedValue: null,
       currency: country?.currency ?? 'EGP',
-      probability: 10,
+      probability: stageProbability(defaultStage?.code ?? 'new'),
       lostReason: null,
       deferredUntil: null,
       nextAction: null,

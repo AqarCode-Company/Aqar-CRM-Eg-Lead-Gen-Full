@@ -15,6 +15,8 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Architecture
 
+- [Commercial platform delivery tracker](architecture/commercial-platform-delivery-tracker.md): phased scope, ownership and evidence
+
 - [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept
 - [Workflows and diagrams](architecture/workflows-catalog-and-diagrams.md)
 - [Target-state logical ERD](architecture/target-state-logical-erd.md): proposed entities, apart from existing ones
@@ -36,12 +38,13 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 - [Context map](domain/context-map.md), [entity registry](domain/canonical-entity-registry.md), [business rules](domain/business-rules-catalogue.md), [events](domain/domain-event-catalogue.md), [requirements traceability](domain/requirements-traceability.md)
 - Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md)
+- CRM discovery: [company business profiles](domain/company-business-profile.md)
 - Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md)
 - Operations: [workflow engine](domain/workflow-engine.md), [AI assistant](modules/ai-assistant.md), [channel sync](modules/channel-sync.md), [chatbot](modules/chatbot-service.md), [social media](modules/social-media-service.md)
 
 ## Database
 
-- [Overview](database/overview.md): access and the 64 paired migrations (`0000` to `0063`)
+- [Overview](database/overview.md): access and the 82 paired migrations (`0000` to `0081`)
 - [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
 - [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
 - [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)
@@ -78,3 +81,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Keeping it clean
 
 One document per subject, listed here. Change the document in the pull request that makes it false. When a document is finished or replaced, delete it, move what is still open to the backlog, and repair the links. `pnpm run check:docs` fails on a broken link, an empty file, and a document under `docs/` that this page does not list.
+# Research and solution data flow
+
+[Research-to-solution provenance](architecture/research-solution-data-flow.md) describes the shared
+relationship and its application and database boundaries.

@@ -14,6 +14,7 @@ import { BriefCard } from './BriefCard';
 import { WebSearchCard } from './WebSearchCard';
 import { ProjectDialog } from './ProjectDialog';
 import { FindingDialog, ItemDialog, RemoveDialog, TestDialog } from './RecordDialogs';
+import { ResearchBriefLinksPanel } from './ResearchBriefLinksPanel';
 import { formatDay, researchCopy, researchError, studiedIn, toneOf } from './researchCopy';
 import {
   moveProject,
@@ -251,6 +252,7 @@ export function ResearchProjectView({ projectId }: { projectId: string }) {
           />
         </SectionCard>
       )}
+      <ResearchBriefLinksPanel projectId={projectId} findings={findings} locale={locale} />
       {(project.market || project.place) && <BriefCard market={project.market ?? ''} place={project.place ?? ''} />}
       {project.market && <WebSearchCard market={project.market} place={project.place ?? ''} editable={editable} />}
 

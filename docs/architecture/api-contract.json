@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T23:55:47.557Z",
+  "generatedAt": "2026-12-29T23:04:30.701Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1787,6 +1787,36 @@
       "literalStatus": 403
     },
     {
+      "action": "company-business-profile-get",
+      "handler": "companyBusinessProfileGet",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "company-business-profile-save",
+      "handler": "companyBusinessProfileSave",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "company-business-coverage",
+      "handler": "companyBusinessCoverage",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
       "action": "website-check",
       "handler": "websiteCheckAction",
       "auth": "session",
@@ -2205,6 +2235,16 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "research-brief-links",
+      "handler": "researchBriefLinks",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "solution-features-page",

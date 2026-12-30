@@ -28,16 +28,43 @@ export type WebsiteAddonFields = {
   includesEn: string[];
   includesAr: string[];
 };
+export type WebsiteAddonRules = {
+  requiresIds: string[];
+  excludesIds: string[];
+};
+export type AddonSelectionIssue = { kind: 'requires' | 'excludes'; addonId: string; relatedId: string };
+
+/** Rules are directional for requirements and symmetric in effect for exclusions. */
+export function addonSelectionIssues(
+  selectedIds: readonly string[], catalog: readonly (Partial<WebsiteAddonRules> & { id: string })[],
+): AddonSelectionIssue[] {
+  const selected = new Set(selectedIds);
+  const issues: AddonSelectionIssue[] = [];
+  const excludedPairs = new Set<string>();
+  for (const addon of catalog) {
+    if (!selected.has(addon.id)) continue;
+    for (const relatedId of addon.requiresIds ?? []) {
+      if (!selected.has(relatedId)) issues.push({ kind: 'requires', addonId: addon.id, relatedId });
+    }
+    for (const relatedId of addon.excludesIds ?? []) {
+      if (!selected.has(relatedId)) continue;
+      const pair = [addon.id, relatedId].sort().join('|');
+      if (!excludedPairs.has(pair)) issues.push({ kind: 'excludes', addonId: addon.id, relatedId });
+      excludedPairs.add(pair);
+    }
+  }
+  return issues;
+}
 export type WebsiteAddon = WebsiteAddonFields & {
   id: string;
   unit: string;
   unitSuffixEn: string;
   unitSuffixAr: string;
-};
+} & Partial<WebsiteAddonRules>;
 export type EditableWebsiteAddon = WebsiteAddon & { version: number; floorEgp: number | null; highEgp: number | null };
 export type WebsiteAddonChange = Omit<WebsitePricingChange, 'before' | 'after'> & {
-  before: WebsiteAddonFields;
-  after: WebsiteAddonFields;
+  before: WebsiteAddonFields & Partial<WebsiteAddonRules>;
+  after: WebsiteAddonFields & Partial<WebsiteAddonRules>;
 };
 
 /**

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { Button, FormField, Input, LoadingState, Textarea } from '@aqar/ui/primitives';
+import { Button, FormField, Input, LoadingState, Select, Textarea } from '@aqar/ui/primitives';
 import { Alert } from '@aqar/ui/layout';
 import { DataCard, RecordItem, RecordList } from '@aqar/ui/workspace';
 import { Form } from '@aqar/ui/form';
@@ -89,11 +89,13 @@ const statusOf = (error: unknown) =>
 
 export function AddonForm({
   addon,
+  catalog = [],
   timezone,
   saved,
   reload,
 }: {
   addon: EditableWebsiteAddon;
+  catalog?: EditableWebsiteAddon[];
   timezone: string;
   saved: (data: EditableWebsiteAddon) => void;
   reload: () => void;
@@ -101,6 +103,7 @@ export function AddonForm({
   const { locale } = useI18n();
   const copy = copyFor[locale];
   const [draft, setDraft] = useState(() => toDraft(addon));
+  const [rules, setRules] = useState(() => ({ requiresIds: addon.requiresIds ?? [], excludesIds: addon.excludesIds ?? [] }));
   const [draftVersion, setDraftVersion] = useState(addon.version);
   const [history, setHistory] = useState<History | null>(null);
   const [busy, setBusy] = useState(false);
@@ -111,7 +114,9 @@ export function AddonForm({
   const [status, setStatus] = useState<'success' | 'conflict' | 'invalid' | 'denied' | 'error' | null>(null);
   const suffix = addonUnitSuffix(addon.unit, locale);
   const draftIsCurrent = draftVersion === addon.version;
-  const dirty = fields.some((field) => toDraft(addon)[field] !== draft[field]);
+  const dirty = fields.some((field) => toDraft(addon)[field] !== draft[field]) ||
+    JSON.stringify([...rules.requiresIds].sort()) !== JSON.stringify([...(addon.requiresIds ?? [])].sort()) ||
+    JSON.stringify([...rules.excludesIds].sort()) !== JSON.stringify([...(addon.excludesIds ?? [])].sort());
 
   // The same rule as the plan form: a save that landed while this form was open brings a newer row
   // with it, and keeping a draft built from the older one would republish it under the current
@@ -120,6 +125,7 @@ export function AddonForm({
     if (addon.version === draftVersion) return;
     setDraftVersion(addon.version);
     setDraft(toDraft(addon));
+    setRules({ requiresIds: addon.requiresIds ?? [], excludesIds: addon.excludesIds ?? [] });
     setStatus(null);
   }, [addon, draftVersion]);
 
@@ -184,9 +190,11 @@ export function AddonForm({
         priceEgp,
         includesAr: lines(draft.includesAr),
         includesEn: lines(draft.includesEn),
+        ...rules,
       });
       saved(item);
       setDraft(toDraft(item));
+      setRules({ requiresIds: item.requiresIds ?? [], excludesIds: item.excludesIds ?? [] });
       setDraftVersion(item.version);
       setStatus('success');
     } catch (error) {
@@ -238,6 +246,38 @@ export function AddonForm({
               onChange={(event) => change(field, event.target.value)}
             />
           </FormField>
+        ))}
+        {(['requiresIds', 'excludesIds'] as const).map(kind => (
+          <fieldset key={kind} disabled={busy} className="crm-stack">
+            <legend className="text-sm font-semibold">
+              {kind === 'requiresIds' ? locale === 'ar' ? 'إضافات مطلوبة معها' : 'Required add-ons'
+                : locale === 'ar' ? 'إضافات لا تجتمع معها' : 'Excluded add-ons'}
+            </legend>
+            <FormField label={locale === 'ar' ? 'أضف إضافة' : 'Add an add-on'}>
+              <Select value="" disabled={busy} onValueChange={id => {
+                if (!id) return;
+                setRules(previous => ({ ...previous, [kind]: [...previous[kind], id] }));
+                if (status !== 'conflict') setStatus(null);
+              }}>
+                <option value="">—</option>
+                {catalog.filter(item => item.id !== addon.id && !rules.requiresIds.includes(item.id) && !rules.excludesIds.includes(item.id))
+                  .map(item => <option key={item.id} value={item.id}>{locale === 'ar' ? item.nameAr : item.nameEn}</option>)}
+              </Select>
+            </FormField>
+            {rules[kind].map(id => {
+              const item = catalog.find(entry => entry.id === id);
+              const name = item ? locale === 'ar' ? item.nameAr : item.nameEn : id;
+              return <div key={id} className="crm-row" data-justify="between">
+                <span>{name}</span>
+                <Button type="button" size="sm" variant="outline" disabled={busy}
+                  aria-label={`${locale === 'ar' ? 'إزالة' : 'Remove'} ${name}`}
+                  onClick={() => {
+                    setRules(previous => ({ ...previous, [kind]: previous[kind].filter(value => value !== id) }));
+                    if (status !== 'conflict') setStatus(null);
+                  }}>{locale === 'ar' ? 'إزالة' : 'Remove'}</Button>
+              </div>;
+            })}
+          </fieldset>
         ))}
         <p className="text-xs text-[var(--muted-foreground)]">{copy.blank}</p>
         <Button type="submit" disabled={!dirty || !draftIsCurrent || status === 'conflict'} loading={busy}>
@@ -308,6 +348,17 @@ export function AddonForm({
                     </dd>
                   </dl>
                 ))}
+              {(['requiresIds', 'excludesIds'] as const).filter(field =>
+                JSON.stringify(entry.before[field] ?? []) !== JSON.stringify(entry.after[field] ?? []),
+              ).map(field => <dl key={field} className="mt-[var(--space-2)] rounded-[var(--radius)] bg-[var(--surface-muted)] p-[var(--space-2)]">
+                <dt className="font-semibold">{field === 'requiresIds'
+                  ? locale === 'ar' ? 'إضافات مطلوبة' : 'Required add-ons'
+                  : locale === 'ar' ? 'إضافات مستبعدة' : 'Excluded add-ons'}</dt>
+                <dd className="crm-grid-2">
+                  <span>{copy.before} · {(entry.before[field] ?? []).join(', ') || '—'}</span>
+                  <span>{copy.after} · {(entry.after[field] ?? []).join(', ') || '—'}</span>
+                </dd>
+              </dl>)}
             </details>
           );
         })}
@@ -446,6 +497,7 @@ export function WebsiteAddonsEditor({ timezone }: { timezone: string }) {
               {active && (
                 <AddonForm
                   addon={addon}
+                  catalog={addons}
                   timezone={timezone}
                   reload={reload}
                   saved={(saved) => {

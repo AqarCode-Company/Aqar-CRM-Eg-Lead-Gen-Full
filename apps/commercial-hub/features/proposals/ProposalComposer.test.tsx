@@ -237,9 +237,10 @@ describe('a proposal started from a client in CRM', () => {
     { id: 'p6', pain: 'نفاها', state: 'denied' as const, service: { kind: 'plan' as const, id: 'dashboard' } },
   ];
 
-  it('chooses the largest plan and the priced add-ons for confirmed pains only', () => {
+  it('requires a choice between distinct plans and includes priced add-ons for confirmed pains only', () => {
     expect(startFromPains(pains, published)).toEqual({
-      tierId: 'dashboard',
+      tierId: null,
+      planChoices: ['start', 'dashboard'],
       addonIds: ['addon:integrations'],
       from: ['مفيش موقع', 'مفيش حجز مباشر', 'الواتساب متأخر'],
       unpriced: ['صور قديمة'],
@@ -251,6 +252,7 @@ describe('a proposal started from a client in CRM', () => {
       ),
     ).toEqual({
       tierId: null,
+      planChoices: [],
       addonIds: [],
       from: [],
       unpriced: [],

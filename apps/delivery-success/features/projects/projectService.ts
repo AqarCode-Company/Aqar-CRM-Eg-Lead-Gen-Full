@@ -1,4 +1,5 @@
 import { callApi } from '@aqar/api-client';
+import type { ProjectCostLedger } from '@aqar/contracts/project-profitability';
 
 /**
  * The Delivery & Success domain, read and written through the named-action client.
@@ -61,6 +62,7 @@ export interface DeliveryDeliverable {
 /** What a project delivers, read from the client's accepted proposal, else its newest issued one. */
 export interface ProjectDelivers {
   proposal: { id: string; reference: string | null; status: string } | null;
+  ambiguous?: boolean;
   systems: { id: string; nameAr: string; nameEn: string; category: string }[];
 }
 
@@ -70,6 +72,7 @@ export interface ProjectDetail {
   deliverables: DeliveryDeliverable[];
   /** Missing from an older API, which read as nothing inherited. */
   delivers?: ProjectDelivers;
+  costLedger?: ProjectCostLedger | null;
 }
 
 /** The projects, of the clients in the market and the place chosen in the header when one is. */
@@ -82,7 +85,7 @@ export async function fetchProjects(scope: { market?: string; place?: string } =
 }
 
 export async function fetchProject(id: string): Promise<ProjectDetail> {
-  const result = await callApi<{ project?: DeliveryProject; milestones?: unknown; deliverables?: unknown }>(
+  const result = await callApi<{ project?: DeliveryProject; milestones?: unknown; deliverables?: unknown; delivers?: ProjectDelivers; costLedger?: ProjectCostLedger | null }>(
     'delivery-project-get',
     { id },
   );
@@ -91,7 +94,13 @@ export async function fetchProject(id: string): Promise<ProjectDetail> {
     project: result.project,
     milestones: Array.isArray(result.milestones) ? (result.milestones as DeliveryMilestone[]) : [],
     deliverables: Array.isArray(result.deliverables) ? (result.deliverables as DeliveryDeliverable[]) : [],
+    delivers: result.delivers,
+    costLedger: result.costLedger,
   };
+}
+
+export async function recordProjectCost(input: { projectId: string; reference: string; description: string; amount?: string; reversesId?: string; category?: import('@aqar/contracts/project-profitability').ProjectCostCategory }) {
+  await callApi('delivery-project-save', { costEntry: input });
 }
 
 /** The project fields a form may change. An empty string clears a date or the SLA target. */

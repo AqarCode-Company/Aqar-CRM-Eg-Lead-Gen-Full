@@ -1,5 +1,6 @@
 import { KIT } from './websitesData';
 import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
+import { addonSelectionIssues } from '@aqar/contracts/website-pricing';
 
 /**
  * One pricing function, and the only place a quote number is calculated.
@@ -56,7 +57,8 @@ export type PricingErrorCode =
   | 'discount_fixed_over_subtotal'
   | 'discount_below_floor'
   | 'discount_over_published_max'
-  | 'too_many_pages';
+  | 'too_many_pages'
+  | 'addon_rule';
 
 /** A quote that cannot be built. The code is what the screen translates; the message stays for the log. */
 export class PricingError extends Error {
@@ -167,6 +169,9 @@ export interface QuoteInput {
 }
 
 export function buildQuote(input: QuoteInput): Quote {
+  if (input.published && addonSelectionIssues(input.addonIds, input.published.addons).length) {
+    throw new PricingError('addon_rule', 'The selected add-ons violate catalogue rules.');
+  }
   const tier = tierPrice(input.tierId, input.published?.plans);
   const { price: tierAmount, currency: _currency, ...tierLine } = tier;
   const lines: PriceLine[] = [{ ...tierLine, amount: round2(tierAmount), kind: 'tier' }];

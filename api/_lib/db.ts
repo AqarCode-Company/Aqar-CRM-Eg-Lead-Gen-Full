@@ -69,6 +69,7 @@ import {
 } from './workMatching.js';
 import { prospectSetStage, prospectsCoverage, prospectsList, prospectsOverview } from './prospects.js';
 import { companyCard } from './companyCard.js';
+import { companyBusinessProfileGet, companyBusinessProfileSave, companyBusinessCoverage } from './companyBusinessProfile.js';
 import { recordCard } from './recordCard.js';
 import { followupRestart, followupsList } from './followups.js';
 import { competitorScopeClauses, marketClause, scopeClauses } from './scope.js';
@@ -122,6 +123,7 @@ import {
 import { pageChangeReview, pageChanges } from './pageRereads.js';
 import { webSearchDecide, webSearchResults, webSearchRun } from './webSearch.js';
 import { solutionBriefLinkProposal, solutionBriefProvenance } from './solutionProvenance.js';
+import { researchBriefLinks } from './researchBriefLinks.js';
 // Solution Studio features and the delivery blueprint (migration 0047). One import line, added by
 // the feature/blueprint lane; the dispatch for it is the single appended block at the end of the switch.
 import {
@@ -3371,6 +3373,15 @@ export async function handleDbAction(
       case 'company-pains-get':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await companyPainsGet(auth, payload);
+      case 'company-business-profile-get':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await companyBusinessProfileGet(auth, payload);
+      case 'company-business-profile-save':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await companyBusinessProfileSave(auth, payload);
+      case 'company-business-coverage':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await companyBusinessCoverage(auth, payload);
       case 'website-check':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await websiteCheckAction(auth, payload, { query: (text, values) => getPool().query(text, values) });
@@ -3476,6 +3487,9 @@ export async function handleDbAction(
         return await solutionBriefProvenance(auth, payload);
       case 'solution-brief-link-proposal':
         return await solutionBriefLinkProposal(auth, payload);
+      case 'research-brief-links':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchBriefLinks(auth, payload);
       // ---------------------------------------------------------------------------------------
       // Solution Studio: features and the delivery blueprint (migration 0047). Appended by the
       // feature/blueprint lane so a rebase of the switch is an append rather than a merge. These

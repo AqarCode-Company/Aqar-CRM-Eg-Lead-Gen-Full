@@ -34,6 +34,8 @@ import { proposalProfitability } from './projectProfitability.js';
 import { partnerSettlementLedger, writePartnerSettlement } from './partnerSettlements.js';
 import { proposalInstallments, saveProposalInstallments } from './proposalInstallments.js';
 import type { ProposalInstallment } from '../../packages/contracts/src/proposal-installments.js';
+import { readRenewalDate, renewalRecommendations, saveRenewalDate } from './contractRenewals.js';
+import type { RenewalDate } from '../../packages/contracts/src/contract-renewal.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -55,6 +57,7 @@ export type ProposalPayload = {
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
   installments?: ProposalInstallment[];
+  renewal?: RenewalDate | null;
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
   tierId: string;
@@ -282,6 +285,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
   if (payload.settlementEntry !== undefined) return writePartnerSettlement(user, asRecord(payload.settlementEntry));
   if (payload.installmentEntry !== undefined) return saveProposalInstallments(user, asRecord(payload.installmentEntry));
+  if (payload.renewalEntry !== undefined) return saveRenewalDate(user, asRecord(payload.renewalEntry));
   if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
   if (payload.documentEntry !== undefined) return issueCommercialDocument(user, asRecord(payload.documentEntry));
   if (payload.contractEntry !== undefined) return writeCommercialContract(user, asRecord(payload.contractEntry));
@@ -450,11 +454,13 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   const contract = await readCommercialContract(user.uid, id);
   const profitability = await proposalProfitability(user.uid, id);
   const installments = await proposalInstallments(getDbPool(), user.uid, id);
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments } } };
+  const renewal = await readRenewalDate(user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments, renewal } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  if (payload.renewalsOnly === true) return { status: 200, body: { renewals: await renewalRecommendations(user.uid) } };
   if (payload.settlementsOnly === true) return { status: 200, body: await partnerSettlementLedger(user.uid) };
   if (payload.partnersOnly === true) return commercialPartners(user);
   const params: unknown[] = [user.uid];

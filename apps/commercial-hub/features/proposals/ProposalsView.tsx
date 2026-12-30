@@ -23,6 +23,7 @@ import { ProposalClientLink } from './ProposalClientLink';
 import { ProposalCollections } from './ProposalCollections';
 import { PartnerSettlements } from './PartnerSettlements';
 import { ProposalContract } from './ProposalContract';
+import { RenewalRecommendations } from './ContractRenewals';
 import { ProposalComposer } from './ProposalComposer';
 import { ProposalOpportunityLink } from './ProposalOpportunityLink';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
@@ -95,9 +96,16 @@ export function ProposalsView({
   useEffect(() => {
     if (!linked || !proposals) return;
     const found = proposals.find((proposal) => proposal.id === linked);
-    if (found) setSearch(found.reference ?? found.clientName);
-    setLinked(null);
-  }, [linked, proposals]);
+    if (found) { setSearch(found.reference ?? found.clientName); setLinked(null); return; }
+    let cancelled = false;
+    client.get(linked).then((proposal) => {
+      if (cancelled) return;
+      setProposals((previous) => [proposal, ...(previous ?? []).filter((p) => p.id !== proposal.id)]);
+      setSearch(proposal.reference ?? proposal.clientName);
+      setLinked(null);
+    }).catch(() => { if (!cancelled) { setLoadError(true); setLinked(null); } });
+    return () => { cancelled = true; };
+  }, [client, linked, proposals]);
 
   const scope = useScope();
   const refresh = useCallback(() => {
@@ -184,6 +192,7 @@ export function ProposalsView({
     >
       {notice && <Alert tone={notice.tone}>{notice.text}</Alert>}
       <PartnerSettlements client={client} ar={ar} />
+      <RenewalRecommendations client={client} ar={ar} />
 
       {all.length > 0 && (
         <SummaryGrid label={ar ? 'العروض حسب الحالة' : 'Proposals by status'}>

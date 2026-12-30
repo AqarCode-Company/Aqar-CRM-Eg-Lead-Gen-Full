@@ -10,6 +10,7 @@
     "./website-pricing": "./src/website-pricing.ts",
     "./project-profitability": "./src/project-profitability.ts",
     "./partner-settlement": "./src/partner-settlement.ts",
-    "./proposal-installments": "./src/proposal-installments.ts"
+    "./proposal-installments": "./src/proposal-installments.ts",
+    "./contract-renewal": "./src/contract-renewal.ts"
   }
 }

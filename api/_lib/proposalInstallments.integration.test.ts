@@ -1,0 +1,53 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { allocateInstallments } from '../../packages/contracts/src/proposal-installments.js';
+import { parseInstallments } from './proposalInstallments.js';
+
+it('rejects invalid dates, ordering and amounts and allocates refunds oldest-first', () => {
+  expect(parseInstallments([{ dueDate: '2026-02-30', amount: '1' }, { dueDate: '2026-03-01', amount: '2' }])).toBeNull();
+  expect(parseInstallments([{ dueDate: '2026-03-01', amount: '0' }, { dueDate: '2026-02-01', amount: '2' }])).toBeNull();
+  const terms = [{ position: 1, dueDate: '2026-01-01', amountPiasters: 6000 }, { position: 2, dueDate: '2026-02-01', amountPiasters: 4000 }];
+  expect(allocateInstallments(terms, 7500).map((t) => t.outstandingPiasters)).toEqual([0, 2500]);
+  expect(allocateInstallments(terms, 5000).map((t) => t.outstandingPiasters)).toEqual([1000, 4000]);
+});
+
+describe.skipIf(!process.env.TEST_DATABASE_URL)('proposal installments (PostgreSQL)', () => {
+  const ws = `terms-${randomUUID()}`, other = `terms-${randomUUID()}`, id = randomUUID();
+  const user = { uid: ws, emailVerified: true };
+  let pool: ReturnType<typeof import('./db').getDbPool>;
+  let commercial: typeof import('./commercialProposals');
+  const terms = [{ dueDate: '2026-01-01', amount: '600' }, { dueDate: '2026-02-01', amount: '400' }];
+  const save = () => commercial.commercialProposalSave(user, { installmentEntry: { proposalId: id, terms } });
+  const collect = (kind: string, amount: string, reference: string) => commercial.commercialProposalSave(user, { collectionEntry: { proposalId: id, kind, amount, reference } });
+  beforeAll(async () => {
+    process.env.DATABASE_URL = process.env.TEST_DATABASE_URL;
+    pool = (await import('./db')).getDbPool();
+    commercial = await import('./commercialProposals');
+    await pool.query('insert into crm.workspaces (id,owner_id,owner_email) values ($1,$1,$2),($3,$3,$4)', [ws, ws+'@example.invalid', other, other+'@example.invalid']);
+    await pool.query(`insert into crm.commercial_proposals
+      (id,workspace_id,client_name,tier_id,addon_ids,extra_pages,currency,language,discount_kind,subtotal_egp,
+       discount_egp,total_egp,validity_days,quote,created_by,status,reference,issued_at,decided_at)
+      values ($1,$2,'Client','start','{}',0,'EGP','en','none',1000,0,1000,14,'{}',$2,'accepted',$1,now(),now())`, [id, ws]);
+  });
+  afterAll(async () => {
+    if (pool) {
+      await pool.query('delete from crm.workspaces where id = any($1::text[])', [[ws, other]]);
+      await (await import('./db')).closeDbPool();
+    }
+  });
+  it('locks agreed terms, enforces ownership and reopens terms after a refund', async () => {
+    expect((await commercial.commercialProposalSave({ uid: other, emailVerified: true }, { installmentEntry: { proposalId: id, terms } })).status).toBe(404);
+    expect((await commercial.commercialProposalSave(user, { installmentEntry: { proposalId: id, terms: [terms[0], { ...terms[1], amount: '399' }] } })).status).toBe(409);
+    expect((await save()).status).toBe(200);
+    expect((await save()).status).toBe(200);
+    expect((await collect('collection', '750', 'collection')).status).toBe(200);
+    expect((await collect('refund', '250', 'refund')).status).toBe(200);
+    const read = await commercial.commercialProposalGet(user, { id });
+    const result = (read.body as { proposal: { installments: Array<{ outstandingPiasters: number }> } }).proposal;
+    expect(result.installments.map((t) => t.outstandingPiasters)).toEqual([10000, 40000]);
+    expect((await commercial.commercialProposalSave(user, { installmentEntry: { proposalId: id, terms: [{ ...terms[0], amount: '500' }, { ...terms[1], amount: '500' }] } })).status).toBe(409);
+    await pool.query('update crm.workspaces set is_demo = true where id = $1', [ws]);
+    try { expect((await save()).status).toBe(403); }
+    finally { await pool.query('update crm.workspaces set is_demo = false where id = $1', [ws]); }
+  });
+});

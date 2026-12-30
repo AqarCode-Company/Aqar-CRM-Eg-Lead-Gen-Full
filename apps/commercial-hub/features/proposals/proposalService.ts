@@ -1,6 +1,7 @@
 import { callApi } from '@aqar/api-client';
 import type { ProjectProfitability } from '@aqar/contracts/project-profitability';
 import type { PartnerSettlementLedger, SettlementCommand } from '@aqar/contracts/partner-settlement';
+import type { InstallmentInput, ProposalInstallment } from '@aqar/contracts/proposal-installments';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
@@ -28,6 +29,7 @@ export type Proposal = {
   partnerAttribution?: { partnerId: string; name: string; commissionBps: number } | null;
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
+  installments?: ProposalInstallment[];
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
   profitability?: ProjectProfitability | null;
@@ -149,12 +151,15 @@ export interface ProposalClient {
   settlements?(): Promise<PartnerSettlementLedger>;
   writeSettlement?(input: SettlementCommand): Promise<void>;
   recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string; invoiceId?: string }): Promise<CollectionSummary>;
+  saveInstallments?(input: { proposalId: string; terms: InstallmentInput[] }): Promise<ProposalInstallment[]>;
   issueDocument?(input: { proposalId: string; collectionEntryId?: string; changeRequestId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
   writeContract?(input: ContractCommand): Promise<CommercialContract>;
 }
 
 export const proposalClient: ProposalClient = {
+  saveInstallments: async (installmentEntry) =>
+    (await callApi<{ installments: ProposalInstallment[] }>('commercial-proposal-save', { installmentEntry })).installments,
   writeContract: async (contractEntry) =>
     (await callApi<{ contract: CommercialContract }>('commercial-proposal-save', { contractEntry })).contract,
   issueDocument: async (documentEntry) =>

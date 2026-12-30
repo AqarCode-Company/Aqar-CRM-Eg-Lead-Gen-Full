@@ -32,6 +32,8 @@ import { getCommercialDocument, issueCommercialDocument, listCommercialDocuments
 import { readCommercialContract, writeCommercialContract, type CommercialContract } from './commercialContracts.js';
 import { proposalProfitability } from './projectProfitability.js';
 import { partnerSettlementLedger, writePartnerSettlement } from './partnerSettlements.js';
+import { proposalInstallments, saveProposalInstallments } from './proposalInstallments.js';
+import type { ProposalInstallment } from '../../packages/contracts/src/proposal-installments.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -52,6 +54,7 @@ export type ProposalPayload = {
   partnerAttribution?: PartnerAttribution | null;
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
+  installments?: ProposalInstallment[];
   documents?: CommercialDocument[];
   contract?: CommercialContract | null;
   tierId: string;
@@ -278,6 +281,7 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
   if (payload.catalogEntry !== undefined) return saveCommercialCatalogEntry(user, asRecord(payload.catalogEntry));
   if (payload.partnerEntry !== undefined) return saveCommercialPartner(user, asRecord(payload.partnerEntry));
   if (payload.settlementEntry !== undefined) return writePartnerSettlement(user, asRecord(payload.settlementEntry));
+  if (payload.installmentEntry !== undefined) return saveProposalInstallments(user, asRecord(payload.installmentEntry));
   if (payload.collectionEntry !== undefined) return recordProposalCollection(user, asRecord(payload.collectionEntry));
   if (payload.documentEntry !== undefined) return issueCommercialDocument(user, asRecord(payload.documentEntry));
   if (payload.contractEntry !== undefined) return writeCommercialContract(user, asRecord(payload.contractEntry));
@@ -445,7 +449,8 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   const documents = await listCommercialDocuments(user.uid, id);
   const contract = await readCommercialContract(user.uid, id);
   const profitability = await proposalProfitability(user.uid, id);
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability } } };
+  const installments = await proposalInstallments(getDbPool(), user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {

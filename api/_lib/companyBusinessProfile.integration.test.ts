@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { EMPTY_BUSINESS_PROFILE } from '@aqar/contracts/business-profile';
+import { EMPTY_BUSINESS_PROFILE, EMPTY_HOSPITALITY_DISCOVERY } from '@aqar/contracts/business-profile';
 
 describe.skipIf(!process.env.TEST_DATABASE_URL)('company business profile (PostgreSQL)', () => {
   const workspace = `profile-${randomUUID().slice(0, 8)}`;
@@ -50,5 +50,31 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('company business profile (Postg
     expect((await api.companyBusinessProfileSave(user, { companyId, profile: {
       ...updated, version: updated.version + 1, requirementLinks: [{ requirement: 'Direct booking', systemId: 'missing' }],
     } })).status).toBe(400);
+  });
+
+  it('persists partial hospitality discovery separately from reviewed requirements', async () => {
+    const current = await api.companyBusinessProfileGet(user, { companyId });
+    const profile = (current.body as { profile: typeof EMPTY_BUSINESS_PROFILE }).profile;
+    const next = { ...profile, hospitalityDiscovery: {
+      ...EMPTY_HOSPITALITY_DISCOVERY, propertyType: 'boutique_hotel', rooms: 42,
+      operationalProblems: 'Manual reservations',
+    } };
+    const saved = await api.companyBusinessProfileSave(user, { companyId, profile: next });
+    expect(saved.status).toBe(200);
+    expect((await api.companyBusinessProfileGet(user, { companyId })).body).toEqual(saved.body);
+    expect(saved.body).toMatchObject({ profile: { hospitalityDiscovery: next.hospitalityDiscovery,
+      functionality: profile.functionality, requirementLinks: profile.requirementLinks } });
+    expect((await api.companyBusinessProfileSave(user, { companyId, profile: {
+      ...next, hospitalityDiscovery: { ...next.hospitalityDiscovery, rooms: -1 },
+    } })).status).toBe(400);
+    const savedProfile = (saved.body as { profile: typeof next }).profile;
+    const { hospitalityDiscovery: _discovery, ...legacy } = savedProfile;
+    const legacySave = await api.companyBusinessProfileSave(user, { companyId, profile: legacy });
+    expect(legacySave.status).toBe(200);
+    expect(legacySave.body).toMatchObject({ profile: { hospitalityDiscovery: next.hospitalityDiscovery } });
+    const updated = (legacySave.body as { profile: typeof next }).profile;
+    const removed = await api.companyBusinessProfileSave(user, { companyId, profile: { ...updated, hospitalityDiscovery: null } });
+    expect(removed.status).toBe(200);
+    expect((removed.body as { profile: object }).profile).not.toHaveProperty('hospitalityDiscovery');
   });
 });

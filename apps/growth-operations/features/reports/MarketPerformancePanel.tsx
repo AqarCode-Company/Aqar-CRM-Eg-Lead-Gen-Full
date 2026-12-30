@@ -41,7 +41,7 @@ export function MarketPerformancePanel() {
     <p className="text-sm text-[var(--muted-foreground)]">{t('reports.marketDefinition')}</p>
     {rows.length === 0 ? <EmptyState icon={ChartNoAxesCombined} title={t('common.noData')} description={t('reports.marketEmpty')} /> : (
       <Table className="text-start text-sm" minInline="wide">
-        <thead><tr>{['marketSector', 'marketOpportunities', 'marketWon', 'marketLost', 'marketWinRate', 'marketProjects', 'marketCollected', 'marketContribution'].map(key =>
+        <thead><tr>{['marketSector', 'marketOpportunities', 'marketWon', 'marketLost', 'marketWinRate', 'marketProjects', 'marketCollected', 'marketContribution', 'marketContractValue', 'marketRecurringProjects', 'marketMonthlyRecurring'].map(key =>
           <th key={key} scope="col">{t(`reports.${key}`)}</th>)}</tr></thead>
         <tbody>{rows.map(row => <tr key={row.sectorId}>
           <th scope="row">{locale === 'ar' ? row.nameAr : row.nameEn}</th>
@@ -50,6 +50,9 @@ export function MarketPerformancePanel() {
           <td>{number.format(row.attributedProjects)} / {number.format(row.projects)}</td>
           <td>{row.attributedProjects ? number.format(row.collectedPiasters / 100) : '—'}</td>
           <td>{row.attributedProjects ? number.format(row.contributionPiasters / 100) : '—'}</td>
+          <td>{row.contractedProjects ? number.format(row.contractValuePiasters / 100) : '—'}</td>
+          <td>{row.contractedProjects ? `${number.format(row.recurringTermProjects)} / ${number.format(row.contractedProjects)}` : '—'}</td>
+          <td>{row.recurringTermProjects ? number.format(row.monthlyRecurringPiasters / 100) : '—'}</td>
         </tr>)}</tbody>
       </Table>
     )}

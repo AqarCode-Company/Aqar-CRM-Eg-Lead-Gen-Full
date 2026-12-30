@@ -11,4 +11,8 @@ export type MarketPerformanceRow = {
   attributedProjects: number;
   collectedPiasters: number;
   contributionPiasters: number;
+  contractedProjects: number;
+  contractValuePiasters: number;
+  recurringTermProjects: number;
+  monthlyRecurringPiasters: number;
 };

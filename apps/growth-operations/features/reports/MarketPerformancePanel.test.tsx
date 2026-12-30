@@ -24,7 +24,8 @@ describe('MarketPerformancePanel', () => {
   it('renders attributed figures and reloads when the shared scope changes', async () => {
     state.call.mockResolvedValueOnce({ sectors: [{ sectorId: 'hotels', nameEn: 'Hotels', nameAr: 'فنادق',
       opportunities: 3, won: 1, lost: 1, winRate: 0.5, projects: 2, attributedProjects: 1,
-      collectedPiasters: 50000, contributionPiasters: 37450 }] }).mockResolvedValueOnce({ sectors: [] });
+      collectedPiasters: 50000, contributionPiasters: 37450, contractedProjects: 1, contractValuePiasters: 120000,
+      recurringTermProjects: 1, monthlyRecurringPiasters: 2000 }] }).mockResolvedValueOnce({ sectors: [] });
     const view = render(<MarketPerformancePanel />);
     expect(await screen.findByText('Hotels')).toBeTruthy();
     expect(screen.getByText('50%')).toBeTruthy();

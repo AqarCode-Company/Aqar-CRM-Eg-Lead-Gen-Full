@@ -5,7 +5,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('market performance (PostgreSQL)
   const ws = `market-${randomUUID()}`, other = `market-${randomUUID()}`;
   const business = randomUUID(), niche = randomUUID(), hotels = randomUUID(), clinics = randomUUID();
   const company = randomUUID(), won = randomUUID(), lost = randomUUID(), open = randomUUID();
-  const project = randomUUID(), proposal = randomUUID();
+  const project = randomUUID(), proposal = randomUUID(), contract = randomUUID();
   let pool: ReturnType<typeof import('./db').getDbPool>;
   let report: typeof import('./marketPerformance');
 
@@ -32,6 +32,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('market performance (PostgreSQL)
        discount_kind, subtotal_egp, discount_egp, total_egp, validity_days, quote, created_by, status, reference, issued_at, decided_at)
       values ($1,$2,'Hotel',$3,$4,'start','{}',0,'EGP','en','none',1000,0,1000,14,'{}',$2,'accepted',$1,now(),now())`,
       [proposal, ws, company, won]);
+    await pool.query(`insert into crm.commercial_contracts (workspace_id,id,proposal_id,status,current_version)
+      values ($1,$2,$3,'active',1)`, [ws, contract, proposal]);
+    await pool.query(`insert into crm.commercial_contract_versions
+      (workspace_id,contract_id,version,scope_text,terms_text,amount_piasters,accepted_at)
+      values ($1,$2,1,'Scope','Terms',120000,now())`, [ws, contract]);
+    await pool.query(`insert into crm.contract_recurring_terms
+      (workspace_id,contract_id,version,cadence,amount_piasters,starts_on,service_description,acceptance_reference,recorded_by)
+      values ($1,$2,1,'yearly',24000,'2000-01-01','Support','accepted',$1)`, [ws, contract]);
     const delivery = await import('./delivery');
     const commercial = await import('./commercialProposals');
     expect((await delivery.deliveryProjectSave({ uid: ws, emailVerified: true }, { costEntry: {
@@ -51,7 +59,8 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('market performance (PostgreSQL)
   it('uses the recorded sector, closed-deal denominator and the delivery contribution', async () => {
     const rows = await report.marketPerformance(pool, ws, { market: business, place: 'eg' });
     expect(rows).toEqual([expect.objectContaining({ sectorId: hotels, opportunities: 3, won: 1, lost: 1,
-      winRate: 0.5, projects: 1, attributedProjects: 1, collectedPiasters: 50000, contributionPiasters: 37450 })]);
+      winRate: 0.5, projects: 1, attributedProjects: 1, collectedPiasters: 50000, contributionPiasters: 37450,
+      contractedProjects: 1, contractValuePiasters: 120000, recurringTermProjects: 1, monthlyRecurringPiasters: 2000 })]);
     expect(await report.marketPerformance(pool, ws, { market: clinics })).toEqual([]);
     expect(await report.marketPerformance(pool, other, {})).toEqual([]);
     expect(await report.marketPerformance(pool, ws, { place: 'elsewhere' })).toEqual([]);
@@ -67,6 +76,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('market performance (PostgreSQL)
     try {
       expect(await report.marketPerformance(pool, ws, {})).toEqual([expect.objectContaining({
         projects: 1, attributedProjects: 0, collectedPiasters: 0, contributionPiasters: 0,
+        contractedProjects: 0, contractValuePiasters: 0, recurringTermProjects: 0, monthlyRecurringPiasters: 0,
       })]);
     } finally {
       await pool.query('delete from crm.commercial_proposals where workspace_id = $1 and id = $2', [ws, duplicate]);

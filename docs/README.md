@@ -44,7 +44,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Database
 
-- [Overview](database/overview.md): access and the 81 paired migrations (`0000` to `0080`)
+- [Overview](database/overview.md): access and the 82 paired migrations (`0000` to `0081`)
 - [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
 - [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
 - [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)
@@ -81,3 +81,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Keeping it clean
 
 One document per subject, listed here. Change the document in the pull request that makes it false. When a document is finished or replaced, delete it, move what is still open to the backlog, and repair the links. `pnpm run check:docs` fails on a broken link, an empty file, and a document under `docs/` that this page does not list.
+# Research and solution data flow
+
+[Research-to-solution provenance](architecture/research-solution-data-flow.md) describes the shared
+relationship and its application and database boundaries.

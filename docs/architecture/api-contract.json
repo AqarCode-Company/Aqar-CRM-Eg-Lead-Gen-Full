@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-29T16:24:50.173Z",
+  "generatedAt": "2026-12-29T23:04:30.701Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -2235,6 +2235,16 @@
       "requestBody": null,
       "documentedStatuses": [],
       "literalStatus": null
+    },
+    {
+      "action": "research-brief-links",
+      "handler": "researchBriefLinks",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
     },
     {
       "action": "solution-features-page",

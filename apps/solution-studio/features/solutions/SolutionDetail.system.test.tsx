@@ -35,6 +35,7 @@ beforeEach(() => {
   callApi.mockReset();
   callApi.mockImplementation(async (action: string) => {
     if (action === 'market-systems-map') return systems();
+    if (action === 'research-brief-links') return { links: [] };
     if (action === 'solution-brief-provenance') return { provenance: { producedProposalId: null, proposal: null } };
     if (action === 'solution-blueprint-get') return { blueprint: null, steps: [] };
     return {};

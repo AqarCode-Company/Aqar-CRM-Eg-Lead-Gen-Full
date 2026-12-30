@@ -50,6 +50,7 @@ let answers: Record<string, unknown> = {};
 
 beforeEach(() => {
   answers = {
+    'research-brief-links': { links: [] },
     'research-project-get': record,
     'research-projects-page': { projects: [project], hasMore: false },
     'evidence-library-page': { sources: [source], summary: {} },

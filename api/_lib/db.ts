@@ -123,6 +123,7 @@ import {
 import { pageChangeReview, pageChanges } from './pageRereads.js';
 import { webSearchDecide, webSearchResults, webSearchRun } from './webSearch.js';
 import { solutionBriefLinkProposal, solutionBriefProvenance } from './solutionProvenance.js';
+import { researchBriefLinks } from './researchBriefLinks.js';
 // Solution Studio features and the delivery blueprint (migration 0047). One import line, added by
 // the feature/blueprint lane; the dispatch for it is the single appended block at the end of the switch.
 import {
@@ -3486,6 +3487,9 @@ export async function handleDbAction(
         return await solutionBriefProvenance(auth, payload);
       case 'solution-brief-link-proposal':
         return await solutionBriefLinkProposal(auth, payload);
+      case 'research-brief-links':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await researchBriefLinks(auth, payload);
       // ---------------------------------------------------------------------------------------
       // Solution Studio: features and the delivery blueprint (migration 0047). Appended by the
       // feature/blueprint lane so a rebase of the switch is an append rather than a merge. These

@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { SolutionResearchLinks } from './SolutionResearchLinks';
 import { useEffect, useRef, useState } from 'react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
 import type { Locale } from '@aqar/i18n';
@@ -177,6 +178,7 @@ export function SolutionDetailView({
     >
       {savedAt && <Alert tone="success">{copy.saved(savedAt)}</Alert>}
       {writeError && <Alert tone="error">{writeError}</Alert>}
+      <SolutionResearchLinks key={`research-${brief.id}`} briefId={brief.id} locale={locale} />
 
       <SplitLayout
         main={

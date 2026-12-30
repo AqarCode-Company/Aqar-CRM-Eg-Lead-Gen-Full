@@ -12,6 +12,7 @@
  * status transition is what retires one.
  */
 import { randomUUID } from 'node:crypto';
+import type { Pool, PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
@@ -338,27 +339,37 @@ export async function solutionBriefSave(user: AuthUser, body: unknown): Promise<
     return { status: 200, body: { brief: toBrief(updated.rows[0]) } };
   }
 
-  const saved = await pool.query<BriefRow>(
+  const brief = await insertSolutionBrief(pool, user, {
+    title, problem: text(payload.problem, 4000), proposedSolution: text(payload.proposedSolution, 4000),
+    scopeIncluded: text(payload.scopeIncluded, 4000), scopeExcluded: text(payload.scopeExcluded, 4000),
+    feasibilityVerdict: has('feasibilityVerdict') ? text(payload.feasibilityVerdict, 40) : 'unknown',
+    feasibilityNotes: text(payload.feasibilityNotes, 4000),
+    status: has('status') ? text(payload.status, 20) : 'draft', systemId: systemId ?? null,
+  });
+  return { status: 200, body: { brief } };
+}
+
+/** Shared insertion path for a validated brief, including transactional handoffs. */
+export async function insertSolutionBrief(
+  db: Pool | PoolClient,
+  user: AuthUser,
+  fields: {
+    title: string; problem?: string; proposedSolution?: string; scopeIncluded?: string;
+    scopeExcluded?: string; feasibilityVerdict?: string; feasibilityNotes?: string;
+    status?: string; systemId?: string | null;
+  },
+) {
+  const result = await db.query<BriefRow>(
     `insert into crm.solution_briefs as b
        (id, workspace_id, title, problem, proposed_solution, scope_included, scope_excluded,
         feasibility_verdict, feasibility_notes, status, created_by_uid, system_id)
      values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $2, $11)
      returning ${BRIEF_COLUMNS}`,
-    [
-      randomUUID(),
-      user.uid,
-      title,
-      text(payload.problem, 4000),
-      text(payload.proposedSolution, 4000),
-      text(payload.scopeIncluded, 4000),
-      text(payload.scopeExcluded, 4000),
-      has('feasibilityVerdict') ? text(payload.feasibilityVerdict, 40) : 'unknown',
-      text(payload.feasibilityNotes, 4000),
-      has('status') ? text(payload.status, 20) : 'draft',
-      systemId ?? null,
-    ],
+    [randomUUID(), user.uid, fields.title, fields.problem ?? '', fields.proposedSolution ?? '',
+      fields.scopeIncluded ?? '', fields.scopeExcluded ?? '', fields.feasibilityVerdict ?? 'unknown',
+      fields.feasibilityNotes ?? '', fields.status ?? 'draft', fields.systemId ?? null],
   );
-  return { status: 200, body: { brief: toBrief(saved.rows[0]) } };
+  return toBrief(result.rows[0]);
 }
 
 export async function solutionRequirementSave(user: AuthUser, body: unknown): Promise<DbApiResult> {

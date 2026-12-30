@@ -1,6 +1,6 @@
 # Aqar CRM Agent Skills
 
-Review date: 2026-12-27. The repository contains 48 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
+Review date: 2026-12-30. The repository contains 53 skills; each has an English `SKILL.md` and an Arabic `SKILL.ar.md`. The scope column below preserves the stated scope.
 
 | Skill | Stated scope | English | العربية |
 |---|---|---|---|
@@ -28,6 +28,7 @@ Review date: 2026-12-27. The repository contains 48 skills; each has an English 
 | dashboard-design | Shape Aqar dashboards around real metrics, clear filters, accessible charts and responsive business actions. | [SKILL.md](../../.agents/skills/dashboard-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/dashboard-design/SKILL.ar.md) |
 | design-for-repetition | Reduce repeated effort in Aqar business workflows while preserving context, explicit actions and recoverable errors. | [SKILL.md](../../.agents/skills/design-for-repetition/SKILL.md) | [SKILL.ar.md](../../.agents/skills/design-for-repetition/SKILL.ar.md) |
 | frontend-design | Plan and implement substantial user-facing design inside the token, primitive and style-guard system  | [SKILL.md](../../.agents/skills/frontend-design/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design/SKILL.ar.md) |
+| frontend-design-deslop | Refine visual hierarchy and repeated interface patterns using Aqar tokens, shared components and bilingual layouts | [SKILL.md](../../.agents/skills/frontend-design-deslop/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-design-deslop/SKILL.ar.md) |
 | ui-ux-pro-max | Searchable UI/UX design references, style and interaction research, constrained by Aqar CRM tokens, primitives, product facts and RTL/LTR | [SKILL.md](../../.agents/skills/ui-ux-pro-max/SKILL.md) | [SKILL.ar.md](../../.agents/skills/ui-ux-pro-max/SKILL.ar.md) |
 | impeccable | UI critique, refinement and source scanning, with findings verified against rendered behavior and repository style/accessibility guards | [SKILL.md](../../.agents/skills/impeccable/SKILL.md) | [SKILL.ar.md](../../.agents/skills/impeccable/SKILL.ar.md) |
 | frontend-product-flow-architect | Audit and shape journeys, route responsibilities, navigation and screen presentation, with an evidence label on every claim  | [SKILL.md](../../.agents/skills/frontend-product-flow-architect/SKILL.md) | [SKILL.ar.md](../../.agents/skills/frontend-product-flow-architect/SKILL.ar.md) |

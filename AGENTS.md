@@ -43,6 +43,7 @@ Skills are in `.agents/skills`. Each has an English `SKILL.md`, which is the one
 | A control that does nothing, or a screen checked button by button | `interaction-audit` |
 | Domain boundaries, throwaway experiment | `domain-modeling`, `prototype` |
 | Interface design and build | `frontend-design`, then only the relevant implementation skills |
+| Visual hierarchy, repetitive layouts and generic interface patterns | `frontend-design-deslop` |
 | Whole-product design-system consistency | `design-system-boss` |
 | Shared component API or variant decisions | `design-system-evolution` |
 | Dashboards and reporting layouts | `dashboard-design` |

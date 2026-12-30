@@ -1,15 +1,17 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { Alert, FormGrid } from '@aqar/ui/layout';
 import { Button, FormField, Input, Select } from '@aqar/ui/primitives';
 import { SectionCard } from '@aqar/ui/workspace';
-import type { CollectionEntry, CollectionSummary, Proposal, ProposalClient } from './proposalService';
+import type { CollectionEntry, CollectionSummary, CommercialDocument, Proposal, ProposalClient } from './proposalService';
 
 export function ProposalCollections({ proposal, client, ar }: { proposal: Proposal; client: ProposalClient; ar: boolean }) {
   const [open, setOpen] = useState(false);
   const [summary, setSummary] = useState<CollectionSummary | null>(proposal.collection ?? null);
   const [entries, setEntries] = useState<CollectionEntry[]>([]);
+  const [documents, setDocuments] = useState<CommercialDocument[]>([]);
   const [kind, setKind] = useState<'collection' | 'refund'>(proposal.status === 'superseded' ? 'refund' : 'collection');
   const [amount, setAmount] = useState('');
   const [reference, setReference] = useState('');
@@ -21,6 +23,7 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
     const current = await client.get(proposal.id);
     setSummary(current.collection ?? null);
     setEntries(current.collectionEntries ?? []);
+    setDocuments(current.documents ?? []);
   };
   const toggle = async () => {
     if (open) { setOpen(false); return; }
@@ -43,6 +46,15 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
       await reload();
     } catch { setError(true); } finally { setBusy(false); }
   };
+  const issueDocument = async (collectionEntryId?: string) => {
+    if (!client.issueDocument) return;
+    setBusy(true);
+    setError(false);
+    try {
+      await client.issueDocument({ proposalId: proposal.id, ...(collectionEntryId ? { collectionEntryId } : {}) });
+      await reload();
+    } catch { setError(true); } finally { setBusy(false); }
+  };
   if (!client.recordCollection || proposal.currency !== 'EGP' || !['accepted', 'superseded'].includes(proposal.status)) return null;
   return (
     <>
@@ -61,6 +73,29 @@ export function ProposalCollections({ proposal, client, ar }: { proposal: Propos
           {entries.map((entry) => (
             <p key={entry.id}><bdi>{entry.reference}</bdi> · {entry.kind === 'collection' ? (ar ? 'تحصيل' : 'Collection') : (ar ? 'استرداد' : 'Refund')} · {money(entry.amountPiasters)}</p>
           ))}
+          {client.issueDocument && (
+            <>
+              {!documents.some((doc) => doc.kind === 'invoice') && (
+                <Button variant="secondary" disabled={busy} onClick={() => void issueDocument()}>
+                  {ar ? 'إصدار فاتورة داخلية' : 'Issue internal invoice'}
+                </Button>
+              )}
+              {documents.map((doc) => (
+                <Link key={doc.id} href={`/proposals/${encodeURIComponent(proposal.id)}/documents/${encodeURIComponent(doc.id)}/print`}>
+                  {doc.kind === 'invoice' ? (ar ? 'فاتورة داخلية' : 'Internal invoice') :
+                    doc.kind === 'receipt' ? (ar ? 'إيصال' : 'Receipt') : (ar ? 'إيصال استرداد' : 'Refund receipt')} · <bdi>{doc.number}</bdi>
+                </Link>
+              ))}
+              {documents.some((doc) => doc.kind === 'invoice') && entries.filter((entry) =>
+                !documents.some((doc) => doc.collectionEntryId === entry.id)).map((entry) => (
+                <Button key={entry.id} variant="secondary" disabled={busy} onClick={() => void issueDocument(entry.id)}>
+                  {ar ? 'إصدار إيصال' : 'Issue receipt'} · <bdi>{entry.reference}</bdi>
+                </Button>
+              ))}
+              <p>{ar ? 'المستندات داخلية وغير مسجلة في منظومة الفاتورة الإلكترونية.' :
+                'Documents are internal and are not submitted to an electronic invoicing system.'}</p>
+            </>
+          )}
           <FormGrid>
             <FormField label={ar ? 'النوع' : 'Entry type'}>
               <Select value={kind} onValueChange={(next) => setKind(next === 'refund' ? 'refund' : 'collection')}>

@@ -26,6 +26,7 @@ export type Proposal = {
   partnerAttribution?: { partnerId: string; name: string; commissionBps: number } | null;
   collection?: CollectionSummary | null;
   collectionEntries?: CollectionEntry[];
+  documents?: CommercialDocument[];
   tierId: string;
   addonIds: string[];
   extraPages: number;
@@ -100,6 +101,15 @@ export type CollectionSummary = {
 export type CollectionEntry = {
   id: string; kind: 'collection' | 'refund'; amountPiasters: number; reference: string; recordedAt: string;
 };
+export type CommercialDocument = {
+  id: string; proposalId: string; kind: 'invoice' | 'receipt' | 'refund_receipt'; number: string;
+  collectionEntryId: string | null; invoiceId: string | null; issuedAt: string;
+  snapshot: {
+    clientName: string; proposalReference: string | null; currency: string; language: 'ar' | 'en';
+    amountPiasters: number; discountPiasters: number; lines: Array<{ id: string; label: string; amount: number; kind: string; unit?: string }>;
+    vatRatePercent: number | null; vatRegistrationNumber: string | null; transactionReference: string | null;
+  };
+};
 
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
@@ -124,9 +134,15 @@ export interface ProposalClient {
   partners?(): Promise<CommercialPartner[]>;
   savePartner?(input: { id?: string; name: string; commissionBps: number; isActive?: boolean }): Promise<CommercialPartner>;
   recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string }): Promise<CollectionSummary>;
+  issueDocument?(input: { proposalId: string; collectionEntryId?: string }): Promise<CommercialDocument>;
+  getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
 }
 
 export const proposalClient: ProposalClient = {
+  issueDocument: async (documentEntry) =>
+    (await callApi<{ document: CommercialDocument }>('commercial-proposal-save', { documentEntry })).document,
+  getDocument: async (id, documentId) =>
+    (await callApi<{ document: CommercialDocument }>('commercial-proposal-get', { id, documentId })).document,
   recordCollection: async (collectionEntry) =>
     (await callApi<{ collection: CollectionSummary }>('commercial-proposal-save', { collectionEntry })).collection,
   partners: async () => (await callApi<{ partners: CommercialPartner[] }>('commercial-proposals', { partnersOnly: true })).partners,

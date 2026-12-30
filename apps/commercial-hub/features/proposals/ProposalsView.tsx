@@ -118,7 +118,7 @@ export function ProposalsView({
     } catch (error) {
       const code = (error as { code?: string } | null)?.code;
       const message = code === 'collected_revision'
-        ? ar ? 'العرض له سجل تحصيل. سجّل تغيير النطاق بشكل منفصل.' : 'This proposal has collection history. Record a separate scope change.'
+        ? ar ? 'العرض له سجل مالي. سجّل تغيير النطاق بشكل منفصل.' : 'This proposal has financial records. Record a separate scope change.'
         : code === 'partner_inactive'
           ? ar ? 'اتفاق الشريك متوقف. راجع الشريك قبل الإصدار.' : 'The partner is inactive. Review the agreement before issuing.'
           : ar ? 'الإجراء اترفض.' : 'The action was refused.';

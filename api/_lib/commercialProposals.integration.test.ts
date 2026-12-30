@@ -210,6 +210,46 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect((read.body as { proposal: { collectionEntries: unknown[] } }).proposal.collectionEntries).toHaveLength(2);
   });
 
+  it('issues immutable internal invoices and receipts from accepted proposals and recorded entries', async () => {
+    const saved = await proposals.commercialProposalSave(userA, {
+      clientName: 'عميل المستندات', tierId: 'start', addonIds: ['addon:maintenance'], quote: quote(),
+    });
+    const proposalId = (saved.body as { proposal: { id: string } }).proposal.id;
+    const issue = (collectionEntryId?: string) => proposals.commercialProposalSave(userA, {
+      documentEntry: { proposalId, ...(collectionEntryId ? { collectionEntryId } : {}) },
+    });
+    expect((await issue()).status).toBe(409);
+    await proposals.commercialProposalSave(userA, { id: proposalId, internalApproval: true });
+    await proposals.commercialProposalIssue(userA, { id: proposalId });
+    await proposals.commercialProposalDecide(userA, { id: proposalId, decision: 'accepted' });
+    const invoice = (await issue()).body as { document: { id: string; kind: string; snapshot: { amountPiasters: number } } };
+    expect(invoice.document).toMatchObject({ kind: 'invoice', snapshot: { amountPiasters: tierPrice * 100 } });
+    expect((await issue()).body).toMatchObject({ document: { id: invoice.document.id } });
+    expect((await issue('missing')).status).toBe(404);
+    await proposals.commercialProposalSave(userA, {
+      collectionEntry: { proposalId, kind: 'collection', amount: '100.00', reference: 'doc-payment-' + run },
+    });
+    await proposals.commercialProposalSave(userA, {
+      collectionEntry: { proposalId, kind: 'refund', amount: '10.00', reference: 'doc-refund-' + run },
+    });
+    const read = await proposals.commercialProposalGet(userA, { id: proposalId });
+    const entries = (read.body as { proposal: { collectionEntries: Array<{ id: string; kind: string }> } }).proposal.collectionEntries;
+    const receipt = await issue(entries.find((entry) => entry.kind === 'collection')!.id);
+    const refund = await issue(entries.find((entry) => entry.kind === 'refund')!.id);
+    expect(receipt).toMatchObject({ status: 200, body: { document: { kind: 'receipt', invoiceId: invoice.document.id,
+      snapshot: { amountPiasters: 10000 } } } });
+    expect(refund).toMatchObject({ status: 200, body: { document: { kind: 'refund_receipt', invoiceId: invoice.document.id,
+      snapshot: { amountPiasters: 1000 } } } });
+    const retrieved = await proposals.commercialProposalGet(userA, { id: proposalId, documentId: invoice.document.id });
+    expect(retrieved).toMatchObject({ status: 200, body: { document: { id: invoice.document.id, kind: 'invoice' } } });
+    const revised = await proposals.commercialProposalRevise(userA, { id: proposalId });
+    const revisionId = (revised.body as { proposal: { id: string } }).proposal.id;
+    await proposals.commercialProposalSave(userA, { id: revisionId, internalApproval: true });
+    expect(await proposals.commercialProposalIssue(userA, { id: revisionId })).toMatchObject({
+      status: 409, body: { code: 'collected_revision' },
+    });
+  });
+
   it('revises an accepted proposal, and only one of two competing revisions can replace it', async () => {
     const revised = await proposals.commercialProposalRevise(userA, { id });
     const draft = (revised.body as { proposal: { id: string; version: number; status: string; supersedesId: string } }).proposal;

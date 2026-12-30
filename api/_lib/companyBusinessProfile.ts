@@ -1,18 +1,11 @@
 import { z } from 'zod';
-import { BUSINESS_MODELS, BUSINESS_SIZES, HOSPITALITY_PROPERTY_TYPES, EMPTY_BUSINESS_PROFILE, type BusinessProfile, type BusinessSystem } from '@aqar/contracts/business-profile';
+import { BUSINESS_MODELS, BUSINESS_SIZES, EMPTY_BUSINESS_PROFILE, type BusinessProfile, type BusinessSystem } from '../../packages/contracts/src/business-profile.js';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 const line = z.string().trim().max(500);
 const lines = z.array(line.min(1)).max(30);
 const amount = z.number().finite().nonnegative().max(1_000_000_000).nullable();
-const count = z.number().int().nonnegative().max(1_000_000).nullable();
-const hospitalityDiscovery = z.object({
-  propertyType: z.union([z.literal(''), z.enum(HOSPITALITY_PROPERTY_TYPES)]),
-  rooms: count, properties: count, outlets: count, employees: count,
-  operatingModel: line, seasonality: line, currentSystems: line, operationalProblems: line,
-  decisionMaker: line, constraints: line,
-}).strict();
 const profileInput = z.object({
   version: z.number().int().nonnegative().max(2_000_000_000),
   model: z.enum(BUSINESS_MODELS), size: z.enum(BUSINESS_SIZES),
@@ -21,7 +14,6 @@ const profileInput = z.object({
   digitalPresence: line, integrations: lines, expectedUsage: line,
   functionality: lines, growth: line, budgetMin: amount, budgetMax: amount,
   requirementLinks: z.array(z.object({ requirement: line.min(1), systemId: z.string().min(1).max(200) }).strict()).max(60).default([]),
-  hospitalityDiscovery: hospitalityDiscovery.nullable().optional(),
   currency: z.string().trim().regex(/^([A-Z]{3})?$/), timeline: line, specialRequirements: line,
 }).strict().refine(p => p.budgetMin === null || p.budgetMax === null || p.budgetMin <= p.budgetMax,
   { message: 'Budget minimum exceeds maximum.' })
@@ -105,13 +97,7 @@ export async function companyBusinessProfileSave(user: AuthUser, body: unknown):
   }
   const profile = { ...input.data, version: input.data.version + 1 };
   const result = await getDbPool().query(
-    `update crm.companies set business_profile = case
-         when $3::jsonb ? 'hospitalityDiscovery' then
-           case when $3::jsonb->'hospitalityDiscovery' = 'null'::jsonb
-             then $3::jsonb - 'hospitalityDiscovery' else $3::jsonb end
-         when business_profile ? 'hospitalityDiscovery'
-           then $3::jsonb || jsonb_build_object('hospitalityDiscovery', business_profile->'hospitalityDiscovery')
-         else $3::jsonb end, updated_at = now()
+    `update crm.companies set business_profile = $3::jsonb, updated_at = now()
        where workspace_id = $1 and id = $2 and not is_deleted
          and coalesce((business_profile->>'version')::int, 0) = $4
        returning business_profile`,

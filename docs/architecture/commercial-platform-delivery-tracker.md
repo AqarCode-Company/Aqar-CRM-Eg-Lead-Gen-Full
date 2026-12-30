@@ -140,3 +140,12 @@ final period requires a separately agreed adjustment. `crm.recurring_invoice_ent
 externally confirmed collections and refunds with reference deduplication and balance checks.
 These internal invoices and entries remain separate from the original proposal ledger and its
 commission and profitability reports. They do not initiate payments or submit tax documents.
+
+## Reviewed plan selection
+
+CRM owns the company requirements and their reviewed system links. Market Research owns
+the system-to-service links. Commercial Hub displays published plans in order of the number
+of explicitly linked requirements and lets the seller choose when links point to multiple
+plans. The count does not establish coverage of unlinked requirements. Selecting a plan
+changes the draft form only. The seller reviews and saves the proposal through the existing
+pricing validation. Industry-wide inferred coverage and plan feature limits remain open.

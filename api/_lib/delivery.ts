@@ -188,7 +188,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
   );
   const row = found.rows[0];
   if (!row) return fail(404, 'No such project.', 'not_found');
-  const [milestones, deliverables, delivers, costLedger, expansions] = await Promise.all([
+  const [milestones, deliverables, delivers, costLedger, expansions, blueprints] = await Promise.all([
     pool.query<{ id: string; name: string; position: number; status: string; due_at: Date | null; reached_at: Date | null }>(
       `select id, name, position, status, due_at, reached_at from crm.delivery_milestones
         where workspace_id = $1 and project_id = $2 order by position, created_at`,
@@ -202,6 +202,18 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
     projectDelivers(user.uid, row.opportunity_id, row.company_id, row.selected_proposal_id),
     projectCostLedger(pool, user.uid, id),
     deliveryExpansions(user.uid, id),
+    // Read the original blueprint steps through the explicit handoff link. Delivery does not copy them.
+    pool.query(
+      `select b.id, b.brief_id as "briefId", b.summary, b.status,
+              coalesce(jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'detail', s.detail,
+                'position', s.position, 'estimateDays', s.estimate_days) order by s.position, s.id)
+                filter (where s.id is not null), '[]'::jsonb) as steps
+         from crm.solution_blueprints b
+         left join crm.solution_blueprint_steps s on s.workspace_id = b.workspace_id and s.blueprint_id = b.id
+        where b.workspace_id = $1 and b.handoff_project_id = $2
+        group by b.id, b.brief_id, b.summary, b.status order by b.id`,
+      [user.uid, id],
+    ),
   ]);
   return {
     status: 200,
@@ -224,6 +236,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
       delivers,
       costLedger,
       expansions,
+      blueprints: blueprints.rows,
       deliverables: deliverables.rows.map((item) => ({
         id: item.id,
         name: item.name,

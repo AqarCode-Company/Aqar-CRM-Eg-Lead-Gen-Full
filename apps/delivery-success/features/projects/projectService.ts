@@ -69,6 +69,14 @@ export interface ProjectDelivers {
   systems: { id: string; nameAr: string; nameEn: string; category: string }[];
 }
 
+export interface ProjectBlueprint {
+  id: string;
+  briefId: string;
+  summary: string;
+  status: string;
+  steps: { id: string; name: string; detail: string; position: number; estimateDays: number | null }[];
+}
+
 export interface ProjectDetail {
   project: DeliveryProject;
   milestones: DeliveryMilestone[];
@@ -77,6 +85,7 @@ export interface ProjectDetail {
   delivers?: ProjectDelivers;
   costLedger?: ProjectCostLedger | null;
   expansions?: DeliveryExpansion[];
+  blueprints?: ProjectBlueprint[];
 }
 
 /** The projects, of the clients in the market and the place chosen in the header when one is. */
@@ -89,7 +98,7 @@ export async function fetchProjects(scope: { market?: string; place?: string } =
 }
 
 export async function fetchProject(id: string): Promise<ProjectDetail> {
-  const result = await callApi<{ project?: DeliveryProject; milestones?: unknown; deliverables?: unknown; delivers?: ProjectDelivers; costLedger?: ProjectCostLedger | null; expansions?: DeliveryExpansion[] }>(
+  const result = await callApi<{ project?: DeliveryProject; milestones?: unknown; deliverables?: unknown; delivers?: ProjectDelivers; costLedger?: ProjectCostLedger | null; expansions?: DeliveryExpansion[]; blueprints?: ProjectBlueprint[] }>(
     'delivery-project-get',
     { id },
   );
@@ -101,6 +110,7 @@ export async function fetchProject(id: string): Promise<ProjectDetail> {
     delivers: result.delivers,
     costLedger: result.costLedger,
     expansions: result.expansions,
+    blueprints: result.blueprints,
   };
 }
 

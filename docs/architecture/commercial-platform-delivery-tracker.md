@@ -155,4 +155,15 @@ pricing validation. Industry-wide inferred coverage and plan feature limits rema
 Commercial Hub submits the selected plan and add-ons with its quote. The API checks that
 the quote identifies those same records and uses the published add-on billing units.
 This prevents a recurring item from being presented as a one-time charge. Existing
-issued snapshots remain unchanged. Configurable dependencies and exclusions remain open.
+issued snapshots remain unchanged.
+
+## Add-on selection rules
+
+The published website catalog owns directed requirements and exclusions in
+`crm.website_addon_selection_rules`. Pricing administrators edit rules alongside
+the add-on version and history. Commercial Hub and the website quote builder
+show missing requirements and conflicting selections. The proposal API checks
+the current rules in the same transaction as the save. Existing issued snapshots
+remain unchanged. Rules currently cover website add-ons. General service and
+plan dependencies remain open. Deploy the migration and API together before
+configuring rules, since older API instances do not enforce them.

@@ -21,6 +21,7 @@ import {
 } from './pricing';
 import { pricingCatalogueUrl } from './pricingCatalogue';
 import { ProposalSheet } from './ProposalSheet';
+import { AddonRuleNotice } from './AddonRuleNotice';
 import { snapshotFromQuote } from './proposalSnapshot';
 import { PRESETS, type QuotePreset } from './presets';
 import { KIT, addonPriceRange, addonUnitSuffix } from './websitesData';
@@ -44,6 +45,7 @@ const ERROR_KEY: Record<PricingErrorCode, string> = {
   discount_below_floor: 'websites.quote.error.discount_below_floor',
   discount_over_published_max: 'websites.quote.error.discount_over_published_max',
   too_many_pages: 'websites.quote.error.too_many_pages',
+  addon_rule: 'websites.quote.error.addon_rule',
 };
 
 /**
@@ -327,6 +329,7 @@ export function QuoteBuilder() {
                     />
                   ))}
                 </Grid>
+                <AddonRuleNotice selected={addonIds} catalog={published?.addons ?? []} />
               </div>
 
               <FormGrid>

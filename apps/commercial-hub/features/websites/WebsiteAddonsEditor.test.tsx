@@ -74,6 +74,30 @@ describe('the add-ons editor across an account change', () => {
  * overwrites the newer price with the older figures and the server has no reason to refuse it.
  */
 describe('an add-on form under a newer row', () => {
+  it('publishes selected requirements and exclusions with the current version', async () => {
+    const row = (id: string, nameEn: string): EditableWebsiteAddon => ({
+      id, nameEn, nameAr: nameEn, unit: 'per_project', unitSuffixEn: 'per project', unitSuffixAr: '',
+      priceEgp: 1000, floorEgp: null, highEgp: null, includesEn: [], includesAr: [], version: 4,
+      requiresIds: [], excludesIds: [],
+    });
+    const addon = row('addon:a', 'A');
+    const catalog = [addon, row('addon:b', 'B'), row('addon:c', 'C')];
+    callApi.mockImplementation((endpoint: string, payload: Record<string, unknown>) =>
+      endpoint === 'website-addons-history' ? Promise.resolve({ changes: [], nextBeforeVersion: null })
+        : Promise.resolve({ addon: { ...addon, ...payload, version: 5 } }));
+    const saved = vi.fn();
+    render(<AddonForm addon={addon} catalog={catalog} timezone="Africa/Cairo" saved={saved} reload={vi.fn()} />);
+    const selects = screen.getAllByRole('combobox', { name: 'Add an add-on' });
+    fireEvent.click(selects[0]!);
+    fireEvent.click(screen.getByRole('option', { name: 'B' }));
+    fireEvent.click(selects[1]!);
+    fireEvent.click(screen.getAllByRole('option', { name: 'C' }).at(-1)!);
+    fireEvent.click(screen.getByRole('button', { name: 'Save and publish' }));
+    await waitFor(() => expect(saved).toHaveBeenCalled());
+    expect(callApi).toHaveBeenCalledWith('website-addons-save', expect.objectContaining({
+      id: 'addon:a', version: 4, requiresIds: ['addon:b'], excludesIds: ['addon:c'],
+    }));
+  });
   it('rebases an older draft and prevents its fields from being saved under a newer version', async () => {
     const row = (version: number, priceEgp: number): EditableWebsiteAddon => ({
       id: 'addon:maintenance', unit: 'per_month', unitSuffixEn: 'per month', unitSuffixAr: 'شهريًا',

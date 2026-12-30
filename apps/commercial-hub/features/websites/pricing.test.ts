@@ -1,12 +1,28 @@
 import { describe, expect, it } from 'vitest';
 import { PricingError, addonPrice, buildQuote, promoEligible, promos, tierFloor, tierPrice } from './pricing';
 import { KIT } from './websitesData';
+import type { WebsiteAddon, WebsitePlan } from '@aqar/contracts/website-pricing';
 
 /**
  * The quote numbers come from one function, so these tests are the contract: the list price is the list
  * price, a discount cannot invent money, and nothing is rounded twice.
  */
 describe('buildQuote', () => {
+  it('refuses missing dependencies and conflicting add-ons from the published catalog', () => {
+    const published = {
+      plans: [{ id: 'start', nameAr: 'بداية', nameEn: 'Start', priceEgp: 100 }] as WebsitePlan[],
+      addons: [
+        { id: 'addon:a', nameAr: 'أ', nameEn: 'A', priceEgp: 10, unit: 'per_project', requiresIds: ['addon:b'], excludesIds: ['addon:c'] },
+        { id: 'addon:b', nameAr: 'ب', nameEn: 'B', priceEgp: 10, unit: 'per_project' },
+        { id: 'addon:c', nameAr: 'ج', nameEn: 'C', priceEgp: 10, unit: 'per_project' },
+      ] as WebsiteAddon[],
+    };
+    for (const ids of [['addon:a'], ['addon:a', 'addon:b', 'addon:c']]) {
+      expect(() => buildQuote({ tierId: 'start', addonIds: ids, published }))
+        .toThrow(expect.objectContaining({ code: 'addon_rule' }));
+    }
+    expect(buildQuote({ tierId: 'start', addonIds: ['addon:a', 'addon:b'], published }).total).toBe(120);
+  });
   it('prices a tier at exactly the list price', () => {
     const tier = tierPrice('tier:t1-start');
     const quote = buildQuote({ tierId: 'tier:t1-start', addonIds: [] });

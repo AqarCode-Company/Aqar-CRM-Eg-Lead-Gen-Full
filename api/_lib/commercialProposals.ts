@@ -23,7 +23,7 @@ import { checkQuote, type QuoteSnapshot } from './commercialQuote.js';
 import { selectedQuoteLinesMatch } from './selectedQuoteLines.js';
 import { proposalOfferDiscount } from './proposalOffer.js';
 import { scopeClauses } from './scope.js';
-import { publishedTierFloors, publishedVat } from '../../packages/contracts/src/website-pricing.js';
+import { addonSelectionIssues, publishedTierFloors, publishedVat, type WebsiteAddonRules } from '../../packages/contracts/src/website-pricing.js';
 import { vatSnapshotFrom } from './proposalTax.js';
 import { proposalLinkCreate, proposalLinkRevoke } from './commercialProposalLinks.js';
 import { commercialTemplateDelete, commercialTemplates, commercialTemplateSave } from './commercialTemplates.js';
@@ -184,7 +184,7 @@ function fail(status: number, error: string, code?: string): DbApiResult {
 
 
 /** What the published price list says, for the two checks the save makes against it. */
-type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null>; addonUnits: Map<string, string> };
+type PublishedPrices = { plans: Map<string, number>; addons: Map<string, number | null>; addonUnits: Map<string, string>; addonRules: Array<{ id: string } & WebsiteAddonRules> };
 
 /** The published floor for a tier, from the kit's own values in packages/contracts/src/website-pricing.ts. */
 function publishedTierFloor(tierId: string): number | null {
@@ -195,12 +195,19 @@ function publishedTierFloor(tierId: string): number | null {
 async function publishedPrices(client: PoolClient | ReturnType<typeof getDbPool>): Promise<PublishedPrices> {
   const [plans, addons] = await Promise.all([
     client.query<{ id: string; price_egp: number }>('select id, price_egp from crm.website_pricing_plans'),
-    client.query<{ id: string; price_egp: number | null; unit: string }>('select id, price_egp, unit from crm.website_pricing_addons'),
+    client.query<{ id: string; price_egp: number | null; unit: string }>('select id, price_egp, unit from crm.website_pricing_addons order by id for share'),
   ]);
+  const rules = await client.query<{ addon_id: string; related_addon_id: string; rule_kind: 'requires' | 'excludes' }>(
+    'select addon_id, related_addon_id, rule_kind from crm.website_addon_selection_rules',
+  );
+  const addonRules = addons.rows.map(row => ({ id: row.id, requiresIds: [] as string[], excludesIds: [] as string[] }));
+  const byId = new Map(addonRules.map(row => [row.id, row]));
+  for (const rule of rules.rows) byId.get(rule.addon_id)?.[rule.rule_kind === 'requires' ? 'requiresIds' : 'excludesIds'].push(rule.related_addon_id);
   return {
     plans: new Map(plans.rows.map((row) => [row.id, Number(row.price_egp)])),
     addons: new Map(addons.rows.map((row) => [row.id, row.price_egp === null ? null : Number(row.price_egp)])),
     addonUnits: new Map(addons.rows.map((row) => [row.id, row.unit])),
+    addonRules,
   };
 }
 
@@ -339,6 +346,10 @@ export async function commercialProposalSave(user: AuthUser, body: unknown): Pro
     for (const addonId of addonIds) {
       if (!prices.addons.has(addonId)) return fail(400, `The add-on ${addonId} is not on the published price list.`, 'bad_addon');
     }
+    const selectionIssues = addonSelectionIssues(addonIds, prices.addonRules);
+    if (selectionIssues.length) return {
+      status: 400, body: { code: 'addon_rule', error: 'The selected add-ons violate published selection rules.', issues: selectionIssues },
+    };
 
     const checked = checkQuote(payload.quote, {
       tierPrice,

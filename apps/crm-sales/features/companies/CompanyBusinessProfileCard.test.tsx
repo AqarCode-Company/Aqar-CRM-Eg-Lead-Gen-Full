@@ -66,3 +66,28 @@ it('saves a reviewed requirement-to-system link', async () => {
     }),
   }));
 });
+
+it('saves partial hospitality observations without creating confirmed requirements', async () => {
+  render(<I18nProvider initialLocale="en"><CompanyBusinessProfileCard companyId="c1" /></I18nProvider>);
+  fireEvent.click(await screen.findByRole('button', { name: 'Edit profile' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Add hospitality discovery' }));
+  fireEvent.change(screen.getByLabelText('Rooms'), { target: { value: '42' } });
+  fireEvent.change(screen.getByLabelText('Reported operational problems'), { target: { value: 'Manual reservations' } });
+  expect(screen.getByText('2 of 11 fields recorded. Partial profiles can be saved.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  await waitFor(() => expect(callApi).toHaveBeenCalledWith('company-business-profile-save', {
+    companyId: 'c1', profile: expect.objectContaining({
+      hospitalityDiscovery: expect.objectContaining({ rooms: 42, operationalProblems: 'Manual reservations' }),
+      functionality: [], integrations: [],
+    }),
+  }));
+  expect(await screen.findByText('Manual reservations')).toBeTruthy();
+});
+
+it('shows the hospitality fields in Arabic', async () => {
+  render(<I18nProvider initialLocale="ar"><CompanyBusinessProfileCard companyId="c1" /></I18nProvider>);
+  fireEvent.click(await screen.findByRole('button', { name: 'تعديل الملف' }));
+  fireEvent.click(screen.getByRole('button', { name: 'أضف اكتشاف الضيافة' }));
+  expect(screen.getByLabelText('الغرف')).toBeTruthy();
+  expect(screen.getByText('تم تسجيل 0 من 11 حقول. يمكن حفظ ملف غير مكتمل.')).toBeTruthy();
+});

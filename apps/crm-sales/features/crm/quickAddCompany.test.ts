@@ -74,6 +74,7 @@ describe('quickAddCompany', () => {
     // The opportunity points at the company the same batch created, so neither can be orphaned.
     expect(ops[1]!.data.companyId).toBe(id);
     expect(ops[1]!.data.status).toBe('open');
+    expect(ops[1]!.data.probability).toBe(10);
     expect(ops[2]!.data.action).toBe('quick_add');
   });
 

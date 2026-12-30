@@ -27,7 +27,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 1 | Client needs and recommendation | Implemented for explicitly linked functions and integrations. `0065` stores the profile; the composer explains links to current published services and requires a choice for conflicting plans. | General pricing models and automatic discovery of missing links remain open. |
 | 1 | Proposal to opportunity and delivery | Implemented in `0064` and the proposal and delivery screens. PostgreSQL integration tests cover multiple candidates. | Existing proposals need explicit linking; verify the migration ledger before deployment. |
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records operator-confirmed net EGP collections and refunds and calculates commission on their cumulative net amount at the snapshotted rate. | Partner payout approvals, settlement and provider reconciliation remain open. Manual entries do not verify or transfer funds. |
-| 3 | Documents and scope | Partial. Proposal revisions, client decisions, solution versions and blueprints exist. `0069` adds internal invoice and receipt snapshots with printable copies. | Contract versions and approved change requests remain open. |
+| 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
 | 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents from those records and accepted proposals. | Official tax invoices, provider reconciliation, settlement and payment integration remain open. ETA requires official specifications and credentials. |
 | 5 | Commercial intelligence | Partial. Market comparisons and system mapping exist. | Cost capture, consistent profitability measures and contextual renewal recommendations remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
@@ -38,7 +38,8 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
    capabilities and published prices. Avoid automatically choosing a more expensive plan.
 2. Model coupon redemption and partner attribution separately. Derive commissions from eligible
    collected amounts, including adjustments for refunds.
-3. Add approved contract and scope revisions before issuing financial documents.
+3. Record agreed contract versions and scope approvals. Link approved change amounts to separate
+   billing documents when change billing is implemented.
 4. Implement payment allocations and refunds with transactional reconciliation before profitability.
 5. Run the requested hostel, referral, scope change, refund and multilingual document journeys
    against disposable data. Publish evidence per exact commit.
@@ -54,3 +55,11 @@ Proposals with collection history or issued internal documents cannot be replace
 Record a separate scope change when that is required. Commission is rounded once on the cumulative
 net amount in piasters. Internal invoice and receipt snapshots exclude tax and do not constitute
 official electronic tax documents. These records do not confirm provider transactions or authorize payouts.
+
+## Contract decisions
+
+An agreed contract is recorded against an accepted EGP proposal using an operator-entered
+client acceptance reference. Changes require internal approval before recording client approval.
+An approval creates a new version and retains earlier versions. Concurrent requests based on an
+older version cannot be approved after another change takes effect. Contract changes do not
+rewrite issued invoices or increase the collection limit on the original proposal.

@@ -21,6 +21,7 @@ import {
 } from '@aqar/ui/workspace';
 import { ProposalClientLink } from './ProposalClientLink';
 import { ProposalCollections } from './ProposalCollections';
+import { ProposalContract } from './ProposalContract';
 import { ProposalComposer } from './ProposalComposer';
 import { ProposalOpportunityLink } from './ProposalOpportunityLink';
 import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
@@ -369,6 +370,7 @@ export function ProposalsView({
             >
               {proposal.status === 'issued' && <ProposalClientLink proposal={proposal} client={client} />}
               <ProposalCollections proposal={proposal} client={client} ar={ar} />
+              <ProposalContract proposal={proposal} client={client} ar={ar} />
             </RecordItem>
           ))}
         </RecordList>

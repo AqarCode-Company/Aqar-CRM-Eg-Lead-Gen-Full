@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T16:08:20.154Z",
+  "generatedAt": "2026-12-30T18:08:19.511Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1999,6 +1999,14 @@
     {
       "action": "delivery-project-link",
       "handler": "deliveryProjectLink",
+      "auth": "session-or-api-token",
+      "requestBody": null,
+      "documentedStatuses": [],
+      "literalStatus": null
+    },
+    {
+      "action": "delivery-project-expansion-link",
+      "handler": "deliveryExpansionLink",
       "auth": "session-or-api-token",
       "requestBody": null,
       "documentedStatuses": [],

@@ -487,7 +487,7 @@ function OpportunityCard({
       <div className="relative flex items-start justify-between gap-[var(--space-2)]">
         <div className="crm-stack min-w-0 flex-1">
           <ClientName companyId={opp.companyId} name={opp.companyName || opp.title} load={fetchCompanyCard} onOpen={onSelectCompany} className="text-start text-xs font-semibold text-[var(--foreground)] hover:text-[var(--accent-text)] cursor-pointer block w-full truncate" />
-          <div className="w-full truncate text-xs text-[var(--muted-foreground)]">{opp.title}</div>
+            <div className="w-full truncate text-xs text-[var(--muted-foreground)]">{opp.title}{opp.sourceDeliveryProjectId && (locale === 'ar' ? ' · توسع' : ' · Expansion')}</div>
         </div>
 
         <motion.div

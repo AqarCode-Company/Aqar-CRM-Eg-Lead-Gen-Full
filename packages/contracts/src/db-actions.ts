@@ -203,6 +203,7 @@ export const DB_ACTIONS = [
   "delivery-milestone-save",
   "delivery-deliverable-save",
   "delivery-project-link",
+  "delivery-project-expansion-link",
   "delivery-checklist-page",
   "delivery-checklist-save",
   "delivery-onboarding-start",

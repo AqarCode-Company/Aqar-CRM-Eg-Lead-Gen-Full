@@ -1,11 +1,11 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { DEFAULT_APP_URLS } from '@aqar/ui/shell';
-import { Button } from '@aqar/ui/primitives';
+import { Button, Select } from '@aqar/ui/primitives';
 import { RecordItem, RecordList, SectionCard } from '@aqar/ui/workspace';
 import type { Locale } from '@aqar/i18n';
 import { PROJECT_COPY } from './projectCopy';
-import { fetchChecklist, saveChecklistItem, type ProjectDelivers as Delivers } from './projectService';
+import { fetchChecklist, linkProject, saveChecklistItem, type ProjectDelivers as Delivers } from './projectService';
 
 /**
  * What the project delivers, inherited from the client's proposal (BR-70), and a press that turns
@@ -26,6 +26,8 @@ export function ProjectDelivers({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [added, setAdded] = useState<number | null>(null);
+  const [selection, setSelection] = useState(delivers.selectedProposalId ?? '');
+  useEffect(() => setSelection(delivers.selectedProposalId ?? ''), [projectId, delivers.selectedProposalId]);
   const name = (system: Delivers['systems'][number]) => (locale === 'ar' ? system.nameAr : system.nameEn);
 
   const addCriteria = async () => {
@@ -48,8 +50,31 @@ export function ProjectDelivers({
   };
 
   const { proposal, systems } = delivers;
+  const saveSelection = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await linkProject({ id: projectId, selectedProposalId: selection || null });
+      setAdded(null);
+      onCriteriaAdded();
+    } catch {
+      setError(copy.proposalFailed);
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <SectionCard title={copy.delivers}>
+      {!!delivers.proposalOptions?.length && <div className="crm-stack">
+        <label htmlFor="delivery-proposal">{copy.selectProposal}</label>
+        <Select id="delivery-proposal" value={selection} onChange={event => setSelection(event.target.value)}>
+          <option value="">{delivers.selectedProposalId ? copy.clearProposal : copy.chooseProposal}</option>
+          {delivers.proposalOptions.map(option => <option key={option.id} value={option.id}>{option.reference ?? option.id}</option>)}
+        </Select>
+        <Button size="sm" variant="secondary" loading={busy} disabled={selection === (delivers.selectedProposalId ?? '')}
+          onClick={() => void saveSelection()}>{copy.saveProposal}</Button>
+      </div>}
+      {error && <p role="alert" className="text-xs text-[var(--error-text)]">{error}</p>}
       {!proposal ? (
         <p className="text-xs text-[var(--muted-foreground)]">
           {delivers.ambiguous
@@ -61,7 +86,7 @@ export function ProjectDelivers({
       ) : (
         <>
           <p className="text-xs text-[var(--muted-foreground)]">
-            {proposal.status === 'accepted' ? copy.deliversAccepted : copy.deliversIssued}{' '}
+            {delivers.selectedProposalId ? copy.selectProposal : proposal.status === 'accepted' ? copy.deliversAccepted : copy.deliversIssued}{' '}
             <a href={`${DEFAULT_APP_URLS['commercial-hub']}/proposals?proposal=${encodeURIComponent(proposal.id)}`}>
               <bdi>{proposal.reference ?? proposal.id}</bdi>
             </a>
@@ -81,11 +106,6 @@ export function ProjectDelivers({
             </Button>
           )}
           {added !== null && <p className="text-xs">{copy.deliversAdded(added)}</p>}
-          {error && (
-            <p role="alert" className="text-xs text-[var(--error-text)]">
-              {error}
-            </p>
-          )}
         </>
       )}
     </SectionCard>

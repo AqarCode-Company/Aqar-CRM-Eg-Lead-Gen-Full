@@ -33,8 +33,8 @@ export function MarketPerformancePanel() {
     return () => controller.abort();
   }, [user?.uid, market, place, locale, attempt]);
 
-  const number = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG');
-  const percent = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG' : 'en-EG', { style: 'percent', maximumFractionDigits: 1 });
+  const number = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-EG-u-nu-latn');
+  const percent = new Intl.NumberFormat(locale === 'ar' ? 'ar-EG-u-nu-latn' : 'en-EG-u-nu-latn', { style: 'percent', maximumFractionDigits: 1 });
   if (loading) return <LoadingState rows={4} />;
   if (error) return <ErrorState message={error} onRetry={() => setAttempt(n => n + 1)} retryLabel={t('common.retry')} />;
   return <SectionCard title={t('reports.marketTab')}>

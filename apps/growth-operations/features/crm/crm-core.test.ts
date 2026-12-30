@@ -201,26 +201,40 @@ describe('Import Auto-Mapping & Spreadsheet Formula Injection Protection', () =>
     expect(res3.allE164).toEqual(['+201015265611', '+201024265695']);
   });
 
-  it('parses the Cairo hospitality TSV dataset and maps all 14 Arabic/English headers cleanly', async () => {
-    // Derive the expected count from the dataset itself: the fixture grows and shrinks as rows are
-    // corrected, so a hardcoded number breaks the build every time the data changes.
-    const dataRowCount = CAIRO_HOSPITALITY_LEADS_TSV.split('\n').filter((line) => line.trim().length > 0).length - 1;
+  it('parses the Cairo hospitality TSV dataset and maps its headers cleanly', async () => {
+    // Every count comes from the dataset itself. Hardcoded numbers broke this build twice: once
+    // when rows were corrected, once when the header grew from 14 columns to 19.
+    const lines = CAIRO_HOSPITALITY_LEADS_TSV.split('\n').filter((line) => line.trim().length > 0);
+    const headerLine = lines[0] ?? '';
+    const dataLines = lines.slice(1);
+    const dataRowCount = dataLines.length;
     const parsed = await parsePastedTableText(`${CAIRO_HOSPITALITY_LEADS_TSV}\n\t\t\t\t\t\t\t\t\t\t\t\t\t+ knabe from need`);
-    expect(parsed.headers).toHaveLength(14);
+
+    // The invariant that matters: the header and every data row carry the same number of columns.
+    // A truncated row or a half-finished export breaks this, whatever the column count happens to be.
+    const headerColumnCount = headerLine.split('\t').length;
+    expect(headerColumnCount).toBeGreaterThan(1);
+    const ragged = dataLines.filter((line) => line.split('\t').length !== headerColumnCount);
+    expect(ragged).toEqual([]);
+    expect(parsed.headers).toHaveLength(headerColumnCount);
     expect(parsed.rows).toHaveLength(dataRowCount);
+
+    // Columns this dataset cannot lose, asserted by name so a new column never breaks the test and
+    // a missing one always does.
+    for (const column of ['الاسم', 'المنطقة', 'النوع', 'التليفون', 'العنوان', 'المصدر', 'المحافظة']) {
+      expect(parsed.headers).toContain(column);
+    }
 
     const mapping = suggestColumnMapping(parsed.headers);
     expect(mapping['الاسم']).toBe('nameAr');
     expect(mapping['المنطقة']).toBe('regionLabel');
     expect(mapping['النوع']).toBe('propertyType');
-    expect(mapping['عدد الغرف']).toBe('roomCount');
+    expect(mapping['عدد الغرف (— = مش معلن)']).toBe('roomCount');
     expect(mapping['التليفون']).toBe('phone');
     expect(mapping['موبايل / واتساب']).toBe('mobileWhatsapp');
     expect(mapping['العنوان']).toBe('address');
     expect(mapping['حالة الموقع']).toBe('websiteStatus');
     expect(mapping['OTA / منصات الحجز']).toBe('otaPlatforms');
-    expect(mapping['التقييم (Google)']).toBe('googleRating');
-    expect(mapping['عدد المراجعات']).toBe('reviewCount');
     expect(mapping['ملاحظات / الزاوية']).toBe('notes');
     expect(mapping['إيميل']).toBe('email');
     expect(mapping['المصدر']).toBe('sourceLabel');

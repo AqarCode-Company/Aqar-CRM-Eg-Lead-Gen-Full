@@ -33,6 +33,7 @@ import {
 } from './solutionLabels';
 import { SolutionVersionsPanel } from './SolutionVersionsPanel';
 import { SolutionBlueprintPanel } from './SolutionBlueprintPanel';
+import { SolutionHandoffPanel } from './SolutionHandoffPanel';
 import {
   fetchMarketSystems,
   type MarketSystemOption,
@@ -346,6 +347,7 @@ export function SolutionDetailView({
 
       <SolutionVersionsPanel key={`versions-${brief.id}`} briefId={brief.id} locale={locale} />
       <SolutionBlueprintPanel key={`blueprint-${brief.id}`} briefId={brief.id} locale={locale} />
+      <SolutionHandoffPanel key={`handoff-${brief.id}`} briefId={brief.id} locale={locale} />
 
       {requirement && (
         <RequirementDialog

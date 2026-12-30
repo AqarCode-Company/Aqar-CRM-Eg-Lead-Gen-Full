@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { callApi } from '@aqar/api-client';
 import { HOSPITALITY_SYSTEMS, isHospitalitySystemKey, type HospitalitySystemKey } from '@aqar/contracts/hospitality-systems';
 import type { Locale } from '@aqar/i18n';
-import { Button } from '@aqar/ui/primitives';
+import { Button, Checkbox } from '@aqar/ui/primitives';
 import { SectionCard } from '@aqar/ui/workspace';
 import type { MarketSystem } from './systemsService';
 
@@ -40,14 +40,17 @@ export function HospitalityCandidates({ market, locale, systems, onAdded }: {
       'Select systems to investigate for the chosen market. They are added as undecided candidates without prices or offers.'}>
     <fieldset disabled={busy} className="crm-stack">
       <legend className="text-sm">{ar ? 'الأنظمة المقترحة' : 'Suggested systems'}</legend>
-      {available.map(([key, item]) => isHospitalitySystemKey(key) && <label key={key} className="flex items-center gap-2">
-        <input type="checkbox" checked={selected.includes(key)} onChange={(event) => {
-          const checked = event.target.checked;
-          setSelected((current) => checked ? [...current, key] : current.filter((entry) => entry !== key));
-          setResult(null);
-        }} />
-        {ar ? item.nameAr : item.nameEn}
-      </label>)}
+      {available.map(([key, item]) => {
+        if (!isHospitalitySystemKey(key)) return null;
+        const label = ar ? item.nameAr : item.nameEn;
+        return <div key={key} className="crm-row" data-wrap="false">
+          <Checkbox checked={selected.includes(key)} disabled={busy} aria-label={label} onCheckedChange={(checked) => {
+            setSelected((current) => checked ? [...current, key] : current.filter((entry) => entry !== key));
+            setResult(null);
+          }} />
+          <span>{label}</span>
+        </div>;
+      })}
       <Button size="sm" variant="secondary" disabled={!selected.length || busy} onClick={() => void save()}>
         {ar ? 'إضافة للسوق' : 'Add to market'}
       </Button>

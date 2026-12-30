@@ -24,6 +24,7 @@ import { ProjectLinks } from './ProjectLinks';
 import { ProjectChecklist } from './ProjectChecklist';
 import { ProjectDocuments } from './ProjectDocuments';
 import { ProjectDelivers } from './ProjectDelivers';
+import { ProjectCosts } from './ProjectCosts';
 
 /**
  * One project: where it stands, the milestones it must reach, the deliverables the client gets, and
@@ -231,6 +232,7 @@ export function ProjectDetailView({
               />
               <ProjectLinks project={project} locale={locale} onSave={onLinkProject} />
             </SectionCard>
+            {detail.costLedger && <ProjectCosts key={project.id} projectId={project.id} initial={detail.costLedger} locale={locale} />}
             <ProjectChecklist
               projectId={project.id}
               kind="onboarding"

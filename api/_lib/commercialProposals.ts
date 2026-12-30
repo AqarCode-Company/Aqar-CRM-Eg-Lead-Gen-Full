@@ -30,6 +30,7 @@ import { attributeProposal, commercialPartners, proposalAttributions, saveCommer
 import { collectionEntries, collectionSummaries, recordProposalCollection, type CollectionEntry, type CollectionSummary } from './proposalCollections.js';
 import { getCommercialDocument, issueCommercialDocument, listCommercialDocuments, type CommercialDocument } from './commercialDocuments.js';
 import { readCommercialContract, writeCommercialContract, type CommercialContract } from './commercialContracts.js';
+import { proposalProfitability } from './projectProfitability.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
 export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
@@ -441,7 +442,8 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   const entries = await collectionEntries(user.uid, id);
   const documents = await listCommercialDocuments(user.uid, id);
   const contract = await readCommercialContract(user.uid, id);
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract } } };
+  const profitability = await proposalProfitability(user.uid, id);
+  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability } } };
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {

@@ -1,11 +1,11 @@
 ---
 name: frontend-design-deslop
-description: Refine Aqar CRM interfaces with intentional hierarchy, compact layouts and distinctive, usable visual craft. Use for new or materially changed screens and when removing generic or repetitive UI patterns.
+description: Identify and refine generic or repetitive visual patterns in Aqar CRM interfaces. Use for focused visual hierarchy and layout improvements within the existing design system.
 ---
 
 # Frontend design deslop
 
-Use this skill for visual craft and interaction decisions. Preserve the current product identity, content and behavior unless the user requests a redesign.
+Use this skill for focused visual hierarchy and repetition problems. Use `frontend-design` for general implementation and `impeccable` for a requested critique. Preserve the current product identity, content and behavior unless the user requests a redesign.
 
 ## Establish context
 

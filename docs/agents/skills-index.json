@@ -4,8 +4,8 @@
   "skill_count": 53,
   "catalogued_count": 53,
   "totals": {
-    "english_lines": 8390,
-    "arabic_lines": 7295,
+    "english_lines": 8404,
+    "arabic_lines": 7309,
     "without_arabic": 0
   },
   "skills": [
@@ -437,16 +437,16 @@
     {
       "name": "frontend-design-deslop",
       "dir": "frontend-design-deslop",
-      "description": "Refine Aqar CRM interfaces with intentional hierarchy, compact layouts and distinctive, usable visual craft. Use for new or materially changed screens and when removing generic or repetitive UI patterns.",
+      "description": "Identify and refine generic or repetitive visual patterns in Aqar CRM interfaces. Use for focused visual hierarchy and layout improvements within the existing design system.",
       "english": {
         "path": ".agents/skills/frontend-design-deslop/SKILL.md",
         "lines": 25,
-        "bytes": 2183
+        "bytes": 2255
       },
       "arabic": {
         "path": ".agents/skills/frontend-design-deslop/SKILL.ar.md",
         "lines": 20,
-        "bytes": 2842
+        "bytes": 2900
       },
       "catalogued": true,
       "catalog_use": "Refine visual hierarchy and repeated interface patterns using Aqar tokens, shared components and bilingual layouts"
@@ -780,13 +780,13 @@
       "description": "Improve Aqar CRM skills when explicit user corrections or verified project changes reveal a durable instruction gap, and keep every skill honest as the tree moves.",
       "english": {
         "path": ".agents/skills/skill-maintenance/SKILL.md",
-        "lines": 117,
-        "bytes": 11714
+        "lines": 131,
+        "bytes": 12828
       },
       "arabic": {
         "path": ".agents/skills/skill-maintenance/SKILL.ar.md",
-        "lines": 115,
-        "bytes": 15510
+        "lines": 129,
+        "bytes": 17114
       },
       "catalogued": true,
       "catalog_use": "Improve skills from explicit corrections and verified project changes"

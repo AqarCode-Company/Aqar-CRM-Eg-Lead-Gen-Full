@@ -1,5 +1,10 @@
 # Skill improvement log
 
+## 2026-12-30 (skill quality and frontend design)
+
+- The user requested checks for redundant, vague, obvious, default, outdated, duplicate and conflicting instructions. `skill-maintenance` now gives an action for each finding while preserving explicit project rules.
+- Added `frontend-design-deslop` for focused visual hierarchy and repetition work. Its English and Arabic entrypoints defer to Aqar tokens and shared components. The pinned MIT source and references are kept with the skill. General implementation remains with `frontend-design`, and requested critique with `impeccable`.
+
 ## 2026-12-30 — UI routing
 
 +- Added project adaptations for whole-system coordination, shared API evolution, dashboards and repeated workflows. Existing frontend, accessibility, performance and testing skills remain the owners of their subjects.

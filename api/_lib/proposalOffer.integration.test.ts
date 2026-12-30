@@ -29,8 +29,8 @@ integration('proposals priced from a package and an offer (PostgreSQL)', () => {
       currency: 'EGP',
       lines: [
         { id: 'tier:start', label: 'موقع بداية', amount: price.start, kind: 'tier' },
-        { id: 'addon:seo-onpage', label: 'سيو', amount: price.seo, kind: 'addon' },
-        { id: 'addon:integrations', label: 'ربط', amount: price.integrations, kind: 'addon' },
+        { id: 'addon:seo-onpage', label: 'سيو', amount: price.seo, kind: 'addon', unit: 'per_project' },
+        { id: 'addon:integrations', label: 'ربط', amount: price.integrations, kind: 'addon', unit: 'per_integration' },
       ],
       subtotal,
       discount: discount === null ? null : { kind: 'amount', value: discount, reason: 'باقة + عرض', actor: 'الباقة' },

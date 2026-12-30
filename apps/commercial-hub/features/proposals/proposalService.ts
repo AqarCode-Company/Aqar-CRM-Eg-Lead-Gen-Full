@@ -101,10 +101,12 @@ export type CollectionSummary = {
 };
 export type CollectionEntry = {
   id: string; kind: 'collection' | 'refund'; amountPiasters: number; reference: string; recordedAt: string;
+  invoiceId?: string | null;
 };
 export type CommercialDocument = {
   id: string; proposalId: string; kind: 'invoice' | 'receipt' | 'refund_receipt'; number: string;
   collectionEntryId: string | null; invoiceId: string | null; issuedAt: string;
+  changeRequestId?: string | null;
   snapshot: {
     clientName: string; proposalReference: string | null; currency: string; language: 'ar' | 'en';
     amountPiasters: number; discountPiasters: number; lines: Array<{ id: string; label: string; amount: number; kind: string; unit?: string }>;
@@ -141,8 +143,8 @@ export interface ProposalClient {
   coverageForCompany?(companyId: string): Promise<BusinessCoverage>;
   partners?(): Promise<CommercialPartner[]>;
   savePartner?(input: { id?: string; name: string; commissionBps: number; isActive?: boolean }): Promise<CommercialPartner>;
-  recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string }): Promise<CollectionSummary>;
-  issueDocument?(input: { proposalId: string; collectionEntryId?: string }): Promise<CommercialDocument>;
+  recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string; invoiceId?: string }): Promise<CollectionSummary>;
+  issueDocument?(input: { proposalId: string; collectionEntryId?: string; changeRequestId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
   writeContract?(input: ContractCommand): Promise<CommercialContract>;
 }

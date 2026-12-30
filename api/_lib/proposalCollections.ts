@@ -10,6 +10,7 @@ export type CollectionSummary = {
 };
 export type CollectionEntry = {
   id: string; kind: 'collection' | 'refund'; amountPiasters: number; reference: string; recordedAt: string;
+  invoiceId?: string | null;
 };
 
 /** Parse an EGP amount without floating-point rounding. */
@@ -47,13 +48,13 @@ export async function collectionSummaries(db: Queryable, workspace: string, ids:
 
 export async function collectionEntries(workspace: string, proposal: string): Promise<CollectionEntry[]> {
   const { rows } = await getDbPool().query<{
-    id: string; kind: 'collection' | 'refund'; amount_piasters: string; reference: string; recorded_at: Date;
+    id: string; kind: 'collection' | 'refund'; amount_piasters: string; reference: string; recorded_at: Date; invoice_id: string | null;
   }>(
-    `select id, kind, amount_piasters, reference, recorded_at from crm.proposal_collection_entries
+    `select id, kind, amount_piasters, reference, recorded_at, invoice_id from crm.proposal_collection_entries
       where workspace_id = $1 and proposal_id = $2 order by recorded_at, id`, [workspace, proposal],
   );
   return rows.map((row) => ({ id: row.id, kind: row.kind, amountPiasters: Number(row.amount_piasters),
-    reference: row.reference, recordedAt: row.recorded_at.toISOString() }));
+    reference: row.reference, recordedAt: row.recorded_at.toISOString(), invoiceId: row.invoice_id }));
 }
 
 const fail = (status: number, code: string, error: string): DbApiResult => ({ status, body: { code, error } });
@@ -63,6 +64,7 @@ export async function recordProposalCollection(user: AuthUser, input: Record<str
   const id = typeof input.proposalId === 'string' ? input.proposalId : '';
   const reference = typeof input.reference === 'string' ? input.reference.trim() : '';
   const kind = input.kind;
+  const invoiceId = typeof input.invoiceId === 'string' && input.invoiceId ? input.invoiceId : null;
   const amount = parsePiasters(input.amount);
   if (!id || !reference || reference.length > 120 || (kind !== 'collection' && kind !== 'refund') || amount === null) {
     return fail(400, 'invalid_collection', 'A proposal, reference, kind and positive EGP amount are required.');
@@ -76,13 +78,13 @@ export async function recordProposalCollection(user: AuthUser, input: Record<str
     );
     const row = proposal.rows[0];
     if (!row) { await client.query('rollback'); return fail(404, 'not_found', 'No such proposal.'); }
-    const duplicate = await client.query<{ proposal_id: string; kind: string; amount_piasters: string }>(
-      'select proposal_id, kind, amount_piasters from crm.proposal_collection_entries where workspace_id = $1 and reference = $2',
+    const duplicate = await client.query<{ proposal_id: string; kind: string; amount_piasters: string; invoice_id: string | null }>(
+      'select proposal_id, kind, amount_piasters, invoice_id from crm.proposal_collection_entries where workspace_id = $1 and reference = $2',
       [user.uid, reference],
     );
     const prior = duplicate.rows[0];
     if (prior) {
-      const same = prior.proposal_id === id && prior.kind === kind && Number(prior.amount_piasters) === amount;
+      const same = prior.proposal_id === id && prior.kind === kind && Number(prior.amount_piasters) === amount && prior.invoice_id === invoiceId;
       const summary = same ? (await collectionSummaries(client, user.uid, [id])).get(id) : null;
       await client.query('rollback');
       return same ? { status: 200, body: { collection: summary } } : fail(409, 'reference_used', 'That reference is already recorded.');
@@ -90,16 +92,29 @@ export async function recordProposalCollection(user: AuthUser, input: Record<str
     if (row.currency !== 'EGP' || (row.status !== 'accepted' && !(kind === 'refund' && row.status === 'superseded'))) {
       await client.query('rollback'); return fail(409, 'not_collectible', 'Only accepted EGP proposals can receive collections.');
     }
-    const summary = (await collectionSummaries(client, user.uid, [id])).get(id)!;
-    const limit = Math.round(Number(row.total_egp) * 100);
-    if ((kind === 'collection' && summary.netPiasters + amount > limit) ||
-      (kind === 'refund' && amount > summary.netPiasters)) {
+    let limit = Math.round(Number(row.total_egp) * 100);
+    if (invoiceId) {
+      const invoice = await client.query<{ snapshot: { amountPiasters: number } }>(
+        `select snapshot from crm.commercial_documents where workspace_id = $1 and proposal_id = $2
+          and id = $3 and kind = 'invoice' and change_request_id is not null`, [user.uid, id, invoiceId],
+      );
+      if (!invoice.rows[0]) { await client.query('rollback'); return fail(404, 'invoice_not_found', 'No such change invoice.'); }
+      limit = invoice.rows[0].snapshot.amountPiasters;
+    }
+    const balance = await client.query<{ net: string }>(
+      `select coalesce(sum(case when kind = 'collection' then amount_piasters else -amount_piasters end), 0)::text as net
+        from crm.proposal_collection_entries where workspace_id = $1 and proposal_id = $2 and invoice_id is not distinct from $3`,
+      [user.uid, id, invoiceId],
+    );
+    const net = Number(balance.rows[0].net);
+    if ((kind === 'collection' && net + amount > limit) ||
+      (kind === 'refund' && amount > net)) {
       await client.query('rollback'); return fail(409, 'amount_exceeds_balance', 'The amount exceeds the available balance.');
     }
     await client.query(
       `insert into crm.proposal_collection_entries
-        (workspace_id, id, proposal_id, kind, amount_piasters, reference, recorded_by) values ($1,$2,$3,$4,$5,$6,$7)`,
-      [user.uid, randomUUID(), id, kind, amount, reference, user.uid],
+        (workspace_id, id, proposal_id, kind, amount_piasters, reference, recorded_by, invoice_id) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [user.uid, randomUUID(), id, kind, amount, reference, user.uid, invoiceId],
     );
     const updated = (await collectionSummaries(client, user.uid, [id])).get(id);
     await client.query('commit');

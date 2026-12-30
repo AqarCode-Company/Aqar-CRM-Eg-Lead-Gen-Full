@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 
@@ -19,6 +19,13 @@ describe.skipIf(!databaseUrl)('prospect stage forecast (PostgreSQL)', () => {
     await pool.query("insert into crm.companies (id, workspace_id, name_ar, sector_id, country_id, current_stage_code) values ($1, $2, 'شركة', $3, $4, 'contacted')", [`${ws}-company`, ws, `${ws}-sector`, `${ws}-country`]);
     await pool.query("insert into crm.pipeline_stages (id, workspace_id, sector_id, code, name_ar, name_en, outcome_type) values ($1, $2, $3, 'qualified', 'مؤهلة', 'Qualified', 'open'), ($4, $2, $3, 'deferred', 'مؤجلة', 'Deferred', 'deferred')", [`${ws}-qualified`, ws, `${ws}-sector`, `${ws}-deferred`]);
     await pool.query("insert into crm.opportunities (id, workspace_id, company_id, sector_id, title, stage_code, status, probability) values ($1, $3, $4, $5, 'صفقة', 'contacted', 'open', 20), ($2, $3, $4, $5, 'صفقة مكتملة', 'contacted', 'won', 100)", [`${ws}-open`, `${ws}-won`, ws, `${ws}-company`, `${ws}-sector`]);
+  });
+
+  afterAll(async () => {
+    if (pool) {
+      await pool.query('delete from crm.workspaces where id = $1', [ws]);
+      await (await import('./db')).closeDbPool();
+    }
   });
 
   it('updates the forecast and stage together while preserving won deals', async () => {

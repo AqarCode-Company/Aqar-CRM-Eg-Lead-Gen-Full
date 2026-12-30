@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { BUSINESS_MODELS, BUSINESS_SIZES, HOSPITALITY_PROPERTY_TYPES, EMPTY_BUSINESS_PROFILE, type BusinessProfile, type BusinessSystem } from '@aqar/contracts/business-profile';
+import { BUSINESS_MODELS, BUSINESS_SIZES, HOSPITALITY_PROPERTY_TYPES, EMPTY_BUSINESS_PROFILE, type BusinessProfile, type BusinessSystem } from '../../packages/contracts/src/business-profile.js';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 

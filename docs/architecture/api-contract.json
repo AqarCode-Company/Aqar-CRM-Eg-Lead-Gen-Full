@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-30T18:08:19.511Z",
+  "generatedAt": "2026-12-30T18:17:35.050Z",
   "generatedFrom": "api/_lib/db.ts",
   "transport": {
     "base": "/api/db",
@@ -1769,6 +1769,16 @@
     {
       "action": "market-systems-map",
       "handler": "marketSystemsMap",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
+      "action": "hospitality-systems-add",
+      "handler": "hospitalitySystemsAdd",
       "auth": "session",
       "requestBody": null,
       "documentedStatuses": [

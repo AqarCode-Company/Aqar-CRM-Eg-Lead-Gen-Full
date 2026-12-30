@@ -303,6 +303,24 @@ describe.skipIf(!databaseUrl)("market systems (PostgreSQL)", () => {
     expect(code(await api.painIdea(as(wsA), {}))).toEqual([400, "no_pain"]);
   });
 
+  it("adds selected hospitality candidates once without changing existing systems", async () => {
+    const input = { market: a("hotels"), keys: ["pms", "booking"] };
+    const first = await api.hospitalitySystemsAdd(as(wsA), input);
+    expect(first).toEqual({ status: 200, body: { added: ["pms", "booking"], skipped: [] } });
+    const second = await api.hospitalitySystemsAdd(as(wsA), input);
+    expect(second).toEqual({ status: 200, body: { added: [], skipped: ["pms", "booking"] } });
+    const result = await map({ market: a("hotels") });
+    expect(result.systems.filter((row) => row.id && row.service === null)).toHaveLength(3);
+    const rows = await pool.query(
+      "select code, stance, plan_id, addon_id from crm.market_systems where workspace_id = $1 and sector_id = $2 and code like 'hospitality-%' order by code",
+      [wsA, a("hotels")],
+    );
+    expect(rows.rows).toEqual([
+      { code: "hospitality-booking", stance: "later", plan_id: null, addon_id: null },
+      { code: "hospitality-pms", stance: "later", plan_id: null, addon_id: null },
+    ]);
+  });
+
   it("sizes a pain by what the clients said once enough of them answered", () => {
     expect(api.answeredSize({ impact: 5, confirmed: 1, denied: 1 })).toEqual({
       answeredSpread: null,

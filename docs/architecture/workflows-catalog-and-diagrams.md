@@ -673,3 +673,173 @@ flowchart TD
 ## 22. Endpoint-to-diagram traceability
 
 The action names and trust-boundary exceptions are catalogued in [API Action Catalogue and Authorization Boundaries](api-action-catalogue-and-authorization.md). Use that document as the companion to these business-flow diagrams. For each diagram, the next audit pass must annotate exact source files, line ranges, action names, persisted tables, permission checks, provider integrations and test names. Do not mark a flow fully audited until each of those links is present.
+
+## Seven-app route and service inventory — 2026-12-29
+
+Snapshot `dc6cd042a976f884aa235c4672c76468962dafa8`. Route files and literal business-action calls are listed below. Indirect calls, dynamic action names, and screen-to-handler execution still need separate verification. This inventory does not prove that a journey passes.
+
+### venture-studio
+
+- `apps/venture-studio/app/(app)/ideas/[id]/page.tsx`
+- `apps/venture-studio/app/(app)/ideas/page.tsx`
+- `apps/venture-studio/app/(app)/opportunity-discovery/page.tsx`
+- `apps/venture-studio/app/(app)/page.tsx`
+- `apps/venture-studio/app/(app)/venture-studio/page.tsx`
+- `apps/venture-studio/app/login/page.tsx`
+- `apps/venture-studio/app/reset-password/page.tsx`
+
+Service calls
+
+- `apps/venture-studio/features/ideas/ideaService.ts` — `research-projects-page`, `ideas-page`, `idea-get`, `idea-save`, `idea-transition`, `idea-evaluate`, `idea-convert`
+
+### market-research
+
+- `apps/market-research/app/(app)/competitors/[id]/page.tsx`
+- `apps/market-research/app/(app)/competitors/compare/page.tsx`
+- `apps/market-research/app/(app)/competitors/import/page.tsx`
+- `apps/market-research/app/(app)/competitors/insights/page.tsx`
+- `apps/market-research/app/(app)/competitors/intelligence/page.tsx`
+- `apps/market-research/app/(app)/competitors/overview/page.tsx`
+- `apps/market-research/app/(app)/competitors/page.tsx`
+- `apps/market-research/app/(app)/competitors/settings/page.tsx`
+- `apps/market-research/app/(app)/evidence/page.tsx`
+- `apps/market-research/app/(app)/research/[id]/page.tsx`
+- `apps/market-research/app/(app)/research/[id]/report/page.tsx`
+- `apps/market-research/app/(app)/research/page.tsx`
+- `apps/market-research/app/(app)/systems/page.tsx`
+- `apps/market-research/app/login/page.tsx`
+- `apps/market-research/app/page.tsx`
+- `apps/market-research/app/reset-password/page.tsx`
+
+Service calls
+
+- `apps/market-research/features/competitors/auditService.ts` — no direct business-action literal identified
+- `apps/market-research/features/competitors/competitorImportService.ts` — no direct business-action literal identified
+- `apps/market-research/features/competitors/competitorService.ts` — `competitor-overview`, `competitor-compare`, `market-insights`, `competitor-markets-set`
+- `apps/market-research/features/evidence/evidenceService.ts` — `evidence-source-save`, `evidence-link-save`, `evidence-link-delete`, `page-changes`, `page-change-review`
+- `apps/market-research/features/research/researchService.ts` — `research-brief`, `web-search-results`, `web-search-run`, `web-search-decide`, `research-projects-page`, `research-project-get`, `research-project-save`, `research-project-transition`, `research-item-save`, `research-finding-save`, `research-validation-save`, `ideas-page`
+- `apps/market-research/features/systems/systemsService.ts` — `market-systems-map`, `pain-idea`, `prospects-coverage`
+
+### solution-studio
+
+- `apps/solution-studio/app/(app)/briefs/page.tsx`
+- `apps/solution-studio/app/(app)/page.tsx`
+- `apps/solution-studio/app/(app)/solution-studio/page.tsx`
+- `apps/solution-studio/app/(app)/solutions/[id]/page.tsx`
+- `apps/solution-studio/app/(app)/solutions/page.tsx`
+- `apps/solution-studio/app/(app)/templates/page.tsx`
+- `apps/solution-studio/app/login/page.tsx`
+- `apps/solution-studio/app/reset-password/page.tsx`
+
+Service calls
+
+- `apps/solution-studio/features/solutions/solutionService.ts` — `solution-briefs-page`, `solution-brief-save`, `market-systems-map`, `solution-requirement-save`, `solution-requirement-update`, `solution-requirement-delete`, `solution-risk-update`, `solution-risk-delete`, `solution-risk-save`
+- `apps/solution-studio/features/workflow/workflowService.ts` — `workflow-template-list`
+- `apps/solution-studio/features/workspace/workspaceService.ts` — no direct business-action literal identified
+
+### commercial-hub
+
+- `apps/commercial-hub/app/(app)/commercial-hub/page.tsx`
+- `apps/commercial-hub/app/(app)/market-pricing/page.tsx`
+- `apps/commercial-hub/app/(app)/page.tsx`
+- `apps/commercial-hub/app/(app)/proposals/page.tsx`
+- `apps/commercial-hub/app/(app)/websites/page.tsx`
+- `apps/commercial-hub/app/(app)/websites/pricing/page.tsx`
+- `apps/commercial-hub/app/login/page.tsx`
+- `apps/commercial-hub/app/offer/page.tsx`
+- `apps/commercial-hub/app/proposals/[id]/print/page.tsx`
+- `apps/commercial-hub/app/reset-password/page.tsx`
+
+Service calls
+
+- `apps/commercial-hub/features/market-pricing/pricingService.ts` — `market-pricing-map`
+- `apps/commercial-hub/features/proposals/proposalService.ts` — `company-card`, `company-pains-get`, `commercial-proposals`, `commercial-proposal-get`, `commercial-proposal-save`, `commercial-proposal-issue`, `commercial-proposal-decide`, `commercial-proposal-revise`, `commercial-proposal-link-create`, `commercial-proposal-link-revoke`, `commercial-templates`, `commercial-template-save`, `commercial-template-delete`
+
+### crm-sales
+
+- `apps/crm-sales/app/(app)/activities/page.tsx`
+- `apps/crm-sales/app/(app)/companies/[id]/page.tsx`
+- `apps/crm-sales/app/(app)/companies/page.tsx`
+- `apps/crm-sales/app/(app)/contacts/page.tsx`
+- `apps/crm-sales/app/(app)/follow-ups/page.tsx`
+- `apps/crm-sales/app/(app)/opportunities/page.tsx`
+- `apps/crm-sales/app/(app)/page.tsx`
+- `apps/crm-sales/app/(app)/prospects/page.tsx`
+- `apps/crm-sales/app/(app)/style/page.tsx`
+- `apps/crm-sales/app/data-deletion/confirmed/page.tsx`
+- `apps/crm-sales/app/data-deletion/page.tsx`
+- `apps/crm-sales/app/login/page.tsx`
+- `apps/crm-sales/app/privacy-policy/page.tsx`
+- `apps/crm-sales/app/reset-password/page.tsx`
+- `apps/crm-sales/app/terms/page.tsx`
+
+Service calls
+
+- `apps/crm-sales/features/activities/followupService.ts` — `followups-list`, `followup-restart`
+- `apps/crm-sales/features/crm/auditService.ts` — no direct business-action literal identified
+- `apps/crm-sales/features/crm/commsService.ts` — `comms-timeline`, `comms-log`
+- `apps/crm-sales/features/crm/crmService.ts` — `reference-data`, `dashboard`
+- `apps/crm-sales/features/crm/websiteBuilderService.ts` — no direct business-action literal identified
+- `apps/crm-sales/features/crm/workspaceService.ts` — no direct business-action literal identified
+- `apps/crm-sales/features/prospects/prospectService.ts` — `prospects-overview`, `prospects-coverage`, `prospects-list`, `prospect-stage`
+
+### delivery-success
+
+- `apps/delivery-success/app/(app)/delivery-success/page.tsx`
+- `apps/delivery-success/app/(app)/page.tsx`
+- `apps/delivery-success/app/(app)/projects/page.tsx`
+- `apps/delivery-success/app/login/page.tsx`
+- `apps/delivery-success/app/reset-password/page.tsx`
+
+Service calls
+
+- `apps/delivery-success/features/projects/projectDocumentService.ts` — `attachment-upload`
+- `apps/delivery-success/features/projects/projectService.ts` — `delivery-projects-page`, `delivery-project-save`, `delivery-milestone-save`, `delivery-deliverable-save`, `delivery-checklist-page`, `delivery-onboarding-start`, `delivery-checklist-save`
+- `apps/delivery-success/features/workspace/workspaceService.ts` — no direct business-action literal identified
+
+### growth-operations
+
+- `apps/growth-operations/app/(app)/assistant/page.tsx`
+- `apps/growth-operations/app/(app)/campaigns/page.tsx`
+- `apps/growth-operations/app/(app)/channels/page.tsx`
+- `apps/growth-operations/app/(app)/growth-operations/page.tsx`
+- `apps/growth-operations/app/(app)/imports/page.tsx`
+- `apps/growth-operations/app/(app)/jobs/page.tsx`
+- `apps/growth-operations/app/(app)/matching/page.tsx`
+- `apps/growth-operations/app/(app)/page.tsx`
+- `apps/growth-operations/app/(app)/reports/page.tsx`
+- `apps/growth-operations/app/(app)/settings/page.tsx`
+- `apps/growth-operations/app/(app)/social/page.tsx`
+- `apps/growth-operations/app/(app)/workflows/page.tsx`
+- `apps/growth-operations/app/reset-password/page.tsx`
+- `apps/growth-operations/app/sign-in/page.tsx`
+
+Service calls
+
+- `apps/growth-operations/features/campaigns/campaignService.ts` — `campaign-signals`, `icp-profiles`, `icp-profile-save`, `campaign-save`, `campaign-approve`, `offer-sources`, `campaigns`, `campaign-get`
+- `apps/growth-operations/features/channels/channelService.ts` — `channel-feeds`, `channel-feed-add`, `channel-feed-remove`, `channel-feed-rotate`, `channel-feed-sync`
+- `apps/growth-operations/features/crm/assistantService.ts` — `assistant-models`, `assistant-settings`, `assistant-settings-update`, `assistant-chat`, `assistant-proposals`, `assistant-proposal-decide`, `assistant-skills`, `assistant-skill-get`, `assistant-skill-save`, `assistant-skill-enable`, `assistant-skill-delete`, `assistant-skill-import`, `assistant-eval-start`, `assistant-eval-step`, `assistant-eval-history`
+- `apps/growth-operations/features/crm/auditService.ts` — no direct business-action literal identified
+- `apps/growth-operations/features/crm/crmService.ts` — `reference-data`
+- `apps/growth-operations/features/crm/seedService.ts` — no direct business-action literal identified
+- `apps/growth-operations/features/imports/importService.ts` — no direct business-action literal identified
+- `apps/growth-operations/features/jobs/jobsService.ts` — `jobs`, `job-get`, `job-create`, `job-step`, `job-stop`
+- `apps/growth-operations/features/matching/workMatchingService.ts` — `work-matching`, `work-post-add`, `work-post-status`, `work-post-remove`, `work-profile-save`
+- `apps/growth-operations/features/social/chatbotService.ts` — `chatbot-save`, `chatbot-answer-save`, `chatbot-answer-delete`, `chatbot-test`, `chatbot-thread`, `chatbot-resume`, `chatbot-staff-send`
+- `apps/growth-operations/features/social/socialService.ts` — `social-accounts`, `social-account-save`, `social-account-connect`, `social-account-disconnect`, `social-calendars`, `social-calendar-get`, `social-calendar-create`, `social-generate-step`, `social-post-update`, `social-post-approve`, `social-post-reject`, `social-post-schedule`, `social-replies`, `social-replies-sync`, `social-reply-draft`, `social-reply-save`, `social-reply-send`, `social-reply-ignore`, `social-metrics-sync`, `social-ads-sync`, `social-report`
+- `apps/growth-operations/features/social/templateService.ts` — `templates-list`, `templates-sync`
+- `apps/growth-operations/features/workflows/workflowService.ts` — `workflow-template-list`, `workflow-validation-template`, `workflow-start`, `workflow-instance-get`, `workflow-instance-page`, `workflow-control`
+
+### Business handoff findings
+
+| Journey | Evidence | Status |
+|---|---|---|
+| Idea to research | `apps/venture-studio/features/ideas/ideaService.ts`, `apps/market-research/features/research/researchService.ts` | Existing actions; end-to-end verification remains required. |
+| Research to solution | `api/_lib/research.ts`, `api/_lib/solutions.ts` | No direct brief-to-research-finding relationship established in the inspected handlers. Decide lineage cardinality before adding schema. |
+| Solution to proposal | `api/_lib/solutionProvenance.ts` | Existing persisted `produced_proposal_id`; this PR exposes the existing link in Solution Studio. |
+| Blueprint to delivery | `api/_lib/solutionBlueprint.ts` | Existing `handoff_project_id`; this PR exposes selection of an existing project. |
+| Proposal to opportunity to delivery | `api/_lib/commercialProposals.ts`, `api/_lib/delivery.ts`, `projectDelivers` | The proposal has a company but no explicit opportunity link in the inspected payload. Delivery currently chooses by company and date, which can select another deal's offer. Add an explicit association and a two-opportunity regression before treating the journey as complete. |
+| CRM quick add and stage | `apps/crm-sales/features/crm/crmService.ts`, `quickAddCompany`, `transitionOpportunityStage` | Quick add still uses a fixed probability and multiple writers update company stage. Decide company-stage semantics before consolidating. |
+| Import undo | `apps/growth-operations/features/imports/importService.ts`, `undoImportBatch` | New rows retain `createdContactId` and undo soft-deletes the contact. Older rows without the ID cannot recover it; created-row edits after import need further investigation. |
+
+The pickers added by this PR show the latest 100 proposals and projects. Search and pagination remain open. The full screen-to-handler-to-table inventory and complete browser journeys remain outstanding.

@@ -12,8 +12,8 @@ codes, pagination, the write transaction, rate limits - are hand-written in
 | Endpoint | `POST /api/db/<action>` |
 | Content type | `application/json` |
 | Authorization | Bearer <Firebase ID token> or Bearer <aqc_... API token> |
-| Actions | 229 |
-| Auth rule | 156 session-or-api-token, 2 public, 70 session, 1 api-token |
+| Actions | 230 |
+| Auth rule | 156 session-or-api-token, 2 public, 71 session, 1 api-token |
 
 ## HTTP routes as mounted
 
@@ -211,6 +211,7 @@ codes, pagination, the write transaction, rate limits - are hand-written in
 | `research-projects-page` | session | none read in the adapter | 403 |
 | `research-brief` | session | none read in the adapter | 403 |
 | `market-systems-map` | session | none read in the adapter | 403 |
+| `hospitality-systems-add` | session | none read in the adapter | 403 |
 | `company-pains-get` | session | none read in the adapter | 403 |
 | `company-business-profile-get` | session | none read in the adapter | 403 |
 | `company-business-profile-save` | session | none read in the adapter | 403 |

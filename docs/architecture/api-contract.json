@@ -1777,6 +1777,16 @@
       "literalStatus": 403
     },
     {
+      "action": "hospitality-systems-add",
+      "handler": "hospitalitySystemsAdd",
+      "auth": "session",
+      "requestBody": null,
+      "documentedStatuses": [
+        403
+      ],
+      "literalStatus": 403
+    },
+    {
       "action": "company-pains-get",
       "handler": "companyPainsGet",
       "auth": "session",

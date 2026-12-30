@@ -19,6 +19,7 @@ import { DEFAULT_APP_URLS } from "@aqar/ui/shell";
 import { Button, EmptyState, Select, StatusText } from "@aqar/ui/primitives";
 import { formatDay, researchError } from "../research/researchCopy";
 import { systemsCopy } from "./systemsCopy";
+import { HospitalityCandidates } from './HospitalityCandidates';
 import {
   getSystemsMap,
   getWhereToStart,
@@ -335,6 +336,8 @@ export function SystemsMapView() {
           />
         </SummaryGrid>
       )}
+      {data && <HospitalityCandidates key={scope.market} market={scope.market} locale={locale}
+        systems={data.systems} onAdded={() => setReload((count) => count + 1)} />}
       {data && data.systems.length > 0 && (
         <FilterCard>
           <Select

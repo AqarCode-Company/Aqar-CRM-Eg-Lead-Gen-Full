@@ -10,6 +10,7 @@
  * Every statement is scoped by the authenticated workspace (`user.uid`), never by the request body.
  */
 import { randomUUID } from "node:crypto";
+import { HOSPITALITY_SYSTEMS, isHospitalitySystemKey } from '@aqar/contracts/hospitality-systems';
 import { getDbPool, type AuthUser, type DbApiResult } from "./db.js";
 import { competitorScopeClauses, marketAppliesClause, scopeClauses } from "./scope.js";
 import { assertWritableWorkspace } from "./workspaceGuard.js";
@@ -44,6 +45,61 @@ function text(value: unknown): string {
 
 function fail(status: number, error: string, code: string): DbApiResult {
   return { status, body: { error, code } };
+}
+
+/** Add selected research candidates to one market without changing existing records. */
+export async function hospitalitySystemsAdd(user: AuthUser, body: unknown): Promise<DbApiResult> {
+  const payload = asRecord(body);
+  const market = text(payload.market);
+  const keys = payload.keys;
+  if (!market || market.length > 200 || !Array.isArray(keys) || !keys.length ||
+      keys.length > Object.keys(HOSPITALITY_SYSTEMS).length || !keys.every(isHospitalitySystemKey)) {
+    return fail(400, 'Choose a market and at least one candidate.', 'invalid_candidates');
+  }
+  const readOnly = await assertWritableWorkspace(user.uid);
+  if (readOnly) return readOnly;
+  const client = await getDbPool().connect();
+  try {
+    await client.query('begin');
+    const sector = await client.query('select 1 from crm.sectors where workspace_id = $1 and id = $2 for update', [user.uid, market]);
+    if (!sector.rowCount) {
+      await client.query('rollback');
+      return fail(404, 'No such market.', 'not_found');
+    }
+    const applies = marketAppliesClause(market, 's', () => '$2').join(' and ');
+    const existing = await client.query<{ code: string; name_ar: string; name_en: string }>(
+      `select s.code, s.name_ar, s.name_en from crm.market_systems s where s.workspace_id = $1 and ${applies}`,
+      [user.uid, market],
+    );
+    const added: string[] = [];
+    const skipped: string[] = [];
+    for (const key of new Set(keys)) {
+      const item = HOSPITALITY_SYSTEMS[key];
+      const code = `hospitality-${key}`;
+      if (existing.rows.some((row) => row.code === code || row.name_ar === item.nameAr || row.name_en.toLowerCase() === item.nameEn.toLowerCase())) {
+        skipped.push(key);
+        continue;
+      }
+      await client.query(
+        `with written as (
+           insert into crm.market_systems (id, workspace_id, sector_id, code, name_ar, name_en, category, stance)
+           values ($1, $2, $3, $4, $5, $6, $7, 'later') returning *
+         ) insert into crm.audit_logs (id, workspace_id, actor_type, actor_label, action, entity, entity_id,
+           previous_values, new_values, changed_fields)
+         select $8, workspace_id, 'user', $9, 'market_system_create', 'market_system', id,
+           null, to_jsonb(written), array(select jsonb_object_keys(to_jsonb(written))) from written`,
+        [randomUUID(), user.uid, market, code, item.nameAr, item.nameEn, item.category, randomUUID(), user.email ?? user.uid],
+      );
+      added.push(key);
+    }
+    await client.query('commit');
+    return { status: 200, body: { added, skipped } };
+  } catch (error) {
+    await client.query('rollback').catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
 }
 
 /** The systems, pains, needs and changes of a market, with what the records of a place say about them. */

@@ -99,7 +99,7 @@ import {
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
 import { competitorMarkets, competitorMarketsSet } from './competitorMarkets.js';
-import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea } from './marketSystems.js';
+import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea, hospitalitySystemsAdd } from './marketSystems.js';
 import { websiteCheckAction } from './websiteCheck.js';
 import { marketPricingMap, pricePackageSave, pricePromotionSave } from './marketPricing.js';
 import {
@@ -3370,6 +3370,9 @@ export async function handleDbAction(
       case 'market-systems-map':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await marketSystemsMap(auth, payload);
+      case 'hospitality-systems-add':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await hospitalitySystemsAdd(auth, payload);
       case 'company-pains-get':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await companyPainsGet(auth, payload);

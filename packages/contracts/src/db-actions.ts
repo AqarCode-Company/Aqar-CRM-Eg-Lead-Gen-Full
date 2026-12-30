@@ -179,6 +179,7 @@ export const DB_ACTIONS = [
   "research-projects-page",
   "research-brief",
   "market-systems-map",
+  "hospitality-systems-add",
   "company-pains-get",
   "company-business-profile-get",
   "company-business-profile-save",

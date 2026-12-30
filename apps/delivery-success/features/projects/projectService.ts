@@ -64,6 +64,8 @@ export interface DeliveryDeliverable {
 export interface ProjectDelivers {
   proposal: { id: string; reference: string | null; status: string } | null;
   ambiguous?: boolean;
+  selectedProposalId?: string | null;
+  proposalOptions?: Array<{ id: string; reference: string | null; status: string }>;
   systems: { id: string; nameAr: string; nameEn: string; category: string }[];
 }
 
@@ -185,6 +187,7 @@ export async function linkProject(input: {
   id: string;
   companyId?: string;
   opportunityId?: string;
+  selectedProposalId?: string | null;
 }): Promise<{ companyId: string | null; opportunityId: string | null }> {
   const result = await callApi<{ project: { companyId: string | null; opportunityId: string | null } }>(
     'delivery-project-link',

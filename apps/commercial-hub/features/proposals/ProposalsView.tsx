@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import { fetchCompanyCard } from '@aqar/api-client';
-import { ClientName } from '@aqar/ui/shell';
+import { ClientName, DEFAULT_APP_URLS } from '@aqar/ui/shell';
 import { callApi } from '@aqar/api-client';
 import { useI18n } from '@aqar/i18n';
 import { setScope, useScope } from '@aqar/ui/shell/scope';
@@ -318,6 +318,9 @@ export function ProposalsView({
               actions={
                 <>
                   {proposal.companyId && <ProposalOpportunityLink proposal={proposal} ar={ar} onSaved={refresh} />}
+                  {proposal.deliveryProjectId && <a href={`${DEFAULT_APP_URLS['delivery-success']}/projects?project=${encodeURIComponent(proposal.deliveryProjectId)}`}>
+                    {ar ? 'افتح مشروع التسليم' : 'Open delivery project'}
+                  </a>}
                   {proposal.status === 'draft' &&
                     (proposal.internalApprovedAt ? (
                       <Button size="sm" onClick={() => void act(() => client.issue(proposal.id))}>

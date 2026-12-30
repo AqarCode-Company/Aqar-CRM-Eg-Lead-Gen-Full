@@ -40,6 +40,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md)
 - Delivery: [expansion opportunities](domain/delivery-expansion.md)
 - CRM discovery: [company business profiles](domain/company-business-profile.md)
+- Vertical guidance: [Hospitality](domain/hospitality-vertical.md)
 - Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md)
 - Operations: [workflow engine](domain/workflow-engine.md), [AI assistant](modules/ai-assistant.md), [channel sync](modules/channel-sync.md), [chatbot](modules/chatbot-service.md), [social media](modules/social-media-service.md)
 
@@ -77,7 +78,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Working on the repository
 
 - [Code review checklist](contributing/code-review-checklist.md), [versions and releases](engineering/versioning.md), [changelog](../CHANGELOG.md), [v2.0.1 notes](releases/v2.0.1.md), [v2.0.0 notes](releases/v2.0.0.md)
-- Agents: [skills catalog](agents/skills-catalog.md), [skills index](agents/skills-index.md) (generated), [improvement log](agents/skill-improvements.md), [domain terms](agents/domain.md), [issue tracker](agents/issue-tracker.md), [labels](agents/pr-labels.md)
+- Agents: [UI skill routing](agents/ui-skill-routing.md), [skills catalog](agents/skills-catalog.md), [skills index](agents/skills-index.md) (generated), [improvement log](agents/skill-improvements.md), [domain terms](agents/domain.md), [issue tracker](agents/issue-tracker.md), [labels](agents/pr-labels.md)
 
 ## Keeping it clean
 

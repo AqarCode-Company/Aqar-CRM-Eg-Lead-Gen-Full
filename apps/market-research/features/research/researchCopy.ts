@@ -123,6 +123,8 @@ const en = {
     } as Record<WebResultKind, string>,
   },
   starter: 'Start with the basic questions',
+  hospitalityStarter: 'Start with hospitality questions',
+  hospitalityHint: 'Use editable questions about hotel segments, systems and evidence.',
   starterHint: 'Eight questions every study answers. You can edit or delete any of them.',
   starterQuestions: [
     'Who pays, and who makes the decision?',
@@ -304,6 +306,8 @@ const ar: ResearchCopy = {
     },
   },
   starter: 'ابدأ بالأسئلة الأساسية',
+  hospitalityStarter: 'ابدأ بأسئلة قطاع الضيافة',
+  hospitalityHint: 'أسئلة قابلة للتعديل عن شرائح الفنادق والأنظمة والأدلة.',
   starterHint: 'تمن أسئلة أي بحث لازم يجاوبهم. تقدر تعدّل أو تمسح أي واحد.',
   starterQuestions: [
     'مين اللي بيدفع، ومين اللي بياخد القرار؟',

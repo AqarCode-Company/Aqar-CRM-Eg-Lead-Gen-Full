@@ -86,6 +86,7 @@ export type ProposalChoices = {
 export type ProposalTemplate = ProposalChoices & { id: string; name: string };
 
 export type ProposalPage = { proposals: Proposal[]; hasMore: boolean; nextCursor: { updatedAt: string; id: string } | null };
+export type UpsellContext = { companyId: string; coverage: BusinessCoverage; includedAddonIds: string[] };
 
 export type ProposalDraft = {
   clientName: string;
@@ -148,6 +149,7 @@ export interface ProposalClient {
   /** A client's name and the pains of its market with what it said, for a proposal started from CRM. */
   forCompany?(companyId: string): Promise<{ name: string; pains: ClientPain[] }>;
   coverageForCompany?(companyId: string): Promise<BusinessCoverage>;
+  upsellContext?(proposalId: string): Promise<UpsellContext>;
   partners?(): Promise<CommercialPartner[]>;
   savePartner?(input: { id?: string; name: string; commissionBps: number; isActive?: boolean }): Promise<CommercialPartner>;
   settlements?(): Promise<PartnerSettlementLedger>;
@@ -162,6 +164,7 @@ export interface ProposalClient {
 }
 
 export const proposalClient: ProposalClient = {
+  upsellContext: (upsellProposalId) => callApi<UpsellContext>('commercial-proposals', { upsellProposalId }),
   renewals: async () => (await callApi<{ renewals: RenewalRecommendation[] }>('commercial-proposals', { renewalsOnly: true })).renewals,
   saveRenewal: async (renewalEntry) => (await callApi<{ renewal: RenewalDate }>('commercial-proposal-save', { renewalEntry })).renewal,
   saveInstallments: async (installmentEntry) =>

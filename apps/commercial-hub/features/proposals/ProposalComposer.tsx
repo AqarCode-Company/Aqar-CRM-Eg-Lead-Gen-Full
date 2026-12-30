@@ -42,12 +42,14 @@ const OFFER_REFUSALS: Record<string, { ar: string; en: string }> = {
 export function ProposalComposer({
   client,
   companyId = null,
+  suggestedAddonIds,
   onBack,
   onSaved,
 }: {
   client: ProposalClient;
   /** A client from CRM: its name, and the services for the pains it confirmed, fill the first draft. */
   companyId?: string | null;
+  suggestedAddonIds?: string[];
   onBack: () => void;
   onSaved: () => void;
 }) {
@@ -105,8 +107,9 @@ export function ProposalComposer({
     setPainStart(start);
     if (start.tierId) setTierId(start.tierId);
     else if (start.planChoices.length > 1) setTierId('');
-    if (start.addonIds.length) setAddonIds(start.addonIds);
-  }, [company, published, painStart]);
+    const selected = suggestedAddonIds ?? start.addonIds;
+    setAddonIds(selected.filter(id => published.addons.some(addon => addon.id === id && addon.priceEgp !== null)));
+  }, [company, published, painStart, suggestedAddonIds]);
 
   // The market in the top bar names its packages and running offers. Without a market, or a client
   // that can read them, the composer is the plain price list it always was.

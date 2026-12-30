@@ -35,6 +35,7 @@ import { partnerSettlementLedger, writePartnerSettlement } from './partnerSettle
 import { proposalInstallments, saveProposalInstallments } from './proposalInstallments.js';
 import type { ProposalInstallment } from '../../packages/contracts/src/proposal-installments.js';
 import { readRenewalDate, renewalRecommendations, saveRenewalDate } from './contractRenewals.js';
+import { companyBusinessCoverage } from './companyBusinessProfile.js';
 import type { RenewalDate } from '../../packages/contracts/src/contract-renewal.js';
 
 export const PROPOSAL_STATUSES = ['draft', 'issued', 'accepted', 'declined', 'superseded'] as const;
@@ -460,6 +461,21 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
   const payload = asRecord(body);
+  if (payload.upsellProposalId !== undefined) {
+    const id = text(payload.upsellProposalId, 80);
+    if (!id) return fail(400, 'Provide a proposal.', 'invalid_proposal');
+    const result = await getDbPool().query<{ company_id: string | null; status: ProposalStatus }>(
+      'select company_id, status from crm.commercial_proposals where workspace_id = $1 and id = $2', [user.uid, id]);
+    const proposal = result.rows[0];
+    if (!proposal) return fail(404, 'No such proposal.', 'not_found');
+    if (proposal.status !== 'accepted' || !proposal.company_id) return fail(409, 'An accepted, linked proposal is required.', 'not_eligible');
+    const coverage = await companyBusinessCoverage(user, { companyId: proposal.company_id });
+    if (coverage.status !== 200) return coverage;
+    const included = await getDbPool().query<{ addon_id: string }>(
+      `select distinct unnest(addon_ids) as addon_id from crm.commercial_proposals
+       where workspace_id = $1 and company_id = $2 and status = 'accepted'`, [user.uid, proposal.company_id]);
+    return { status: 200, body: { companyId: proposal.company_id, coverage: coverage.body, includedAddonIds: included.rows.map(row => row.addon_id) } };
+  }
   if (payload.renewalsOnly === true) return { status: 200, body: { renewals: await renewalRecommendations(user.uid) } };
   if (payload.settlementsOnly === true) return { status: 200, body: await partnerSettlementLedger(user.uid) };
   if (payload.partnersOnly === true) return commercialPartners(user);

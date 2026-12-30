@@ -29,7 +29,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records collections and refunds. `0073` reserves, approves and records partner settlements. | Provider reconciliation and independent approval roles remain open. Manual entries do not verify or transfer funds. |
 | 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
 | 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents. `0074` records fixed installment terms and `0075` stores allocations. | Official tax invoices, provider reconciliation and payment integration remain open. ETA requires official specifications and credentials. |
-| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals. `0076` lists current contracts within their recorded renewal window. | Accounting profitability, cost categories, recurring revenue and upsell recommendations remain open. |
+| 5 | Commercial intelligence | Partial. `0072` records project costs and reversals. `0076` lists current contracts within their recorded renewal window. The proposal screen suggests explicitly linked, published add-ons absent from accepted proposals for the company. | Accounting profitability, cost categories and recurring revenue remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
 
 ## Acceptance and release sequence
@@ -109,3 +109,12 @@ Commercial Hub records a renewal date and lead time for the current agreed contr
 in the same workspace, using the workspace's local calendar date. It includes overdue dates and
 links to the owning proposal. A new agreed version requires a new renewal date. Recommendations
 do not renew contracts, send messages or create sales opportunities automatically.
+
+## Additional service suggestions
+
+CRM owns the company profile and its explicit requirement-to-system links. Market Research owns
+the active systems and their service links. Commercial Hub reads those links and the current
+published price list, excluding add-ons on accepted proposals for the same workspace and company.
+The seller can open a new draft with the selected add-on and review its price before saving.
+The original proposal and contract remain unchanged. Accepted proposals are the available evidence
+of inclusion, and do not establish current service entitlements or subscription status.

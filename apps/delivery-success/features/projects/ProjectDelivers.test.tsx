@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const service = vi.hoisted(() => ({ fetchChecklist: vi.fn(), saveChecklistItem: vi.fn() }));
+const service = vi.hoisted(() => ({ fetchChecklist: vi.fn(), saveChecklistItem: vi.fn(), linkProject: vi.fn() }));
 vi.mock('./projectService', () => service);
 
 const { ProjectDelivers } = await import('./ProjectDelivers');
@@ -73,5 +73,19 @@ describe('what a project delivers', () => {
     );
     expect(screen.getByText(/Multiple proposals share the preferred status/)).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('saves an explicit accepted proposal choice and refreshes the project', async () => {
+    service.linkProject.mockResolvedValue({});
+    const refresh = vi.fn();
+    render(<ProjectDelivers projectId="p1" locale="en" onCriteriaAdded={refresh} delivers={{
+      proposal: null, systems: [], ambiguous: true,
+      proposalOptions: [{ id: 'a', reference: 'A', status: 'accepted' }, { id: 'b', reference: 'B', status: 'accepted' }],
+    }} />);
+    fireEvent.click(screen.getByRole('combobox'));
+    fireEvent.click(screen.getByRole('option', { name: 'B' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save proposal selection' }));
+    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    expect(service.linkProject).toHaveBeenCalledWith({ id: 'p1', selectedProposalId: 'b' });
   });
 });

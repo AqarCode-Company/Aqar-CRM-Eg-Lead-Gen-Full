@@ -20,6 +20,7 @@ export type ProposalStatus = 'draft' | 'issued' | 'accepted' | 'declined' | 'sup
 
 export type Proposal = {
   internalApprovedAt?: string | null;
+  deliveryProjectId?: string | null;
   id: string;
   reference: string | null;
   clientName: string;
@@ -39,6 +40,7 @@ export type Proposal = {
   contract?: CommercialContract | null;
   profitability?: ProjectProfitability | null;
   tierId: string;
+  catalogEntryIds?: string[];
   addonIds: string[];
   extraPages: number;
   currency: string;
@@ -94,6 +96,7 @@ export type UpsellContext = { companyId: string; coverage: BusinessCoverage; inc
 export type ProposalDraft = {
   clientName: string;
   tierId: string;
+  catalogEntryIds?: string[];
   addonIds: string[];
   extraPages: number;
   language: 'ar' | 'en';

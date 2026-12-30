@@ -652,6 +652,9 @@ importers:
       '@aqar/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@aqar/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@aqar/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens
@@ -734,6 +737,9 @@ importers:
       '@aqar/auth':
         specifier: workspace:*
         version: link:../../packages/auth
+      '@aqar/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
       '@aqar/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens

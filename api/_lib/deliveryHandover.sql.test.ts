@@ -14,6 +14,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const recorded: Array<{ sql: string; params: unknown[] }> = [];
 let dealStatus = 'won';
 let existingProject = false;
+let selectionOk = true;
 let linkError: { code?: string; constraint?: string } | null = null;
 let insertError: { code?: string; constraint?: string } | null = null;
 const duplicateOpportunity = { code: '23505', constraint: 'delivery_projects_ws_opportunity_uidx' };
@@ -51,7 +52,7 @@ const pool = {
     if (/^\s*with inserted as/.test(sql) && insertError) throw insertError;
     if (/^\s*with inserted as/.test(sql)) return { rows: [projectRow], rowCount: 1 };
     if (/^\s*select\s+\r?\n?\s*\(\$2::text is null/.test(sql) || /company_ok/.test(sql)) {
-      return { rows: [{ company_ok: true, opportunity_ok: true }], rowCount: 1 };
+      return { rows: [{ company_ok: true, opportunity_ok: true, selection_ok: selectionOk }], rowCount: 1 };
     }
     if (/^\s*update crm\.delivery_projects/.test(sql)) {
       if (linkError) throw linkError;
@@ -71,6 +72,7 @@ beforeEach(() => {
   recorded.length = 0;
   dealStatus = 'won';
   existingProject = false;
+  selectionOk = true;
   linkError = null;
   insertError = null;
 });
@@ -119,6 +121,12 @@ describe('a handover that loses the race to a manual link', () => {
 });
 
 describe('linking a project to an opportunity by hand', () => {
+  it('keeps a selected proposal linked to its company', async () => {
+    selectionOk = false;
+    expect(await deliveryProjectLink(user, { id: 'project-1', companyId: 'another-company' })).toMatchObject({
+      status: 409, body: { code: 'proposal_selected' },
+    });
+  });
   it('answers the unique index with 409 rather than letting the constraint surface as a 500', async () => {
     linkError = duplicateOpportunity;
     expect(await deliveryProjectLink(user, { id: 'project-1', opportunityId: 'opportunity-1' })).toMatchObject({

@@ -12,6 +12,8 @@ import { buildQuote, PricingError } from '../websites/pricing';
 import { AddonRuleNotice } from '../websites/AddonRuleNotice';
 import { pricingCatalogueUrl } from '../websites/pricingCatalogue';
 import { CommercialCatalogPicker } from './CommercialCatalogPicker';
+import { buildCatalogQuote } from './catalogQuote';
+import type { NativeCommercialEntry } from '@aqar/contracts/commercial-catalog';
 import { ProposalTemplates } from './ProposalTemplates';
 import type { MarketPricing } from '../market-pricing/pricingService';
 import { startFromPains, type PainStart } from './fromPains';
@@ -66,6 +68,7 @@ export function ProposalComposer({
   const [clientName, setClientName] = useState('');
   const [tierId, setTierId] = useState('start');
   const [addonIds, setAddonIds] = useState<string[]>([]);
+  const [catalogEntries, setCatalogEntries] = useState<NativeCommercialEntry[]>([]);
   const [extraPages, setExtraPages] = useState('0');
   const [discountKind, setDiscountKind] = useState<'none' | 'percent' | 'amount'>('none');
   const [discountValue, setDiscountValue] = useState('');
@@ -138,7 +141,7 @@ export function ProposalComposer({
   const offers = useMemo(() => offersFor(market?.promotions ?? [], chosenPackage), [market, chosenPackage]);
   const chosenOffer = offers.find((entry) => entry.id === promotionId) ?? null;
   const deal = useMemo(() => {
-    if (!published) return null;
+    if (!published || catalogEntries.length) return null;
     const plan = published.plans.find((entry) => entry.id === tierId);
     return packageOfferDiscount({
       pkg: chosenPackage,
@@ -147,7 +150,7 @@ export function ProposalComposer({
       addonPrices: new Map(published.addons.map((addon) => [addon.id, addon.priceEgp])),
       ar,
     });
-  }, [published, tierId, chosenPackage, chosenOffer, ar]);
+  }, [published, catalogEntries, tierId, chosenPackage, chosenOffer, ar]);
 
   const choosePackage = (id: string) => {
     setPackageId(id);
@@ -180,36 +183,24 @@ export function ProposalComposer({
   }, []);
 
   const quote = useMemo(() => {
-    if (!published)
+    if (!published && !catalogEntries.length)
       return {
         value: null as ReturnType<typeof buildQuote> | null,
         error: null as string | null,
       };
     try {
+      const discount: Parameters<typeof buildQuote>[0]['discount'] = deal
+        ? deal.amount > 0 ? { kind: 'amount', value: deal.amount, reason: deal.reason, actor: ar ? 'باقة السوق' : 'Market package' } : null
+        : discountKind === 'none' ? null
+          : { kind: discountKind, value: Number(discountValue) || 0, reason: discountReason, actor: discountActor };
       return {
-        value: buildQuote({
+        value: catalogEntries.length ? buildCatalogQuote(catalogEntries, ar ? 'ar' : 'en', discount ?? null) : buildQuote({
           tierId,
           addonIds,
-          published,
+          published: published ?? undefined,
           extraPages: Number(extraPages) || 0,
           // A package or an offer sets the discount itself, to the figure the server will accept.
-          discount: deal
-            ? deal.amount > 0
-              ? {
-                  kind: 'amount',
-                  value: deal.amount,
-                  reason: deal.reason,
-                  actor: ar ? 'باقة السوق' : 'Market package',
-                }
-              : null
-            : discountKind === 'none'
-              ? null
-              : {
-                  kind: discountKind,
-                  value: Number(discountValue) || 0,
-                  reason: discountReason,
-                  actor: discountActor,
-                },
+          discount,
           validityDays: deal?.maxValidityDays ? Math.min(14, deal.maxValidityDays) : undefined,
         }),
         error: null,
@@ -229,7 +220,7 @@ export function ProposalComposer({
               : 'The quote could not be built.',
       };
     }
-  }, [published, tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, deal, ar]);
+  }, [published, catalogEntries, tierId, addonIds, extraPages, discountKind, discountValue, discountReason, discountActor, deal, ar]);
 
   const save = async () => {
     if (!quote.value) return;
@@ -239,8 +230,9 @@ export function ProposalComposer({
       await client.save({
         clientName,
         tierId,
+        catalogEntryIds: catalogEntries.map(entry => entry.id),
         addonIds,
-        extraPages: Number(extraPages) || 0,
+        extraPages: catalogEntries.length ? 0 : Number(extraPages) || 0,
         language: ar ? 'ar' : 'en',
         quote: quote.value,
         ...(companyId ? { companyId } : {}),
@@ -298,7 +290,7 @@ export function ProposalComposer({
           )}
         </Alert>
       )}
-      {companyId && client.coverageForCompany && published && (
+      {companyId && client.coverageForCompany && published && !catalogEntries.length && (
         <RequirementSuggestions companyId={companyId} load={client.coverageForCompany} published={published}
           onApply={(plans, addons) => {
             if (plans.length === 1) setTierId(plans[0] ?? '');
@@ -314,7 +306,7 @@ export function ProposalComposer({
             {client.partners && client.savePartner && (
               <PartnerAttribution client={client} value={partnerId} onChange={setPartnerId} ar={ar} />
             )}
-            {packages.length > 0 && (
+            {packages.length > 0 && !catalogEntries.length && (
               <SectionCard title={ar ? 'باقة السوق والعرض' : 'Market package and offer'}>
                 <FormGrid>
                   <FormField label={ar ? 'باقة السوق' : 'Market package'}>
@@ -356,11 +348,21 @@ export function ProposalComposer({
               <FormField label={ar ? 'اسم العميل' : 'Client name'} required>
                 <Input value={clientName} onChange={(event) => setClientName(event.target.value)} />
               </FormField>
-              <FormGrid>
+              {catalogEntries.length ? <>
+                {catalogEntries.map(entry => <div key={entry.id} className="crm-row" data-justify="between">
+                  <span>{ar ? entry.nameAr : entry.nameEn}</span>
+                  <Button size="sm" variant="secondary" onClick={() => {
+                    const remaining = catalogEntries.filter(item => item.id !== entry.id);
+                    setCatalogEntries(remaining);
+                    setTierId(remaining[0] ? `catalog:${remaining[0].id}` : 'start');
+                  }}>{ar ? 'إزالة' : 'Remove'}</Button>
+                </div>)}
+              </> : <FormGrid>
                 <FormField label={ar ? 'الباقة' : 'Tier'}>
                   <Select
                     value={tierId}
                     onValueChange={(next) => {
+                      setCatalogEntries([]);
                       setTierId(next);
                       if (tierId) setAddonIds([]);
                       setPackageId('');
@@ -383,10 +385,10 @@ export function ProposalComposer({
                     onChange={(event) => setExtraPages(event.target.value)}
                   />
                 </FormField>
-              </FormGrid>
+              </FormGrid>}
             </SectionCard>
 
-            <SectionCard title={ar ? 'إضافات' : 'Add-ons'} count={addonIds.length || undefined}>
+            {!catalogEntries.length && <SectionCard title={ar ? 'إضافات' : 'Add-ons'} count={addonIds.length || undefined}>
               <Grid columns={2} density="compact">
                 {(published?.addons ?? []).map((addon) => (
                   <Checkbox
@@ -405,7 +407,7 @@ export function ProposalComposer({
                 ))}
               </Grid>
               <AddonRuleNotice selected={addonIds} catalog={published?.addons ?? []} />
-            </SectionCard>
+            </SectionCard>}
 
             <SectionCard title={ar ? 'الخصم' : 'Discount'}>
               {deal && (
@@ -472,6 +474,10 @@ export function ProposalComposer({
                     label={ar ? 'الإجمالي' : 'Total'}
                     value={`${formatNumber(quote.value.total)} ${quote.value.currency}`}
                   />
+                  {quote.value.monthlyTotal !== undefined && quote.value.monthlyTotal > 0 && <SummaryLine
+                    label={ar ? 'الإجمالي الشهري' : 'Monthly total'} value={`${formatNumber(quote.value.monthlyTotal)} ${quote.value.currency}`} />}
+                  {quote.value.yearlyTotal !== undefined && quote.value.yearlyTotal > 0 && <SummaryLine
+                    label={ar ? 'الإجمالي السنوي' : 'Yearly total'} value={`${formatNumber(quote.value.yearlyTotal)} ${quote.value.currency}`} />}
                 </>
               )}
               <Button
@@ -483,7 +489,7 @@ export function ProposalComposer({
               </Button>
             </SectionCard>
 
-            <ProposalTemplates
+            {!catalogEntries.length && <ProposalTemplates
               client={client}
               current={{
                 tierId,
@@ -507,17 +513,24 @@ export function ProposalComposer({
                     : null,
                 );
               }}
-            />
+            />}
 
-            {published && (
+            {(
               <CommercialCatalogPicker
-                plans={published.plans}
-                addons={published.addons}
+                plans={published?.plans ?? []}
+                addons={published?.addons ?? []}
                 onPick={(kind, id) => {
+                  if (catalogEntries.length) { setCatalogEntries([]); setTierId('start'); }
                   if (kind === 'package') {
                     setTierId(id);
                     setAddonIds([]);
                   } else setAddonIds((previous) => (previous.includes(id) ? previous : [...previous, id]));
+                }}
+                onPickCatalog={entry => {
+                  const next = catalogEntries.some(item => item.id === entry.id) ? catalogEntries : [...catalogEntries, entry];
+                  setCatalogEntries(next);
+                  setTierId(`catalog:${next[0]!.id}`);
+                  setAddonIds([]); setExtraPages('0'); setPackageId(''); setPromotionId('');
                 }}
               />
             )}

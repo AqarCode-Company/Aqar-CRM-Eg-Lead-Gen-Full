@@ -18,7 +18,7 @@ export interface PriceLine {
   label: string;
   amount: number;
   /** Extra pages, add-ons and the tier itself are all lines; the kind is what the proposal prints. */
-  kind: 'tier' | 'addon' | 'pages';
+  kind: 'tier' | 'addon' | 'pages' | 'catalog';
   unit?: string;
   nameEn?: string;
   nameAr?: string;

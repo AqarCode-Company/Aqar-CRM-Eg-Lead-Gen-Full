@@ -14,10 +14,16 @@ const toEntry = (row: CostRow): ProjectCostEntry => ({ id: row.id, kind: row.kin
   reversesId: row.reverses_id, recordedAt: row.recorded_at.toISOString(), category: row.category });
 const fail = (status: number, code: string, error: string): DbApiResult => ({ status, body: { code, error } });
 
-/** Revenue is attributed only when the opportunity identifies exactly one accepted proposal. */
+/** Prefer the selected proposal; legacy projects require exactly one accepted EGP proposal. */
 export async function projectProfitability(db: Queryable, workspace: string, projectId: string): Promise<ProjectProfitability | null> {
-  const { rows } = await db.query<{ cost: string; proposal_id: string | null; collected: string; recurring: string; bps: number | null }>(
-    `select coalesce((select sum(case when kind = 'cost' then amount_piasters else -amount_piasters end)
+  return (await projectProfitabilities(db, workspace, [projectId]))[0] ?? null;
+}
+
+/** Read the same contribution definition for a set of projects in one query. */
+export async function projectProfitabilities(db: Queryable, workspace: string, projectIds: readonly string[]): Promise<ProjectProfitability[]> {
+  if (!projectIds.length) return [];
+  const { rows } = await db.query<{ id: string; cost: string; proposal_id: string | null; collected: string; recurring: string; bps: number | null }>(
+    `select p.id, coalesce((select sum(case when kind = 'cost' then amount_piasters else -amount_piasters end)
          from crm.delivery_project_costs where workspace_id = p.workspace_id and project_id = p.id), 0)::text as cost,
        q.id as proposal_id,
        coalesce((select sum(case when kind = 'collection' then amount_piasters else -amount_piasters end)
@@ -30,18 +36,20 @@ export async function projectProfitability(db: Queryable, workspace: string, pro
      from crm.delivery_projects p
      left join lateral (
        select min(id) as id from crm.commercial_proposals
-        where workspace_id = p.workspace_id and opportunity_id = p.opportunity_id and status = 'accepted' and currency = 'EGP'
+        where workspace_id = p.workspace_id and opportunity_id = p.opportunity_id and currency = 'EGP'
+          and (status = 'accepted' or (id = p.selected_proposal_id and status = 'superseded'))
+          and (p.selected_proposal_id is null or id = p.selected_proposal_id)
        having count(*) = 1
      ) q on true
      left join crm.proposal_partner_attributions a on a.workspace_id = p.workspace_id and a.proposal_id = q.id
-     where p.workspace_id = $1 and p.id = $2`, [workspace, projectId]);
-  const row = rows[0];
-  if (!row) return null;
-  const cost = Number(row.cost), collected = Number(row.collected), recurring = Number(row.recurring);
-  const commission = row.proposal_id ? commissionPiasters(collected, row.bps) : null;
-  return { projectId, costPiasters: cost, proposalId: row.proposal_id,
-    netCollectedPiasters: row.proposal_id ? collected : null, recurringCollectedPiasters: row.proposal_id ? recurring : null,
-    commissionPiasters: commission, contributionPiasters: row.proposal_id ? collected + recurring - cost - (commission ?? 0) : null };
+     where p.workspace_id = $1 and p.id = any($2::text[])`, [workspace, projectIds]);
+  return rows.map(row => {
+    const cost = Number(row.cost), collected = Number(row.collected), recurring = Number(row.recurring);
+    const commission = row.proposal_id ? commissionPiasters(collected, row.bps) : null;
+    return { projectId: row.id, costPiasters: cost, proposalId: row.proposal_id,
+      netCollectedPiasters: row.proposal_id ? collected : null, recurringCollectedPiasters: row.proposal_id ? recurring : null,
+      commissionPiasters: commission, contributionPiasters: row.proposal_id ? collected + recurring - cost - (commission ?? 0) : null };
+  });
 }
 
 export async function proposalProfitability(workspace: string, proposalId: string): Promise<ProjectProfitability | null> {
@@ -49,7 +57,8 @@ export async function proposalProfitability(workspace: string, proposalId: strin
   const { rows } = await db.query<{ id: string }>(
     `select p.id from crm.delivery_projects p join crm.commercial_proposals q
        on q.workspace_id = p.workspace_id and q.opportunity_id = p.opportunity_id
-      where p.workspace_id = $1 and q.id = $2 and q.status = 'accepted' and q.currency = 'EGP'`, [workspace, proposalId]);
+      where p.workspace_id = $1 and q.id = $2 and q.currency = 'EGP'
+        and (q.status = 'accepted' or (q.id = p.selected_proposal_id and q.status = 'superseded'))`, [workspace, proposalId]);
   if (rows.length !== 1) return null;
   const report = await projectProfitability(db, workspace, rows[0].id);
   return report?.proposalId === proposalId ? report : null;

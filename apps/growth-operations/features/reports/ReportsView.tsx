@@ -12,6 +12,7 @@ import { formatDateTime } from '@aqar/ui/formatting';
 import { listAuditLogs } from '../crm/crmService';
 import { openApiDocumentUrl } from './apiDocUrl';
 import { OutgoingMessagesPanel } from './OutgoingMessagesPanel';
+import { MarketPerformancePanel } from './MarketPerformancePanel';
 import type { AuditLog } from '../crm/types';
 import { EmptyState, ErrorState, LoadingState, SegmentedControl } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
@@ -20,7 +21,7 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 export function ReportsView({ timezone }: { timezone: string }) {
   const { user } = useAuth();
   const { t, locale } = useI18n();
-  const [tab, setTab] = useState<'audit' | 'messages' | 'openapi'>('audit');
+  const [tab, setTab] = useState<'audit' | 'messages' | 'openapi' | 'market'>('audit');
   const [logs, setLogs] = useState<AuditLog[]>([]);
   const [openApiJson, setOpenApiJson] = useState<string>('');
   const [loading, setLoading] = useState(true);
@@ -81,6 +82,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
               onChange={setTab}
               options={[
                 { value: 'audit', label: t('reports.auditLogTab') },
+                { value: 'market', label: t('reports.marketTab') },
                 { value: 'messages', label: t('reports.messagesTab') },
                 { value: 'openapi', label: t('reports.apiDocsTab') },
               ]}
@@ -89,7 +91,9 @@ export function ReportsView({ timezone }: { timezone: string }) {
         }
       />
 
-      {tab === 'messages' ? (
+      {tab === 'market' ? (
+        <MarketPerformancePanel />
+      ) : tab === 'messages' ? (
         <OutgoingMessagesPanel timezone={timezone} />
       ) : loading ? (
         <LoadingState rows={6} />

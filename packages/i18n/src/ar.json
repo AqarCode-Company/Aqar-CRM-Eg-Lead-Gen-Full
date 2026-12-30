@@ -623,6 +623,7 @@
     "pastePlaceholder": "الصق صفوف الجدول هنا مع صف العناوين (من Excel أو Google Sheets أو نص مفصول بـ Tab)...",
     "parsePasted": "تحليل البيانات الملصقة",
     "loadCairoPreset": "تحميل قائمة فنادق القاهرة والجيزة (78 منشأة)",
+    "loadCairoVenuesPreset": "تحميل قائمة القاعات والمنشآت — القاهرة",
     "statuses": {
       "pending": "قيد الانتظار",
       "processing": "جاري المعالجة",

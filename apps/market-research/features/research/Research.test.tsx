@@ -111,6 +111,42 @@ describe('the research list', () => {
     expect(sent).not.toHaveProperty('questions');
   });
 
+  it('starts a hospitality study with sector questions and preserves the selected scope', async () => {
+    setScope({ market: 'hotels', place: 'eg:east' });
+    open(<ResearchView />);
+    fireEvent.click(await screen.findByRole('button', { name: 'New project' }));
+    const dialog = await screen.findByRole('dialog');
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Title/ }), { target: { value: 'Hotel study' } });
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'Start with hospitality questions' }));
+    expect(within(dialog).getByRole('checkbox', { name: 'Start with the basic questions' }).getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Save' }));
+    await waitFor(() => expect(callApi).toHaveBeenCalledWith('research-project-save', expect.objectContaining({
+      market: 'hotels', place: 'eg:east',
+      questions: expect.arrayContaining([
+        'Which property types and locations are in scope, and how are segments defined?',
+        'What prices, billing units, dates and inclusions can be verified for competing offers?',
+      ]),
+    })));
+    const [, sent] = callApi.mock.calls.find(([action]) => action === 'research-project-save') ?? [];
+    expect(sent.questions).not.toContain('Who pays, and who makes the decision?');
+  });
+
+  it('uses Arabic hospitality questions and lets the user switch back to basic questions', async () => {
+    open(<ResearchView />, 'ar');
+    fireEvent.click(await screen.findByRole('button', { name: 'مشروع جديد' }));
+    const dialog = await screen.findByRole('dialog');
+    const hospitality = within(dialog).getByRole('checkbox', { name: 'ابدأ بأسئلة قطاع الضيافة' });
+    fireEvent.click(hospitality);
+    fireEvent.click(within(dialog).getByRole('checkbox', { name: 'ابدأ بالأسئلة الأساسية' }));
+    expect(hospitality.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(hospitality);
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /العنوان/ }), { target: { value: 'بحث الفنادق' } });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'حفظ' }));
+    await waitFor(() => expect(callApi).toHaveBeenCalledWith('research-project-save', expect.objectContaining({
+      questions: expect.arrayContaining(['إيه أنواع المنشآت والمواقع اللي بنبحثها، وإزاي بنحدد كل شريحة؟']),
+    })));
+  });
+
   it('starts a study from the idea an address names, once', async () => {
     window.history.replaceState(null, '', '/research?idea=idea-1');
     open(<ResearchView />);

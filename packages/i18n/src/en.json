@@ -623,6 +623,7 @@
     "pastePlaceholder": "Paste spreadsheet rows with headers here (from Excel, Google Sheets, or tab-separated text)...",
     "parsePasted": "Parse Pasted Data",
     "loadCairoPreset": "Load Cairo & Giza Hospitality Batch (78)",
+    "loadCairoVenuesPreset": "Load Cairo Venues Batch",
     "statuses": {
       "pending": "Pending",
       "processing": "Processing",

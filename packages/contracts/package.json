@@ -13,6 +13,7 @@
     "./partner-settlement": "./src/partner-settlement.ts",
     "./proposal-installments": "./src/proposal-installments.ts",
     "./contract-renewal": "./src/contract-renewal.ts",
-    "./contract-recurring": "./src/contract-recurring.ts"
+    "./contract-recurring": "./src/contract-recurring.ts",
+    "./opportunity-stage": "./src/opportunity-stage.ts"
   }
 }

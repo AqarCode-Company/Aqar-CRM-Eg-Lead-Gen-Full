@@ -292,7 +292,6 @@ export function CompanyDetailView({
         stageId: stageObj?.id ?? null,
         estimatedValue: oValue ? Number(oValue) : null,
         currency: country?.currency ?? 'EGP',
-        probability: 20,
         status: stageObj?.outcomeType ?? 'open',
       });
       setOTitle('');

@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@aqar/contracts": "workspace:*",
     "@aqar/api-client": "workspace:*",
     "@aqar/auth": "workspace:*",
     "@aqar/design-tokens": "workspace:*",

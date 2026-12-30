@@ -42,6 +42,24 @@ integration('solution briefs: filters and partial updates (PostgreSQL)', () => {
     }
   });
 
+  it('creates a localized hospitality blueprint as one draft without replacing an existing plan', async () => {
+    const blueprints = await import('./solutionBlueprint');
+    const saved = await solutions.solutionBriefSave(userA, { title: `hospitality-${run}` });
+    const briefId = (saved.body as { brief: { id: string } }).brief.id;
+    const input = { briefId, templateKey: 'pms', locale: 'ar' };
+    expect((await blueprints.solutionBlueprintSave(userA, { ...input, templateKey: 'unknown' })).status).toBe(400);
+    const created = await blueprints.solutionBlueprintSave(userA, input);
+    expect(created.status).toBe(200);
+    const plan = created.body as { blueprint: { id: string; status: string }; steps: Array<{ name: string; position: number }> };
+    expect(plan.blueprint.status).toBe('draft');
+    expect(plan.steps).toHaveLength(8);
+    expect(plan.steps[0]).toMatchObject({ name: 'مراجعة المتطلبات', position: 0 });
+    expect(plan.steps[7].position).toBe(7);
+    expect((await blueprints.solutionBlueprintSave(userA, input)).status).toBe(409);
+    const reread = await blueprints.solutionBlueprintGet(userA, { briefId });
+    expect(reread.body).toMatchObject({ blueprint: { id: plan.blueprint.id }, steps: plan.steps });
+  });
+
   it('refuses every write in a demo workspace', async () => {
     // The generic write path refuses a demo workspace, but this module writes its own statements, so
     // it has to repeat the check - and it did not: the brief, requirement and risk saves all went

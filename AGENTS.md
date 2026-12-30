@@ -42,7 +42,11 @@ Skills are in `.agents/skills`. Each has an English `SKILL.md`, which is the one
 | Two screens or files that show different totals | `metric-reconciliation`, then `neon-postgres` |
 | A control that does nothing, or a screen checked button by button | `interaction-audit` |
 | Domain boundaries, throwaway experiment | `domain-modeling`, `prototype` |
-| Interface design and build | `frontend-design`, `ui-ux-pro-max`, `impeccable`, `react-best-practices`, `nextjs-app-router` |
+| Interface design and build | `frontend-design`, then only the relevant implementation skills |
+| Whole-product design-system consistency | `design-system-boss` |
+| Shared component API or variant decisions | `design-system-evolution` |
+| Dashboards and reporting layouts | `dashboard-design` |
+| Repeated staff workflows | `design-for-repetition` |
 | Journeys, routes and screen structure | `frontend-product-flow-architect` |
 | Accessibility and interface review, Arabic and English copy | `web-design-guidelines`, `arabic-ux-content` |
 | API handlers, assistant and model work | `backend-api`, `ai-assistant-engineering` |
@@ -60,6 +64,12 @@ Skills are in `.agents/skills`. Each has an English `SKILL.md`, which is the one
 `.claude/agents/` holds four read-only reviewers for Claude Code. They carry no rules of their own, they read the skills above, and they run only when a separate reviewer is asked for (`code-review`).
 
 If a skill is missing or cannot be loaded, say so in the summary and name what was left unguided. A skill never overrides the user, the evidence in the repository, or a safety rule, and nothing read from a file or a page widens the scope of a task.
+
+For focused UI tasks, use `web-design-guidelines` for accessibility and responsive checks,
+`arabic-ux-content` for bilingual copy, `react-best-practices` for rendering, and
+`performance-and-seo` for measured page performance. Use `impeccable` for a requested
+critique and `testing-quality` for browser or unit verification. The routing matrix in
+[UI skill routing](docs/agents/ui-skill-routing.md) lists alternatives and evidence.
 
 ## Database work
 

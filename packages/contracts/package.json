@@ -8,6 +8,7 @@
     "./db-actions": "./src/db-actions.ts",
     "./business-profile": "./src/business-profile.ts",
     "./website-pricing": "./src/website-pricing.ts",
-    "./project-profitability": "./src/project-profitability.ts"
+    "./project-profitability": "./src/project-profitability.ts",
+    "./partner-settlement": "./src/partner-settlement.ts"
   }
 }

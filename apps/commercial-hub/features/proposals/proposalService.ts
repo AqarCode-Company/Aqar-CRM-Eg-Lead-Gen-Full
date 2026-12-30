@@ -1,5 +1,6 @@
 import { callApi } from '@aqar/api-client';
 import type { ProjectProfitability } from '@aqar/contracts/project-profitability';
+import type { PartnerSettlementLedger, SettlementCommand } from '@aqar/contracts/partner-settlement';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
@@ -145,6 +146,8 @@ export interface ProposalClient {
   coverageForCompany?(companyId: string): Promise<BusinessCoverage>;
   partners?(): Promise<CommercialPartner[]>;
   savePartner?(input: { id?: string; name: string; commissionBps: number; isActive?: boolean }): Promise<CommercialPartner>;
+  settlements?(): Promise<PartnerSettlementLedger>;
+  writeSettlement?(input: SettlementCommand): Promise<void>;
   recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string; invoiceId?: string }): Promise<CollectionSummary>;
   issueDocument?(input: { proposalId: string; collectionEntryId?: string; changeRequestId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;
@@ -161,6 +164,8 @@ export const proposalClient: ProposalClient = {
   recordCollection: async (collectionEntry) =>
     (await callApi<{ collection: CollectionSummary }>('commercial-proposal-save', { collectionEntry })).collection,
   partners: async () => (await callApi<{ partners: CommercialPartner[] }>('commercial-proposals', { partnersOnly: true })).partners,
+  settlements: () => callApi<PartnerSettlementLedger>('commercial-proposals', { settlementsOnly: true }),
+  writeSettlement: async (settlementEntry) => { await callApi('commercial-proposal-save', { settlementEntry }); },
   savePartner: async (partnerEntry) =>
     (await callApi<{ partner: CommercialPartner }>('commercial-proposal-save', { partnerEntry })).partner,
   coverageForCompany: (companyId) => callApi<BusinessCoverage>('company-business-coverage', { companyId }),

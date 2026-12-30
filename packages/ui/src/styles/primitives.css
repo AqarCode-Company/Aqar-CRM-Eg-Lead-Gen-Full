@@ -60,7 +60,7 @@
 
   /* The shared tracks. A screen picks a count; the phone-first collapse, the gap and
      the minmax(0,1fr) that keeps a wide cell from pushing the page sideways are here. */
-  .crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-5, .crm-grid-6 {
+  .crm-grid-1, .crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-5, .crm-grid-6 {
     --crm-tracks: 1;
     display: grid;
     grid-template-columns: repeat(var(--crm-tracks), minmax(0, 1fr));
@@ -68,10 +68,10 @@
     gap: var(--crm-grid-gap);
     min-inline-size: 0;
   }
-  .crm-page-stack > :is(.crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-5, .crm-grid-6) {
+  .crm-page-stack > :is(.crm-grid-1, .crm-grid-2, .crm-grid-3, .crm-grid-4, .crm-grid-5, .crm-grid-6) {
     --crm-grid-gap: var(--page-gap);
   }
-  .crm-grid-2 > *, .crm-grid-3 > *, .crm-grid-4 > *, .crm-grid-5 > *, .crm-grid-6 > * {
+  .crm-grid-1 > *, .crm-grid-2 > *, .crm-grid-3 > *, .crm-grid-4 > *, .crm-grid-5 > *, .crm-grid-6 > * {
     min-inline-size: 0;
   }
   @media (min-width: 40rem) {
@@ -88,6 +88,7 @@
     .crm-grid-6 { --crm-tracks: 6; }
   }
 
+  .crm-grid-1[data-density='compact'],
   .crm-grid-2[data-density='compact'],
   .crm-grid-3[data-density='compact'],
   .crm-grid-4[data-density='compact'],
@@ -96,6 +97,7 @@
     --crm-grid-gap: var(--space-2);
   }
 
+  .crm-grid-1[data-divider='top'],
   .crm-grid-2[data-divider='top'],
   .crm-grid-3[data-divider='top'],
   .crm-grid-4[data-divider='top'],
@@ -107,6 +109,7 @@
     padding-block-start: var(--space-3);
   }
 
+  .crm-grid-1[data-divider='bottom'],
   .crm-grid-2[data-divider='bottom'],
   .crm-grid-3[data-divider='bottom'],
   .crm-grid-4[data-divider='bottom'],

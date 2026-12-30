@@ -1,9 +1,7 @@
-import type { Pool, PoolClient } from 'pg';
-import { allocateInstallments, type ProposalInstallment } from '../../packages/contracts/src/proposal-installments.js';
+import { proposalInstallments } from './proposalAllocation.js';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { parsePiasters } from './proposalCollections.js';
 
-type Queryable = Pick<Pool | PoolClient, 'query'>;
 type Term = { position: number; dueDate: string; amountPiasters: number };
 const fail = (status: number, code: string, error: string): DbApiResult => ({ status, body: { code, error } });
 
@@ -23,14 +21,7 @@ export function parseInstallments(value: unknown): Term[] | null {
   return terms;
 }
 
-export async function proposalInstallments(db: Queryable, workspace: string, proposal: string): Promise<ProposalInstallment[]> {
-  const { rows } = await db.query<{ position: number; due_date: string; amount_piasters: string; net: string }>(`
-    select t.position, t.due_date::text, t.amount_piasters,
-      (select coalesce(sum(case when kind = 'collection' then amount_piasters else -amount_piasters end), 0)::text
-         from crm.proposal_collection_entries e where e.workspace_id = $1 and e.proposal_id = $2 and e.invoice_id is null) as net
-      from crm.proposal_installments t where t.workspace_id = $1 and t.proposal_id = $2 order by t.position`, [workspace, proposal]);
-  return allocateInstallments(rows.map((r) => ({ position: r.position, dueDate: r.due_date, amountPiasters: Number(r.amount_piasters) })), Number(rows[0]?.net ?? 0));
-}
+export { proposalInstallments } from './proposalAllocation.js';
 
 /** Record agreed terms once, before any original-proposal collection. */
 export async function saveProposalInstallments(user: AuthUser, input: Record<string, unknown>): Promise<DbApiResult> {

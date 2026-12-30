@@ -71,4 +71,9 @@ Schema, SQL, a migration, a query, a transaction, a database test, a backup or a
 
 ## Delivery
 
+When Codex substantially authors a commit, include a `Co-authored-by` trailer for
+`chatgpt-codex-connector[bot] <199175422+chatgpt-codex-connector[bot]@users.noreply.github.com>`.
+Preserve existing human authorship and credit other contributors accurately. GitHub's
+contributor graph reflects eligible commits on the default branch after merge.
+
 Use `issue-delivery` with [docs/agents/issue-tracker.md](docs/agents/issue-tracker.md) from ticket to merge. Merge only when the task authorizes it and the required checks passed on the exact head. After a squash merge, verify `merge_commit_sha` and the target tree, not the ancestry of the branch.

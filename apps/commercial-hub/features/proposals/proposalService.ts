@@ -1,7 +1,7 @@
 import { callApi } from '@aqar/api-client';
 import type { ProjectProfitability } from '@aqar/contracts/project-profitability';
 import type { PartnerSettlementLedger, SettlementCommand } from '@aqar/contracts/partner-settlement';
-import type { InstallmentInput, ProposalInstallment } from '@aqar/contracts/proposal-installments';
+import type { InstallmentAllocation, InstallmentInput, ProposalInstallment } from '@aqar/contracts/proposal-installments';
 import type { Quote } from '../websites/pricing';
 import { getMarketPricing, type MarketPricing } from '../market-pricing/pricingService';
 import type { ClientPain } from './fromPains';
@@ -106,7 +106,7 @@ export type CollectionSummary = {
 };
 export type CollectionEntry = {
   id: string; kind: 'collection' | 'refund'; amountPiasters: number; reference: string; recordedAt: string;
-  invoiceId?: string | null;
+  invoiceId?: string | null; installmentPosition?: number | null; allocations?: InstallmentAllocation[];
 };
 export type CommercialDocument = {
   id: string; proposalId: string; kind: 'invoice' | 'receipt' | 'refund_receipt'; number: string;
@@ -150,7 +150,7 @@ export interface ProposalClient {
   savePartner?(input: { id?: string; name: string; commissionBps: number; isActive?: boolean }): Promise<CommercialPartner>;
   settlements?(): Promise<PartnerSettlementLedger>;
   writeSettlement?(input: SettlementCommand): Promise<void>;
-  recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string; invoiceId?: string }): Promise<CollectionSummary>;
+  recordCollection?(input: { proposalId: string; kind: 'collection' | 'refund'; amount: string; reference: string; invoiceId?: string; installmentPosition?: number }): Promise<CollectionSummary>;
   saveInstallments?(input: { proposalId: string; terms: InstallmentInput[] }): Promise<ProposalInstallment[]>;
   issueDocument?(input: { proposalId: string; collectionEntryId?: string; changeRequestId?: string }): Promise<CommercialDocument>;
   getDocument?(proposalId: string, documentId: string): Promise<CommercialDocument>;

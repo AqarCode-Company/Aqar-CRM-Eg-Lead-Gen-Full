@@ -28,7 +28,7 @@ status. Migration `0064` leaves existing proposals unlinked for explicit selecti
 | 1 | Proposal to opportunity and delivery | Implemented in `0064` and the proposal and delivery screens. PostgreSQL integration tests cover multiple candidates. | Existing proposals need explicit linking; verify the migration ledger before deployment. |
 | 2 | Coupons and partners | Partial. `0066` records promotion usage at issuance. `0067` snapshots partner agreements. `0068` records collections and refunds. `0073` reserves, approves and records partner settlements. | Provider reconciliation and independent approval roles remain open. Manual entries do not verify or transfer funds. |
 | 3 | Documents and scope | `0069` adds internal printable invoice and receipt snapshots. `0070` records agreed contracts, internal change approval and manually recorded client decisions, preserving each approved version. | Electronic signatures, contract print templates and billing of approved changes remain open. |
-| 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents. `0074` records fixed installment terms. | Official tax invoices, provider reconciliation and payment integration remain open. ETA requires official specifications and credentials. |
+| 4 | Financial operations | Partial. `0068` records manual net allocations and refunds. `0069` issues internal documents. `0074` records fixed installment terms and `0075` stores allocations. | Official tax invoices, provider reconciliation and payment integration remain open. ETA requires official specifications and credentials. |
 | 5 | Commercial intelligence | Partial. `0072` records project costs and reversals and exposes cash contribution to Delivery and Commercial Hub. | Accounting profitability, cost categories, recurring revenue and contextual renewal recommendations remain open. |
 | 6 | Cross-app acceptance | Partial. Focused proposal and delivery integration tests exist. | Complete the requested business journeys, browser checks and deployment evidence after dependent phases. |
 
@@ -93,8 +93,11 @@ independent approval requires a future membership and role model. No transfer is
 | Producer and source of truth | Consumer and lifecycle |
 | --- | --- |
 | Commercial Hub records agreed dates and amounts in `crm.proposal_installments` against an accepted EGP proposal. | Terms must sum to the original tax-exclusive total and are immutable after saving. Recording and collection serialize on the proposal row. |
-| The existing collection ledger records confirmed collections and refunds against the original proposal. | The schedule projects net collections onto the earliest due terms first. Refunds reopen the latest funded terms. The proposal screen shows outstanding amounts. |
+| The existing collection ledger records confirmed collections and refunds against the original proposal. | The operator can select a term or use automatic allocation. Automatic collections fund the earliest outstanding terms and refunds reopen the latest funded terms. The proposal screen shows outstanding amounts. |
 | Delivery and partner reporting continue to use the collection ledger. | Change invoices remain separate. Installments do not create additional invoices, transfer funds or change commission calculations. |
 
-The allocation is a deterministic current view, not a stored per-payment allocation. Amendments to
-agreed schedules, explicit allocation to a chosen term, reminders and provider reconciliation remain open.
+`0075` stores allocations per entry and term. Earlier entries retain their original history and are
+projected as an oldest-first opening balance. The server locks the proposal before checking balances.
+A deferred database check rejects older writers that omit allocations for scheduled proposals.
+Deploy the updated API with this migration before accepting scheduled collections. Amendments to
+agreed schedules, reminders and provider reconciliation remain open.

@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import type { Pool, PoolClient } from 'pg';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
+import { proposalInstallments } from './proposalAllocation.js';
+import { allocateInstallmentEntry, type InstallmentAllocation } from '../../packages/contracts/src/proposal-installments.js';
 
 export type CollectionSummary = {
   collectedPiasters: number;
@@ -10,7 +12,7 @@ export type CollectionSummary = {
 };
 export type CollectionEntry = {
   id: string; kind: 'collection' | 'refund'; amountPiasters: number; reference: string; recordedAt: string;
-  invoiceId?: string | null;
+  invoiceId?: string | null; installmentPosition?: number | null; allocations?: InstallmentAllocation[];
 };
 
 /** Parse an EGP amount without floating-point rounding. */
@@ -48,13 +50,15 @@ export async function collectionSummaries(db: Queryable, workspace: string, ids:
 
 export async function collectionEntries(workspace: string, proposal: string): Promise<CollectionEntry[]> {
   const { rows } = await getDbPool().query<{
-    id: string; kind: 'collection' | 'refund'; amount_piasters: string; reference: string; recorded_at: Date; invoice_id: string | null;
+    id: string; kind: 'collection' | 'refund'; amount_piasters: string; reference: string; recorded_at: Date; invoice_id: string | null; installment_position: number | null; allocations: InstallmentAllocation[];
   }>(
-    `select id, kind, amount_piasters, reference, recorded_at, invoice_id from crm.proposal_collection_entries
-      where workspace_id = $1 and proposal_id = $2 order by recorded_at, id`, [workspace, proposal],
+    `select e.id, e.kind, e.amount_piasters, e.reference, e.recorded_at, e.invoice_id, e.installment_position,
+      coalesce((select jsonb_agg(jsonb_build_object('position', a.position, 'amountPiasters', a.amount_piasters) order by a.position)
+        from crm.proposal_installment_allocations a where a.workspace_id = e.workspace_id and a.proposal_id = e.proposal_id and a.entry_id = e.id), '[]'::jsonb) as allocations
+      from crm.proposal_collection_entries e where e.workspace_id = $1 and e.proposal_id = $2 order by e.recorded_at, e.id`, [workspace, proposal],
   );
   return rows.map((row) => ({ id: row.id, kind: row.kind, amountPiasters: Number(row.amount_piasters),
-    reference: row.reference, recordedAt: row.recorded_at.toISOString(), invoiceId: row.invoice_id }));
+    reference: row.reference, recordedAt: row.recorded_at.toISOString(), invoiceId: row.invoice_id, installmentPosition: row.installment_position, allocations: row.allocations }));
 }
 
 const fail = (status: number, code: string, error: string): DbApiResult => ({ status, body: { code, error } });
@@ -65,8 +69,10 @@ export async function recordProposalCollection(user: AuthUser, input: Record<str
   const reference = typeof input.reference === 'string' ? input.reference.trim() : '';
   const kind = input.kind;
   const invoiceId = typeof input.invoiceId === 'string' && input.invoiceId ? input.invoiceId : null;
+  const position = input.installmentPosition ?? null;
   const amount = parsePiasters(input.amount);
-  if (!id || !reference || reference.length > 120 || (kind !== 'collection' && kind !== 'refund') || amount === null) {
+  if (!id || !reference || reference.length > 120 || (kind !== 'collection' && kind !== 'refund') || amount === null ||
+      (position !== null && (typeof position !== 'number' || !Number.isInteger(position) || position < 1 || position > 24 || !!invoiceId))) {
     return fail(400, 'invalid_collection', 'A proposal, reference, kind and positive EGP amount are required.');
   }
   const client = await getDbPool().connect();
@@ -78,13 +84,13 @@ export async function recordProposalCollection(user: AuthUser, input: Record<str
     );
     const row = proposal.rows[0];
     if (!row) { await client.query('rollback'); return fail(404, 'not_found', 'No such proposal.'); }
-    const duplicate = await client.query<{ proposal_id: string; kind: string; amount_piasters: string; invoice_id: string | null }>(
-      'select proposal_id, kind, amount_piasters, invoice_id from crm.proposal_collection_entries where workspace_id = $1 and reference = $2',
+    const duplicate = await client.query<{ proposal_id: string; kind: string; amount_piasters: string; invoice_id: string | null; installment_position: number | null }>(
+      'select proposal_id, kind, amount_piasters, invoice_id, installment_position from crm.proposal_collection_entries where workspace_id = $1 and reference = $2',
       [user.uid, reference],
     );
     const prior = duplicate.rows[0];
     if (prior) {
-      const same = prior.proposal_id === id && prior.kind === kind && Number(prior.amount_piasters) === amount && prior.invoice_id === invoiceId;
+      const same = prior.proposal_id === id && prior.kind === kind && Number(prior.amount_piasters) === amount && prior.invoice_id === invoiceId && prior.installment_position === position;
       const summary = same ? (await collectionSummaries(client, user.uid, [id])).get(id) : null;
       await client.query('rollback');
       return same ? { status: 200, body: { collection: summary } } : fail(409, 'reference_used', 'That reference is already recorded.');
@@ -115,11 +121,21 @@ export async function recordProposalCollection(user: AuthUser, input: Record<str
       (kind === 'refund' && amount > net)) {
       await client.query('rollback'); return fail(409, 'amount_exceeds_balance', 'The amount exceeds the available balance.');
     }
+    const terms = invoiceId ? [] : await proposalInstallments(client, user.uid, id);
+    const allocations = terms.length ? allocateInstallmentEntry(terms, kind, amount, position) : null;
+    if ((terms.length && !allocations) || (position !== null && !terms.length)) {
+      await client.query('rollback'); return fail(409, 'installment_balance', 'The selected installment cannot accept this amount.');
+    }
+    const entryId = randomUUID();
     await client.query(
       `insert into crm.proposal_collection_entries
-        (workspace_id, id, proposal_id, kind, amount_piasters, reference, recorded_by, invoice_id) values ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [user.uid, randomUUID(), id, kind, amount, reference, user.uid, invoiceId],
+        (workspace_id, id, proposal_id, kind, amount_piasters, reference, recorded_by, invoice_id, installment_position) values ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+      [user.uid, entryId, id, kind, amount, reference, user.uid, invoiceId, position],
     );
+    if (allocations) await client.query(`insert into crm.proposal_installment_allocations
+      (workspace_id, proposal_id, entry_id, position, amount_piasters)
+      select $1, $2, $3, position, amount from unnest($4::int[], $5::bigint[]) as a(position, amount)`,
+    [user.uid, id, entryId, allocations.map((a) => a.position), allocations.map((a) => a.amountPiasters)]);
     const updated = (await collectionSummaries(client, user.uid, [id])).get(id);
     await client.query('commit');
     return { status: 200, body: { collection: updated } };

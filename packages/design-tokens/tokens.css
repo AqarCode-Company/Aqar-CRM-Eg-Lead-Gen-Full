@@ -321,7 +321,7 @@ html:not(.dark) {
   --accent-text-strong: oklch(0.475 0.11 155);   /* 4.6:1 on a 10% or 20% accent tint */
   --success-text: oklch(0.505 0.125 155);
   --warning-text: oklch(0.525 0.11 72);
-  --error-text: oklch(0.545 0.22 25);
+  --error-text: oklch(0.52 0.20 25); /* Also passes on --error-muted. */
   --info-text: oklch(0.51 0.09 220);
   --primary-text: oklch(0.505 0.125 155);
   /* A link inside a block of text is underlined as well as coloured: colour alone is not a

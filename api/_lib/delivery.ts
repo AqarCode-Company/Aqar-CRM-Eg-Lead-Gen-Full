@@ -172,11 +172,12 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
     ProjectRow & {
       company_id: string | null;
       opportunity_id: string | null;
+      selected_proposal_id: string | null;
       company_name: string | null;
       opportunity_name: string | null;
     }
   >(
-    `select ${PROJECT_COLUMNS}, p.company_id, p.opportunity_id,
+    `select ${PROJECT_COLUMNS}, p.company_id, p.opportunity_id, p.selected_proposal_id,
             coalesce(c.name_ar, c.name_en, '') as company_name,
             o.title as opportunity_name
        from crm.delivery_projects p
@@ -198,7 +199,7 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
         where workspace_id = $1 and project_id = $2 order by created_at, id`,
       [user.uid, id],
     ),
-    projectDelivers(user.uid, row.opportunity_id, row.company_id),
+    projectDelivers(user.uid, row.opportunity_id, row.company_id, row.selected_proposal_id),
     projectCostLedger(pool, user.uid, id),
     deliveryExpansions(user.uid, id),
   ]);
@@ -238,33 +239,45 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
 /**
  * What a project delivers, inherited from the proposal its client accepted (BR-70): the market
  * systems that the proposal's plan and add-ons are the service for, in the client's own market.
- * Only proposals explicitly linked to the project's opportunity qualify. If several proposals
- * share the preferred status, no proposal is inferred. Nothing is stored: revisions are read again.
+ * A selected accepted proposal defines scope. For legacy projects without a selection, only an
+ * unambiguous proposal is inferred. Revisions are read from the canonical proposal.
  */
 async function projectDelivers(
   workspaceId: string,
   opportunityId: string | null,
   companyId: string | null,
+  selectedProposalId: string | null,
 ): Promise<{
   proposal: { id: string; reference: string | null; status: string } | null;
   ambiguous?: boolean;
+  selectedProposalId?: string | null;
+  proposalOptions?: Array<{ id: string; reference: string | null; status: string }>;
   systems: { id: string; nameAr: string; nameEn: string; category: string }[];
 }> {
   if (!opportunityId) return { proposal: null, systems: [] };
   const pool = getDbPool();
-  const candidates = (
-    await pool.query<{ id: string; reference: string | null; status: string; tier_id: string; addon_ids: string[]; company_id: string }>(
+  const [candidateResult, optionsResult] = await Promise.all([
+    pool.query<{ id: string; reference: string | null; status: string; tier_id: string; addon_ids: string[]; company_id: string }>(
       `select id, reference, status, tier_id, addon_ids, company_id from crm.commercial_proposals
-        where workspace_id = $1 and opportunity_id = $2 and status in ('accepted', 'issued')
+          where workspace_id = $1 and opportunity_id = $2
+            and (status in ('accepted', 'issued') or (id = $4 and status = 'superseded'))
+          and ($3::text is null or company_id = $3) and ($4::text is null or id = $4)
+        order by status = 'accepted' desc, coalesce(decided_at, issued_at) desc, id limit 2`,
+      [workspaceId, opportunityId, companyId, selectedProposalId],
+    ),
+    pool.query<{ id: string; reference: string | null; status: string }>(
+      `select id, reference, status from crm.commercial_proposals
+          where workspace_id = $1 and opportunity_id = $2
+            and (status = 'accepted' or (id = $4 and status = 'superseded'))
           and ($3::text is null or company_id = $3)
-        order by status = 'accepted' desc, coalesce(decided_at, issued_at) desc, id
-        limit 2`,
-      [workspaceId, opportunityId, companyId],
-    )
-  ).rows;
+          order by decided_at desc nulls last, id`, [workspaceId, opportunityId, companyId, selectedProposalId],
+    ),
+  ]);
+  const candidates = candidateResult.rows;
+  const selection = { selectedProposalId, proposalOptions: optionsResult.rows };
   const proposal = candidates[0];
-  if (!proposal) return { proposal: null, systems: [] };
-  if (candidates[1]?.status === proposal.status) return { proposal: null, systems: [], ambiguous: true };
+  if (!proposal) return { proposal: null, systems: [], ...selection };
+  if (candidates[1]?.status === proposal.status) return { proposal: null, systems: [], ambiguous: true, ...selection };
   const systems = await pool.query<{ id: string; nameAr: string; nameEn: string; category: string }>(
     `select s.id, s.name_ar as "nameAr", s.name_en as "nameEn", s.category
        from crm.market_systems s
@@ -285,6 +298,7 @@ async function projectDelivers(
   return {
     proposal: { id: proposal.id, reference: proposal.reference, status: proposal.status },
     systems: systems.rows,
+    ...selection,
   };
 }
 
@@ -685,6 +699,25 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
 
   const companySupplied = Object.prototype.hasOwnProperty.call(payload, 'companyId');
   const opportunitySupplied = Object.prototype.hasOwnProperty.call(payload, 'opportunityId');
+  const proposalSupplied = Object.prototype.hasOwnProperty.call(payload, 'selectedProposalId');
+  if (proposalSupplied) {
+    if (companySupplied || opportunitySupplied) return fail(400, 'Select the proposal separately from project links.', 'separate_selection');
+    if (payload.selectedProposalId !== null && (typeof payload.selectedProposalId !== 'string' || !text(payload.selectedProposalId, 80)))
+      return fail(400, 'Choose an accepted proposal.', 'bad_proposal');
+    const selected = payload.selectedProposalId === null ? null : text(payload.selectedProposalId, 80);
+    const pool = getDbPool();
+    const updated = await pool.query<{ selected_proposal_id: string | null }>(
+      `update crm.delivery_projects p set selected_proposal_id = $3, updated_at = now()
+        where p.workspace_id = $1 and p.id = $2 and ($3::text is null or exists (
+          select 1 from crm.commercial_proposals q where q.workspace_id = p.workspace_id
+            and q.opportunity_id = p.opportunity_id and q.id = $3 and q.status = 'accepted'
+            and (p.company_id is null or q.company_id = p.company_id)))
+        returning selected_proposal_id`, [user.uid, projectId, selected]);
+    if (updated.rows[0]) return { status: 200, body: { project: { id: projectId, selectedProposalId: updated.rows[0].selected_proposal_id } } };
+    const exists = await pool.query('select 1 from crm.delivery_projects where workspace_id = $1 and id = $2', [user.uid, projectId]);
+    return exists.rowCount ? fail(400, 'Choose an accepted proposal for this project opportunity.', 'bad_proposal')
+      : fail(404, 'That project is not in this workspace.', 'not_found');
+  }
   if (!companySupplied && !opportunitySupplied) {
     return fail(400, 'Nothing to link.', 'no_link');
   }
@@ -694,12 +727,15 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
   const pool = getDbPool();
   // Both parents are checked in one statement, so a link is never written against a company the
   // workspace does not own, and the project is confirmed to be the workspace's own before either.
-  const found = await pool.query<{ company_ok: boolean; opportunity_ok: boolean }>(
+  const found = await pool.query<{ company_ok: boolean; opportunity_ok: boolean; selection_ok: boolean }>(
     `select
        ($2::text is null or exists (
           select 1 from crm.companies where workspace_id = $1 and id = $2)) as company_ok,
        ($3::text is null or exists (
-          select 1 from crm.opportunities where workspace_id = $1 and id = $3)) as opportunity_ok
+            select 1 from crm.opportunities where workspace_id = $1 and id = $3)) as opportunity_ok,
+         ($2::text is null or selected_proposal_id is null or exists (
+            select 1 from crm.commercial_proposals q where q.workspace_id = $1
+              and q.id = selected_proposal_id and q.company_id = $2)) as selection_ok
      from crm.delivery_projects
      where workspace_id = $1 and id = $4`,
     [user.uid, companyId ?? null, opportunityId ?? null, projectId],
@@ -712,6 +748,7 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
   if (opportunityId !== undefined && opportunityId !== null && !checks.opportunity_ok) {
     return fail(400, 'That opportunity is not in this workspace.', 'bad_opportunity');
   }
+  if (!checks.selection_ok) return fail(409, 'Clear the selected proposal before changing the company.', 'proposal_selected');
 
   let updated: { rows: Array<{ company_id: string | null; opportunity_id: string | null }> };
   try {
@@ -728,6 +765,8 @@ export async function deliveryProjectLink(user: AuthUser, body: unknown): Promis
     // 0054's unique index is what makes this a race-free rule, so the refusal has to come back as a
     // sentence rather than as a constraint name inside a 500.
     if (isDuplicateOpportunity(error)) return projectExists();
+    if (['delivery_projects_selected_proposal_fk', 'delivery_projects_selected_proposal_opportunity_ck'].includes((error as { constraint?: string }).constraint ?? ''))
+      return fail(409, 'Clear the selected proposal before changing the opportunity.', 'proposal_selected');
     throw error;
   }
   const row = updated.rows[0];

@@ -48,6 +48,7 @@ export type ProposalStatus = (typeof PROPOSAL_STATUSES)[number];
 
 export type ProposalPayload = {
   id: string;
+  deliveryProjectId?: string | null;
   reference: string | null;
   internalApprovedAt: string | null;
   internalApprovedBy: string | null;
@@ -264,6 +265,11 @@ async function linkProposalOpportunity(user: AuthUser, payload: Record<string, u
       await client.query('rollback');
       return fail(404, 'No such proposal.', 'not_found');
     }
+    const selected = await client.query('select 1 from crm.delivery_projects where workspace_id = $1 and selected_proposal_id = $2', [user.uid, id]);
+    if (selected.rowCount && row.opportunity_id !== opportunityId) {
+      await client.query('rollback');
+      return fail(409, 'Clear the delivery selection before changing the opportunity.', 'proposal_selected');
+    }
     if (opportunityId) {
       const deal = await client.query(
         'select 1 from crm.opportunities where workspace_id = $1 and company_id = $2 and id = $3 and is_deleted = false',
@@ -285,6 +291,8 @@ async function linkProposalOpportunity(user: AuthUser, payload: Record<string, u
     return { status: 200, body: { proposal: toProposal(updated.rows[0]) } };
   } catch (error) {
     await client.query('rollback').catch(() => undefined);
+    if ((error as { constraint?: string }).constraint === 'delivery_projects_selected_proposal_fk')
+      return fail(409, 'Clear the delivery selection before changing the opportunity.', 'proposal_selected');
     throw error;
   } finally {
     client.release();
@@ -502,7 +510,17 @@ export async function commercialProposalGet(user: AuthUser, body: unknown): Prom
   const renewal = await readRenewalDate(user.uid, id);
   const recurring = await readRecurringTerms(user.uid, id);
   const invoices = await recurringInvoices(getDbPool(), user.uid, id);
-  return { status: 200, body: { proposal: { ...toProposal(row), partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments, renewal, recurring, recurringInvoices: invoices } } };
+  const projects = await proposalDeliveryProjects(user.uid, [id]);
+  return { status: 200, body: { proposal: { ...toProposal(row), deliveryProjectId: projects.get(id) ?? null, partnerAttribution: attribution, collection, collectionEntries: entries, documents, contract, profitability, installments, renewal, recurring, recurringInvoices: invoices } } };
+}
+
+/** Only an explicitly selected proposal owns the delivery handoff. */
+async function proposalDeliveryProjects(workspace: string, ids: string[]): Promise<Map<string, string>> {
+  if (!ids.length) return new Map();
+  const { rows } = await getDbPool().query<{ selected_proposal_id: string; id: string }>(
+    `select selected_proposal_id, id from crm.delivery_projects
+      where workspace_id = $1 and selected_proposal_id = any($2::text[])`, [workspace, ids]);
+  return new Map(rows.map(row => [row.selected_proposal_id, row.id]));
 }
 
 export async function commercialProposalsPage(user: AuthUser, body: unknown): Promise<DbApiResult> {
@@ -564,6 +582,7 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
   const page = hasMore ? rows.slice(0, limit) : rows;
   const attributions = await proposalAttributions(user.uid, page.filter((row) => row.partner_id).map((row) => row.id));
   const collections = await collectionSummaries(getDbPool(), user.uid, page.map((row) => row.id));
+  const deliveryProjects = await proposalDeliveryProjects(user.uid, page.map(row => row.id));
   const last = page[page.length - 1];
   // The live link of each issued proposal on this page: when it ends and whether the client opened it.
   // The link itself cannot be shown again, because only its hash is stored.
@@ -590,7 +609,7 @@ export async function commercialProposalsPage(user: AuthUser, body: unknown): Pr
     status: 200,
     body: {
       ...(catalog ? { catalog: catalog.rows.map((e) => ({ id: e.id, kind: e.kind, sourceId: e.source_id, nameAr: e.name_ar, nameEn: e.name_en, priceEgp: e.price_egp === null ? null : Number(e.price_egp), unit: e.unit })) } : {}),
-      proposals: page.map((row) => ({ ...toProposal(row), partnerAttribution: attributions.get(row.id) ?? null,
+      proposals: page.map((row) => ({ ...toProposal(row), deliveryProjectId: deliveryProjects.get(row.id) ?? null, partnerAttribution: attributions.get(row.id) ?? null,
         collection: collections.get(row.id) ?? null, clientLink: links.get(row.id) ?? null })),
       hasMore,
       nextCursor: hasMore && last ? { updatedAt: last.updated_at, id: last.id } : null,

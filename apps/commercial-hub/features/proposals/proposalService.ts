@@ -20,6 +20,7 @@ export type ProposalStatus = 'draft' | 'issued' | 'accepted' | 'declined' | 'sup
 
 export type Proposal = {
   internalApprovedAt?: string | null;
+  deliveryProjectId?: string | null;
   id: string;
   reference: string | null;
   clientName: string;

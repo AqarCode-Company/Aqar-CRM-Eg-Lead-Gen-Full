@@ -15,6 +15,8 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Architecture
 
+- [Pull request review routing](architecture/pr-review-routing.md): role assignments and workflow behavior
+
 - [Commercial platform delivery tracker](architecture/commercial-platform-delivery-tracker.md): phased scope, ownership and evidence
 
 - [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept

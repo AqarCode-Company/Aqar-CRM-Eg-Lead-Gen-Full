@@ -1,3 +1,6 @@
+# Default owner for paths without a more specific rule. The last matching rule wins.
+*                               @Mostafa-SAID7
+
 # Ownership is split by area, not held by one account. Both owners are collaborators with write
 # access, so either can be assigned and either can be requested as a reviewer.
 #
@@ -18,7 +21,3 @@
 /*.mjs                          @Mostafa-SAID7
 /*.ts                           @Mostafa-SAID7
 /*.md                           @Mostafa-SAID7
-
-# Catch-all, so nothing in the tree is unowned. Anything not matched above, including a new
-# top-level directory, falls here until it earns a line of its own.
-*                               @Mostafa-SAID7

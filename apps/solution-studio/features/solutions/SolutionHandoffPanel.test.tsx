@@ -64,6 +64,7 @@ it('shows the linked project name even when it is outside the first page', async
   const picker = await screen.findByRole('combobox', { name: 'Delivery project' });
   fireEvent.click(picker);
   expect(await screen.findByRole('option', { name: 'Older delivery' })).toBeTruthy();
+  expect((picker as HTMLSelectElement).value).toBe('old');
   expect(screen.queryByRole('option', { name: 'old' })).toBeNull();
   expect(picker.textContent).toContain('Older delivery');
 });

@@ -57,6 +57,16 @@ test('routes product and domain docs while keeping source files out of the testi
   assert.ok(!source.roles.includes('testing'));
   const tests = plan({ files: ['apps/crm-sales/features/companies/CompanyForm.test.tsx'] });
   assert.ok(tests.roles.includes('testing'));
+  const routingTests = plan({ files: ['.github/scripts/pr-routing.node.cjs'] });
+  assert.ok(routingTests.roles.includes('testing'));
+  for (const [file, role] of [
+    ['packages/shared-utils/src/writableLocation.ts', 'architecture'],
+    ['packages/typescript-config/tsconfig.json', 'architecture'],
+    ['packages/design-tokens/src/index.ts', 'design'],
+    ['packages/testing/src/index.ts', 'testing'],
+  ]) {
+    assert.ok(plan({ files: [file] }).roles.includes(role), `${file} routes to ${role}`);
+  }
   const product = plan({ files: ['docs/architecture/domain-ownership-matrix.md'] });
   assert.ok(product.roles.includes('product-management'));
   assert.ok(product.roles.includes('architecture'));

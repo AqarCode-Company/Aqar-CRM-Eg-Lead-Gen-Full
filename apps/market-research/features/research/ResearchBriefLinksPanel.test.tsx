@@ -127,3 +127,35 @@ it('refreshes after an uncertain create instead of submitting it twice', async (
   expect(await screen.findByText('Created solution')).toBeTruthy();
   expect(createCalls).toBe(1);
 });
+
+it('does not repeat a successful link when the following refresh fails', async () => {
+  const finding = { id: 'f1', body: 'Customers need booking', questionId: null, certainty: 'verified' as const, createdAt: '', sources: [] };
+  let linkCalls = 0;
+  let reads = 0;
+  callApi.mockImplementation(async (_action: string, input: { operation?: string }) => {
+    if (input.operation === 'brief-options') return { briefs: [{ id: 'b1', title: 'Booking' }] };
+    if (input.operation === 'link') {
+      linkCalls += 1;
+      return { changed: true };
+    }
+    reads += 1;
+    if (reads === 1) return { links: [] };
+    if (reads === 2) throw new Error('refresh unavailable');
+    return { links: [{ findingId: 'f1', briefId: 'b1', briefTitle: 'Booking' }] };
+  });
+
+  render(<ResearchBriefLinksPanel projectId="p1" findings={[finding]} locale="en" />);
+  await screen.findByText('No findings linked to solutions yet.');
+  fireEvent.click(screen.getByRole('combobox', { name: 'Finding' }));
+  fireEvent.click(await screen.findByRole('option', { name: finding.body }));
+  fireEvent.click(screen.getByRole('button', { name: 'Search' }));
+  fireEvent.click(await screen.findByRole('combobox', { name: 'Solution' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Booking' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Link' }));
+
+  await screen.findByText('Could not load links.');
+  expect(linkCalls).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await screen.findByText('Booking');
+  expect(linkCalls).toBe(1);
+});

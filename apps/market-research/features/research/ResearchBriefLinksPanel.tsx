@@ -73,8 +73,6 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
     setActionError(null);
     try {
       await callApi('research-brief-links', { operation, findingId: finding, briefId: brief });
-      await load();
-      setBriefId('');
     } catch {
       setActionError({
         message: operation === 'link'
@@ -83,17 +81,16 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
         retry: () => void change(operation, finding, brief),
         operation,
       });
+      return;
     } finally { setBusy(false); }
+    setBriefId('');
+    void load();
   };
   const create = async () => {
     setBusy(true);
     setActionError(null);
     try {
       await callApi('research-brief-links', { operation: 'create', findingId, title });
-      setFindingId('');
-      setTitle('');
-      setBriefId('');
-      await load();
     } catch {
       setActionError({
         message: ar
@@ -102,7 +99,12 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
         retry: () => void load(),
         operation: 'create',
       });
+      return;
     } finally { setBusy(false); }
+    setFindingId('');
+    setTitle('');
+    setBriefId('');
+    void load();
   };
   return (
     <SectionCard title={ar ? 'ربط النتائج بالحلول' : 'Findings linked to solutions'} count={links.length || null}>

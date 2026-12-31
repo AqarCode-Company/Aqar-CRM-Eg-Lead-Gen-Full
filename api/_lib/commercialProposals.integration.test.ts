@@ -482,7 +482,9 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
       expect(saved.status).toBe(200);
     }
     const first = await proposals.commercialProposalsPage(userA, { search: needle, limit: 1 });
-    const firstBody = first.body as {
+    // The HTTP boundary serializes PostgreSQL timestamps to ISO strings before the client sends
+    // the cursor back. Exercise that same contract when calling the handler directly here.
+    const firstBody = JSON.parse(JSON.stringify(first.body)) as {
       proposals: Array<{ id: string; clientName: string }>;
       hasMore: boolean;
       nextCursor: { updatedAt: string; id: string } | null;
@@ -495,7 +497,7 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     const second = await proposals.commercialProposalsPage(userA, {
       search: needle, limit: 1, cursor: firstBody.nextCursor,
     });
-    const secondBody = second.body as { proposals: Array<{ id: string; clientName: string }> };
+    const secondBody = JSON.parse(JSON.stringify(second.body)) as { proposals: Array<{ id: string; clientName: string }> };
     expect(secondBody.proposals).toHaveLength(1);
     expect(secondBody.proposals[0].clientName).toContain(needle);
     expect(secondBody.proposals[0].id).not.toBe(firstBody.proposals[0].id);

@@ -32,6 +32,26 @@ describe('writable locations', () => {
     expect(validateWritableLocation(inferred, { countryId: 'eg' }, regions, 'workspace-a')).toEqual(inferred);
   });
 
+  it('keeps a governorate-level area only when no city is selected', () => {
+    const directArea = region('direct-area', 'area', 'gov');
+    expect(validateWritableLocation(
+      { governorateId: 'gov', cityId: null, areaId: 'direct-area' },
+      { countryId: 'eg' },
+      [...regions, directArea],
+      'workspace-a',
+    )).toEqual({ governorateId: 'gov', cityId: null, areaId: 'direct-area' });
+  });
+
+  it('rejects a governorate-level area when a valid city is selected', () => {
+    const directArea = region('direct-area', 'area', 'gov');
+    expect(validateWritableLocation(
+      { governorateId: 'gov', cityId: 'city', areaId: 'direct-area' },
+      { countryId: 'eg' },
+      [...regions, directArea],
+      'workspace-a',
+    )).toEqual({ governorateId: 'gov', cityId: 'city', areaId: null });
+  });
+
   it('drops missing, inactive, foreign-country, foreign-workspace and wrong-level areas', () => {
     const invalidAreas = [
       null,

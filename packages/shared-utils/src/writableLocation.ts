@@ -39,8 +39,8 @@ export function validateWritableLocation(
   const candidateCity = find(inferred.cityId, 'city');
   const city = governorate && candidateCity?.parentId === governorate.id ? candidateCity : undefined;
   const candidateArea = find(inferred.areaId, 'area');
-  const area = governorate && candidateArea &&
-    (candidateArea.parentId === governorate.id || (city && candidateArea.parentId === city.id))
+  const expectedAreaParentId = city?.id ?? governorate?.id;
+  const area = expectedAreaParentId && candidateArea && candidateArea.parentId === expectedAreaParentId
     ? candidateArea
     : undefined;
 

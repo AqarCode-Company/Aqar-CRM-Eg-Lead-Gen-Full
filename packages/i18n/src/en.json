@@ -624,6 +624,9 @@
     "parsePasted": "Parse Pasted Data",
     "loadCairoPreset": "Load Cairo & Giza Hospitality Batch (78)",
     "loadCairoVenuesPreset": "Load Cairo Venues Batch",
+    "loadGharbiaHospitalityPreset": "Load Gharbia Hospitality Batch",
+    "loadGharbiaVenuesPreset": "Load Gharbia Venues Batch",
+    "loadGharbiaRealEstatePreset": "Load Gharbia Real Estate Batch",
     "statuses": {
       "pending": "Pending",
       "processing": "Processing",

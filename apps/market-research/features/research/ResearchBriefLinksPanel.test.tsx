@@ -103,22 +103,27 @@ it('retries the link that failed instead of only reloading the list', async () =
   expect(linkCalls).toBe(2);
 });
 
-it('retries the create that failed instead of only reloading the list', async () => {
+it('refreshes after an uncertain create instead of submitting it twice', async () => {
   const finding = { id: 'f1', body: 'Customers need booking', questionId: null, certainty: 'verified' as const, createdAt: '', sources: [] };
   let createCalls = 0;
+  let reads = 0;
   callApi.mockImplementation(async (_action: string, input: { operation?: string }) => {
     if (input.operation === 'create') {
       createCalls += 1;
-      if (createCalls === 1) throw new Error('offline');
-      return { briefId: 'b2', changed: true };
+      throw new Error('connection closed after commit');
     }
-    return { links: [] };
+    reads += 1;
+    if (reads === 1) return { links: [] };
+    return { links: [{ findingId: 'f1', briefId: 'b2', briefTitle: 'Created solution' }] };
   });
   render(<ResearchBriefLinksPanel projectId="p1" findings={[finding]} locale="en" />);
+  await screen.findByText('No findings linked to solutions yet.');
   fireEvent.click(screen.getByRole('combobox', { name: 'Finding' }));
   fireEvent.click(await screen.findByRole('option', { name: finding.body }));
   fireEvent.click(screen.getByRole('button', { name: 'Create linked solution' }));
-  await screen.findByText('Could not create the linked solution.');
-  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  await waitFor(() => expect(createCalls).toBe(2));
+  await screen.findByText('Could not confirm solution creation. Refresh linked solutions before trying again.');
+  expect((screen.getByRole('button', { name: 'Create linked solution' }) as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: 'Refresh links' }));
+  expect(await screen.findByText('Created solution')).toBeTruthy();
+  expect(createCalls).toBe(1);
 });

@@ -25,34 +25,34 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
   const [search, setSearch] = useState('');
   const [title, setTitle] = useState('');
   const [readError, setReadError] = useState(false);
-  const [actionError, setActionError] = useState<{ message: string; retry: () => void } | null>(null);
+  const [actionError, setActionError] = useState<{
+    message: string;
+    retry: () => void;
+    operation: 'search' | 'link' | 'unlink' | 'create';
+  } | null>(null);
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [revision, setRevision] = useState(0);
   // Every read takes a token and only writes while it is still the newest one, so a read that
   // started before a mutation refresh cannot replace the links that refresh brought back.
   const requestGen = useRef(0);
   const load = useCallback(async () => {
     const gen = ++requestGen.current;
-    const result = await callApi<{ links: Link[] }>('research-brief-links', { projectId });
-    if (!Array.isArray(result.links)) throw new Error('Invalid links response');
-    if (gen === requestGen.current) setLinks(result.links);
-  }, [projectId]);
-  useEffect(() => {
-    let live = true;
-    const gen = ++requestGen.current;
     setLoading(true);
     setReadError(false);
-    callApi<{ links: Link[] }>('research-brief-links', { projectId }).then(
-      (result) => {
-        if (!live || gen !== requestGen.current) return;
-        if (Array.isArray(result?.links)) setLinks(result.links);
-        else setReadError(true);
-      },
-      () => { if (live && gen === requestGen.current) setReadError(true); },
-    ).finally(() => { if (live) setLoading(false); });
-    return () => { live = false; };
-  }, [projectId, revision]);
+    try {
+      const result = await callApi<{ links: Link[] }>('research-brief-links', { projectId });
+      if (!Array.isArray(result?.links)) throw new Error('Invalid links response');
+      if (gen === requestGen.current) setLinks(result.links);
+    } catch {
+      if (gen === requestGen.current) setReadError(true);
+    } finally {
+      if (gen === requestGen.current) setLoading(false);
+    }
+  }, [projectId]);
+  useEffect(() => {
+    void load();
+    return () => { requestGen.current += 1; };
+  }, [load]);
   const find = async () => {
     setBusy(true);
     setActionError(null);
@@ -64,6 +64,7 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
       setActionError({
         message: ar ? 'تعذر البحث عن الحلول.' : 'Could not search solutions.',
         retry: () => void find(),
+        operation: 'search',
       });
     } finally { setBusy(false); }
   };
@@ -80,6 +81,7 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
           ? (ar ? 'تعذر ربط النتيجة بالحل.' : 'Could not link the finding to the solution.')
           : (ar ? 'تعذر فك الربط.' : 'Could not unlink the finding.'),
         retry: () => void change(operation, finding, brief),
+        operation,
       });
     } finally { setBusy(false); }
   };
@@ -94,15 +96,18 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
       await load();
     } catch {
       setActionError({
-        message: ar ? 'تعذر إنشاء الحل المرتبط.' : 'Could not create the linked solution.',
-        retry: () => void create(),
+        message: ar
+          ? 'تعذر تأكيد إنشاء الحل. حدّث الروابط قبل إعادة المحاولة.'
+          : 'Could not confirm solution creation. Refresh linked solutions before trying again.',
+        retry: () => void load(),
+        operation: 'create',
       });
     } finally { setBusy(false); }
   };
   return (
     <SectionCard title={ar ? 'ربط النتائج بالحلول' : 'Findings linked to solutions'} count={links.length || null}>
-      {readError && <Alert tone="error">{ar ? 'تعذر تحميل الروابط.' : 'Could not load links.'} <Button size="sm" variant="ghost" onClick={() => setRevision((value) => value + 1)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></Alert>}
-      {actionError && <Alert tone="error">{actionError.message} <Button size="sm" variant="ghost" onClick={() => { const retry = actionError.retry; setActionError(null); retry(); }}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></Alert>}
+      {readError && <Alert tone="error">{ar ? 'تعذر تحميل الروابط.' : 'Could not load links.'} <Button size="sm" variant="ghost" onClick={() => void load()}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></Alert>}
+      {actionError && <Alert tone="error">{actionError.message} <Button size="sm" variant="ghost" onClick={() => { const retry = actionError.retry; setActionError(null); retry(); }}>{actionError.operation === 'create' ? (ar ? 'تحديث الروابط' : 'Refresh links') : (ar ? 'إعادة المحاولة' : 'Retry')}</Button></Alert>}
       {loading && <p role="status">{ar ? 'جار تحميل الروابط…' : 'Loading links…'}</p>}
       {!loading && !readError && links.length === 0 && <p>{ar ? 'لا توجد نتائج مرتبطة بحلول بعد.' : 'No findings linked to solutions yet.'}</p>}
       <ul className="crm-stack">
@@ -133,7 +138,7 @@ function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
               <FormField label={ar ? 'عنوان الحل الجديد' : 'New solution title'}>
                 <Input value={title} maxLength={200} onChange={(event) => setTitle(event.target.value)} />
               </FormField>
-              <Button size="sm" disabled={busy || !title.trim()} onClick={() => void create()}>
+              <Button size="sm" disabled={busy || loading || readError || actionError?.operation === 'create' || !title.trim()} onClick={() => void create()}>
                 {ar ? 'إنشاء حل مرتبط' : 'Create linked solution'}
               </Button>
             </>

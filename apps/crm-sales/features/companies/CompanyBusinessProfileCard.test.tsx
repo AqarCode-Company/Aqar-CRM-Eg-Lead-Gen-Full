@@ -91,3 +91,18 @@ it('shows the hospitality fields in Arabic', async () => {
   expect(screen.getByLabelText('الغرف')).toBeTruthy();
   expect(screen.getByText('تم تسجيل 0 من 11 حقول. يمكن حفظ ملف غير مكتمل.')).toBeTruthy();
 });
+
+it('shows saved requirement links outside edit mode', async () => {
+  callApi.mockImplementation(async (action: string) => {
+    if (action === 'company-business-profile-get') return { profile: {
+      ...EMPTY_BUSINESS_PROFILE, version: 1, functionality: ['Direct booking'],
+      requirementLinks: [{ requirement: 'Direct booking', systemId: 'booking' }],
+    } };
+    return { requirements: ['Direct booking'], links: [], systems: [
+      { id: 'booking', nameEn: 'Booking system', nameAr: 'نظام الحجز', stance: 'build', service: null },
+    ] };
+  });
+  render(<I18nProvider initialLocale="en"><CompanyBusinessProfileCard companyId="c1" /></I18nProvider>);
+  expect(await screen.findByText('Booking system')).toBeTruthy();
+  expect(screen.getAllByText('Direct booking').length).toBeGreaterThan(0);
+});

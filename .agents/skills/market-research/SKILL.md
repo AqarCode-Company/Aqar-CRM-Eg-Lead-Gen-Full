@@ -147,3 +147,13 @@ Client names, phones and emails stay in the product or the owner's own files. Th
 ## Related skills
 
 `client-outreach` for what happens after the call list, `research` for proving a fact, `domain-modeling` for who owns a record, `arabic-ux-content` for the wording clients read, `data-lifecycle-and-privacy` for contact details, `decision-records` when the study settles product scope.
+
+
+
+### Verifying a specific hospitality prospect
+
+- Locate the existing company by ID or matching name, city and contact before editing. Check for duplicates and preserve its linked contacts and opportunities. If the record is inaccessible, report the scope searched and request its link.
+- Open the property's own site and compare its address and public contacts with the record and booking listings. Distinguish a branded direct-booking site from an OTA listing or hosted page. A visible availability form does not prove inventory synchronization or a completed booking.
+- Record prices as dated starting prices with currency, room type and source. Keep ratings and review counts separate by platform. Mark room totals, decision makers and internal systems unknown until supported.
+- Sample recent positive and negative guest reviews. Attribute each concern to its source and date, describe it as a guest report, and avoid calling it a recurring problem without multiple independent reports. Keep operational and sales hypotheses separate from confirmed facts.
+- Before recommending a new website or booking engine, inspect the existing rendered booking and contact flows. A static check that misses a client-rendered control is inconclusive. Ask about channel synchronization, commissions and conversion before proposing replacements.

@@ -20,7 +20,7 @@ import { seedDocumentId } from '../crm/seedService';
 import { parseXlsxOffMainThread } from './xlsxParse';
 const db: DbHandle = { kind: 'postgres-api' };
 import { handleFirestoreError, OperationType } from '../crm/firestoreErrors';
-import { inferLocationHierarchy } from '../crm/location';
+import { inferWritableImportLocation } from './importLocation';
 import { buildSearchText, buildSearchTokens, normalizeArabicText } from '@aqar/shared-utils';
 import { extractPhoneCandidates } from '@aqar/shared-utils';
 import type {
@@ -701,13 +701,14 @@ export async function analyzeImportRows(
       governorateId: inferredGovernorateId,
       cityId: inferredCityId,
       areaId: inferredAreaId,
-    } = inferLocationHierarchy(
+    } = inferWritableImportLocation(
       {
         countryId: defaults.countryId,
         regionLabel,
         address,
       },
       refs.regions,
+      ownerId,
       (id) => seedDocumentId(ownerId, id),
     );
     const propertyType = pick('propertyType')?.slice(0, 100) ?? null;
@@ -985,7 +986,7 @@ export async function executeImportBatch(
             const nextNameAr = row.nameAr ?? prev.nameAr ?? null;
             const nextNameEn = row.nameEn ?? prev.nameEn ?? null;
             const nextRegionLabel = row.regionLabel ?? prev.regionLabel ?? gov?.nameAr ?? null;
-            const nextLoc = inferLocationHierarchy(
+            const nextLoc = inferWritableImportLocation(
               {
                 countryId: String(prev.countryId || meta.defaultCountryId),
                 governorateId: (prev.governorateId as string | null) ?? meta.defaultRegionId ?? row.inferredGovernorateId,
@@ -995,6 +996,7 @@ export async function executeImportBatch(
                 address: row.address ?? (prev.address as string | null),
               },
               refs.regions,
+              ownerId,
               (id) => seedDocumentId(ownerId, id),
             );
             const resolvedGovObj = refs.regions.find((r) => r.id === nextLoc.governorateId);
@@ -1056,7 +1058,7 @@ export async function executeImportBatch(
         // Insert new record
         const companyId = makeId();
         const regionLabel = row.regionLabel || gov?.nameAr || null;
-        const resolvedLoc = inferLocationHierarchy(
+        const resolvedLoc = inferWritableImportLocation(
           {
             countryId: meta.defaultCountryId,
             governorateId: row.inferredGovernorateId ?? meta.defaultRegionId,
@@ -1066,6 +1068,7 @@ export async function executeImportBatch(
             address: row.address,
           },
           refs.regions,
+          ownerId,
           (id) => seedDocumentId(ownerId, id),
         );
         const resolvedGovernorateId = resolvedLoc.governorateId;

@@ -50,3 +50,18 @@ describe('solution handoffs', () => {
     expect(picker.textContent).toContain('CP-1');
   });
 });
+
+it('shows the linked project name even when it is outside the first page', async () => {
+  callApi.mockImplementation(async (action: string) => {
+    if (action === 'solution-brief-provenance') return { provenance: { producedProposalId: null, proposal: null } };
+    if (action === 'commercial-proposals') return { proposals: [] };
+    if (action === 'solution-blueprint-get') return { blueprint: { id: 'b1', handoffProjectId: 'old' } };
+    if (action === 'delivery-projects-page') return { projects: [] };
+    if (action === 'delivery-project-get') return { project: { id: 'old', name: 'Older delivery' } };
+    return {};
+  });
+  render(<SolutionHandoffPanel briefId="s1" locale="en" />);
+  const picker = await screen.findByRole('combobox', { name: 'Delivery project' });
+  fireEvent.click(picker);
+  expect(await screen.findByRole('option', { name: 'Older delivery' })).toBeTruthy();
+});

@@ -50,3 +50,40 @@ describe('solution handoffs', () => {
     expect(picker.textContent).toContain('CP-1');
   });
 });
+
+it('shows the linked project name even when it is outside the first page', async () => {
+  callApi.mockImplementation(async (action: string) => {
+    if (action === 'solution-brief-provenance') return { provenance: { producedProposalId: null, proposal: null } };
+    if (action === 'commercial-proposals') return { proposals: [] };
+    if (action === 'solution-blueprint-get') return { blueprint: { id: 'b1', handoffProjectId: 'old' } };
+    if (action === 'delivery-projects-page') return { projects: [] };
+    if (action === 'delivery-project-get') return { project: { id: 'old', name: 'Older delivery' } };
+    return {};
+  });
+  render(<SolutionHandoffPanel briefId="s1" locale="en" />);
+  const picker = await screen.findByRole('combobox', { name: 'Delivery project' });
+  fireEvent.click(picker);
+  expect(await screen.findByRole('option', { name: 'Older delivery' })).toBeTruthy();
+  expect(screen.getByRole('option', { name: 'Older delivery' }).getAttribute('aria-selected')).toBe('true');
+  expect(screen.queryByRole('option', { name: 'old' })).toBeNull();
+  expect(picker.textContent).toContain('Older delivery');
+});
+
+it('labels a linked project it cannot resolve instead of showing its id', async () => {
+  callApi.mockImplementation(async (action: string) => {
+    if (action === 'solution-brief-provenance') return { provenance: { producedProposalId: null, proposal: null } };
+    if (action === 'commercial-proposals') return { proposals: [] };
+    if (action === 'solution-blueprint-get') return { blueprint: { id: 'b1', handoffProjectId: 'old' } };
+    if (action === 'delivery-projects-page') return { projects: [] };
+    if (action === 'delivery-project-get') throw new Error('offline');
+    return {};
+  });
+  render(<SolutionHandoffPanel briefId="s1" locale="en" />);
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() => expect(callApi.mock.calls.filter(([action]) => action === 'delivery-project-get')).toHaveLength(2));
+  const picker = await screen.findByRole('combobox', { name: 'Delivery project' });
+  fireEvent.click(picker);
+  expect(await screen.findByRole('option', { name: 'Project unavailable' })).toBeTruthy();
+  expect(screen.queryByRole('option', { name: 'old' })).toBeNull();
+});

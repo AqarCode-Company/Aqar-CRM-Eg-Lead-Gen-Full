@@ -19,7 +19,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 - [Commercial platform delivery tracker](architecture/commercial-platform-delivery-tracker.md): phased scope, ownership and evidence
 
-- [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept
+- [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept · [solution-studio page integrations](architecture/page-integration-audit/solution-studio.md)
 - [Workflows and diagrams](architecture/workflows-catalog-and-diagrams.md)
 - [Target-state logical ERD](architecture/target-state-logical-erd.md): proposed entities, apart from existing ones
 - [Conflict and duplication register](architecture/conflict-duplication-register.md): known duplicate logic, still open

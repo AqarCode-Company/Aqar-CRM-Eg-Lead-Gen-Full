@@ -10,3 +10,9 @@ allowBuilds:
   esbuild: true
   protobufjs: true
   workerd: true
+
+# `ws` is pulled in transitively (wrangler > miniflare > ws) and every copy has to be the patched
+# release: the advisories on 8.23.1 are high-severity DoS, and `pnpm audit --audit-level=high` gates
+# every pull request. pnpm 12 reads settings here, not from the `pnpm` field in package.json.
+overrides:
+  ws: 8.23.4

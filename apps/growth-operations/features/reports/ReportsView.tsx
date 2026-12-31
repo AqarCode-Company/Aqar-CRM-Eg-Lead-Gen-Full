@@ -12,6 +12,7 @@ import { formatDateTime } from '@aqar/ui/formatting';
 import { listAuditLogs } from '../crm/crmService';
 import { openApiDocumentUrl } from './apiDocUrl';
 import { OutgoingMessagesPanel } from './OutgoingMessagesPanel';
+import { MarketPerformancePanel } from './MarketPerformancePanel';
 import type { AuditLog } from '../crm/types';
 import { EmptyState, ErrorState, LoadingState, SegmentedControl } from '@aqar/ui/primitives';
 import { PageHeader } from '@aqar/ui/page-header';
@@ -20,9 +21,8 @@ import { PageHeaderActions } from '@aqar/ui/page-header-actions';
 export function ReportsView({ timezone }: { timezone: string }) {
   const { user } = useAuth();
   const { t, locale } = useI18n();
-  const [tab, setTab] = useState<'audit' | 'messages' | 'openapi'>('audit');
+  const [tab, setTab] = useState<'audit' | 'messages' | 'openapi' | 'market'>('audit');
   const [logs, setLogs] = useState<AuditLog[]>([]);
-  const [openApiJson, setOpenApiJson] = useState<string>('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [requestGuard] = useState(createRequestSequenceGuard);
@@ -36,22 +36,15 @@ export function ReportsView({ timezone }: { timezone: string }) {
     if (!user) {
       setLoading(false);
       setLogs([]);
-      setOpenApiJson('');
       return;
     }
     const requestId = requestGuard.begin();
     setLoading(true);
     setError(null);
     try {
-      const [auditItems, apiResp] = await Promise.all([
-        listAuditLogs(user.uid, 120, signal),
-        fetch(openApiUrl, { signal })
-          .then((r) => (r.ok ? r.json() : null))
-          .catch(() => null),
-      ]);
+      const auditItems = await listAuditLogs(user.uid, 120, signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setLogs(auditItems);
-      if (apiResp) setOpenApiJson(JSON.stringify(apiResp, null, 2));
     } catch (err) {
       if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
     } finally {
@@ -81,6 +74,7 @@ export function ReportsView({ timezone }: { timezone: string }) {
               onChange={setTab}
               options={[
                 { value: 'audit', label: t('reports.auditLogTab') },
+                { value: 'market', label: t('reports.marketTab') },
                 { value: 'messages', label: t('reports.messagesTab') },
                 { value: 'openapi', label: t('reports.apiDocsTab') },
               ]}
@@ -89,8 +83,12 @@ export function ReportsView({ timezone }: { timezone: string }) {
         }
       />
 
-      {tab === 'messages' ? (
+      {tab === 'market' ? (
+        <MarketPerformancePanel />
+      ) : tab === 'messages' ? (
         <OutgoingMessagesPanel timezone={timezone} />
+      ) : tab === 'openapi' && user ? (
+        <ApiReferencePanel url={openApiUrl} />
       ) : loading ? (
         <LoadingState rows={6} />
       ) : error ? (
@@ -170,29 +168,45 @@ export function ReportsView({ timezone }: { timezone: string }) {
           </DataCard>
           {logs.length > 0 && <DataPagination {...pagination} locale={locale} />}
         </>
-      ) : (
-        <SectionCard
-          icon={FileCode2}
-          title={<bdi>/api/v1/openapi.json</bdi>}
-          actions={
-            <a
-              href={openApiUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-xs text-[var(--accent-text)] hover:underline"
-            >
-              {t('reports.openRaw')}
-            </a>
-          }
-        >
-          <pre
-            dir="ltr"
-            className="max-h-[var(--dialog-max-block-compact)] crm-code-surface p-[var(--space-4)] text-xs font-mono-tech"
-          >
-            {openApiJson || t('reports.specUnavailable')}
-          </pre>
-        </SectionCard>
-      )}
+      ) : null}
     </div>
+  );
+}
+
+export function ApiReferencePanel({ url }: { url: string }) {
+  const { t } = useI18n();
+  const [document, setDocument] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setDocument(null);
+    setFailed(false);
+    void fetch(url, { signal: controller.signal })
+      .then((response) => {
+        if (!response.ok) throw new Error('API reference unavailable');
+        return response.json();
+      })
+      .then((value: unknown) => {
+        if (!controller.signal.aborted) setDocument(JSON.stringify(value, null, 2));
+      })
+      .catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [url, revision]);
+
+  return (
+    <SectionCard icon={FileCode2} title={<bdi>/api/v1/openapi.json</bdi>}
+      actions={<a href={url} target="_blank" rel="noopener noreferrer"
+        className="text-xs text-[var(--accent-text)] hover:underline">{t('reports.openRaw')}</a>}>
+      {failed ? (
+        <ErrorState message={t('reports.specUnavailable')} onRetry={() => setRevision((value) => value + 1)}
+          retryLabel={t('common.retry')} />
+      ) : document === null ? <LoadingState rows={6} /> : (
+        <pre dir="ltr" className="max-h-[var(--dialog-max-block-compact)] crm-code-surface p-[var(--space-4)] text-xs font-mono-tech">
+          {document}
+        </pre>
+      )}
+    </SectionCard>
   );
 }

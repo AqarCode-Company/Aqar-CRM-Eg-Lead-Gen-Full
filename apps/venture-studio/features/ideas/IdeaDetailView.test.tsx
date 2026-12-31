@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { I18nProvider } from '@aqar/i18n';
 import { ToastProvider } from '@aqar/ui/toast';
@@ -205,4 +205,25 @@ describe('the research an idea led to', () => {
     expect(link.getAttribute('href')).toMatch(/\/research\/p%201$/);
     expect(callApi).toHaveBeenCalledWith('research-projects-page', expect.objectContaining({ ideaId: 'idea-1' }));
   });
+});
+
+it('does not replace the next idea with a late response from the previous idea', async () => {
+  cleanup();
+  let release!: (value: { idea: Idea }) => void;
+  const delayed = new Promise<{ idea: Idea }>(resolve => { release = resolve; });
+  mockReads();
+  const reads = callApi.getMockImplementation();
+  callApi.mockImplementation((action: string, payload: { id?: string }) => {
+    if (action === 'idea-get') return payload.id === 'idea-1' ? delayed : Promise.resolve({
+      idea: { ...idea, id: 'idea-2', title: 'Second idea' },
+    });
+    return reads?.(action, payload);
+  });
+  const view = (id: string) => <I18nProvider><ToastProvider><IdeaDetailView ideaId={id} /></ToastProvider></I18nProvider>;
+  const rendered = render(view('idea-1'));
+  rendered.rerender(view('idea-2'));
+  expect(await screen.findByText('Second idea')).toBeTruthy();
+  await act(async () => { release({ idea }); await delayed; });
+  expect(screen.queryByText('فكرة الاختبار')).toBeNull();
+  expect(screen.getByText('Second idea')).toBeTruthy();
 });

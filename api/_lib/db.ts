@@ -98,8 +98,10 @@ import {
   deliveryProjectSave,
   deliveryProjectsPage,
 } from './delivery.js';import { handleCommercialProposalAction } from './commercialProposals.js';
+import { deliveryExpansionLink } from './deliveryExpansion.js';
 import { competitorMarkets, competitorMarketsSet } from './competitorMarkets.js';
-import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea } from './marketSystems.js';
+import { marketPerformanceReport } from './marketPerformance.js';
+import { companyPainSet, companyPainsGet, marketSystemsMap, painIdea, hospitalitySystemsAdd } from './marketSystems.js';
 import { websiteCheckAction } from './websiteCheck.js';
 import { marketPricingMap, pricePackageSave, pricePromotionSave } from './marketPricing.js';
 import {
@@ -1371,6 +1373,8 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
         if (field === 'id') continue;
         if (rawValue === undefined) continue;
         let column = toSnake(field);
+        // Expansion provenance is changed through the delivery link command.
+        if (table === 'opportunities' && column === 'source_delivery_project_id') continue;
         // The workspace document's ownerId maps to owner_id; both it and workspace_id
         // are server-controlled tenant-boundary fields and must never be caller-writable.
         if (column === 'workspace_id' && !columns.has('workspace_id') && columns.has('owner_id')) {
@@ -3370,6 +3374,9 @@ export async function handleDbAction(
       case 'market-systems-map':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await marketSystemsMap(auth, payload);
+      case 'hospitality-systems-add':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await hospitalitySystemsAdd(auth, payload);
       case 'company-pains-get':
         if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
         return await companyPainsGet(auth, payload);
@@ -3437,12 +3444,17 @@ export async function handleDbAction(
         return await deliveryDeliverableSave(auth, payload);
       case 'delivery-project-link':
         return await deliveryProjectLink(auth, payload);
+      case 'delivery-project-expansion-link':
+        return await deliveryExpansionLink(auth, payload);
       case 'delivery-checklist-page':
         return await deliveryChecklistPage(auth, payload);
       case 'delivery-checklist-save':
         return await deliveryChecklistSave(auth, payload);
       case 'delivery-onboarding-start':
         return await deliveryOnboardingStart(auth, payload);
+      case 'market-performance':
+        if (tokenId) return { status: 403, body: { code: 'forbidden', error: 'Use a signed-in CRM session.' } };
+        return await marketPerformanceReport(auth, payload);
       // Commercial Hub (Application 04): the proposal, from draft to decision.
       case 'commercial-proposals':
       case 'commercial-proposal-get':

@@ -9,8 +9,10 @@ import { Form } from '@aqar/ui/form';
 import { SectionCard } from '@aqar/ui/workspace';
 import {
   BUSINESS_MODELS, BUSINESS_SIZES, EMPTY_BUSINESS_PROFILE, INDUSTRY_TEMPLATES,
+  EMPTY_HOSPITALITY_DISCOVERY,
   type BusinessProfile, type IndustryTemplate, type BusinessCoverage, type BusinessSystem,
 } from '@aqar/contracts/business-profile';
+import { HospitalityDiscoveryFields } from './HospitalityDiscoveryFields';
 
 const listKeys = ['geographicMarkets', 'additionalLanguages', 'goals', 'integrations', 'functionality'] as const;
 const textKeys = ['category', 'audience', 'primaryLanguage', 'digitalPresence', 'expectedUsage', 'growth', 'timeline', 'specialRequirements'] as const;
@@ -95,7 +97,7 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
   }, [companyId, reload]);
 
   useEffect(() => {
-    if (!editing) return;
+    if (!editing && !profile?.requirementLinks?.length) return;
     let active = true;
     setSystems(null); setSystemsError(false);
     callApi<BusinessCoverage>('company-business-coverage', { companyId }).then(
@@ -103,11 +105,18 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
       () => { if (active) setSystemsError(true); },
     );
     return () => { active = false; };
-  }, [companyId, editing, systemsReload]);
+  }, [companyId, editing, systemsReload, profile?.requirementLinks?.length]);
 
   const save = async () => {
     if (busy) return;
     const next = toProfile(draft);
+    if (next.hospitalityDiscovery && [
+      next.hospitalityDiscovery.rooms, next.hospitalityDiscovery.properties,
+      next.hospitalityDiscovery.outlets, next.hospitalityDiscovery.employees,
+    ].some(n => n !== null && (!Number.isInteger(n) || n < 0 || n > 1_000_000))) {
+      setError(ar ? 'راجع أعداد المنشآت والغرف والمنافذ والموظفين.' : 'Check the property, room, outlet and employee counts.');
+      return;
+    }
     if ([next.budgetMin, next.budgetMax].some(n => n !== null && (!Number.isFinite(n) || n < 0)) ||
       (next.budgetMin !== null && next.budgetMax !== null && next.budgetMin > next.budgetMax) ||
       ((next.budgetMin !== null || next.budgetMax !== null) && !/^[A-Z]{3}$/.test(next.currency))) {
@@ -141,6 +150,22 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
             return <div key={key}><dt className="text-xs text-[var(--muted-foreground)]">{pick(labels[key])}</dt><dd>{display}</dd></div>;
           })}
         </dl>}
+      {!!profile.requirementLinks?.length && <section aria-label={ar ? 'روابط المتطلبات' : 'Requirement links'} className="space-y-[var(--space-2)]">
+        <h3>{ar ? 'روابط المتطلبات بالأنظمة' : 'Requirements linked to systems'}</h3>
+        {!systems && !systemsError && <LoadingState rows={1} />}
+        {systemsError && <>
+          <p role="alert">{ar ? 'تعذر تحميل الأنظمة المرتبطة.' : 'Linked systems could not be loaded.'}</p>
+          <Button type="button" variant="secondary" onClick={() => setSystemsReload(n => n + 1)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button>
+        </>}
+        {systems && <dl>{profile.requirementLinks.map(link => {
+          const system = systems.find(item => item.id === link.systemId);
+          return <div key={link.requirement}>
+            <dt dir="auto">{link.requirement}</dt>
+            <dd dir="auto">{system ? (ar ? system.nameAr : system.nameEn) : (ar ? 'نظام لم يعد متاحًا' : 'System no longer available')}</dd>
+          </div>;
+        })}</dl>}
+      </section>}
+      {profile.hospitalityDiscovery && <HospitalityDiscoveryFields value={profile.hospitalityDiscovery} arabic={ar} />}
       <Button variant="secondary" onClick={() => { setEditing(true); setSaved(false); setError(null); }}>{ar ? 'تعديل الملف' : 'Edit profile'}</Button>
     </>}
     {profile && editing && <Form onSubmit={e => { e.preventDefault(); void save(); }} className="space-y-[var(--space-4)]">
@@ -167,6 +192,17 @@ export function CompanyBusinessProfileCard({ companyId }: { companyId: string })
         </FormField>
         <Button type="button" variant="secondary" disabled={template === 'custom'} onClick={applyTemplate}>{ar ? 'أضف الوظائف المقترحة' : 'Add suggested functionality'}</Button>
       </div>
+      {draft.hospitalityDiscovery
+        ? <>
+          <HospitalityDiscoveryFields value={draft.hospitalityDiscovery} arabic={ar}
+            onChange={hospitalityDiscovery => setDraft(d => ({ ...d, hospitalityDiscovery }))} />
+          <Button type="button" variant="secondary" onClick={() => setDraft(d => ({
+            ...d, hospitalityDiscovery: null,
+          }))}>{ar ? 'إزالة قسم الضيافة' : 'Remove hospitality section'}</Button>
+        </>
+        : <Button type="button" variant="secondary" onClick={() => setDraft(d => ({
+          ...d, hospitalityDiscovery: { ...EMPTY_HOSPITALITY_DISCOVERY },
+        }))}>{ar ? 'أضف اكتشاف الضيافة' : 'Add hospitality discovery'}</Button>}
       <p className="text-xs text-[var(--muted-foreground)]">{ar ? 'اكتب كل قيمة في سطر منفصل. عدّل اقتراحات القالب قبل الحفظ.' : 'Enter one value per line. Edit template suggestions before saving.'}</p>
       <div className="crm-grid-2">{listKeys.map(key => <FormField key={key} label={pick(labels[key])}>
         <Textarea value={draft[key]} onChange={e => setDraft(d => ({ ...d, [key]: e.target.value }))} />

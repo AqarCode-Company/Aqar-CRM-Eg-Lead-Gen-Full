@@ -56,6 +56,20 @@ See [skills.sh](https://www.skills.sh/) for discovery only; it is a directory/CL
 7. Summarize the adaptation with the task result. Do not create a separate commit unless authorized.
 8. After a finding is fixed, search all related plans, audit documents and checklists; mark only fully resolved items complete, keep partial work open, and link the code/test evidence.
 
+### Quality gate for skill changes
+
+Before retaining a rule, compare it with the owning skill, project instructions and related skills. Apply these checks to both languages.
+
+| Finding | Action |
+|---|---|
+| Redundant or duplicate | Keep one authoritative rule. Link to it from other scopes, preserving genuinely different conditions. |
+| Too vague | Replace it with a trigger, an observable action and a way to verify the result. Remove it if no concrete decision changes. |
+| Overly obvious or default behavior | Remove generic advice unless a project-specific exception or repeated failure makes it useful. |
+| Outdated | Check the actual code, scripts and configuration. Update or remove the claim and record the evidence. |
+| Conflict | Compare scope and authority. Reconcile the rules with the user and project instructions. Escalate unresolved product decisions. |
+
+Review the diff for new duplication and run the existing index and documentation checks. Preserve explicit user rules and required project constraints when removing noise. Avoid a repository-wide rewrite without evidence of affected rules.
+
 When the correction is clear, update the relevant skill during the task. Ask before encoding a new product, privacy, security, retention or authorization policy. Review upstream changes before adapting them; never overwrite project rules blindly.
 
 ### Keeping phase-gated skills honest

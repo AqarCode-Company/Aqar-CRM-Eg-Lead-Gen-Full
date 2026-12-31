@@ -25,6 +25,8 @@ import { ProjectChecklist } from './ProjectChecklist';
 import { ProjectDocuments } from './ProjectDocuments';
 import { ProjectDelivers } from './ProjectDelivers';
 import { ProjectCosts } from './ProjectCosts';
+import { ProjectExpansions } from './ProjectExpansions';
+import { ProjectBlueprints } from './ProjectBlueprints';
 
 /**
  * One project: where it stands, the milestones it must reach, the deliverables the client gets, and
@@ -91,6 +93,8 @@ export function ProjectDetailView({
         main={
           <>
             <ProjectRecord project={project} locale={locale} onSave={onSaveProject} />
+            <ProjectExpansions key={project.id} project={project} initial={detail.expansions ?? []} locale={locale} />
+            {!!detail.blueprints?.length && <ProjectBlueprints blueprints={detail.blueprints} locale={locale} />}
 
             <DataCard
               title={copy.milestones}

@@ -1,5 +1,6 @@
 import { callApi } from '@aqar/api-client';
 import type { ProjectCostLedger } from '@aqar/contracts/project-profitability';
+import type { DeliveryExpansion } from '@aqar/contracts';
 
 /**
  * The Delivery & Success domain, read and written through the named-action client.
@@ -63,7 +64,17 @@ export interface DeliveryDeliverable {
 export interface ProjectDelivers {
   proposal: { id: string; reference: string | null; status: string } | null;
   ambiguous?: boolean;
+  selectedProposalId?: string | null;
+  proposalOptions?: Array<{ id: string; reference: string | null; status: string }>;
   systems: { id: string; nameAr: string; nameEn: string; category: string }[];
+}
+
+export interface ProjectBlueprint {
+  id: string;
+  briefId: string;
+  summary: string;
+  status: string;
+  steps: { id: string; name: string; detail: string; position: number; estimateDays: number | null }[];
 }
 
 export interface ProjectDetail {
@@ -73,6 +84,8 @@ export interface ProjectDetail {
   /** Missing from an older API, which read as nothing inherited. */
   delivers?: ProjectDelivers;
   costLedger?: ProjectCostLedger | null;
+  expansions?: DeliveryExpansion[];
+  blueprints?: ProjectBlueprint[];
 }
 
 /** The projects, of the clients in the market and the place chosen in the header when one is. */
@@ -85,7 +98,7 @@ export async function fetchProjects(scope: { market?: string; place?: string } =
 }
 
 export async function fetchProject(id: string): Promise<ProjectDetail> {
-  const result = await callApi<{ project?: DeliveryProject; milestones?: unknown; deliverables?: unknown; delivers?: ProjectDelivers; costLedger?: ProjectCostLedger | null }>(
+  const result = await callApi<{ project?: DeliveryProject; milestones?: unknown; deliverables?: unknown; delivers?: ProjectDelivers; costLedger?: ProjectCostLedger | null; expansions?: DeliveryExpansion[]; blueprints?: ProjectBlueprint[] }>(
     'delivery-project-get',
     { id },
   );
@@ -96,6 +109,8 @@ export async function fetchProject(id: string): Promise<ProjectDetail> {
     deliverables: Array.isArray(result.deliverables) ? (result.deliverables as DeliveryDeliverable[]) : [],
     delivers: result.delivers,
     costLedger: result.costLedger,
+    expansions: result.expansions,
+    blueprints: result.blueprints,
   };
 }
 
@@ -182,6 +197,7 @@ export async function linkProject(input: {
   id: string;
   companyId?: string;
   opportunityId?: string;
+  selectedProposalId?: string | null;
 }): Promise<{ companyId: string | null; opportunityId: string | null }> {
   const result = await callApi<{ project: { companyId: string | null; opportunityId: string | null } }>(
     'delivery-project-link',

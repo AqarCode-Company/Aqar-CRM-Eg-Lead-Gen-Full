@@ -8,7 +8,7 @@
  * A deal already won keeps its stage: it is changed from the opportunities screen, never from here.
  */
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
-import { stageProbability } from '@aqar/contracts/opportunity-stage';
+import { stageProbability } from '../../packages/contracts/src/opportunity-stage.js';
 import { competitorScopeClauses, parsePlace, scopeClauses } from './scope.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 

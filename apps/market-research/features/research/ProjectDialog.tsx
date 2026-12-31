@@ -7,6 +7,7 @@ import { ScopeFields, type ScopeOptions } from '@aqar/ui/shell';
 import { useScope } from '@aqar/ui/shell/scope';
 import { useToast } from '@aqar/ui/toast';
 import { searchResearchCompanies } from '../competitors/researchCrm';
+import { hospitalityQuestions } from './hospitalityQuestions';
 import { researchCopy, researchError } from './researchCopy';
 import { listIdeas, saveProject, type NamedRecord, type ResearchProject } from './researchService';
 
@@ -37,6 +38,7 @@ export function ProjectDialog({
   const [companyId, setCompanyId] = useState(project?.companyId ?? '');
   const [ideaId, setIdeaId] = useState(project?.ideaId ?? startFrom);
   const [starter, setStarter] = useState(true);
+  const [hospitalityStarter, setHospitalityStarter] = useState(false);
   const [startsOn, setStartsOn] = useState(project?.startsOn ?? '');
   const [dueOn, setDueOn] = useState(project?.dueOn ?? '');
   const [companySearch, setCompanySearch] = useState('');
@@ -112,7 +114,8 @@ export function ProjectDialog({
         startsOn: startsOn || null,
         dueOn: dueOn || null,
         ...studied,
-        ...(!project && starter ? { questions: copy.starterQuestions } : {}),
+        ...(!project && hospitalityStarter ? { questions: hospitalityQuestions(locale) }
+          : !project && starter ? { questions: copy.starterQuestions } : {}),
       });
       showToast(copy.saved, 'success');
       onSaved(id);
@@ -185,11 +188,26 @@ export function ProjectDialog({
           </Select>
         </FormField>
         {!project && (
-          <div className="crm-row">
-            <Checkbox checked={starter} onCheckedChange={setStarter} aria-label={copy.starter} />
-            <div>
-              <p className="text-sm">{copy.starter}</p>
-              <p className="text-xs text-[var(--muted-foreground)]">{copy.starterHint}</p>
+          <div className="crm-stack">
+            <div className="crm-row">
+              <Checkbox checked={starter} onCheckedChange={(checked) => {
+                setStarter(checked);
+                if (checked) setHospitalityStarter(false);
+              }} aria-label={copy.starter} />
+              <div>
+                <p className="text-sm">{copy.starter}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">{copy.starterHint}</p>
+              </div>
+            </div>
+            <div className="crm-row">
+              <Checkbox checked={hospitalityStarter} onCheckedChange={(checked) => {
+                setHospitalityStarter(checked);
+                if (checked) setStarter(false);
+              }} aria-label={copy.hospitalityStarter} />
+              <div>
+                <p className="text-sm">{copy.hospitalityStarter}</p>
+                <p className="text-xs text-[var(--muted-foreground)]">{copy.hospitalityHint}</p>
+              </div>
             </div>
           </div>
         )}

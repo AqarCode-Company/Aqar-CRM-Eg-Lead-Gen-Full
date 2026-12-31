@@ -15,9 +15,11 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Architecture
 
+- [Pull request review routing](architecture/pr-review-routing.md): role assignments and workflow behavior
+
 - [Commercial platform delivery tracker](architecture/commercial-platform-delivery-tracker.md): phased scope, ownership and evidence
 
-- [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept
+- [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept · [solution-studio page integrations](architecture/page-integration-audit/solution-studio.md)
 - [Workflows and diagrams](architecture/workflows-catalog-and-diagrams.md)
 - [Target-state logical ERD](architecture/target-state-logical-erd.md): proposed entities, apart from existing ones
 - [Conflict and duplication register](architecture/conflict-duplication-register.md): known duplicate logic, still open
@@ -37,14 +39,17 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Domains and features
 
 - [Context map](domain/context-map.md), [entity registry](domain/canonical-entity-registry.md), [business rules](domain/business-rules-catalogue.md), [events](domain/domain-event-catalogue.md), [requirements traceability](domain/requirements-traceability.md)
-- Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md)
-- CRM discovery: [company business profiles](domain/company-business-profile.md)
-- Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md)
+- Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md) · [commercial-hub page integrations](architecture/page-integration-audit/commercial-hub.md)
+- Delivery: [expansion opportunities](domain/delivery-expansion.md)
+- CRM discovery: [company business profiles](domain/company-business-profile.md) · [crm-sales page integrations](architecture/page-integration-audit/crm-sales.md)
+- Vertical guidance: [Hospitality](domain/hospitality-vertical.md)
+- Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md) · [venture-studio page integrations](architecture/page-integration-audit/venture-studio.md)
+- Reporting: [market performance](domain/market-performance.md)
 - Operations: [workflow engine](domain/workflow-engine.md), [AI assistant](modules/ai-assistant.md), [channel sync](modules/channel-sync.md), [chatbot](modules/chatbot-service.md), [social media](modules/social-media-service.md)
 
 ## Database
 
-- [Overview](database/overview.md): access and the 82 paired migrations (`0000` to `0081`)
+- [Overview](database/overview.md): access and the 85 paired migrations (`0000` to `0084`)
 - [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
 - [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
 - [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)
@@ -65,7 +70,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - Local: [the rig](development/dev-rig.md), [browser journeys](development/e2e.md) and [the harness for the applications](../e2e/next/README.md)
 - CI: [concurrency](development/ci-concurrency.md), [gates that look green](engineering/gates-that-look-green.md)
 - Hosting: [Cloudflare Workers](deployment/cloudflare-workers.md), [chatbot staging](deployment/chatbot-staging-runbook.md)
-- Health: [observability](deployment/observability.md), [performance budgets](engineering/performance-budgets.md), [capacity model](engineering/capacity-model.md), [load testing](engineering/load-testing.md)
+- Health: [observability](deployment/observability.md), [performance budgets](engineering/performance-budgets.md), [capacity model](engineering/capacity-model.md), [load testing](engineering/load-testing.md) · [growth-operations page integrations](architecture/page-integration-audit/growth-operations.md)
 
 ## Interface and quality
 
@@ -76,7 +81,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Working on the repository
 
 - [Code review checklist](contributing/code-review-checklist.md), [versions and releases](engineering/versioning.md), [changelog](../CHANGELOG.md), [v2.0.1 notes](releases/v2.0.1.md), [v2.0.0 notes](releases/v2.0.0.md)
-- Agents: [skills catalog](agents/skills-catalog.md), [skills index](agents/skills-index.md) (generated), [improvement log](agents/skill-improvements.md), [domain terms](agents/domain.md), [issue tracker](agents/issue-tracker.md), [labels](agents/pr-labels.md)
+- Agents: [UI skill routing](agents/ui-skill-routing.md), [skills catalog](agents/skills-catalog.md), [skills index](agents/skills-index.md) (generated), [improvement log](agents/skill-improvements.md), [domain terms](agents/domain.md), [issue tracker](agents/issue-tracker.md), [labels](agents/pr-labels.md)
 
 ## Keeping it clean
 

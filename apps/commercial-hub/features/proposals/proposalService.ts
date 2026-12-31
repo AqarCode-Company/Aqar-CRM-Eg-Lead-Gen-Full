@@ -20,6 +20,7 @@ export type ProposalStatus = 'draft' | 'issued' | 'accepted' | 'declined' | 'sup
 
 export type Proposal = {
   internalApprovedAt?: string | null;
+  deliveryProjectId?: string | null;
   id: string;
   reference: string | null;
   clientName: string;
@@ -39,6 +40,7 @@ export type Proposal = {
   contract?: CommercialContract | null;
   profitability?: ProjectProfitability | null;
   tierId: string;
+  catalogEntryIds?: string[];
   addonIds: string[];
   extraPages: number;
   currency: string;
@@ -88,12 +90,14 @@ export type ProposalChoices = {
 };
 export type ProposalTemplate = ProposalChoices & { id: string; name: string };
 
-export type ProposalPage = { proposals: Proposal[]; hasMore: boolean; nextCursor: { updatedAt: string; id: string } | null };
+export type ProposalCursor = { updatedAt: string; id: string };
+export type ProposalPage = { proposals: Proposal[]; hasMore: boolean; nextCursor: ProposalCursor | null };
 export type UpsellContext = { companyId: string; coverage: BusinessCoverage; includedAddonIds: string[] };
 
 export type ProposalDraft = {
   clientName: string;
   tierId: string;
+  catalogEntryIds?: string[];
   addonIds: string[];
   extraPages: number;
   language: 'ar' | 'en';
@@ -134,7 +138,7 @@ export type ContractCommand = { proposalId: string; operation: 'create' | 'reque
 
 /** Everything the screen calls, behind one interface, so a test can hand in its own client. */
 export interface ProposalClient {
-  list(input?: { status?: string; search?: string; limit?: number; market?: string; place?: string }): Promise<ProposalPage>;
+  list(input?: { status?: string; search?: string; limit?: number; cursor?: ProposalCursor; market?: string; place?: string }): Promise<ProposalPage>;
   /** One proposal, by id. The reprint route reads the stored row and nothing else. */
   get(id: string): Promise<Proposal>;
   save(draft: ProposalDraft & { id?: string }): Promise<Proposal>;

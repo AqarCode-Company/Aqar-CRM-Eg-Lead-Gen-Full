@@ -39,7 +39,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Domains and features
 
 - [Context map](domain/context-map.md), [entity registry](domain/canonical-entity-registry.md), [business rules](domain/business-rules-catalogue.md), [events](domain/domain-event-catalogue.md), [requirements traceability](domain/requirements-traceability.md)
-- Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md)
+- Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md) · [commercial-hub page integrations](architecture/page-integration-audit/commercial-hub.md)
 - Delivery: [expansion opportunities](domain/delivery-expansion.md)
 - CRM discovery: [company business profiles](domain/company-business-profile.md) · [crm-sales page integrations](architecture/page-integration-audit/crm-sales.md)
 - Vertical guidance: [Hospitality](domain/hospitality-vertical.md)

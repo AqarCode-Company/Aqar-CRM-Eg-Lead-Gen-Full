@@ -473,6 +473,36 @@ integration('commercial proposals persist, issue and revise (PostgreSQL)', () =>
     expect(body.catalog.length).toBeGreaterThanOrEqual(2);
   });
 
+  it('keeps search filters on every proposal cursor page', async () => {
+    const needle = 'Cursor search ' + run;
+    for (const suffix of ['older-a', 'older-b', 'older-c']) {
+      const saved = await proposals.commercialProposalSave(userA, {
+        clientName: needle + ' ' + suffix, tierId: 'start', addonIds: [], extraPages: 0, quote: tierOnlyQuote(),
+      });
+      expect(saved.status).toBe(200);
+    }
+    const first = await proposals.commercialProposalsPage(userA, { search: needle, limit: 1 });
+    // The HTTP boundary serializes PostgreSQL timestamps to ISO strings before the client sends
+    // the cursor back. Exercise that same contract when calling the handler directly here.
+    const firstBody = JSON.parse(JSON.stringify(first.body)) as {
+      proposals: Array<{ id: string; clientName: string }>;
+      hasMore: boolean;
+      nextCursor: { updatedAt: string; id: string } | null;
+    };
+    expect(firstBody.proposals).toHaveLength(1);
+    expect(firstBody.proposals[0].clientName).toContain(needle);
+    expect(firstBody.hasMore).toBe(true);
+    expect(firstBody.nextCursor).not.toBeNull();
+
+    const second = await proposals.commercialProposalsPage(userA, {
+      search: needle, limit: 1, cursor: firstBody.nextCursor,
+    });
+    const secondBody = JSON.parse(JSON.stringify(second.body)) as { proposals: Array<{ id: string; clientName: string }> };
+    expect(secondBody.proposals).toHaveLength(1);
+    expect(secondBody.proposals[0].clientName).toContain(needle);
+    expect(secondBody.proposals[0].id).not.toBe(firstBody.proposals[0].id);
+  });
+
   it('records the workspace user as the approver, which is why approval is a sign-off and not a second pair of eyes', async () => {
     const saved = await proposals.commercialProposalSave(userA, {
       clientName: 'شركة الاعتماد', tierId: 'start', addonIds: [], extraPages: 0, quote: tierOnlyQuote(),

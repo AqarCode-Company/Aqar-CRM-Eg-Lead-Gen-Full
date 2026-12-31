@@ -143,7 +143,6 @@ it('does not repeat a successful link when the following refresh fails', async (
     if (reads === 2) throw new Error('refresh unavailable');
     return { links: [{ findingId: 'f1', briefId: 'b1', briefTitle: 'Booking' }] };
   });
-
   render(<ResearchBriefLinksPanel projectId="p1" findings={[finding]} locale="en" />);
   await screen.findByText('No findings linked to solutions yet.');
   fireEvent.click(screen.getByRole('combobox', { name: 'Finding' }));
@@ -152,10 +151,56 @@ it('does not repeat a successful link when the following refresh fails', async (
   fireEvent.click(await screen.findByRole('combobox', { name: 'Solution' }));
   fireEvent.click(await screen.findByRole('option', { name: 'Booking' }));
   fireEvent.click(screen.getByRole('button', { name: 'Link' }));
-
   await screen.findByText('Could not load links.');
   expect(linkCalls).toBe(1);
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
-  await screen.findByText('Booking');
+  await screen.findByRole('link', { name: 'Booking' });
   expect(linkCalls).toBe(1);
+});
+
+it('does not repeat a successful unlink when refreshing links fails', async () => {
+  let unlinkCalls = 0;
+  let reads = 0;
+  callApi.mockImplementation(async (_action: string, input: { operation?: string }) => {
+    if (input.operation === 'unlink') {
+      unlinkCalls += 1;
+      return { changed: true };
+    }
+    reads += 1;
+    if (reads === 2) throw new Error('refresh failed');
+    return { links: reads === 1 ? [{ findingId: 'f1', briefId: 'b1', briefTitle: 'Booking' }] : [] };
+  });
+  render(<ResearchBriefLinksPanel projectId="p1" findings={[]} locale="en" />);
+  await screen.findByRole('link', { name: 'Booking' });
+  fireEvent.click(screen.getByRole('button', { name: 'Unlink' }));
+  await screen.findByText('Could not load links.');
+  expect(unlinkCalls).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await screen.findByText('No findings linked to solutions yet.');
+  expect(unlinkCalls).toBe(1);
+});
+
+it('does not repeat a successful create when refreshing links fails', async () => {
+  const finding = { id: 'f1', body: 'Customers need booking', questionId: null, certainty: 'verified' as const, createdAt: '', sources: [] };
+  let createCalls = 0;
+  let reads = 0;
+  callApi.mockImplementation(async (_action: string, input: { operation?: string }) => {
+    if (input.operation === 'create') {
+      createCalls += 1;
+      return { briefId: 'b2', changed: true };
+    }
+    reads += 1;
+    if (reads === 2) throw new Error('refresh failed');
+    return { links: reads === 1 ? [] : [{ findingId: 'f1', briefId: 'b2', briefTitle: 'Created solution' }] };
+  });
+  render(<ResearchBriefLinksPanel projectId="p1" findings={[finding]} locale="en" />);
+  await screen.findByText('No findings linked to solutions yet.');
+  fireEvent.click(screen.getByRole('combobox', { name: 'Finding' }));
+  fireEvent.click(await screen.findByRole('option', { name: finding.body }));
+  fireEvent.click(screen.getByRole('button', { name: 'Create linked solution' }));
+  await screen.findByText('Could not load links.');
+  expect(createCalls).toBe(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await screen.findByRole('link', { name: 'Created solution' });
+  expect(createCalls).toBe(1);
 });

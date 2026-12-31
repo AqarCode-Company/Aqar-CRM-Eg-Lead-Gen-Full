@@ -14,6 +14,7 @@ import {
   milestoneStatusOptions,
   projectHealthLabel,
   projectHealthTone,
+  projectCompanyName,
   projectStatusLabel,
   projectStatusTone,
 } from './projectLabels';
@@ -58,6 +59,7 @@ export function ProjectDetailView({
 }) {
   const copy = PROJECT_COPY[locale];
   const { project, milestones, deliverables } = detail;
+  const companyName = projectCompanyName(project, locale);
   const [milestoneName, setMilestoneName] = useState('');
   const [deliverableName, setDeliverableName] = useState('');
   const [deliverableKind, setDeliverableKind] = useState('document');
@@ -220,10 +222,10 @@ export function ProjectDetailView({
                   {
                     label: copy.company,
                     value:
-                      project.companyId && project.companyName ? (
+                      project.companyId && companyName ? (
                         <ClientName
                           companyId={project.companyId}
-                          name={project.companyName}
+                          name={companyName}
                           load={fetchCompanyCard}
                           className="hover:text-[var(--accent-text)] hover:underline"
                         />

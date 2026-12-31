@@ -37,6 +37,13 @@ const DELIVERABLE_STATUS: Record<Locale, LabelMap> = {
 
 export const projectStatusLabel = (value: string, locale: Locale): string => PROJECT_STATUS[locale][value] ?? value;
 export const projectHealthLabel = (value: string, locale: Locale): string => PROJECT_HEALTH[locale][value] ?? value;
+export function projectCompanyName(
+  company: { companyNameAr?: string | null; companyNameEn?: string | null },
+  locale: Locale,
+): string | null {
+  return (locale === 'ar' ? company.companyNameAr : company.companyNameEn) ||
+    (locale === 'ar' ? company.companyNameEn : company.companyNameAr) || null;
+}
 export const milestoneStatusLabel = (value: string, locale: Locale): string => MILESTONE_STATUS[locale][value] ?? value;
 export const deliverableKindLabel = (value: string, locale: Locale): string => DELIVERABLE_KIND[locale][value] ?? value;
 export const deliverableStatusLabel = (value: string, locale: Locale): string => DELIVERABLE_STATUS[locale][value] ?? value;

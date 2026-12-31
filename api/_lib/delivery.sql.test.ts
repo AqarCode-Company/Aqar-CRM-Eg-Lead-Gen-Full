@@ -254,11 +254,12 @@ describe('the project list filter', () => {
 });
 
 it('returns the workspace-scoped company and opportunity links in the project list', async () => {
-  existingProject = { ...projectRow, company_id: 'company-1', company_name: 'Dahab Hostel',
+  existingProject = { ...projectRow, company_id: 'company-1', company_name_ar: 'فندق دهب', company_name_en: 'Dahab Hostel',
     opportunity_id: 'opportunity-1', opportunity_name: 'Dahab contract' };
   const result = await deliveryProjectsPage(user as never, {});
   expect(result.body).toMatchObject({ projects: [{
-    id: 'project-1', companyId: 'company-1', companyName: 'Dahab Hostel',
+    id: 'project-1', companyId: 'company-1', companyName: 'فندق دهب',
+    companyNameAr: 'فندق دهب', companyNameEn: 'Dahab Hostel',
     opportunityId: 'opportunity-1', opportunityName: 'Dahab contract',
   }] });
   const query = recorded[0];

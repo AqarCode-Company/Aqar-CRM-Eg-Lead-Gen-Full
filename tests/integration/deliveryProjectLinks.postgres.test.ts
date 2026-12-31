@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { closeDbPool, getDbPool, type AuthUser } from '../../api/_lib/db.js';
-import { deliveryProjectsPage } from '../../api/_lib/delivery.js';
+import { deliveryProjectGet, deliveryProjectsPage } from '../../api/_lib/delivery.js';
 
 /**
- * The delivery project list carries the company and the opportunity a project is linked to, read
+ * The delivery project list and detail carry the company and the opportunity a project is linked
  * from `crm.companies` and `crm.opportunities` in the same workspace (`0046` adds both links as
  * workspace-qualified foreign keys, so a project cannot name a row from another tenant).
  *
@@ -34,7 +34,7 @@ integration('the delivery project list joins its company and opportunity links',
     pool = getDbPool();
     await pool.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [workspaceId]);
     await pool.query('insert into crm.workspaces (id, owner_id, is_demo) values ($1, $1, false)', [otherWorkspaceId]);
-    // The list shows the Arabic name when there is one, so the English one is the fallback this reads.
+    // Both names are returned so each locale can render the matching company name.
     await pool.query(
       `insert into crm.companies (id, workspace_id, name_en, sector_id, country_id)
        values ($1, $2, $3, 'sector-real-estate', 'country-eg')`,
@@ -80,6 +80,8 @@ integration('the delivery project list joins its company and opportunity links',
     expect(projects.find((project) => project.id === projectId)).toMatchObject({
       companyId,
       companyName: 'Dahab Hostel',
+      companyNameAr: null,
+      companyNameEn: 'Dahab Hostel',
       opportunityId,
       opportunityName: 'Dahab contract',
     });
@@ -91,17 +93,32 @@ integration('the delivery project list joins its company and opportunity links',
     expect(projects.find((project) => project.id === unlinkedProjectId)).toMatchObject({
       companyId: null,
       companyName: '',
+      companyNameAr: null,
+      companyNameEn: null,
       opportunityId: null,
       opportunityName: null,
     });
   });
 
-  it('prefers the Arabic company name when the company has one', async () => {
+  it('returns both company names so the UI can choose by locale', async () => {
     const result = await deliveryProjectsPage(user(workspaceId), {});
     const projects = (result.body as { projects: Array<Record<string, unknown>> }).projects;
     expect(projects.find((project) => project.id === arabicProjectId)).toMatchObject({
       companyId: arabicCompanyId,
       companyName: 'فندق دهب',
+      companyNameAr: 'فندق دهب',
+      companyNameEn: 'Dahab Hostel',
+    });
+  });
+
+  it('returns both company names from the project detail', async () => {
+    const result = await deliveryProjectGet(user(workspaceId), { id: arabicProjectId });
+    expect(result.status).toBe(200);
+    expect((result.body as { project: Record<string, unknown> }).project).toMatchObject({
+      companyId: arabicCompanyId,
+      companyName: 'فندق دهب',
+      companyNameAr: 'فندق دهب',
+      companyNameEn: 'Dahab Hostel',
     });
   });
 

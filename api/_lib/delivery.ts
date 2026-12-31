@@ -148,11 +148,11 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 100);
   params.push(limit);
   const rows = await getDbPool().query<ProjectRow & {
-    company_id: string | null; company_name: string | null;
+    company_id: string | null; company_name_ar: string | null; company_name_en: string | null;
     opportunity_id: string | null; opportunity_name: string | null;
   }>(
     `select ${PROJECT_COLUMNS}, p.company_id, p.opportunity_id,
-            coalesce(c.name_ar, c.name_en, '') as company_name, o.title as opportunity_name,
+            c.name_ar as company_name_ar, c.name_en as company_name_en, o.title as opportunity_name,
             (select count(*) from crm.delivery_milestones m
               where m.workspace_id = p.workspace_id and m.project_id = p.id) as milestone_count,
             (select count(*) from crm.delivery_deliverables d
@@ -168,7 +168,9 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
   return { status: 200, body: { projects: rows.rows.map((row) => ({
     ...toProject(row),
     companyId: row.company_id,
-    companyName: row.company_name,
+    companyNameAr: row.company_name_ar,
+    companyNameEn: row.company_name_en,
+    companyName: row.company_name_ar || row.company_name_en || '',
     opportunityId: row.opportunity_id,
     opportunityName: row.opportunity_name,
   })) } };
@@ -185,12 +187,13 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
       company_id: string | null;
       opportunity_id: string | null;
       selected_proposal_id: string | null;
-      company_name: string | null;
+      company_name_ar: string | null;
+      company_name_en: string | null;
       opportunity_name: string | null;
     }
   >(
     `select ${PROJECT_COLUMNS}, p.company_id, p.opportunity_id, p.selected_proposal_id,
-            coalesce(c.name_ar, c.name_en, '') as company_name,
+            c.name_ar as company_name_ar, c.name_en as company_name_en,
             o.title as opportunity_name
        from crm.delivery_projects p
        left join crm.companies c on c.workspace_id = p.workspace_id and c.id = p.company_id
@@ -233,7 +236,9 @@ export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise
       project: {
         ...toProject(row),
         companyId: row.company_id,
-        companyName: row.company_name,
+        companyNameAr: row.company_name_ar,
+        companyNameEn: row.company_name_en,
+        companyName: row.company_name_ar || row.company_name_en || '',
         opportunityId: row.opportunity_id,
         opportunityName: row.opportunity_name,
       },

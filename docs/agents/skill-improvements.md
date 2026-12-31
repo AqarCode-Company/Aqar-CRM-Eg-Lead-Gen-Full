@@ -1,5 +1,10 @@
 # Skill improvement log
 
+## 2026-12-30 (hospitality research evidence)
+
+- Added bilingual guidance to `market-research` for matching existing prospects, verifying direct booking, dating prices and separating guest reports from sales hypotheses.
+- Added a bilingual `research` check for discrepancies between rendered pages and static scans. The observed CRM website check reported missing controls that were visible in the browser. The scanner's underlying cause remains unverified.
+
 ## 2026-12-30 (skill quality and frontend design)
 
 - The user requested checks for redundant, vague, obvious, default, outdated, duplicate and conflicting instructions. `skill-maintenance` now gives an action for each finding while preserving explicit project rules.

@@ -4,8 +4,8 @@
   "skill_count": 53,
   "catalogued_count": 53,
   "totals": {
-    "english_lines": 8404,
-    "arabic_lines": 7309,
+    "english_lines": 8420,
+    "arabic_lines": 7325,
     "without_arabic": 0
   },
   "skills": [
@@ -576,13 +576,13 @@
       "description": "Study one market in one place, from choosing the business and type to a list of clients worth calling - demand, pains, competitors and prices, offer and gaps - with dated sources and the records each result becomes.",
       "english": {
         "path": ".agents/skills/market-research/SKILL.md",
-        "lines": 149,
-        "bytes": 11603
+        "lines": 159,
+        "bytes": 12941
       },
       "arabic": {
         "path": ".agents/skills/market-research/SKILL.ar.md",
-        "lines": 147,
-        "bytes": 15398
+        "lines": 157,
+        "bytes": 17232
       },
       "catalogued": true,
       "catalog_use": "Study one market in one place: what to choose, size, pains, competitors and prices, offer, call list, and the record each answer becomes"
@@ -746,13 +746,13 @@
       "description": "Verify repository or current external facts using high-trust primary sources with dated citations and explicit unknowns, starting from the registers this repository already keeps.",
       "english": {
         "path": ".agents/skills/research/SKILL.md",
-        "lines": 140,
-        "bytes": 10074
+        "lines": 146,
+        "bytes": 10441
       },
       "arabic": {
         "path": ".agents/skills/research/SKILL.ar.md",
-        "lines": 138,
-        "bytes": 12592
+        "lines": 144,
+        "bytes": 13105
       },
       "catalogued": true,
       "catalog_use": "Prove a fact: repository evidence first, primary sources for versions and providers, dated citations, and what stayed unproven"

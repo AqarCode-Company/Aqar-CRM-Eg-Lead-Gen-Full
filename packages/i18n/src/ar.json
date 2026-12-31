@@ -624,6 +624,9 @@
     "parsePasted": "تحليل البيانات الملصقة",
     "loadCairoPreset": "تحميل قائمة فنادق القاهرة والجيزة (78 منشأة)",
     "loadCairoVenuesPreset": "تحميل قائمة القاعات والمنشآت — القاهرة",
+    "loadGharbiaHospitalityPreset": "تحميل قائمة فنادق الغربية",
+    "loadGharbiaVenuesPreset": "تحميل قائمة القاعات والمنشآت — الغربية",
+    "loadGharbiaRealEstatePreset": "تحميل قائمة الريال استيت والمقاولات — الغربية",
     "statuses": {
       "pending": "قيد الانتظار",
       "processing": "جاري المعالجة",

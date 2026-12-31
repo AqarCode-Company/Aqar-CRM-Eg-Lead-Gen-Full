@@ -1,9 +1,14 @@
 import { StepList } from '@aqar/ui/workspace';
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CardTitle } from '@aqar/ui/primitives';
 import { AlertCircle, ClipboardPaste, Download, FileSpreadsheet, Link2, RotateCcw, Upload } from 'lucide-react';
 import { CAIRO_HOSPITALITY_LEADS_TSV } from './cairoHospitalityLeads';
 import { CAIRO_VENUES_LEADS_TSV } from './cairoVenuesLeads';
+import { GHARBIA_HOSPITALITY_LEADS_TSV } from './gharbiaHospitalityLeads';
+import { GHARBIA_VENUES_LEADS_TSV } from './gharbiaVenuesLeads';
+import { GHARBIA_REAL_ESTATE_LEADS_TSV } from './gharbiaRealEstateLeads';
+import { GHARBIA_REAL_ESTATE_COVERAGE_TSV } from './gharbiaRealEstateCoverage';
+import { GHARBIA_TRAVEL_LEADS_TSV } from './gharbiaTravelLeads';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
@@ -37,6 +42,44 @@ import { Form } from '@aqar/ui/form';
 import { PageHeader } from '@aqar/ui/page-header';
 
 const CAIRO_VENUES_LEAD_COUNT = CAIRO_VENUES_LEADS_TSV.split('\n').length - 1;
+/** A trailing newline would count as a row, so the count skips blank lines. */
+const leadRowCount = (tsv: string) => tsv.split('\n').filter((line) => line.trim()).length - 1;
+const GHARBIA_HOSPITALITY_LEAD_COUNT = leadRowCount(GHARBIA_HOSPITALITY_LEADS_TSV);
+const GHARBIA_VENUES_LEAD_COUNT = leadRowCount(GHARBIA_VENUES_LEADS_TSV);
+const GHARBIA_REAL_ESTATE_LEAD_COUNT = leadRowCount(GHARBIA_REAL_ESTATE_LEADS_TSV);
+const GHARBIA_REAL_ESTATE_COVERAGE_CELLS = leadRowCount(GHARBIA_REAL_ESTATE_COVERAGE_TSV);
+const GHARBIA_TRAVEL_LEAD_COUNT = leadRowCount(GHARBIA_TRAVEL_LEADS_TSV);
+
+/**
+ * The sector each shipped lead batch belongs to. A batch with no sector of its own is listed as
+ * `undefined` on purpose: switching to it must clear the sector, not inherit the last batch's.
+ */
+export const LEAD_PRESET_SECTORS = {
+  cairoHospitality: 'hotels',
+  cairoVenues: undefined,
+  gharbiaHospitality: 'hotels',
+  gharbiaVenues: undefined,
+  gharbiaTravel: 'travel',
+  gharbiaRealEstate: 'real_estate',
+} as const;
+
+export type LeadPresetSector = (typeof LEAD_PRESET_SECTORS)[keyof typeof LEAD_PRESET_SECTORS];
+
+/**
+ * The sector a preset switch must leave selected.
+ *
+ * The preset decides on every switch, not only when nothing is chosen yet: a preset with a sector
+ * of its own selects it even when another sector is already selected, and a preset without one
+ * clears the selection so the previous batch's sector cannot follow the new rows into the import.
+ */
+export function presetSectorId(
+  sectors: ReadonlyArray<{ id: string; code?: string | null }>,
+  sectorCode: LeadPresetSector,
+): string {
+  if (!sectorCode) return '';
+  const match = sectors.find((sector) => sector.code === sectorCode || sector.id === `sec_${sectorCode}`);
+  return match ? match.id : '';
+}
 
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
@@ -83,6 +126,9 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   const [tplName, setTplName] = useState('');
 
   const [defaultSectorId, setDefaultSectorId] = useState(refs.sectors[0]?.id ?? '');
+  // Set once the sector has been decided on purpose (a preset switch or a manual pick), so the
+  // fallback below never fills a cleared sector back in with the first one.
+  const sectorChosen = useRef(false);
   const [defaultCountryId, setDefaultCountryId] = useState(refs.countries[0]?.id ?? '');
   const [defaultRegionId, setDefaultRegionId] = useState('');
 
@@ -146,7 +192,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
   useEffect(() => () => analysisController?.abort(), [analysisController]);
 
   useEffect(() => {
-    if (!defaultSectorId && refs.sectors[0]) setDefaultSectorId(refs.sectors[0].id);
+    if (!defaultSectorId && !sectorChosen.current && refs.sectors[0]) setDefaultSectorId(refs.sectors[0].id);
     if (!defaultCountryId && refs.countries[0]) setDefaultCountryId(refs.countries[0].id);
   }, [refs, defaultSectorId, defaultCountryId]);
 
@@ -238,23 +284,23 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     }
   };
 
-  const handleLoadCairoPreset = async () => {
+  // One loader for every lead batch the app ships with: the rows are the same shape, and each
+  // batch decides the sector on every switch (see LEAD_PRESET_SECTORS).
+  const loadLeadPreset = async (tsv: string, label: string, sectorCode: LeadPresetSector) => {
     const controller = new AbortController();
     setParseController(controller);
     setParseProgress(0);
     setBusy(true);
     try {
-      const data = await parsePastedTableText(
-        CAIRO_HOSPITALITY_LEADS_TSV,
-        'Cairo & Giza Hotels Lead List (78)',
-        controller.signal,
-        setParseProgress,
-      );
+      const data = await parsePastedTableText(tsv, label, controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
-      const hotelSector = refs.sectors.find((s) => s.code === 'hotels' || s.id === 'sec_hotels');
+      // Applied on every switch: the batch's own sector wins over whatever the last preset left
+      // selected, and a batch without one clears it instead of importing its rows under the old
+      // sector.
+      sectorChosen.current = true;
+      setDefaultSectorId(presetSectorId(refs.sectors, sectorCode));
       const egyptCountry = refs.countries.find((c) => c.code === 'EG' || c.id === 'ctr_eg');
-      if (hotelSector) setDefaultSectorId(hotelSector.id);
       if (egyptCountry) setDefaultCountryId(egyptCountry.id);
       setDefaultRegionId('');
       setStep(2);
@@ -266,34 +312,31 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     }
   };
 
-  const handleLoadCairoVenuesPreset = async () => {
-    const controller = new AbortController();
-    setParseController(controller);
-    setParseProgress(0);
-    setBusy(true);
-    try {
-      const data = await parsePastedTableText(
-        CAIRO_VENUES_LEADS_TSV,
-        `Cairo Venues Lead List (${CAIRO_VENUES_LEAD_COUNT})`,
-        controller.signal,
-        setParseProgress,
-      );
-      setParsed(data);
-      setMapping(suggestColumnMapping(data.headers));
-      const egyptCountry = refs.countries.find((c) => c.code === 'EG' || c.id === 'ctr_eg');
-      if (egyptCountry) setDefaultCountryId(egyptCountry.id);
-      setDefaultRegionId('');
-      setStep(2);
-    } catch (err) {
-      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
-    } finally {
-      setBusy(false);
-      setParseController(null);
-    }
-  };
+  const handleLoadCairoPreset = () =>
+    loadLeadPreset(CAIRO_HOSPITALITY_LEADS_TSV, 'Cairo & Giza Hotels Lead List (78)', LEAD_PRESET_SECTORS.cairoHospitality);
+  const handleLoadCairoVenuesPreset = () =>
+    loadLeadPreset(CAIRO_VENUES_LEADS_TSV, `Cairo Venues Lead List (${CAIRO_VENUES_LEAD_COUNT})`, LEAD_PRESET_SECTORS.cairoVenues);
+  const handleLoadGharbiaHospitalityPreset = () =>
+    loadLeadPreset(GHARBIA_HOSPITALITY_LEADS_TSV, `Gharbia Hospitality Lead List (${GHARBIA_HOSPITALITY_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaHospitality);
+  const handleLoadGharbiaVenuesPreset = () =>
+    loadLeadPreset(GHARBIA_VENUES_LEADS_TSV, `Gharbia Venues Lead List (${GHARBIA_VENUES_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaVenues);
+  const handleLoadGharbiaTravelPreset = () =>
+    loadLeadPreset(GHARBIA_TRAVEL_LEADS_TSV, `Gharbia Travel Lead List (${GHARBIA_TRAVEL_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaTravel);
+  const handleLoadGharbiaRealEstatePreset = () =>
+    loadLeadPreset(
+      GHARBIA_REAL_ESTATE_LEADS_TSV,
+      `Gharbia Real Estate Lead List (${GHARBIA_REAL_ESTATE_LEAD_COUNT} rows, ${GHARBIA_REAL_ESTATE_COVERAGE_CELLS} coverage cells)`,
+      LEAD_PRESET_SECTORS.gharbiaRealEstate,
+    );
 
   const handleRunDuplicateCheck = async () => {
     if (!user || !parsed) return;
+    // A preset with no sector of its own clears the sector, and a company without one fails
+    // validation, so the choice is asked for here instead of failing row by row later.
+    if (!defaultSectorId) {
+      showToast(locale === 'ar' ? 'اختر القطاع قبل فحص التكرار' : 'Choose a sector before the duplicate check', 'error');
+      return;
+    }
     const controller = new AbortController();
     setAnalysisController(controller);
     setAnalysisProgress(0);
@@ -578,6 +621,46 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
                 <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.loadCairoVenuesPreset')}</span>
               </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadGharbiaHospitalityPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{t('imports.loadGharbiaHospitalityPreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadGharbiaVenuesPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{t('imports.loadGharbiaVenuesPreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadGharbiaRealEstatePreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{t('imports.loadGharbiaRealEstatePreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadGharbiaTravelPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{locale === 'ar' ? 'تحميل قائمة مكاتب السفر — الغربية' : 'Load Gharbia travel agencies'}</span>
+              </Button>
             </div>
             <Form onSubmit={(e) => void handlePasteParse(e)} className="crm-form-rows">
               <Textarea
@@ -727,8 +810,12 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               <FormField label={t('companies.sector')} required>
                 <Select
                   value={defaultSectorId}
-                  onChange={(e) => setDefaultSectorId(e.target.value)}
+                  onChange={(e) => {
+                    sectorChosen.current = true;
+                    setDefaultSectorId(e.target.value);
+                  }}
                 >
+                  <option value="">{locale === 'ar' ? 'بدون قطاع' : 'No sector'}</option>
                   {refs.sectors.map((s) => (
                     <option key={s.id} value={s.id}>
                       {locale === 'ar' ? s.nameAr : s.nameEn}

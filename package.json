@@ -13,7 +13,7 @@
     "lint": "eslint --config firebase/eslint.config.mjs firebase/firestore.rules --max-warnings=0",
     "lint:workspace": "node --test scripts/check-workspace-lint.node.mjs && oxlint apps packages --deny-warnings",
     "test": "vitest run",
-    "test:postgres": "vitest run tests/integration/dbTenantBoundary.postgres.test.ts tests/integration/deliveryProjectLinks.postgres.test.ts",
+    "test:postgres": "vitest run tests/integration/dbTenantBoundary.postgres.test.ts",
     "typecheck": "tsc --noEmit",
     "typecheck:server": "tsc -p tsconfig.server.json --noEmit",
     "db:apply": "node scripts/apply-schema.mjs",

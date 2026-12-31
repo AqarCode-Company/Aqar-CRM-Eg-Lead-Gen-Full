@@ -147,19 +147,31 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
   }
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 100);
   params.push(limit);
-  const rows = await getDbPool().query<ProjectRow>(
-    `select ${PROJECT_COLUMNS},
+  const rows = await getDbPool().query<ProjectRow & {
+    company_id: string | null; company_name: string | null;
+    opportunity_id: string | null; opportunity_name: string | null;
+  }>(
+    `select ${PROJECT_COLUMNS}, p.company_id, p.opportunity_id,
+            coalesce(c.name_ar, c.name_en, '') as company_name, o.title as opportunity_name,
             (select count(*) from crm.delivery_milestones m
               where m.workspace_id = p.workspace_id and m.project_id = p.id) as milestone_count,
             (select count(*) from crm.delivery_deliverables d
               where d.workspace_id = p.workspace_id and d.project_id = p.id) as deliverable_count
        from crm.delivery_projects p
+       left join crm.companies c on c.workspace_id = p.workspace_id and c.id = p.company_id
+       left join crm.opportunities o on o.workspace_id = p.workspace_id and o.id = p.opportunity_id
       where ${clauses.join(' and ')}
       order by p.updated_at desc, p.id desc
       limit $${params.length}`,
     params,
   );
-  return { status: 200, body: { projects: rows.rows.map(toProject) } };
+  return { status: 200, body: { projects: rows.rows.map((row) => ({
+    ...toProject(row),
+    companyId: row.company_id,
+    companyName: row.company_name,
+    opportunityId: row.opportunity_id,
+    opportunityName: row.opportunity_name,
+  })) } };
 }
 
 export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise<DbApiResult> {

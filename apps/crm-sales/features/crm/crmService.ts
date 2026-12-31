@@ -23,6 +23,7 @@ import {
   buildSearchTokens,
   ConflictAppError,
   normalizeArabicText,
+  validateWritableLocation,
   ValidationAppError,
 } from '@aqar/shared-utils';
 import { makeId, toDate } from './firestoreHelpers';
@@ -1130,7 +1131,7 @@ export async function createCompany(
   }
 
   const companyId = makeId();
-  const resolvedLoc = inferLocationHierarchy(
+  const resolvedLoc = validateWritableLocation(inferLocationHierarchy(
     {
       countryId: parsed.data.countryId,
       governorateId: parsed.data.governorateId ?? null,
@@ -1141,7 +1142,7 @@ export async function createCompany(
     },
     refs.regions,
     qualifierForCountry(parsed.data.countryId),
-  );
+  ), parsed.data, refs.regions);
   const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
   const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
   const area = refs.regions.find((r) => r.id === resolvedLoc.areaId);
@@ -1749,7 +1750,7 @@ export function buildCompanyUpdatePlan(params: {
   const country = refs.countries.find((c) => c.id === parsed.data.countryId);
   const phoneRes = normalizePhoneNumber(parsed.data.phone, country?.callingCode ?? '+20');
   const primaryName = parsed.data.nameAr || parsed.data.nameEn || '';
-  const resolvedLoc = inferLocationHierarchy(
+  const resolvedLoc = validateWritableLocation(inferLocationHierarchy(
     {
       countryId: parsed.data.countryId,
       governorateId: parsed.data.governorateId ?? null,
@@ -1760,7 +1761,7 @@ export function buildCompanyUpdatePlan(params: {
     },
     refs.regions,
     qualifierForCountry(parsed.data.countryId),
-  );
+  ), parsed.data, refs.regions);
   const gov = refs.regions.find((r) => r.id === resolvedLoc.governorateId);
   const city = refs.regions.find((r) => r.id === resolvedLoc.cityId);
   const area = refs.regions.find((r) => r.id === resolvedLoc.areaId);

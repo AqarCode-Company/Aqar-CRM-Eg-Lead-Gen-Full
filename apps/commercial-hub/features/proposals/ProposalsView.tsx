@@ -28,7 +28,7 @@ import { UpsellSuggestions } from './UpsellSuggestions';
 import { RecurringRevenuePanel } from './ContractRecurring';
 import { ProposalComposer } from './ProposalComposer';
 import { ProposalOpportunityLink } from './ProposalOpportunityLink';
-import { proposalClient, type Proposal, type ProposalClient, type ProposalStatus } from './proposalService';
+import { proposalClient, type Proposal, type ProposalClient, type ProposalCursor, type ProposalStatus } from './proposalService';
 
 /**
  * The status label, keyed by the status union rather than by string.
@@ -78,6 +78,11 @@ export function ProposalsView({
   const [composing, setComposing] = useState(false);
   const [forCompany, setForCompany] = useState<string | null>(null);
   const [suggestedAddonIds, setSuggestedAddonIds] = useState<string[] | undefined>();
+  const [hasMore, setHasMore] = useState(false);
+  const [nextCursor, setNextCursor] = useState<ProposalCursor | null>(null);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadMoreError, setLoadMoreError] = useState(false);
+  const [loadedQueryKey, setLoadedQueryKey] = useState<string | null>(null);
 
   // CRM links here with ?company=<id> to start a proposal from the client's confirmed pains. The
   // server checks the company belongs to the workspace; the address only says which one to read.
@@ -112,19 +117,62 @@ export function ProposalsView({
 
   const scope = useScope();
   const request = useRef(0);
+  const queryKey = JSON.stringify([search, status, scope.market, scope.place]);
   const refresh = useCallback(() => {
     const current = ++request.current;
     setLoadError(false);
+    setLoadMoreError(false);
+    setLoadingMore(false);
+    setHasMore(false);
+    setNextCursor(null);
+    setLoadedQueryKey(null);
+    setProposals(null);
     client
       .list({ limit: 100, ...(search.trim() ? { search: search.trim() } : {}), ...(status ? { status } : {}), ...(scope.market ? { market: scope.market } : {}), ...(scope.place ? { place: scope.place } : {}) })
-      .then((page) => { if (current === request.current) setProposals(page.proposals); })
+      .then((page) => {
+        if (current !== request.current) return;
+        setProposals(page.proposals);
+        setHasMore(page.hasMore);
+        setNextCursor(page.nextCursor);
+        setLoadedQueryKey(queryKey);
+      })
       .catch(() => { if (current === request.current) setLoadError(true); });
-  }, [client, scope.market, scope.place, search, status]);
+  }, [client, queryKey, scope.market, scope.place, search, status]);
 
   useEffect(() => {
     const timer = setTimeout(refresh, search ? 250 : 0);
     return () => { clearTimeout(timer); ++request.current; };
   }, [refresh, search]);
+
+  const loadMore = useCallback(async () => {
+    if (!hasMore || !nextCursor || loadingMore || loadedQueryKey !== queryKey) return;
+    const current = request.current;
+    setLoadingMore(true);
+    setLoadMoreError(false);
+    try {
+      const page = await client.list({
+        limit: 100,
+        cursor: nextCursor,
+        ...(search.trim() ? { search: search.trim() } : {}),
+        ...(status ? { status } : {}),
+        ...(scope.market ? { market: scope.market } : {}),
+        ...(scope.place ? { place: scope.place } : {}),
+      });
+      if (current !== request.current) return;
+      setProposals(previous => {
+        const combined = new Map<string, Proposal>();
+        for (const proposal of previous ?? []) combined.set(proposal.id, proposal);
+        for (const proposal of page.proposals) combined.set(proposal.id, proposal);
+        return [...combined.values()];
+      });
+      setHasMore(page.hasMore);
+      setNextCursor(page.nextCursor);
+    } catch {
+      if (current === request.current) setLoadMoreError(true);
+    } finally {
+      if (current === request.current) setLoadingMore(false);
+    }
+  }, [client, hasMore, loadingMore, loadedQueryKey, nextCursor, queryKey, scope.market, scope.place, search, status]);
 
   const act = async (action: () => Promise<Proposal>) => {
     setNotice(null);
@@ -403,6 +451,16 @@ export function ProposalsView({
       </DataCard>
 
       {shown.length > 0 && <DataPagination {...pagination} locale={ar ? 'ar' : 'en'} />}
+      {hasMore && nextCursor && loadedQueryKey === queryKey && (
+        <div className="crm-stack crm-stack--tight">
+          {loadMoreError && <Alert tone="error">{ar ? 'تعذر تحميل عروض إضافية.' : 'More proposals could not be loaded.'}</Alert>}
+          <Button variant="secondary" disabled={loadingMore} onClick={() => void loadMore()}>
+            {loadingMore
+              ? ar ? 'بيحمّل…' : 'Loading…'
+              : ar ? 'حمّل عروض أقدم' : 'Load older proposals'}
+          </Button>
+        </div>
+      )}
     </Page>
   );
 }

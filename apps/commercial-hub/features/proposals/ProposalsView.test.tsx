@@ -125,3 +125,17 @@ it('searches the server for proposals outside the first page', async () => {
   await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: 'Older Hotel' })));
   expect(await screen.findByText('Older Hotel')).toBeTruthy();
 });
+
+it('loads older server pages with the returned cursor', async () => {
+  const older = { ...proposal, id: 'older', clientName: 'Older Hotel', reference: 'CP-OLD' };
+  const cursor = { updatedAt: '2026-12-24T07:00:00.000Z', id: proposal.id };
+  const list = vi.fn(async (input?: { cursor?: typeof cursor }) => input?.cursor
+    ? { proposals: [older], hasMore: false, nextCursor: null }
+    : { proposals: [proposal], hasMore: true, nextCursor: cursor });
+  render(<ProposalsView client={client({ list })} />);
+  await screen.findByText('شركة النور');
+  fireEvent.click(screen.getByRole('button', { name: 'Load older proposals' }));
+  expect(await screen.findByText('Older Hotel')).toBeTruthy();
+  expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor, limit: 100 }));
+  expect(screen.queryByRole('button', { name: 'Load older proposals' })).toBeNull();
+});

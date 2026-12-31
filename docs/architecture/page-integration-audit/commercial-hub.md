@@ -81,6 +81,6 @@ All data actions use the authenticated data API through `@aqar/api-client` (norm
 
 ## Verified proposal search finding
 
-`ProposalsView` loaded only the first 100 records, then searched those locally. The server's `commercial-proposals` action already supports search and status, so older matching proposals could be invisible. The screen now sends these filters to the server, ignores stale responses, and keeps the filters available when no matches are returned.
+`ProposalsView` used to load only the first 100 records, then search those locally. The server's `commercial-proposals` action supports search, status, and a stable keyset cursor. The screen now sends filters to the server and appends cursor pages with ID-based deduplication; UI coverage checks loading a second page, and PostgreSQL integration coverage checks that search remains active across pages. Stale responses are ignored, and empty results keep the active filters visible.
 
 The source is `api/_lib/commercialProposals.ts`. Verify the deployed route with an older workspace proposal and an empty search result. Runtime acceptance is pending.

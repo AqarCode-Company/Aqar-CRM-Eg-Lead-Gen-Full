@@ -65,7 +65,6 @@
       "paths": [
         "(^|/)(__tests__|tests|e2e)/",
         "\\.(test|spec)\\.[^/]+$",
-        "^(apps|api|packages)/.*\\.(ts|tsx|js|jsx)$",
         "^scripts/(a11y|check-)"
       ],
       "reviewers": [
@@ -261,6 +260,74 @@
         "devmohamedsakr-prog",
         "mandoman398-lab",
         "eng-m-ibrahim"
+      ]
+    },
+    {
+      "name": "product-management",
+      "paths": [
+        "^docs/(product|requirements|roadmap|general-plan|execution-backlog)",
+        "^\\.github/ISSUE_TEMPLATE/",
+        "^docs/architecture/(domain-ownership|commercial-platform-delivery|workflows-catalog)"
+      ],
+      "reviewers": [
+        "cto-anwar",
+        "appx-solo",
+        "Mostafa-SAID7",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "content-and-research",
+      "paths": [
+        "^apps/market-research/.*(research|brief|insight)",
+        "^\\.agents/skills/(research|content|hospitality)",
+        "^docs/.*(research|content|hospitality)"
+      ],
+      "reviewers": [
+        "we3ds-company",
+        "cw-hakam",
+        "devmohamedsakr-prog",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "release-operations",
+      "paths": [
+        "^CHANGELOG\\.md$",
+        "^docs/releases/",
+        "^\\.github/workflows/.*(release|deploy)",
+        "^scripts/(release|deploy|smoke)"
+      ],
+      "reviewers": [
+        "eng-m-ibrahim",
+        "appx-solo",
+        "Mostafa-SAID7"
+      ]
+    },
+    {
+      "name": "observability",
+      "paths": [
+        "(monitor|observab|metrics|telemetry|health-check|logging|audit-log)",
+        "^apps/growth-operations/features/(reports|jobs)/"
+      ],
+      "reviewers": [
+        "eng-m-ibrahim",
+        "devmohamedsakr-prog",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "ai-product",
+      "paths": [
+        "^apps/growth-operations/.*(assistant|ai|prompt)",
+        "^api/.*(assistant|ai|prompt)",
+        "^\\.agents/skills/.*(assistant|ai)"
+      ],
+      "reviewers": [
+        "cto-anwar",
+        "cw-hakam",
+        "Mostafa-SAID7",
+        "aqarcode"
       ]
     },
     {

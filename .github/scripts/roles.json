@@ -1,0 +1,280 @@
+{
+  "fallback": [
+    "aqarcode",
+    "Mostafa-SAID7",
+    "appx-solo"
+  ],
+  "roles": [
+    {
+      "name": "frontend",
+      "paths": [
+        "^apps/.*\\.(tsx|css|scss)$",
+        "^packages/(ui|auth)/"
+      ],
+      "reviewers": [
+        "cw-hakam",
+        "drahmedtarak",
+        "dev-ahmedelbelkasy",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "backend",
+      "paths": [
+        "^api/",
+        "^packages/api-client/"
+      ],
+      "reviewers": [
+        "cto-anwar",
+        "eng-shimo",
+        "samir-akram",
+        "Mostafa-SAID7"
+      ]
+    },
+    {
+      "name": "data",
+      "paths": [
+        "^db/",
+        "^api/_lib/(db|pgSsl|pgConnectionOptions)(\\.|/)",
+        "^scripts/.*(migration|database|db-count)"
+      ],
+      "reviewers": [
+        "soft-forms",
+        "boody-gadoo",
+        "devmohamedsakr-prog",
+        "Mostafa-SAID7"
+      ]
+    },
+    {
+      "name": "devops",
+      "paths": [
+        "^\\.github/(workflows|actions|scripts)/",
+        "^Dockerfile",
+        "(^|/)(docker-compose|vercel|wrangler)\\.",
+        "^scripts/(deploy|release|ci|smoke)"
+      ],
+      "reviewers": [
+        "eng-m-ibrahim",
+        "mandoman398-lab",
+        "appx-solo",
+        "Mostafa-SAID7"
+      ]
+    },
+    {
+      "name": "testing",
+      "paths": [
+        "(^|/)(__tests__|tests|e2e)/",
+        "\\.(test|spec)\\.[^/]+$",
+        "^(apps|api|packages)/.*\\.(ts|tsx|js|jsx)$",
+        "^scripts/(a11y|check-)"
+      ],
+      "reviewers": [
+        "aminone070",
+        "dev-ahmedelbelkasy",
+        "boody-gadoo",
+        "eng-m-ibrahim"
+      ]
+    },
+    {
+      "name": "security",
+      "paths": [
+        "(tenant|authorization|permission|security|pgSsl|pgConnectionOptions)",
+        "^packages/auth/",
+        "^firestore\\.rules$",
+        "^\\.github/workflows/codeql"
+      ],
+      "reviewers": [
+        "boody-gadoo",
+        "Mostafa-SAID7",
+        "eng-m-ibrahim"
+      ]
+    },
+    {
+      "name": "accessibility",
+      "paths": [
+        "(^|/)(a11y|accessibility)/",
+        "(a11y|accessibility).*\\.(test|mjs|tsx)",
+        "^packages/auth/"
+      ],
+      "reviewers": [
+        "ahmedsoliman861996-svg",
+        "aminone070",
+        "cw-hakam"
+      ]
+    },
+    {
+      "name": "design",
+      "paths": [
+        "^packages/ui/",
+        "^apps/.*\\.(css|scss)$",
+        "^\\.agents/skills/(frontend|impeccable)"
+      ],
+      "reviewers": [
+        "ahmedsoliman861996-svg",
+        "cw-hakam",
+        "dev-reem-ali"
+      ]
+    },
+    {
+      "name": "localization",
+      "paths": [
+        "^packages/i18n/",
+        "\\.ar\\.md$",
+        "(^|/)(ar|en)\\.json$"
+      ],
+      "reviewers": [
+        "dev-reem-ali",
+        "samir-akram",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "architecture",
+      "paths": [
+        "^docs/architecture/",
+        "^packages/contracts/",
+        "^\\.github/CODEOWNERS$"
+      ],
+      "reviewers": [
+        "appx-solo",
+        "cw-hakam",
+        "Mostafa-SAID7"
+      ]
+    },
+    {
+      "name": "integrations",
+      "paths": [
+        "^packages/api-client/",
+        "^api/.*(integration|webhook|channel|connector)",
+        "^scripts/.*integration"
+      ],
+      "reviewers": [
+        "we3ds-company",
+        "drahmedtarak",
+        "eng-shimo"
+      ]
+    },
+    {
+      "name": "automation-and-skills",
+      "paths": [
+        "^\\.agents/skills/",
+        "^apps/growth-operations/.*(assistant|workflow|automation)",
+        "^api/.*(assistant|workflow)"
+      ],
+      "reviewers": [
+        "dev-ahmedelbelkasy",
+        "cw-hakam",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "venture-studio",
+      "paths": [
+        "^apps/venture-studio/",
+        "^api/.*(venture|idea)"
+      ],
+      "reviewers": [
+        "cto-anwar",
+        "samir-akram",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "market-research",
+      "paths": [
+        "^apps/market-research/",
+        "^api/.*(market|competitor|research)"
+      ],
+      "reviewers": [
+        "devmohamedsakr-prog",
+        "we3ds-company",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "solution-studio",
+      "paths": [
+        "^apps/solution-studio/",
+        "^api/.*(solution|blueprint)"
+      ],
+      "reviewers": [
+        "cto-anwar",
+        "eng-shimo",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "commercial-hub",
+      "paths": [
+        "^apps/commercial-hub/",
+        "^api/.*commercial"
+      ],
+      "reviewers": [
+        "cto-anwar",
+        "eng-shimo",
+        "soft-forms"
+      ]
+    },
+    {
+      "name": "crm-sales",
+      "paths": [
+        "^apps/crm-sales/",
+        "^api/.*(company|companies|opportunit|contact|prospect)"
+      ],
+      "reviewers": [
+        "samir-akram",
+        "cto-anwar",
+        "aqarcode"
+      ]
+    },
+    {
+      "name": "delivery-success",
+      "paths": [
+        "^apps/delivery-success/",
+        "^api/.*delivery"
+      ],
+      "reviewers": [
+        "devmohamedsakr-prog",
+        "cto-anwar",
+        "soft-forms"
+      ]
+    },
+    {
+      "name": "growth-operations",
+      "paths": [
+        "^apps/growth-operations/",
+        "^api/.*(growth|campaign|social|report)"
+      ],
+      "reviewers": [
+        "aqarcode",
+        "dev-reem-ali",
+        "cto-anwar"
+      ]
+    },
+    {
+      "name": "performance",
+      "paths": [
+        "(pagination|performance|cache|query|bundle|profiling)",
+        "^scripts/.*benchmark"
+      ],
+      "reviewers": [
+        "devmohamedsakr-prog",
+        "mandoman398-lab",
+        "eng-m-ibrahim"
+      ]
+    },
+    {
+      "name": "documentation",
+      "paths": [
+        "^docs/",
+        "^\\.agents/skills/",
+        "(^|/)(README|CONTRIBUTING|AGENTS)\\.md$"
+      ],
+      "reviewers": [
+        "cw-hakam",
+        "dev-reem-ali",
+        "aqarcode"
+      ]
+    }
+  ]
+}

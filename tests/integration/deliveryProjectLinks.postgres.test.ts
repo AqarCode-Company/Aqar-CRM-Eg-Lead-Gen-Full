@@ -12,7 +12,7 @@ import { deliveryProjectsPage } from '../../api/_lib/delivery.js';
  * and the mapper, not the joins. This runs them against PostgreSQL, where the columns, the
  * constraints and the shape of the result are the real ones.
  */
-const databaseUrl = process.env.TEST_DATABASE_URL;
+const databaseUrl = process.env.TENANT_BOUNDARY_TEST_DATABASE_URL;
 const integration = describe.skipIf(!databaseUrl);
 if (databaseUrl) process.env.DATABASE_URL = databaseUrl;
 

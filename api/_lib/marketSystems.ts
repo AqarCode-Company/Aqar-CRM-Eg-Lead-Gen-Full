@@ -10,7 +10,7 @@
  * Every statement is scoped by the authenticated workspace (`user.uid`), never by the request body.
  */
 import { randomUUID } from "node:crypto";
-import { HOSPITALITY_SYSTEMS, isHospitalitySystemKey } from '@aqar/contracts/hospitality-systems';
+import { HOSPITALITY_SYSTEMS, isHospitalitySystemKey } from '../../packages/contracts/src/hospitality-systems.js';
 import { getDbPool, type AuthUser, type DbApiResult } from "./db.js";
 import { competitorScopeClauses, marketAppliesClause, scopeClauses } from "./scope.js";
 import { assertWritableWorkspace } from "./workspaceGuard.js";

@@ -3,7 +3,8 @@
  *
  * A cell closes on a verified row (a live Maps place page with a published phone) or on a
  * dated zero once every local unit of that markaz has been searched village by village.
- * A cell whose rows are all candidates stays open and names them.
+ * A cell whose rows are all candidates stays open and names them. The last row is a
+ * one-line Arabic summary for a reviewer.
  *
  * Rows are arrays joined with a tab built from its code point, because the GitHub web editor
  * collapses literal tab characters in a pasted block.
@@ -66,6 +67,7 @@ export const GHARBIA_REAL_ESTATE_COVERAGE_ROWS: string[][] = [
   ['خلية', 'مركز قطور', 'الغربية', 'إدارة أملاك', 'صفر مؤرخ', '0', 'مسح القرى كامل — خرائط جوجل — بحث بالوحدة المحلية داخل المركز: عقارات الشين قطور: 6 · مقاولات الشين قطور: 4 · عقارات شبرا نياص قطور: 1 · مقاولات شبرا نياص قطور: 1 · عقارات سجين الكوم قطور: 6 · مقاولات سجين الكوم قطور: 8 · عقارات بلتاج قطور: 6 · مقاولات بلتاج قطور: 8 · عقارات أبشواي الملق قطور: 6 · مقاولات أبشواي الملق قطور: 8 · عقارات دماط قطور: 6 · مقاولات دماط قطور: 8 — 31 ديسمبر 2026', '31 ديسمبر 2026', 'https://www.google.com/maps'],
   ['خلية', 'مركز قطور', 'الغربية', 'تسويق عقاري', 'صفر مؤرخ', '0', 'مسح القرى كامل — خرائط جوجل — بحث بالوحدة المحلية داخل المركز: عقارات الشين قطور: 6 · مقاولات الشين قطور: 4 · عقارات شبرا نياص قطور: 1 · مقاولات شبرا نياص قطور: 1 · عقارات سجين الكوم قطور: 6 · مقاولات سجين الكوم قطور: 8 · عقارات بلتاج قطور: 6 · مقاولات بلتاج قطور: 8 · عقارات أبشواي الملق قطور: 6 · مقاولات أبشواي الملق قطور: 8 · عقارات دماط قطور: 6 · مقاولات دماط قطور: 8 — 31 ديسمبر 2026', '31 ديسمبر 2026', 'https://www.google.com/maps'],
   ['خلية', 'مركز قطور', 'الغربية', 'مقاولات ومقاولون', 'صفوف', '11', 'خرائط جوجل — بحث بالتصنيف داخل المدينة + لوحة المكان + Nominatim للشياخة · 31 ديسمبر 2026 · منها 5 مرشح', '31 ديسمبر 2026', 'https://www.google.com/maps'],
+  ['بيان', 'ملخص التنفيذ', 'الغربية', '', '21', '28', 'ملخص خط الريال استيت والمقاولات — الغربية (31 ديسمبر 2026): 145 صف في 9 وحدة؛ 100 verified (صفحة مكان على الخرائط + تليفون منشور) و45 candidate (بلا رقم منشور). من 50 خلية: 21 مقفولة بصفوف verified، و28 صفر مؤرخ بمساره (كل وحدة محلية في المركز اتبحثت واحدة واحدة)، و1 مفتوحة: مركز طنطا / وسيط/معرض عقاري — مرشحون بلا توثيق (ناقص رقم منشور): FG properties.', '31 ديسمبر 2026', ''],
 ];
 
 export const GHARBIA_REAL_ESTATE_COVERAGE_TSV = GHARBIA_REAL_ESTATE_COVERAGE_ROWS.map((row) => row.join(TAB)).join(LF);

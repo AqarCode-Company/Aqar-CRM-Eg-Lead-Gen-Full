@@ -65,6 +65,7 @@
       "paths": [
         "(^|/)(__tests__|tests|e2e)/",
         "\\.(test|spec)\\.[^/]+$",
+        "^\\.github/scripts/.*\\.node\\.cjs$",
         "^scripts/(a11y|check-)"
       ],
       "reviewers": [

@@ -57,6 +57,8 @@ test('routes product and domain docs while keeping source files out of the testi
   assert.ok(!source.roles.includes('testing'));
   const tests = plan({ files: ['apps/crm-sales/features/companies/CompanyForm.test.tsx'] });
   assert.ok(tests.roles.includes('testing'));
+  const routingTests = plan({ files: ['.github/scripts/pr-routing.node.cjs'] });
+  assert.ok(routingTests.roles.includes('testing'));
   const product = plan({ files: ['docs/architecture/domain-ownership-matrix.md'] });
   assert.ok(product.roles.includes('product-management'));
   assert.ok(product.roles.includes('architecture'));

@@ -115,6 +115,20 @@
       ]
     },
     {
+      "name": "ui-ux",
+      "paths": [
+        "^apps/.*(View|Page|Panel|Form|Screen)\\.(tsx|css|scss)$",
+        "^packages/ui/",
+        "^docs/.*(ux|user-journey|customer-journey)"
+      ],
+      "reviewers": [
+        "ahmedsoliman861996-svg",
+        "cw-hakam",
+        "dev-reem-ali",
+        "aqarcode"
+      ]
+    },
+    {
       "name": "localization",
       "paths": [
         "^packages/i18n/",

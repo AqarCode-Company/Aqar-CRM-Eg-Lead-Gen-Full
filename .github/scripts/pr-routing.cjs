@@ -28,7 +28,13 @@ function planRouting({ number, files, labels = [], author, eligible, assignees =
     // Rotate among the configured owners. Reuse a selected reviewer for overlapping roles.
     const reused = candidates.find(login => selected.some(x => key(x) === key(login)));
     const login = reused || candidates[(number + index) % candidates.length];
-    if (!selected.some(x => key(x) === key(login))) selected.push(login);
+    if (!selected.some(x => key(x) === key(login))) {
+      if (selected.length >= 15) {
+        uncovered.push(role.name);
+        continue;
+      }
+      selected.push(login);
+    }
   }
   if (!selected.length && !draft) {
     const fallback = config.fallback.filter(login => allowed.has(key(login)) && key(login) !== authorKey);

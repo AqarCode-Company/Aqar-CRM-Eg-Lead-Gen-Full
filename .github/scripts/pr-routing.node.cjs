@@ -53,6 +53,7 @@ test('does not route routine documentation updates as architecture work', () => 
 test('routes product and domain docs while keeping source files out of the testing role', () => {
   const source = plan({ files: ['apps/crm-sales/features/companies/CompanyForm.tsx'] });
   assert.ok(source.roles.includes('frontend'));
+  assert.ok(source.roles.includes('ui-ux'));
   assert.ok(!source.roles.includes('testing'));
   const tests = plan({ files: ['apps/crm-sales/features/companies/CompanyForm.test.tsx'] });
   assert.ok(tests.roles.includes('testing'));
@@ -66,6 +67,25 @@ test('every configured role has at least one reviewer and unique role names', ()
   for (const role of config.roles) {
     assert.ok(role.paths.length, role.name);
     assert.ok(role.reviewers.length, role.name);
+  }
+});
+
+test('keeps review requests within GitHub limits and reports uncovered roles', () => {
+  const saved = config.roles.map(role => [...role.reviewers]);
+  try {
+    config.roles.forEach((role, index) => {
+      role.reviewers = ['specialist-' + index];
+    });
+    const result = plan({
+      labels: config.roles.map(role => 'review:' + role.name),
+      eligible: config.roles.map((_, index) => 'specialist-' + index),
+    });
+    assert.equal(result.reviewers.length, 15);
+    assert.ok(result.uncovered.length > 0);
+  } finally {
+    config.roles.forEach((role, index) => {
+      role.reviewers = saved[index];
+    });
   }
 });
 

@@ -131,7 +131,7 @@
     {
       "name": "architecture",
       "paths": [
-        "^docs/architecture/",
+        "^docs/architecture/(?!page-integration-audit/)",
         "^packages/contracts/",
         "^\\.github/CODEOWNERS$"
       ],

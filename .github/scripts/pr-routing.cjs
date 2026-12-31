@@ -2,6 +2,12 @@
 const config = require('./roles.json');
 const serviceAccounts = new Set(['instinct-bot', 'github-actions[bot]', 'dependabot[bot]', 'vercel[bot]']);
 
+function matchesRole(role, files) {
+  // Routine documentation updates accompanying code do not need a separate documentation review.
+  if (role.name === 'documentation' && files.some(file => !file.endsWith('.md'))) return false;
+  return role.paths.some(pattern => files.some(file => new RegExp(pattern, 'i').test(file)));
+}
+
 function planRouting({ number, files, labels = [], author, eligible, assignees = [], requested = [], reviewed = [], draft = false }) {
   const key = value => value.toLowerCase();
   const allowed = new Set(eligible.map(key).filter(login => !serviceAccounts.has(login) && !login.endsWith('[bot]')));
@@ -12,7 +18,7 @@ function planRouting({ number, files, labels = [], author, eligible, assignees =
   const matched = [];
   const uncovered = [];
   for (const [index, role] of config.roles.entries()) {
-    if (!explicit.has(role.name) && !role.paths.some(pattern => files.some(file => new RegExp(pattern, 'i').test(file)))) continue;
+    if (!explicit.has(role.name) && !matchesRole(role, files)) continue;
     matched.push(role.name);
     const candidates = role.reviewers.filter(login => allowed.has(key(login)) && key(login) !== authorKey);
     if (!candidates.length) {
@@ -60,8 +66,7 @@ async function routePullRequest({ github, context, core }) {
     });
     const files = changed.flatMap(file => [file.filename, ...(file.previous_filename ? [file.previous_filename] : [])]);
     const labels = pr.labels.map(label => label.name);
-    const relevant = config.roles.filter(role => labels.includes('review:' + role.name) ||
-      role.paths.some(pattern => files.some(file => new RegExp(pattern, 'i').test(file))));
+    const relevant = config.roles.filter(role => labels.includes('review:' + role.name) || matchesRole(role, files));
     const possible = new Set([pr.user.login, ...config.fallback, ...relevant.flatMap(role => role.reviewers)]);
     const eligible = [];
     for (const login of possible) {

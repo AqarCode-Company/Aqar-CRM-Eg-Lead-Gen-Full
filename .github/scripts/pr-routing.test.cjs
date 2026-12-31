@@ -44,6 +44,12 @@ test('routes unknown files to a fallback and rotates owners', () => {
   assert.notDeepEqual(a.reviewers, b.reviewers);
 });
 
+test('does not route routine documentation updates as architecture work', () => {
+  const result = plan({ files: ['apps/crm-sales/app/page.tsx', 'docs/architecture/page-integration-audit/crm-sales.md'] });
+  assert.ok(!result.roles.includes('documentation'));
+  assert.ok(!result.roles.includes('architecture'));
+});
+
 test('ignores unsuccessful or unrelated signals', async () => {
   await routePullRequest({ context: { payload: { workflow_run: { event: 'push', conclusion: 'success' } } } });
   await routePullRequest({ context: { payload: { workflow_run: { event: 'pull_request', conclusion: 'failure' } } } });

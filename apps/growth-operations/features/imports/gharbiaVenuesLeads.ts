@@ -1,12 +1,10 @@
 /**
- * Gharbia venues and events dataset (115 rows): wedding and conference halls, clubs and
+ * Gharbia venues and events dataset (118 rows, 99 verified): wedding and conference halls, clubs and
  * beaches, Nile boats, booking desks, real estate and contracting — 10 units (طنطا، المحلة الكبرى
  * + المراكز الثمانية) per the 2026 division, 31 December 2026.
  * Travel agencies are NOT in this file: they live in gharbiaTravelLeads.ts.
  * Village rule: a row whose address names a village belongs to that village's markaz (column 15 keeps the village).
  * Verified = a Maps place page + a published phone (rating not required) + its source URL in column 13.
- * Youth clubs (31 rows) come from the Ministry of Youth and Sports' Shabab Online directory
- * (the Gharbia branch list) and carry its branch URL in column 13.
  * Columns: 0 الاسم · 1 الوحدة · 2 النوع · 3 عدد الغرف · 4 التليفون · 5 الموبايل/واتساب · 6 العنوان ·
  * 7 حالة الموقع · 8 OTA/المنصات · 9 التقييم · 10 عدد المراجعات · 11 ملاحظات · 12 ايميل · 13 المصدر ·
  * 14 حالة التوثيق · 15 القسم/الحي.
@@ -126,4 +124,7 @@ Tanta Club Conference Building	طنطا	قاعات مؤتمرات	—	—	—	ن
 مركز شباب الدلجمون	مركز كفر الزيات	نوادي وبيتشات	—	0402549145	—	الدلجمون، كفر الزيات، الغربية	من غير موقع	—	—	—	رقم أرضي منشور بدون كود — كود الغربية 040	—	دليل وزارة الشباب والرياضة — Shabab Online، مراكز الشباب بمحافظة الغربية · https://apps.emys.gov.eg/youth/GetBranchesFilter?govId=10&branchType=7 (صفحة البحث: https://apps.emys.gov.eg/youth/branchesSearch) · ٣١ ديسمبر ٢٠٢٦	verified	
 مركز شباب مدينة قطور	مركز قطور	نوادي وبيتشات	—	2761431	—	مدينة قطور، الغربية	من غير موقع	—	—	—	رقم أرضي منشور بدون كود — كود الغربية 040	—	دليل وزارة الشباب والرياضة — Shabab Online، مراكز الشباب بمحافظة الغربية · https://apps.emys.gov.eg/youth/GetBranchesFilter?govId=10&branchType=7 (صفحة البحث: https://apps.emys.gov.eg/youth/branchesSearch) · ٣١ ديسمبر ٢٠٢٦	verified	
 مركز شباب شبرابلولة	مركز قطور	نوادي وبيتشات	—	2750852	—	شبرابلولة، قطور، الغربية	من غير موقع	—	—	—	رقم أرضي منشور بدون كود — كود الغربية 040	—	دليل وزارة الشباب والرياضة — Shabab Online، مراكز الشباب بمحافظة الغربية · https://apps.emys.gov.eg/youth/GetBranchesFilter?govId=10&branchType=7 (صفحة البحث: https://apps.emys.gov.eg/youth/branchesSearch) · ٣١ ديسمبر ٢٠٢٦	verified	
-مركز شباب سجين الكوم	مركز قطور	نوادي وبيتشات	—	2686220	—	سجين الكوم، قطور، الغربية	من غير موقع	—	—	—	رقم أرضي منشور بدون كود — كود الغربية 040	—	دليل وزارة الشباب والرياضة — Shabab Online، مراكز الشباب بمحافظة الغربية · https://apps.emys.gov.eg/youth/GetBranchesFilter?govId=10&branchType=7 (صفحة البحث: https://apps.emys.gov.eg/youth/branchesSearch) · ٣١ ديسمبر ٢٠٢٦	verified	`;
+مركز شباب سجين الكوم	مركز قطور	نوادي وبيتشات	—	2686220	—	سجين الكوم، قطور، الغربية	من غير موقع	—	—	—	رقم أرضي منشور بدون كود — كود الغربية 040	—	دليل وزارة الشباب والرياضة — Shabab Online، مراكز الشباب بمحافظة الغربية · https://apps.emys.gov.eg/youth/GetBranchesFilter?govId=10&branchType=7 (صفحة البحث: https://apps.emys.gov.eg/youth/branchesSearch) · ٣١ ديسمبر ٢٠٢٦	verified	
+مصر للطيران — مكتب طنطا	طنطا	مكاتب بيع وحجز	—	0403311721	—	مكتب مصر للطيران، طنطا، الغربية	من غير موقع	—	—	—	مكتب بيع وحجز تذاكر طيران تابع لمصر للطيران — الموقع الرسمي: egyptair.com	—	Google Maps — صفحة المكان (مكان محدد) · ٣١ ديسمبر ٢٠٢٦	verified	
+Tasheer Tanta — مكتب تأشيرات	طنطا	خدمات تأشيرات	—	01115578885	—	شارع أبو بكر الصديق، قسم أول طنطا، الغربية	من غير موقع	—	—	—	مكتب خدمات تأشيرات — الاسم على الخريطة Tasheertantaofficial	—	Google Maps — صفحة المكان (مكان محدد) · ٣١ ديسمبر ٢٠٢٦	verified	
+أورانج ترافيل	المحلة الكبرى	مكاتب بيع وحجز	—	0402252590	—	المحلة الكبرى، الغربية	من غير موقع	—	—	—	مكتب سفريات وحجز تذاكر وتأشيرات — كود 040 (المحلة)	—	Google Maps — صفحة المكان (مكان محدد) · ٣١ ديسمبر ٢٠٢٦	verified	`;

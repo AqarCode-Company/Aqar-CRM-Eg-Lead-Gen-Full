@@ -13,8 +13,6 @@
  * collapses literal tab characters.
  */
 
-const TAB = String.fromCharCode(9);
-
 export const MENOUFIA_REAL_ESTATE_LEADS: string[] = [
   ["الوسيط للتسويق العقارى", "وسيط/معرض عقاري", "H239+8P2، محافظة المنوفية_ شارع السجن -خلف عمارات الكهرباء -وأمام عبد الرازق للأخشاب، قسم شبين الكوم،، شبين الكوم،، المنوفية،", "شبين الكوم", "", "+20 10 11183231", "https://www.google.com/maps/place/%D8%A7%D9%84%D9%88%D8%B3%D9%8A%D8%B7+%D9%84%D9%84%D8%AA%D8%B3%D9%88%D9%8A%D9%82+%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D9%89%E2%80%AD", "3.4", "28", "verified", "https://www.google.com/maps/place/%D8%A7%D9%84%D9%88%D8%B3%D9%8A%D8%B7+%D9%84%D9%84%D8%AA%D8%B3%D9%88%D9%8A%D9%82+%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D9%89%E2%80%AD", "31 ديسمبر 2026", "تصنيف الخريطة: وكالة عقارات · 0.9 كم من مركز المدينة"].join(String.fromCharCode(9)),
   ["مؤسسة ضيف للإستثمار العقارى", "مطور عقاري", "غير منشور على الخريطة", "شبين الكوم", "", "+20 10 04103494", "https://www.google.com/maps/place/%D9%85%D8%A4%D8%B3%D8%B3%D8%A9+%D8%B6%D9%8A%D9%81+%D9%84%D9%84%D8%A5%D8%B3%D8%AA%D8%AB%D9%85%D8%A7%D8%B1+%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D9%89%E2%80%AD", "3.5", "24", "verified", "https://www.google.com/maps/place/%D9%85%D8%A4%D8%B3%D8%B3%D8%A9+%D8%B6%D9%8A%D9%81+%D9%84%D9%84%D8%A5%D8%B3%D8%AA%D8%AB%D9%85%D8%A7%D8%B1+%D8%A7%D9%84%D8%B9%D9%82%D8%A7%D8%B1%D9%89%E2%80%AD", "31 ديسمبر 2026", "تصنيف الخريطة: مطوّر عقارات · 1.8 كم من مركز المدينة"].join(String.fromCharCode(9)),

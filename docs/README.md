@@ -15,6 +15,8 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ## Architecture
 
+- [Pull request review routing](architecture/pr-review-routing.md): role assignments and workflow behavior
+
 - [Commercial platform delivery tracker](architecture/commercial-platform-delivery-tracker.md): phased scope, ownership and evidence
 
 - [Domain ownership matrix](architecture/domain-ownership-matrix.md): which application owns which concept
@@ -37,11 +39,11 @@ What is true now, or still open. Finished reports and replaced documents are rem
 ## Domains and features
 
 - [Context map](domain/context-map.md), [entity registry](domain/canonical-entity-registry.md), [business rules](domain/business-rules-catalogue.md), [events](domain/domain-event-catalogue.md), [requirements traceability](domain/requirements-traceability.md)
-- Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md)
+- Sales: [lead-to-customer lifecycle](domain/sales-customer-lifecycle.md), [commercial proposals](domain/commercial-proposal.md), [website pricing](domain/website-pricing.md), [website delivery kit](domain/website-delivery-kit.md) · [commercial-hub page integrations](architecture/page-integration-audit/commercial-hub.md)
 - Delivery: [expansion opportunities](domain/delivery-expansion.md)
-- CRM discovery: [company business profiles](domain/company-business-profile.md)
+- CRM discovery: [company business profiles](domain/company-business-profile.md) · [crm-sales page integrations](architecture/page-integration-audit/crm-sales.md)
 - Vertical guidance: [Hospitality](domain/hospitality-vertical.md)
-- Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md)
+- Research and ideas: [competitor intelligence](domain/competitor-intelligence.md), [ideas](domain/idea-aggregate.md) · [venture-studio page integrations](architecture/page-integration-audit/venture-studio.md)
 - Reporting: [market performance](domain/market-performance.md)
 - Operations: [workflow engine](domain/workflow-engine.md), [AI assistant](modules/ai-assistant.md), [channel sync](modules/channel-sync.md), [chatbot](modules/chatbot-service.md), [social media](modules/social-media-service.md)
 
@@ -68,7 +70,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - Local: [the rig](development/dev-rig.md), [browser journeys](development/e2e.md) and [the harness for the applications](../e2e/next/README.md)
 - CI: [concurrency](development/ci-concurrency.md), [gates that look green](engineering/gates-that-look-green.md)
 - Hosting: [Cloudflare Workers](deployment/cloudflare-workers.md), [chatbot staging](deployment/chatbot-staging-runbook.md)
-- Health: [observability](deployment/observability.md), [performance budgets](engineering/performance-budgets.md), [capacity model](engineering/capacity-model.md), [load testing](engineering/load-testing.md)
+- Health: [observability](deployment/observability.md), [performance budgets](engineering/performance-budgets.md), [capacity model](engineering/capacity-model.md), [load testing](engineering/load-testing.md) · [growth-operations page integrations](architecture/page-integration-audit/growth-operations.md)
 
 ## Interface and quality
 

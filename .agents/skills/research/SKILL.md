@@ -138,3 +138,9 @@ Fail when a claim carries no source, a version claim names no version, a citatio
 ## Related skills
 
 `wayfinder` for the plan the research feeds, `decision-records` for what it settles, `grilling` for what only the owner can answer, `skill-maintenance` when the finding changes a standing rule.
+
+
+
+### Checking a live page against a static scan
+
+When a scanner reports a missing feature, inspect the rendered page and relevant interaction before asserting absence. Record the URL, observation date and method. If rendering or access is unavailable, mark the result unknown and state what would verify it. A displayed form alone does not prove its backend works.

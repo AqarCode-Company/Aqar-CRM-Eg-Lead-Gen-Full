@@ -3,13 +3,10 @@ name: Triage
 on:
   issues:
     types: [opened]
-  pull_request:
-    types: [opened, ready_for_review]
 
 permissions:
   contents: read
   issues: write
-  pull-requests: write
 
 jobs:
   assign-issue:
@@ -34,31 +31,3 @@ jobs:
             const owner = mentionsCode ? CODE_OWNER : REPO_OWNER;
             await github.rest.issues.addAssignees({ ...context.repo, issue_number: issue.number, assignees: [owner] });
             core.info(`assigned to ${owner}.`);
-
-  request-review:
-    name: Request a review
-    if: >-
-      github.event_name == 'pull_request' &&
-      github.event.pull_request.draft == false &&
-      (github.event.pull_request.user.login == 'aqarcode' || github.event.pull_request.user.login == 'Mostafa-SAID7')
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const accounts = ['aqarcode', 'Mostafa-SAID7'];
-            const pr = context.payload.pull_request;
-            const author = pr.user.login;
-            const reviewer = accounts.find((account) => account !== author);
-            const requested = (pr.requested_reviewers ?? []).map((u) => u.login);
-            if (requested.includes(reviewer)) {
-              core.info(`${reviewer} is already requested; nothing to do.`);
-              return;
-            }
-            try {
-              await github.rest.pulls.requestReviewers({ ...context.repo, pull_number: pr.number, reviewers: [reviewer] });
-              core.info(`requested a review from ${reviewer} for ${author}.`);
-            } catch (error) {
-              core.info(`no review request made: ${error.message}`);
-            }

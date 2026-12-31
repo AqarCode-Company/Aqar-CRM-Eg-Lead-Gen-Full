@@ -1,10 +1,10 @@
 /**
- * Gharbia venues and events dataset (118 rows, 99 verified): wedding and conference halls, clubs and
+ * Gharbia venues and events dataset (117 rows, 98 verified): wedding and conference halls, clubs and
  * beaches, Nile boats, booking desks, real estate and contracting — 10 units (طنطا، المحلة الكبرى
  * + المراكز الثمانية) per the 2026 division, 31 December 2026.
  * Travel agencies are NOT in this file: they live in gharbiaTravelLeads.ts.
  * Village rule: a row whose address names a village belongs to that village's markaz (column 15 keeps the village).
- * Verified = a Maps place page + a published phone (rating not required) + its source URL in column 13.
+ * Verified = a published phone and a Maps place page or official directory entry, with its source URL in column 13. Ratings are optional.
  * Columns: 0 الاسم · 1 الوحدة · 2 النوع · 3 عدد الغرف · 4 التليفون · 5 الموبايل/واتساب · 6 العنوان ·
  * 7 حالة الموقع · 8 OTA/المنصات · 9 التقييم · 10 عدد المراجعات · 11 ملاحظات · 12 ايميل · 13 المصدر ·
  * 14 حالة التوثيق · 15 القسم/الحي.
@@ -126,5 +126,4 @@ Tanta Club Conference Building	طنطا	قاعات مؤتمرات	—	—	—	ن
 مركز شباب شبرابلولة	مركز قطور	نوادي وبيتشات	—	2750852	—	شبرابلولة، قطور، الغربية	من غير موقع	—	—	—	رقم أرضي منشور بدون كود — كود الغربية 040	—	دليل وزارة الشباب والرياضة — Shabab Online، مراكز الشباب بمحافظة الغربية · https://apps.emys.gov.eg/youth/GetBranchesFilter?govId=10&branchType=7 (صفحة البحث: https://apps.emys.gov.eg/youth/branchesSearch) · ٣١ ديسمبر ٢٠٢٦	verified	
 مركز شباب سجين الكوم	مركز قطور	نوادي وبيتشات	—	2686220	—	سجين الكوم، قطور، الغربية	من غير موقع	—	—	—	رقم أرضي منشور بدون كود — كود الغربية 040	—	دليل وزارة الشباب والرياضة — Shabab Online، مراكز الشباب بمحافظة الغربية · https://apps.emys.gov.eg/youth/GetBranchesFilter?govId=10&branchType=7 (صفحة البحث: https://apps.emys.gov.eg/youth/branchesSearch) · ٣١ ديسمبر ٢٠٢٦	verified	
 مصر للطيران — مكتب طنطا	طنطا	مكاتب بيع وحجز	—	0403311721	—	مكتب مصر للطيران، طنطا، الغربية	من غير موقع	—	—	—	مكتب بيع وحجز تذاكر طيران تابع لمصر للطيران — الموقع الرسمي: egyptair.com	—	خرائط جوجل — صفحة المكان، ٣١ ديسمبر ٢٠٢٦ · https://www.google.com/maps/place/%D9%85%D8%B5%D8%B1%D9%84%D9%84%D8%B7%D9%8A%D8%B1%D8%A7%D9%86+%D8%B7%D9%86%D8%B7%D8%A7%E2%80%AD/@30.7933769,30.9986446,17z/data=!3m1!4b1!4m6!3m5!1s0x14f7c97a8370197f:0x47712c4205f6fd4d!8m2!3d30.7933769!4d30.9986446!16s%2Fg%2F1hhvrn69g	verified	
-Tasheer Tanta — مكتب تأشيرات	طنطا	خدمات تأشيرات	—	01115578885	—	شارع أبو بكر الصديق، قسم أول طنطا، الغربية	من غير موقع	—	—	—	مكتب خدمات تأشيرات — الاسم على الخريطة Tasheertantaofficial	—	خرائط جوجل — صفحة المكان، ٣١ ديسمبر ٢٠٢٦ · https://www.google.com/maps/place/Tasheertantaofficial/@30.7865086,31.0003757,17z/data=!3m1!4b1!4m6!3m5!1s0x14f7c993ea79da5b:0x8b70ba7aa84c9685!8m2!3d30.7865086!4d31.0003757!16s%2Fg%2F11yp444l5t	verified	
 أورانج ترافيل	المحلة الكبرى	مكاتب بيع وحجز	—	0402252590	—	المحلة الكبرى، الغربية	من غير موقع	—	—	—	مكتب سفريات وحجز تذاكر وتأشيرات — كود 040 (المحلة)	—	خرائط جوجل — صفحة المكان، ٣١ ديسمبر ٢٠٢٦ · https://www.google.com/maps/place/%D8%A7%D9%88%D8%B1%D8%A7%D9%86%D8%AC+%D8%AA%D8%B1%D8%A7%D9%81%D9%8A%D9%84%E2%80%AD/@30.9745333,31.1693908,17z/data=!3m1!4b1!4m6!3m5!1s0x14f7a4a7c30606c5:0x8b3b9739645a7c44!8m2!3d30.9745333!4d31.1693908!16s%2Fg%2F11bwy_dtxh	verified	`;

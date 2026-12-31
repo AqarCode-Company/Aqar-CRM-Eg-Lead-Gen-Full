@@ -63,6 +63,10 @@ function formatBytes(bytes: number): string {
 }
 
 export function IdeaDetailView({ ideaId }: { ideaId: string }) {
+  return <IdeaDetailSession key={ideaId} ideaId={ideaId} />;
+}
+
+function IdeaDetailSession({ ideaId }: { ideaId: string }) {
   const { t, locale } = useI18n();
   const { showToast } = useToast();
 

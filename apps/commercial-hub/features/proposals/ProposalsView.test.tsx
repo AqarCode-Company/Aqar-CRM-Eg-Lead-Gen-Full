@@ -112,3 +112,16 @@ describe('the proposals screen', () => {
     await waitFor(() => expect(screen.getByText('Proposals could not be read.')).toBeTruthy());
   });
 });
+
+it('searches the server for proposals outside the first page', async () => {
+  const older = { ...proposal, id: 'older', clientName: 'Older Hotel', reference: 'CP-OLD' };
+  const list = vi.fn(async (input?: { search?: string }) => ({
+    proposals: input?.search === 'Older Hotel' ? [older] : [proposal],
+    hasMore: false, nextCursor: null,
+  }));
+  render(<ProposalsView client={client({ list })} />);
+  await screen.findByText('شركة النور');
+  fireEvent.change(screen.getByPlaceholderText('Search by client or number'), { target: { value: 'Older Hotel' } });
+  await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: 'Older Hotel' })));
+  expect(await screen.findByText('Older Hotel')).toBeTruthy();
+});

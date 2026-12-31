@@ -10,9 +10,13 @@ import type { ResearchFinding } from './researchService';
 type Link = { findingId: string; briefId: string; briefTitle: string };
 type Brief = { id: string; title: string };
 
-export function ResearchBriefLinksPanel({ projectId, findings, locale }: {
-  projectId: string; findings: ResearchFinding[]; locale: Locale;
-}) {
+type Props = { projectId: string; findings: ResearchFinding[]; locale: Locale };
+
+export function ResearchBriefLinksPanel(props: Props) {
+  return <ResearchBriefLinksSession key={props.projectId} {...props} />;
+}
+
+function ResearchBriefLinksSession({ projectId, findings, locale }: Props) {
   const ar = locale === 'ar';
   const [links, setLinks] = useState<Link[]>([]);
   const [briefs, setBriefs] = useState<Brief[]>([]);
@@ -22,6 +26,8 @@ export function ResearchBriefLinksPanel({ projectId, findings, locale }: {
   const [title, setTitle] = useState('');
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [revision, setRevision] = useState(0);
   const load = useCallback(async () => {
     const result = await callApi<{ links: Link[] }>('research-brief-links', { projectId });
     if (!Array.isArray(result.links)) throw new Error('Invalid links response');
@@ -29,6 +35,8 @@ export function ResearchBriefLinksPanel({ projectId, findings, locale }: {
   }, [projectId]);
   useEffect(() => {
     let live = true;
+    setLoading(true);
+    setError(false);
     callApi<{ links: Link[] }>('research-brief-links', { projectId }).then(
       (result) => {
         if (!live) return;
@@ -36,9 +44,9 @@ export function ResearchBriefLinksPanel({ projectId, findings, locale }: {
         else setError(true);
       },
       () => { if (live) setError(true); },
-    );
+    ).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, [projectId]);
+  }, [projectId, revision]);
   const find = async () => {
     setBusy(true);
     setError(false);
@@ -70,7 +78,9 @@ export function ResearchBriefLinksPanel({ projectId, findings, locale }: {
   };
   return (
     <SectionCard title={ar ? 'ربط النتائج بالحلول' : 'Findings linked to solutions'} count={links.length || null}>
-      {error && <Alert tone="error">{ar ? 'تعذر تحميل أو تحديث الروابط.' : 'Could not load or update links.'}</Alert>}
+      {error && <Alert tone="error">{ar ? 'تعذر تحميل أو تحديث الروابط.' : 'Could not load or update links.'} <Button size="sm" variant="ghost" onClick={() => setRevision((value) => value + 1)}>{ar ? 'إعادة المحاولة' : 'Retry'}</Button></Alert>}
+      {loading && <p role="status">{ar ? 'جار تحميل الروابط…' : 'Loading links…'}</p>}
+      {!loading && !error && links.length === 0 && <p>{ar ? 'لا توجد نتائج مرتبطة بحلول بعد.' : 'No findings linked to solutions yet.'}</p>}
       <ul className="crm-stack">
         {links.map((link) => (
           <li key={link.findingId + ':' + link.briefId} className="crm-row">

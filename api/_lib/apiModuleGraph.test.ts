@@ -123,4 +123,22 @@ describe('the module graph the API functions are built from', () => {
     // The walk re-reads and stat-resolves every api/ module for each entry; under load that is
     // more than the default 5s, so the whole-graph check gets an explicit budget.
   }, 60_000);
+
+  it('reaches the workspace packages by path, not by package name', () => {
+    // `@aqar/*` exports its TypeScript sources, and the function build compiles the files the graph
+    // reaches by path. A bare package specifier is left for Node to resolve at runtime, against a
+    // `.ts` file that is not in the deployment: ERR_MODULE_NOT_FOUND while the graph loads, before a
+    // handler runs a line, so every route answers 500 - `/api/health` included. It took production
+    // down on 30 and 31 December 2026: `@aqar/contracts/opportunity-stage` and
+    // `@aqar/contracts/business-profile` first, then `@aqar/contracts/hospitality-systems` and
+    // `@aqar/contracts/hospitality-blueprints` on the next deploy.
+    const offenders: string[] = [];
+    for (const entry of entries) {
+      for (const specifier of specifiersIn(entry)) {
+        if (specifier.startsWith('@aqar/')) offenders.push(`${show(entry)} imports ${specifier}`);
+      }
+    }
+
+    expect(offenders.join('\n')).toBe('');
+  });
 });

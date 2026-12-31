@@ -1,6 +1,6 @@
 # Page and data integration inventory — delivery-success
 
-Source snapshot: `ca4aaff0e2d8d205a42acfed7f6888523c21159a`.
+Source snapshot: `9fead45f4a8f2f61eddaf24aa4390f638f1c9af1` (current PR head before this documentation-only snapshot update).
 
 This is a static import trace. Actions and collections are candidates reachable from the page, including shared service modules. A candidate is not proof that a particular control executes it. Verify handler calls, workspace scope and runtime results before marking a route accepted.
 

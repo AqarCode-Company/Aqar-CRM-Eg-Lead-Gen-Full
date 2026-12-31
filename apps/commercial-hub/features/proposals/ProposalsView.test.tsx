@@ -178,7 +178,8 @@ it('keeps the status filter when loading older pages', async () => {
     : { proposals: [accepted], hasMore: true, nextCursor: cursor });
   render(<ProposalsView client={client({ list })} />);
   await screen.findByText('شركة النور');
-  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'accepted' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Status' }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Accepted' }));
   await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ status: 'accepted' })));
   fireEvent.click(screen.getByRole('button', { name: 'Load older proposals' }));
   expect(await screen.findByText('Older Hotel')).toBeTruthy();

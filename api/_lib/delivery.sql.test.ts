@@ -13,10 +13,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const recorded: Array<{ sql: string; params: unknown[] }> = [];
 let existingProject: Record<string, unknown> | null = null;
 let demoWorkspace = false;
+let projectPageRows: Array<Record<string, unknown>> = [];
 
 const pool = {
   query: async (sql: string, params?: unknown[]) => {
     recorded.push({ sql, params: params ?? [] });
+    if (/from crm\.delivery_projects p[\s\S]*order by p\.updated_at desc, p\.id desc/i.test(sql)) {
+      return { rows: projectPageRows, rowCount: projectPageRows.length };
+    }
     if (/^\s*select p\.id/.test(sql)) return { rows: existingProject ? [existingProject] : [], rowCount: existingProject ? 1 : 0 };
     if (/^\s*select coalesce\(max\(position\)/.test(sql)) return { rows: [{ position: 3 }], rowCount: 1 };
     if (/^\s*select is_demo from crm\.workspaces/.test(sql)) {
@@ -66,6 +70,7 @@ beforeEach(() => {
   recorded.length = 0;
   existingProject = { ...projectRow };
   demoWorkspace = false;
+  projectPageRows = [];
 });
 
 describe('a malformed field on a project save', () => {
@@ -251,11 +256,56 @@ describe('the project list filter', () => {
     await deliveryProjectsPage(user as never, {});
     expect(recorded[0].sql).not.toContain('p.status =');
   });
+
+  it('searches project and linked company names with a workspace-qualified predicate', async () => {
+    const result = await deliveryProjectsPage(user as never, { search: 'Royal Tanta', limit: 20 });
+
+    expect(result.status).toBe(200);
+    expect(recorded[0].sql).toContain('p.workspace_id = $1');
+    expect(recorded[0].sql).toContain('p.name ilike $2');
+    expect(recorded[0].sql).toContain('search_company.workspace_id = $1');
+    expect(recorded[0].params).toEqual(['workspace-1', '%Royal Tanta%', 21]);
+  });
+
+  it('rejects malformed cursors before issuing a query', async () => {
+    const result = await deliveryProjectsPage(user as never, { cursor: { id: 'project-1', updatedAt: 'not-a-date' } });
+
+    expect(result.status).toBe(400);
+    expect((result.body as { code?: string }).code).toBe('invalid_cursor');
+    expect(recorded).toHaveLength(0);
+  });
+
+  it('returns a bounded page and a stable updatedAt/id cursor when another row exists', async () => {
+    projectPageRows = [
+      { ...projectRow, id: 'project-c', updated_at: new Date('2026-12-24T03:00:00.000Z') },
+      { ...projectRow, id: 'project-b', updated_at: new Date('2026-12-24T02:00:00.000Z') },
+      { ...projectRow, id: 'project-a', updated_at: new Date('2026-12-24T01:00:00.000Z') },
+    ];
+
+    const result = await deliveryProjectsPage(user as never, { limit: 2 });
+    const body = result.body as { projects: Array<{ id: string }>; hasMore: boolean; nextCursor: { updatedAt: Date; id: string } | null };
+
+    expect(body.projects.map((project) => project.id)).toEqual(['project-c', 'project-b']);
+    expect(body.hasMore).toBe(true);
+    expect(body.nextCursor).toMatchObject({ id: 'project-b', updatedAt: projectPageRows[1].updated_at });
+    expect(recorded[0].sql).toContain('order by p.updated_at desc, p.id desc');
+    expect(recorded[0].params.at(-1)).toBe(3);
+  });
+
+  it('keeps the search filter on later cursor pages', async () => {
+    await deliveryProjectsPage(user as never, {
+      search: 'Client', limit: 2, cursor: { updatedAt: '2026-12-24T00:00:00.000Z', id: 'project-2' },
+    });
+
+    expect(recorded[0].sql).toContain('p.name ilike $2');
+    expect(recorded[0].sql).toContain('(p.updated_at, p.id) < ($3::timestamptz, $4)');
+    expect(recorded[0].params).toEqual(['workspace-1', '%Client%', '2026-12-24T00:00:00.000Z', 'project-2', 3]);
+  });
 });
 
 it('returns the workspace-scoped company and opportunity links in the project list', async () => {
-  existingProject = { ...projectRow, company_id: 'company-1', company_name_ar: 'فندق دهب', company_name_en: 'Dahab Hostel',
-    opportunity_id: 'opportunity-1', opportunity_name: 'Dahab contract' };
+  projectPageRows = [{ ...projectRow, company_id: 'company-1', company_name_ar: 'فندق دهب', company_name_en: 'Dahab Hostel',
+    opportunity_id: 'opportunity-1', opportunity_name: 'Dahab contract' }];
   const result = await deliveryProjectsPage(user as never, {});
   expect(result.body).toMatchObject({ projects: [{
     id: 'project-1', companyId: 'company-1', companyName: 'فندق دهب',

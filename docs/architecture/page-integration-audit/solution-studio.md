@@ -35,7 +35,7 @@ All data actions use the authenticated data API through `@aqar/api-client` (norm
 - `apps/solution-studio/features/solutions/SolutionResearchLinks.tsx` — `research-brief-links`
 - `apps/solution-studio/features/solutions/SolutionVersionsPanel.tsx` — `solution-brief-save`
 - `apps/solution-studio/features/solutions/SolutionBlueprintPanel.tsx` — `solution-features-page`
-- `apps/solution-studio/features/solutions/SolutionHandoffPanel.tsx` — `commercial-proposals`, `delivery-projects-page`, `solution-blueprint-get`, `solution-brief-provenance`
+- `apps/solution-studio/features/solutions/SolutionHandoffPanel.tsx` — `commercial-proposals`, `delivery-projects-page`, `delivery-project-get`, `solution-blueprint-get`, `solution-brief-provenance`, `solution-brief-link-proposal`, `solution-blueprint-save`
 
 ### /solutions
 
@@ -55,4 +55,4 @@ All data actions use the authenticated data API through `@aqar/api-client` (norm
 
 ## Verified handoff display finding
 
-When a linked delivery project was outside the first 100 projects, `SolutionHandoffPanel` displayed its raw ID. The blueprint retains the project ID and `delivery-project-get` returns the workspace-scoped project name. The panel now fetches that record for an existing link and offers a retry if it cannot be read. Selecting a new project from beyond the first page remains a separate search/pagination gap.
+The blueprint retains the project ID and `delivery-project-get` returns its name. The panel fetches the linked record and offers a retry if it cannot be read. The project picker searches project and linked company names through `delivery-projects-page` and follows its cursor for later pages. Changing the search preserves the selected project.

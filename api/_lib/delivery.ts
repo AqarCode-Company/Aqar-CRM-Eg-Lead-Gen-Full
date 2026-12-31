@@ -101,6 +101,7 @@ interface ProjectRow {
   updated_at: Date;
   milestone_count?: string;
   deliverable_count?: string;
+  cursor_updated_at?: string;
 }
 
 const PROJECT_COLUMNS = `p.id, p.workspace_id, p.name, p.client_name, p.handover_notes, p.status,
@@ -138,6 +139,16 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
     params.push(status);
     clauses.push(`p.status = $${params.length}`);
   }
+  const search = text(payload.search, 120);
+  if (search) {
+    params.push(`%${search}%`);
+    const searchParam = `$${params.length}`;
+    clauses.push(`(p.name ilike ${searchParam} or p.client_name ilike ${searchParam}
+      or exists (select 1 from crm.companies search_company
+        where search_company.workspace_id = $1 and search_company.id = p.company_id
+          and (coalesce(search_company.name_ar, '') ilike ${searchParam}
+            or coalesce(search_company.name_en, '') ilike ${searchParam})))`);
+  }
   // The market and the place in the header are the client's. A project with no client has none, so
   // it is listed only when the whole workspace is read.
   const inScope = scopeClauses(payload, 'c', (value) => '$' + params.push(value));
@@ -145,13 +156,30 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
     clauses.push(`exists (select 1 from crm.companies c
        where c.workspace_id = $1 and c.id = p.company_id and ${inScope.join(' and ')})`);
   }
+  const rawCursor = payload.cursor;
+  if (rawCursor !== undefined && rawCursor !== null) {
+    if (!rawCursor || typeof rawCursor !== 'object' || Array.isArray(rawCursor)) {
+      return fail(400, 'The project page cursor is invalid.', 'invalid_cursor');
+    }
+    const cursor = asRecord(rawCursor);
+    const cursorId = text(cursor.id, 80);
+    const cursorAt = text(cursor.updatedAt, 40);
+    const parsedCursorAt = new Date(cursorAt);
+    if (!cursorId || !cursorAt || Number.isNaN(parsedCursorAt.getTime())) {
+      return fail(400, 'The project page cursor is invalid.', 'invalid_cursor');
+    }
+    // Keep the database's microseconds, which a JavaScript Date would round down.
+    params.push(cursorAt, cursorId);
+    clauses.push(`(p.updated_at, p.id) < ($${params.length - 1}::timestamptz, $${params.length})`);
+  }
   const limit = Math.min(Math.max(Math.trunc(Number(payload.limit)) || 50, 1), 100);
-  params.push(limit);
+  params.push(limit + 1);
   const rows = await getDbPool().query<ProjectRow & {
     company_id: string | null; company_name_ar: string | null; company_name_en: string | null;
     opportunity_id: string | null; opportunity_name: string | null;
   }>(
     `select ${PROJECT_COLUMNS}, p.company_id, p.opportunity_id,
+            to_char(p.updated_at at time zone 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"') as cursor_updated_at,
             c.name_ar as company_name_ar, c.name_en as company_name_en, o.title as opportunity_name,
             (select count(*) from crm.delivery_milestones m
               where m.workspace_id = p.workspace_id and m.project_id = p.id) as milestone_count,
@@ -165,15 +193,25 @@ export async function deliveryProjectsPage(user: AuthUser, body: unknown): Promi
       limit $${params.length}`,
     params,
   );
-  return { status: 200, body: { projects: rows.rows.map((row) => ({
-    ...toProject(row),
-    companyId: row.company_id,
-    companyNameAr: row.company_name_ar,
-    companyNameEn: row.company_name_en,
-    companyName: row.company_name_ar || row.company_name_en || '',
-    opportunityId: row.opportunity_id,
-    opportunityName: row.opportunity_name,
-  })) } };
+  const hasMore = rows.rows.length > limit;
+  const page = hasMore ? rows.rows.slice(0, limit) : rows.rows;
+  const last = page[page.length - 1];
+  return {
+    status: 200,
+    body: {
+      projects: page.map((row) => ({
+        ...toProject(row),
+        companyId: row.company_id,
+        companyNameAr: row.company_name_ar,
+        companyNameEn: row.company_name_en,
+        companyName: row.company_name_ar || row.company_name_en || '',
+        opportunityId: row.opportunity_id,
+        opportunityName: row.opportunity_name,
+      })),
+      hasMore,
+      nextCursor: hasMore && last ? { updatedAt: last.cursor_updated_at ?? last.updated_at, id: last.id } : null,
+    },
+  };
 }
 
 export async function deliveryProjectGet(user: AuthUser, body: unknown): Promise<DbApiResult> {

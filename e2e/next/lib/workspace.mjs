@@ -277,6 +277,34 @@ export function findDeliveryProject(app, name) {
   });
 }
 
+/** Add a project older than the first page to the disposable Solution Studio workspace. */
+export function seedHandoffProjects(app) {
+  return withClient(async (client) => {
+    await client.query(
+      `insert into crm.delivery_projects (workspace_id, name, created_by_uid, updated_at)
+       select $1, 'Handoff fixture ' || n, $1, $2::timestamptz + n * interval '1 second'
+         from generate_series(1, 101) n`,
+      [app.workspaceId, FIXED_INSTANT],
+    );
+    const { rows } = await client.query(
+      `insert into crm.delivery_projects (workspace_id, name, created_by_uid, updated_at)
+       values ($1, 'Handoff older target', $1, $2::timestamptz - interval '1 day') returning id`,
+      [app.workspaceId, FIXED_INSTANT],
+    );
+    return rows[0].id;
+  });
+}
+
+export function findSolutionHandoff(app, briefId) {
+  return withClient(async (client) => {
+    const { rows } = await client.query(
+      `select handoff_project_id from crm.solution_blueprints where workspace_id = $1 and brief_id = $2`,
+      [app.workspaceId, briefId],
+    );
+    return rows[0]?.handoff_project_id ?? null;
+  });
+}
+
 /** Read one checklist criterion back, by the project it belongs to. */
 export function findChecklistItem(app, projectId, label) {
   return withClient(async (client) => {

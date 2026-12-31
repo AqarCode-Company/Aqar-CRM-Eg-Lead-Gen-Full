@@ -69,6 +69,48 @@ describe.skipIf(!databaseUrl)('delivery projects and tenant boundaries (PostgreS
     expect(await ids({ market: `${wsB}-other` })).toEqual([]);
   });
 
+  it('searches linked company names and pages projects without crossing workspaces', async () => {
+    const ids: string[] = [];
+    for (const suffix of ['Alpha', 'Beta', 'Gamma']) {
+      const created = await delivery.deliveryProjectSave(userA, { name: `Handoff cursor ${suffix}` });
+      ids.push((created.body as { project: { id: string } }).project.id);
+    }
+    const foreign = await delivery.deliveryProjectSave(userB, { name: 'Handoff cursor foreign-only marker' });
+    const foreignId = (foreign.body as { project: { id: string } }).project.id;
+    const sameTimestamp = new Date('2026-12-31T12:00:00.000Z');
+    await pool.query(
+      'update crm.delivery_projects set updated_at = $1 where workspace_id = $2 and id = any($3::text[])',
+      [sameTimestamp, wsA, ids],
+    );
+
+    const first = JSON.parse(JSON.stringify(await delivery.deliveryProjectsPage(userA, { search: 'Handoff cursor', limit: 2 }))).body as {
+      projects: Array<{ id: string }>;
+      hasMore: boolean;
+      nextCursor: { updatedAt: string; id: string } | null;
+    };
+    expect(first.projects).toHaveLength(2);
+    expect(first.hasMore).toBe(true);
+    expect(first.nextCursor).not.toBeNull();
+    expect(first.projects.some((project) => project.id === foreignId)).toBe(false);
+
+    const later = JSON.parse(JSON.stringify(await delivery.deliveryProjectsPage(userA, {
+      search: 'Handoff cursor', limit: 2, cursor: first.nextCursor,
+    }))).body as { projects: Array<{ id: string }>; hasMore: boolean; nextCursor: unknown };
+    expect(later.projects).toHaveLength(1);
+    expect(new Set([...first.projects, ...later.projects].map((project) => project.id)).size).toBe(3);
+    expect(later.hasMore).toBe(false);
+    expect(later.nextCursor).toBeNull();
+
+    const noMatches = await delivery.deliveryProjectsPage(userA, { search: 'Handoff cursor foreign-only marker', limit: 20 });
+    expect((noMatches.body as { projects: unknown[] }).projects).toEqual([]);
+
+    const linked = await linkedProject();
+    await pool.query('update crm.companies set name_en = $1 where workspace_id = $2 and id = $3',
+      ['Linked Company Search Marker', wsA, linked.companyId]);
+    const companyMatches = await delivery.deliveryProjectsPage(userA, { search: 'Linked Company Search Marker', limit: 20 });
+    expect((companyMatches.body as { projects: Array<{ id: string }> }).projects.map((project) => project.id)).toContain(linked.id);
+  });
+
   it('inherits the systems of the proposal the client accepted, in the client market', async () => {
     const { id, companyId, opportunityId } = await linkedProject();
     const proposals = await import('./commercialProposals');

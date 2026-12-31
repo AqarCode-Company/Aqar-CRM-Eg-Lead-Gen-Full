@@ -302,3 +302,18 @@ describe('the project list filter', () => {
     expect(recorded[0].params).toEqual(['workspace-1', '%Client%', '2026-12-24T00:00:00.000Z', 'project-2', 3]);
   });
 });
+
+it('returns the workspace-scoped company and opportunity links in the project list', async () => {
+  existingProject = { ...projectRow, company_id: 'company-1', company_name_ar: 'فندق دهب', company_name_en: 'Dahab Hostel',
+    opportunity_id: 'opportunity-1', opportunity_name: 'Dahab contract' };
+  const result = await deliveryProjectsPage(user as never, {});
+  expect(result.body).toMatchObject({ projects: [{
+    id: 'project-1', companyId: 'company-1', companyName: 'فندق دهب',
+    companyNameAr: 'فندق دهب', companyNameEn: 'Dahab Hostel',
+    opportunityId: 'opportunity-1', opportunityName: 'Dahab contract',
+  }] });
+  const query = recorded[0];
+  expect(query.sql).toMatch(/left join crm\.companies c on c\.workspace_id = p\.workspace_id and c\.id = p\.company_id/);
+  expect(query.sql).toMatch(/left join crm\.opportunities o on o\.workspace_id = p\.workspace_id and o\.id = p\.opportunity_id/);
+  expect(query.params[0]).toBe('workspace-1');
+});

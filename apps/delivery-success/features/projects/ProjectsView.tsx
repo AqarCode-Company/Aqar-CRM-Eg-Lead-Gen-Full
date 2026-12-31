@@ -23,6 +23,7 @@ import {
   projectHealthLabel,
   projectHealthOptions,
   projectHealthTone,
+  projectCompanyName,
   projectStatusLabel,
   projectStatusOptions,
   projectStatusTone,
@@ -48,6 +49,7 @@ export function ProjectsView({
   onCreateProject: (input: { name: string; clientName: string } | { opportunityId: string }) => Promise<void>;
 }) {
   const copy = PROJECT_COPY[locale];
+  const companyName = (project: DeliveryProject) => projectCompanyName(project, locale);
   const scope = useScope();
   const [creating, setCreating] = useState(false);
   const [search, setSearch] = useState('');
@@ -58,7 +60,7 @@ export function ProjectsView({
   const shown = projects
     .filter((project) => (!status || project.status === status) && (!health || project.health === health))
     .filter((project) =>
-      matchesNormalizedQuery([project.name, project.clientName, project.companyName].join(' '), search),
+      matchesNormalizedQuery([project.name, project.clientName, companyName(project) ?? ''].join(' '), search),
     )
     .sort((a, b) => {
       if (sort === 'name') return a.name.localeCompare(b.name, locale);
@@ -142,10 +144,10 @@ export function ProjectsView({
               title={<span dir="auto">{project.name}</span>}
               detail={
                 <>
-                  {project.companyId && project.companyName ? (
+                  {project.companyId && companyName(project) ? (
                     <ClientName
                       companyId={project.companyId}
-                      name={project.companyName}
+                      name={companyName(project)!}
                       load={fetchCompanyCard}
                       className="hover:text-[var(--accent-text)] hover:underline"
                     />

@@ -139,3 +139,48 @@ it('loads older server pages with the returned cursor', async () => {
   expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor, limit: 100 }));
   expect(screen.queryByRole('button', { name: 'Load older proposals' })).toBeNull();
 });
+
+it('ignores a stale search response that lands after a newer query', async () => {
+  const older = { ...proposal, id: 'older', clientName: 'Older Hotel', reference: 'CP-OLD' };
+  const newer = { ...proposal, id: 'newer', clientName: 'Newer Hotel', reference: 'CP-NEW' };
+  let releaseFirst = () => {};
+  const list = vi.fn((input?: { search?: string }) => {
+    if (input?.search === 'Older') {
+      return new Promise<{ proposals: Proposal[]; hasMore: boolean; nextCursor: null }>((resolve) => {
+        releaseFirst = () => resolve({ proposals: [older], hasMore: false, nextCursor: null });
+      });
+    }
+    if (input?.search === 'Newer') {
+      return Promise.resolve({ proposals: [newer], hasMore: false, nextCursor: null });
+    }
+    return Promise.resolve({ proposals: [proposal], hasMore: false, nextCursor: null });
+  });
+  render(<ProposalsView client={client({ list })} />);
+  await screen.findByText('شركة النور');
+  const box = screen.getByPlaceholderText('Search by client or number');
+  fireEvent.change(box, { target: { value: 'Older' } });
+  await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: 'Older' })));
+  fireEvent.change(box, { target: { value: 'Newer' } });
+  await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ search: 'Newer' })));
+  expect(await screen.findByText('Newer Hotel')).toBeTruthy();
+  releaseFirst();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(screen.queryByText('Older Hotel')).toBeNull();
+  expect(screen.getByText('Newer Hotel')).toBeTruthy();
+});
+
+it('keeps the status filter when loading older pages', async () => {
+  const accepted = { ...proposal, status: 'accepted' as const };
+  const olderAccepted = { ...proposal, id: 'older', clientName: 'Older Hotel', reference: 'CP-OLD', status: 'accepted' as const };
+  const cursor = { updatedAt: '2026-12-24T07:00:00.000Z', id: proposal.id };
+  const list = vi.fn(async (input?: { cursor?: typeof cursor }) => input?.cursor
+    ? { proposals: [olderAccepted], hasMore: false, nextCursor: null }
+    : { proposals: [accepted], hasMore: true, nextCursor: cursor });
+  render(<ProposalsView client={client({ list })} />);
+  await screen.findByText('شركة النور');
+  fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'accepted' } });
+  await waitFor(() => expect(list).toHaveBeenCalledWith(expect.objectContaining({ status: 'accepted' })));
+  fireEvent.click(screen.getByRole('button', { name: 'Load older proposals' }));
+  expect(await screen.findByText('Older Hotel')).toBeTruthy();
+  expect(list).toHaveBeenLastCalledWith(expect.objectContaining({ cursor, status: 'accepted' }));
+});

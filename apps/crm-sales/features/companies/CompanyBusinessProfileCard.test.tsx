@@ -106,3 +106,38 @@ it('shows saved requirement links outside edit mode', async () => {
   expect(await screen.findByText('Booking system')).toBeTruthy();
   expect(screen.getAllByText('Direct booking').length).toBeGreaterThan(0);
 });
+
+it('shows saved requirement links in Arabic', async () => {
+  callApi.mockImplementation(async (action: string) => {
+    if (action === 'company-business-profile-get') return { profile: {
+      ...EMPTY_BUSINESS_PROFILE, version: 1,
+      requirementLinks: [{ requirement: 'الحجز المباشر', systemId: 'booking' }],
+    } };
+    return { requirements: [], links: [], systems: [
+      { id: 'booking', nameEn: 'Booking system', nameAr: 'نظام الحجز', stance: 'build', service: null },
+    ] };
+  });
+  render(<I18nProvider initialLocale="ar"><CompanyBusinessProfileCard companyId="c1" /></I18nProvider>);
+  expect(await screen.findByRole('region', { name: 'روابط المتطلبات' })).toBeTruthy();
+  expect(await screen.findByText('نظام الحجز')).toBeTruthy();
+  expect(screen.getByText('الحجز المباشر')).toBeTruthy();
+});
+
+it('offers retry when linked-system coverage cannot be loaded', async () => {
+  let coverageAttempts = 0;
+  callApi.mockImplementation(async (action: string) => {
+    if (action === 'company-business-profile-get') return { profile: {
+      ...EMPTY_BUSINESS_PROFILE, version: 1,
+      requirementLinks: [{ requirement: 'Direct booking', systemId: 'booking' }],
+    } };
+    if (++coverageAttempts === 1) throw new Error('offline');
+    return { requirements: [], links: [], systems: [
+      { id: 'booking', nameEn: 'Booking system', nameAr: 'نظام الحجز', stance: 'build', service: null },
+    ] };
+  });
+  render(<I18nProvider initialLocale="en"><CompanyBusinessProfileCard companyId="c1" /></I18nProvider>);
+  expect((await screen.findByRole('alert')).textContent).toContain('Linked systems could not be loaded.');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText('Booking system')).toBeTruthy();
+  expect(coverageAttempts).toBe(2);
+});

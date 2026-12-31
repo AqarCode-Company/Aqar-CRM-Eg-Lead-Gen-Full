@@ -23,8 +23,10 @@ integration('the delivery project list joins its company and opportunity links',
   const workspaceId = `delivery-links-${run}`;
   const otherWorkspaceId = `delivery-links-other-${run}`;
   const companyId = `company-${run}`;
+  const arabicCompanyId = `company-ar-${run}`;
   const opportunityId = `opportunity-${run}`;
   const projectId = `project-${run}`;
+  const arabicProjectId = `project-ar-${run}`;
   const unlinkedProjectId = `project-unlinked-${run}`;
   let pool: ReturnType<typeof getDbPool> | undefined;
 
@@ -37,6 +39,11 @@ integration('the delivery project list joins its company and opportunity links',
       `insert into crm.companies (id, workspace_id, name_en, sector_id, country_id)
        values ($1, $2, $3, 'sector-real-estate', 'country-eg')`,
       [companyId, workspaceId, 'Dahab Hostel'],
+    );
+    await pool.query(
+      `insert into crm.companies (id, workspace_id, name_ar, name_en, sector_id, country_id)
+       values ($1, $2, $3, $4, 'sector-real-estate', 'country-eg')`,
+      [arabicCompanyId, workspaceId, 'فندق دهب', 'Dahab Hostel'],
     );
     await pool.query(
       `insert into crm.opportunities (id, workspace_id, company_id, sector_id, title, stage_code)
@@ -52,6 +59,11 @@ integration('the delivery project list joins its company and opportunity links',
       `insert into crm.delivery_projects (id, workspace_id, name, created_by_uid)
        values ($1, $2, $3, $2)`,
       [unlinkedProjectId, workspaceId, 'Unlinked delivery'],
+    );
+    await pool.query(
+      `insert into crm.delivery_projects (id, workspace_id, name, company_id, created_by_uid)
+       values ($1, $2, $3, $4, $2)`,
+      [arabicProjectId, workspaceId, 'Arabic delivery', arabicCompanyId],
     );
   });
 
@@ -81,6 +93,15 @@ integration('the delivery project list joins its company and opportunity links',
       companyName: '',
       opportunityId: null,
       opportunityName: null,
+    });
+  });
+
+  it('prefers the Arabic company name when the company has one', async () => {
+    const result = await deliveryProjectsPage(user(workspaceId), {});
+    const projects = (result.body as { projects: Array<Record<string, unknown>> }).projects;
+    expect(projects.find((project) => project.id === arabicProjectId)).toMatchObject({
+      companyId: arabicCompanyId,
+      companyName: 'فندق دهب',
     });
   });
 

@@ -122,6 +122,7 @@ const CRM_FIELD_OPTIONS: Array<{ value: CrmImportField; labelAr: string; labelEn
   { value: 'otaPlatforms', labelAr: 'منصات الحجز (OTA)', labelEn: 'OTA / Booking Platforms' },
   { value: 'googleRating', labelAr: 'تقييم Google', labelEn: 'Google Rating' },
   { value: 'reviewCount', labelAr: 'عدد المراجعات', labelEn: 'Review Count' },
+  { value: 'verificationStatus', labelAr: 'حالة التوثيق', labelEn: 'Verification Status' },
   { value: 'sourceLabel', labelAr: 'المصدر', labelEn: 'Source' },
   { value: 'notes', labelAr: 'ملاحظات / الزاوية', labelEn: 'Notes / Angle' },
   { value: 'contactName', labelAr: 'اسم المسؤول', labelEn: 'Contact Name' },

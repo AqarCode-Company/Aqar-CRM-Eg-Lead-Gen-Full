@@ -33,3 +33,22 @@ it('links an existing solution or creates one from the selected finding', async 
     operation: 'create', findingId: 'f1', title: finding.body,
   }));
 });
+
+it('retries a failed link read without losing the project', async () => {
+  callApi.mockRejectedValueOnce(new Error('offline'));
+  render(<ResearchBriefLinksPanel projectId="p1" findings={[]} locale="en" />);
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await screen.findByText('No findings linked to solutions yet.');
+  expect(callApi).toHaveBeenLastCalledWith('research-brief-links', { projectId: 'p1' });
+});
+
+it('does not display a previous project response after switching projects', async () => {
+  let resolveOld!: (value: unknown) => void;
+  callApi.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }));
+  const view = render(<ResearchBriefLinksPanel projectId="old" findings={[]} locale="en" />);
+  view.rerender(<ResearchBriefLinksPanel projectId="new" findings={[]} locale="en" />);
+  await screen.findByText('No findings linked to solutions yet.');
+  resolveOld({ links: [{ findingId: 'f', briefId: 'b', briefTitle: 'Old solution' }] });
+  await waitFor(() => expect(screen.queryByText('Old solution')).toBeNull());
+});

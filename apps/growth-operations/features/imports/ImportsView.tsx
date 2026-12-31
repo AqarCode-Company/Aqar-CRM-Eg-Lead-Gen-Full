@@ -4,6 +4,10 @@ import { CardTitle } from '@aqar/ui/primitives';
 import { AlertCircle, ClipboardPaste, Download, FileSpreadsheet, Link2, RotateCcw, Upload } from 'lucide-react';
 import { CAIRO_HOSPITALITY_LEADS_TSV } from './cairoHospitalityLeads';
 import { CAIRO_VENUES_LEADS_TSV } from './cairoVenuesLeads';
+import { GHARBIA_HOSPITALITY_LEADS_TSV } from './gharbiaHospitalityLeads';
+import { GHARBIA_VENUES_LEADS_TSV } from './gharbiaVenuesLeads';
+import { GHARBIA_REAL_ESTATE_LEADS_TSV } from './gharbiaRealEstateLeads';
+import { GHARBIA_REAL_ESTATE_COVERAGE_TSV } from './gharbiaRealEstateCoverage';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
@@ -37,6 +41,12 @@ import { Form } from '@aqar/ui/form';
 import { PageHeader } from '@aqar/ui/page-header';
 
 const CAIRO_VENUES_LEAD_COUNT = CAIRO_VENUES_LEADS_TSV.split('\n').length - 1;
+/** A trailing newline would count as a row, so the count skips blank lines. */
+const leadRowCount = (tsv: string) => tsv.split('\n').filter((line) => line.trim()).length - 1;
+const GHARBIA_HOSPITALITY_LEAD_COUNT = leadRowCount(GHARBIA_HOSPITALITY_LEADS_TSV);
+const GHARBIA_VENUES_LEAD_COUNT = leadRowCount(GHARBIA_VENUES_LEADS_TSV);
+const GHARBIA_REAL_ESTATE_LEAD_COUNT = leadRowCount(GHARBIA_REAL_ESTATE_LEADS_TSV);
+const GHARBIA_REAL_ESTATE_COVERAGE_CELLS = leadRowCount(GHARBIA_REAL_ESTATE_COVERAGE_TSV);
 
 interface ImportsViewProps {
   refs: ReferenceDataBundle;
@@ -238,23 +248,22 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     }
   };
 
-  const handleLoadCairoPreset = async () => {
+  // One loader for every lead batch the app ships with: the rows are the same shape, and the
+  // hospitality batches additionally preselect the hotels sector.
+  const loadLeadPreset = async (tsv: string, label: string, hotels: boolean) => {
     const controller = new AbortController();
     setParseController(controller);
     setParseProgress(0);
     setBusy(true);
     try {
-      const data = await parsePastedTableText(
-        CAIRO_HOSPITALITY_LEADS_TSV,
-        'Cairo & Giza Hotels Lead List (78)',
-        controller.signal,
-        setParseProgress,
-      );
+      const data = await parsePastedTableText(tsv, label, controller.signal, setParseProgress);
       setParsed(data);
       setMapping(suggestColumnMapping(data.headers));
-      const hotelSector = refs.sectors.find((s) => s.code === 'hotels' || s.id === 'sec_hotels');
+      if (hotels) {
+        const hotelSector = refs.sectors.find((s) => s.code === 'hotels' || s.id === 'sec_hotels');
+        if (hotelSector) setDefaultSectorId(hotelSector.id);
+      }
       const egyptCountry = refs.countries.find((c) => c.code === 'EG' || c.id === 'ctr_eg');
-      if (hotelSector) setDefaultSectorId(hotelSector.id);
       if (egyptCountry) setDefaultCountryId(egyptCountry.id);
       setDefaultRegionId('');
       setStep(2);
@@ -266,31 +275,20 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     }
   };
 
-  const handleLoadCairoVenuesPreset = async () => {
-    const controller = new AbortController();
-    setParseController(controller);
-    setParseProgress(0);
-    setBusy(true);
-    try {
-      const data = await parsePastedTableText(
-        CAIRO_VENUES_LEADS_TSV,
-        `Cairo Venues Lead List (${CAIRO_VENUES_LEAD_COUNT})`,
-        controller.signal,
-        setParseProgress,
-      );
-      setParsed(data);
-      setMapping(suggestColumnMapping(data.headers));
-      const egyptCountry = refs.countries.find((c) => c.code === 'EG' || c.id === 'ctr_eg');
-      if (egyptCountry) setDefaultCountryId(egyptCountry.id);
-      setDefaultRegionId('');
-      setStep(2);
-    } catch (err) {
-      if (!controller.signal.aborted) showToast(importErrorText(err, locale), 'error');
-    } finally {
-      setBusy(false);
-      setParseController(null);
-    }
-  };
+  const handleLoadCairoPreset = () =>
+    loadLeadPreset(CAIRO_HOSPITALITY_LEADS_TSV, 'Cairo & Giza Hotels Lead List (78)', true);
+  const handleLoadCairoVenuesPreset = () =>
+    loadLeadPreset(CAIRO_VENUES_LEADS_TSV, `Cairo Venues Lead List (${CAIRO_VENUES_LEAD_COUNT})`, false);
+  const handleLoadGharbiaHospitalityPreset = () =>
+    loadLeadPreset(GHARBIA_HOSPITALITY_LEADS_TSV, `Gharbia Hospitality Lead List (${GHARBIA_HOSPITALITY_LEAD_COUNT})`, true);
+  const handleLoadGharbiaVenuesPreset = () =>
+    loadLeadPreset(GHARBIA_VENUES_LEADS_TSV, `Gharbia Venues Lead List (${GHARBIA_VENUES_LEAD_COUNT})`, false);
+  const handleLoadGharbiaRealEstatePreset = () =>
+    loadLeadPreset(
+      GHARBIA_REAL_ESTATE_LEADS_TSV,
+      `Gharbia Real Estate Lead List (${GHARBIA_REAL_ESTATE_LEAD_COUNT} rows, ${GHARBIA_REAL_ESTATE_COVERAGE_CELLS} coverage cells)`,
+      false,
+    );
 
   const handleRunDuplicateCheck = async () => {
     if (!user || !parsed) return;
@@ -577,6 +575,36 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               >
                 <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.loadCairoVenuesPreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadGharbiaHospitalityPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{t('imports.loadGharbiaHospitalityPreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadGharbiaVenuesPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{t('imports.loadGharbiaVenuesPreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadGharbiaRealEstatePreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{t('imports.loadGharbiaRealEstatePreset')}</span>
               </Button>
             </div>
             <Form onSubmit={(e) => void handlePasteParse(e)} className="crm-form-rows">

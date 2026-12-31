@@ -18,7 +18,7 @@
  */
 import { randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
-import { HOSPITALITY_BLUEPRINTS, isHospitalityBlueprintKey } from '@aqar/contracts/hospitality-blueprints';
+import { HOSPITALITY_BLUEPRINTS, isHospitalityBlueprintKey } from '../../packages/contracts/src/hospitality-blueprints.js';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 

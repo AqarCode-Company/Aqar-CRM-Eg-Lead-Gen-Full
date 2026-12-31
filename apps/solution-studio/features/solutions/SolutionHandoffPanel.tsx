@@ -18,12 +18,14 @@ const COPY = {
     choose: 'Choose a record', linkProposal: 'Link proposal', clear: 'Clear proposal link',
     handoff: 'Hand off to project', noBlueprint: 'Create a blueprint before handing off.',
     retry: 'Retry', empty: 'No records available.', current: 'Current link',
+    loading: 'Loading…', unavailable: 'Project unavailable',
   },
   ar: {
     title: 'روابط الحل', proposal: 'العرض التجاري', project: 'مشروع التسليم',
     choose: 'اختر سجلًا', linkProposal: 'ربط العرض', clear: 'إزالة رابط العرض',
     handoff: 'تسليم للمشروع', noBlueprint: 'أنشئ مخطط التسليم أولًا.',
     retry: 'إعادة المحاولة', empty: 'لا توجد سجلات متاحة.', current: 'الرابط الحالي',
+    loading: 'بيحمّل…', unavailable: 'المشروع غير متاح',
   },
 } as const;
 
@@ -85,8 +87,11 @@ export function SolutionHandoffPanel({ briefId, locale }: { briefId: string; loc
   const linkedProposal = data?.provenance.proposal;
   const proposals = data && linkedProposal && !data.proposals.some((item) => item.id === linkedProposal.id)
     ? [linkedProposal, ...data.proposals] : (data?.proposals ?? []);
-  const projects = data?.blueprint?.handoffProjectId && !data.projects.some((item) => item.id === data.blueprint?.handoffProjectId)
-    ? [{ id: data.blueprint.handoffProjectId, name: data.blueprint.handoffProjectId }, ...data.projects] : (data?.projects ?? []);
+  const unresolvedProjectId = data?.blueprint?.handoffProjectId && !data.projects.some((item) => item.id === data.blueprint?.handoffProjectId)
+    ? data.blueprint.handoffProjectId : null;
+  const projects = unresolvedProjectId && data
+    ? [{ id: unresolvedProjectId, name: projectError ? copy.unavailable : copy.loading }, ...data.projects]
+    : (data?.projects ?? []);
 
   return (
     <SectionCard title={copy.title}>

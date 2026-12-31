@@ -16,8 +16,10 @@ import { appFor } from '../lib/config.mjs';
 import { signIn, settle } from '../lib/session.mjs';
 import {
   findSolutionBriefByTitle,
+  findSolutionHandoff,
   findSolutionRequirement,
   findSolutionRisk,
+  seedHandoffProjects,
   seedWorkspace,
 } from '../lib/workspace.mjs';
 
@@ -154,5 +156,29 @@ test.describe('solution-studio brief journey', () => {
     await expect(page.getByText(EDITED_RISK)).toHaveCount(0);
     await expect(page.getByText('مفيش متطلب مسجّل لسه.')).toBeVisible();
     await expect(page.getByText('مفيش خطر مسجّل لسه.')).toBeVisible();
+  });
+
+  test('finds and hands off to a delivery project beyond the first page', async ({ page }) => {
+    const targetId = await seedHandoffProjects(APP);
+    const title = 'حل اختبار تسليم المشروع القديم';
+    await page.goto('/solutions');
+    await signIn(page, APP);
+    await page.goto('/solutions');
+    await page.getByRole('button', { name: 'حل جديد' }).first().click();
+    await page.getByRole('textbox', { name: 'عنوان الحل', exact: true }).fill(title);
+    await page.getByLabel('المشكلة اللي بيحلها', { exact: true }).fill('اختبار ربط مشروع التسليم');
+    await page.getByRole('button', { name: 'أنشئ الحل' }).click();
+    await expect(page.getByRole('heading', { name: title })).toBeVisible();
+    await page.getByRole('button', { name: 'إنشاء مخطط' }).click();
+    await expect(page.getByRole('button', { name: 'إضافة خطوة' })).toBeVisible();
+    await page.reload();
+    await page.getByRole('searchbox', { name: 'ابحث عن مشروع أو شركة' }).fill('Handoff older target');
+    await page.getByRole('combobox', { name: 'مشروع التسليم' }).click();
+    await page.getByRole('option', { name: 'Handoff older target' }).click();
+    await page.getByRole('button', { name: 'تسليم للمشروع' }).click();
+    await expect.poll(async () => {
+      const brief = await findSolutionBriefByTitle(APP, title);
+      return brief ? findSolutionHandoff(APP, brief.id) : null;
+    }).toBe(targetId);
   });
 });

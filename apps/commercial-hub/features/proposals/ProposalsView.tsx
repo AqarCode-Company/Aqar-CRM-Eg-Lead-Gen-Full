@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FileText, Plus } from 'lucide-react';
 import { fetchCompanyCard } from '@aqar/api-client';
 import { ClientName, DEFAULT_APP_URLS } from '@aqar/ui/shell';
@@ -111,17 +111,20 @@ export function ProposalsView({
   }, [client, linked, proposals]);
 
   const scope = useScope();
+  const request = useRef(0);
   const refresh = useCallback(() => {
+    const current = ++request.current;
     setLoadError(false);
     client
-      .list({ limit: 100, ...(scope.market ? { market: scope.market } : {}), ...(scope.place ? { place: scope.place } : {}) })
-      .then((page) => setProposals(page.proposals))
-      .catch(() => setLoadError(true));
-  }, [client, scope.market, scope.place]);
+      .list({ limit: 100, ...(search.trim() ? { search: search.trim() } : {}), ...(status ? { status } : {}), ...(scope.market ? { market: scope.market } : {}), ...(scope.place ? { place: scope.place } : {}) })
+      .then((page) => { if (current === request.current) setProposals(page.proposals); })
+      .catch(() => { if (current === request.current) setLoadError(true); });
+  }, [client, scope.market, scope.place, search, status]);
 
   useEffect(() => {
-    refresh();
-  }, [refresh]);
+    const timer = setTimeout(refresh, search ? 250 : 0);
+    return () => { clearTimeout(timer); ++request.current; };
+  }, [refresh, search]);
 
   const act = async (action: () => Promise<Proposal>) => {
     setNotice(null);
@@ -201,7 +204,7 @@ export function ProposalsView({
       <RenewalRecommendations client={client} ar={ar} />
       <RecurringRevenuePanel client={client} ar={ar} />
 
-      {all.length > 0 && (
+      {all.length > 0 && !status && (
         <SummaryGrid label={ar ? 'العروض حسب الحالة' : 'Proposals by status'}>
           {STATUSES.filter((value) => value !== 'superseded').map((value) => (
             <SummaryCard
@@ -215,7 +218,7 @@ export function ProposalsView({
         </SummaryGrid>
       )}
 
-      {all.length > 0 && (
+      {(all.length > 0 || search || status) && (
         <FilterCard
           search={
             <SearchInput

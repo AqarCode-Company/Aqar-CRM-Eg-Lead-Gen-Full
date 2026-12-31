@@ -31,7 +31,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 ### Integrations and risks
 
-- [Integration inventory](architecture/integration-inventory.md): every provider, its owner and its callback route
+- [Integration inventory](architecture/integration-inventory.md): every provider, its owner and its callback route · [market-research page integrations](architecture/page-integration-audit/market-research.md)
 - [Risk register](migration/risk-register.md)
 
 ## Domains and features

@@ -52,7 +52,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - [Overview](database/overview.md): access and the 85 paired migrations (`0000` to `0084`)
 - [Architecture map](database/architecture-map.md): who writes what, and the rules of the write path
 - [Schema inventory](database/schema-inventory.md) (generated): every table with its keys and indexes
-- [Ownership and integrity map](database/relational-ownership-and-integrity-map.md)
+- [Ownership and integrity map](database/relational-ownership-and-integrity-map.md) · [delivery-success page integrations](architecture/page-integration-audit/delivery-success.md)
 - [Migration and compatibility strategy](architecture/migration-compatibility-strategy.md)
 - [Backup and restore](database/backup-restore.md), [worked failures](database/worked-failures.md)
 

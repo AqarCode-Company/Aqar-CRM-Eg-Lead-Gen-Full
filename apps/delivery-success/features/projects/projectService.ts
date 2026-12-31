@@ -25,7 +25,10 @@ export interface DeliveryProject {
   deliverableCount?: number;
   /** The CRM record the project belongs to, when it has been linked. */
   companyId?: string | null;
+  /** Legacy display-name fallback; new UI should select one of the locale-specific names below. */
   companyName?: string | null;
+  companyNameAr?: string | null;
+  companyNameEn?: string | null;
   opportunityId?: string | null;
   opportunityName?: string | null;
 }

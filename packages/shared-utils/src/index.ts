@@ -27,3 +27,5 @@ export { filterSelectOptions, selectOptionMatches } from './selectFilter';
 export type { SelectFilterable } from './selectFilter';
 export { appHealthResponse } from './health';
 export type { AppHealth } from './health';
+
+export { validateWritableLocation } from './writableLocation';

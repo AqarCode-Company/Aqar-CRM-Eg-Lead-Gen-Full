@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { randomUUID } from 'node:crypto';
 import { getDbPool } from '../_lib/db.js';
 import { sendJson } from '../_lib/http.js';
+import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
 
 // Signed callbacks must be read as their original bounded bytes, not pre-parsed JSON.
 export const config = { api: { bodyParser: false } };
@@ -54,6 +55,7 @@ export default async function handler(
   req: IncomingMessage & { body?: unknown },
   res: ServerResponse,
 ) {
+  if (!(await enforceIpRateLimit(req, res, 'api-social-data-deletion', 60, 60))) return;
   const method = (req.method ?? 'GET').toUpperCase();
   if (method !== 'POST') {
     sendJson(res, 405, { error: 'Meta posts here.' });

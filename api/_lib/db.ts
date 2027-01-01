@@ -257,6 +257,10 @@ const DB_ACTION_RATE_LIMITS: Record<string, { max: number; windowSeconds: number
   'channel-feed-sync': { max: 30, windowSeconds: 600 },
   'comms-ingest': { max: 120, windowSeconds: 600 },
   'comms-results': { max: 120, windowSeconds: 600 },
+  'assistant-provider-test': { max: 10, windowSeconds: 600 },
+  'assistant-provider-retest': { max: 10, windowSeconds: 600 },
+  'assistant-provider-probe': { max: 10, windowSeconds: 600 },
+  'assistant-enrich-company': { max: 10, windowSeconds: 600 },
 };
 
 // Generic hard deletion is intentionally limited to disposable saved-view configuration.
@@ -395,7 +399,11 @@ export type RateLimitAction =
   | 'web-search-run'
   | 'channel-feed-sync'
   | 'comms-ingest'
-  | 'comms-results';
+  | 'comms-results'
+  | 'assistant-provider-test'
+  | 'assistant-provider-retest'
+  | 'assistant-provider-probe'
+  | 'assistant-enrich-company';
 
 export async function consumeApiRateLimit(
   workspaceId: string,

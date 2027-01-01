@@ -83,7 +83,7 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 - Both use the shared Firebase verified-email authentication boundary and shared PostgreSQL per-workspace rate limits.
 - Shared JSON parsing is bounded at 8 MiB; email applies its stricter handler-level field/payload limits.
-- Sheets parser only accepts `docs.google.com/spreadsheets/d/<id>` and constructs the export URL; redirect destination and response-size controls still require explicit verification.
+- Sheets parser only accepts `docs.google.com/spreadsheets/d/<id>` and constructs the export URL. Redirects are manual, limited to HTTPS Google-owned export hosts, checked through `publicHostCheck` at each hop, limited to four hops and 10 seconds total, and capped at 5 MiB both by Content-Length and streamed-byte counting.
 - Email consent, suppression, audit correlation, abuse controls and delivery persistence still need review.
 
 ## 3. Express vs Vercel route parity
@@ -110,7 +110,7 @@ Treat those three as Vercel-only until an explicit Express adapter or a delibera
 | API-04 | OAuth callback state was signed and time-limited but reusable during its validity window; future-issued timestamps were accepted | `api/_lib/socialAccounts.ts`, `api/_lib/socialWebhooks.ts` | High | [x] Persist only a SHA-256 state hash, atomically consume each callback once, bind stored state to workspace/account/scopes, reject future/expired states, and cover replay/concurrency semantics. Migration `0026_social_oauth_states.sql` adds the state ledger |
 | API-05 | Potential Express/Vercel route parity gap | `server.ts` vs `api/` tree | Medium | Confirm intended runtime support; add explicit parity tests or document Vercel-only endpoints |
 | API-06 | Feed token is a bearer secret in URL by design and is currently stored in plaintext | `api/channels/feed.ts`, `api/_lib/channelFeeds.ts`, migration `0020` | High | Hash at rest, return the raw URL only at create/rotate time, preserve revocation, and test no token logging. New shared per-workspace feed read limit is in PR #601; invalid-token/IP limiting remains open |
-| API-07 | Sheets proxy redirect and response resource limits need verification | `api/_lib/apiHandlers.ts` | Medium | Bound response bytes/time, validate redirect destinations and test SSRF/resource exhaustion |
+| API-07 | Sheets proxy redirect and response resource limits | `api/_lib/apiHandlers.ts`, `api/_lib/apiHandlers.test.ts` | Medium | [x] Manual Google-owned HTTPS redirects, public-host checks per hop, four-hop/10-second bounds, 5 MiB streamed response cap and regression tests. DNS rebinding remains constrained by the Google-owned host allow-list |
 | API-08 | Public health/readiness/OpenAPI exposure needs deployment policy | `server.ts`, `api/v1/openapi.json.ts` | Low/Medium | Ensure only intended metadata is returned and no sensitive config/labels are exposed |
 
 ## 6. Phase 0 closure checklist

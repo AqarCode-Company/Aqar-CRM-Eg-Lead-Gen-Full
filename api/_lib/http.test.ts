@@ -25,7 +25,7 @@ describe('shared JSON API ingress', () => {
   });
 
   it('applies the same limit to platform-preparsed request bodies', async () => {
-    const req = { body: { payload: 'x'.repeat(2 * 1024 * 1024 + 1) } } as unknown as IncomingMessage & { body?: unknown };
+    const req = { body: { payload: 'x'.repeat(8 * 1024 * 1024 + 1) } } as unknown as IncomingMessage & { body?: unknown };
     await expect(readJsonBody(req)).rejects.toMatchObject({ status: 413 });
   });
 });

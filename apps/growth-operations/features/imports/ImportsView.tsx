@@ -8,6 +8,7 @@ import { GHARBIA_HOSPITALITY_LEADS_TSV } from './gharbiaHospitalityLeads';
 import { GHARBIA_VENUES_LEADS_TSV } from './gharbiaVenuesLeads';
 import { GHARBIA_REAL_ESTATE_LEADS_TSV } from './gharbiaRealEstateLeads';
 import { GHARBIA_REAL_ESTATE_COVERAGE_TSV } from './gharbiaRealEstateCoverage';
+import { BEHEIRA_TRAVEL_LEADS_TSV } from './beheiraTravelLeads';
 import { GHARBIA_TRAVEL_LEADS_TSV } from './gharbiaTravelLeads';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -49,6 +50,7 @@ const GHARBIA_VENUES_LEAD_COUNT = leadRowCount(GHARBIA_VENUES_LEADS_TSV);
 const GHARBIA_REAL_ESTATE_LEAD_COUNT = leadRowCount(GHARBIA_REAL_ESTATE_LEADS_TSV);
 const GHARBIA_REAL_ESTATE_COVERAGE_CELLS = leadRowCount(GHARBIA_REAL_ESTATE_COVERAGE_TSV);
 const GHARBIA_TRAVEL_LEAD_COUNT = leadRowCount(GHARBIA_TRAVEL_LEADS_TSV);
+const BEHEIRA_TRAVEL_LEAD_COUNT = leadRowCount(BEHEIRA_TRAVEL_LEADS_TSV);
 
 /**
  * The sector each shipped lead batch belongs to. A batch with no sector of its own is listed as
@@ -60,6 +62,7 @@ export const LEAD_PRESET_SECTORS = {
   gharbiaHospitality: 'hotels',
   gharbiaVenues: undefined,
   gharbiaTravel: 'travel',
+  beheiraTravel: 'travel',
   gharbiaRealEstate: 'real_estate',
 } as const;
 
@@ -320,6 +323,12 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     loadLeadPreset(GHARBIA_HOSPITALITY_LEADS_TSV, `Gharbia Hospitality Lead List (${GHARBIA_HOSPITALITY_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaHospitality);
   const handleLoadGharbiaVenuesPreset = () =>
     loadLeadPreset(GHARBIA_VENUES_LEADS_TSV, `Gharbia Venues Lead List (${GHARBIA_VENUES_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaVenues);
+  const handleLoadBeheiraTravelPreset = () =>
+    loadLeadPreset(
+      BEHEIRA_TRAVEL_LEADS_TSV,
+      `Beheira Travel Lead List (${BEHEIRA_TRAVEL_LEAD_COUNT})`,
+      LEAD_PRESET_SECTORS.beheiraTravel,
+    );
   const handleLoadGharbiaTravelPreset = () =>
     loadLeadPreset(GHARBIA_TRAVEL_LEADS_TSV, `Gharbia Travel Lead List (${GHARBIA_TRAVEL_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaTravel);
   const handleLoadGharbiaRealEstatePreset = () =>
@@ -660,6 +669,16 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               >
                 <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{locale === 'ar' ? 'تحميل قائمة مكاتب السفر — الغربية' : 'Load Gharbia travel agencies'}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadBeheiraTravelPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{locale === 'ar' ? 'تحميل قائمة مكاتب السفر — البحيرة' : 'Load Beheira travel agencies'}</span>
               </Button>
             </div>
             <Form onSubmit={(e) => void handlePasteParse(e)} className="crm-form-rows">

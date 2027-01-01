@@ -212,7 +212,7 @@ The dispatcher currently exposes 232 top-level actions. Actions already covered 
 
 ### Assistant skills and evaluation
 
-`assistant-skill-get`, `assistant-skill-save`, `assistant-skill-enable`, `assistant-skill-delete`, `assistant-skill-import`, `assistant-eval-start`, `assistant-eval-step`, `assistant-eval-history`
+
 
 ### Social account and OAuth operations
 

@@ -4,7 +4,7 @@ import { parsePastedTableText } from './importService';
 
 /**
  * The Dakahlia venues dataset grows as units are scanned, so nothing here counts rows by
- * hand. The data lives in dakahliaVenues-1.tsv .. dakahliaVenues-6.tsv (split so no file in
+ * hand. The data lives in dakahliaVenues-1.tsv .. dakahliaVenues-9.tsv (split so no file in
  * this folder goes over 40 KB); each part opens with a "الجزء X من Y" title line and repeats
  * the header, so a part can be read on its own. The test holds the shape together across the
  * parts: one header, rows that agree on the column count, and the columns the import needs.
@@ -18,6 +18,9 @@ const parts = [
   'dakahliaVenues-4.tsv',
   'dakahliaVenues-5.tsv',
   'dakahliaVenues-6.tsv',
+  'dakahliaVenues-7.tsv',
+  'dakahliaVenues-8.tsv',
+  'dakahliaVenues-9.tsv',
 ].map((name) =>
   read(name)
     .split(/\r?\n/)

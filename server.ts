@@ -41,7 +41,7 @@ function startServer() {
 
   // Resend webhooks are signed over the exact raw bytes, so this route must run
   // before the JSON body parser touches the request.
-  app.post('/api/webhooks/resend', express.raw({ type: '*/*' }), (req, res) => {
+  app.post('/api/webhooks/resend', express.raw({ type: '*/*', limit: '256kb' }), (req, res) => {
     const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
     const result = handleResendWebhook(raw, req.headers);
     res.status(result.status).json(result.body);

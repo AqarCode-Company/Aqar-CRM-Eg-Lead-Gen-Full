@@ -30,6 +30,7 @@ describe('workflow workspace authorization', () => {
 
   it('cannot start a workflow from a template version owned by another workspace', async () => {
     const clientQuery = vi.fn()
+      .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // begin
       .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // advisory lock
       .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // same-workspace idempotency lookup
       .mockResolvedValueOnce({ rows: [], rowCount: 0 }) // published template version lookup
@@ -46,8 +47,8 @@ describe('workflow workspace authorization', () => {
     });
 
     expect(result.status).toBe(404);
-    expect(clientQuery.mock.calls[2][0]).toContain('where workspace_id = $1 and id = $2 and status = \'published\'');
-    expect(clientQuery.mock.calls[2][1]).toEqual(['workspace-a', 'foreign-template-version']);
+    expect(clientQuery.mock.calls[3][0]).toContain('where workspace_id = $1 and id = $2 and status = \'published\'');
+    expect(clientQuery.mock.calls[3][1]).toEqual(['workspace-a', 'foreign-template-version']);
     expect(release).toHaveBeenCalledOnce();
   });
 

@@ -112,7 +112,7 @@ jobs:
 
       # Every action in the DB dispatcher must have an explicit entry in the security matrix.
       - name: Check the DB action security matrix
-        run: pnpm run check:api-action-matrix
+        run: node scripts/check-api-action-matrix.mjs
 
       # A skill is read as instruction, so a path it names has to resolve. `check-docs.mjs` resolves
       # markdown links; a path in backticks is not a link, and four of them had drifted at once.

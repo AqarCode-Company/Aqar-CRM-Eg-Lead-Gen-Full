@@ -10,16 +10,13 @@
  * editor collapses literal tab characters.
  */
 
+const TAB = String.fromCharCode(9);
+
 import { DAKAHLIA_REAL_ESTATE_COVERAGE_PART_1 } from './dakahliaRealEstateCoverage-1';
 import { DAKAHLIA_REAL_ESTATE_COVERAGE_PART_2 } from './dakahliaRealEstateCoverage-2';
-import { DAKAHLIA_REAL_ESTATE_COVERAGE_PART_3 } from './dakahliaRealEstateCoverage-3';
 
 const LF = String.fromCharCode(10);
 
-export const DAKAHLIA_REAL_ESTATE_COVERAGE: string[] = [
-  ...DAKAHLIA_REAL_ESTATE_COVERAGE_PART_1,
-  ...DAKAHLIA_REAL_ESTATE_COVERAGE_PART_2,
-  ...DAKAHLIA_REAL_ESTATE_COVERAGE_PART_3,
-];
+export const DAKAHLIA_REAL_ESTATE_COVERAGE: string[] = [DAKAHLIA_REAL_ESTATE_COVERAGE_PART_1, DAKAHLIA_REAL_ESTATE_COVERAGE_PART_2];
 
 export const DAKAHLIA_REAL_ESTATE_COVERAGE_TSV = DAKAHLIA_REAL_ESTATE_COVERAGE.join(LF);

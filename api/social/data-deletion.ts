@@ -75,9 +75,10 @@ export default async function handler(
       [randomUUID(), payload.user_id ?? null, code],
     );
   } catch (err) {
-    // Nothing is claimed that was not recorded: Meta retries a 500, and the retry is safe because
-    // the request is keyed by its own id and the code is generated per attempt.
-    sendJson(res, 500, { error: err instanceof Error ? err.message : 'The request could not be recorded.' });
+    // Do not expose database/provider details to an unauthenticated callback caller.
+    // A retry is safe: no success response is sent unless the request was persisted.
+    console.error('Meta data-deletion request could not be recorded.', err instanceof Error ? err.name : 'unknown');
+    sendJson(res, 503, { error: 'The request could not be recorded. Please retry later.' });
     return;
   }
   sendJson(res, 200, body);

@@ -75,7 +75,7 @@ function startServer() {
     });
   });
 
-  app.use(express.json({ limit: '8mb' }));
+  app.use(express.json({ limit: '4mb' }));
 
   // An API response is never a search result.
   app.use((_req, res, next) => {

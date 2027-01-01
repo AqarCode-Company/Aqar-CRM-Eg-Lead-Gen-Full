@@ -7,7 +7,7 @@
 
 ## 1. Scope summary
 
-- **135 distinct tables** in schema `crm` across migrations `0000`–`0093` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, proposal templates and client links in `0055`, `competitor_markets` in `0063`, and `promotion_redemptions` in `0066`, and channel-feed token hashes in `0091` and shared IP ingress limits in `0092`, and unique API token hashes in `0093`, and partner agreements and attributions in `0067`, and proposal collection entries in `0068`, and commercial document snapshots in `0069`, and contract versions and changes in `0070`; change billing adds links in `0071` and project costs in `0073`).
+- **135 distinct tables** in schema `crm` across migrations `0000`–`0093` (independently counted at 79 through `0029`, plus `ideas` in `0034`, the nine workflow tables in `0036`, three Solution Studio tables in `0040` and three Delivery & Success tables in `0041`, and `commercial_proposals` in `0043`, `delivery_checklist_items` in `0046`, the three solution feature and blueprint tables in `0047`, the five research project tables in `0053`, proposal templates and client links in `0055`, `competitor_markets` in `0063`, and `promotion_redemptions` in `0066`, partner agreements and attributions in `0067`, proposal collection entries in `0068`, commercial document snapshots in `0069`, contract versions and changes in `0070`, change billing links in `0071` and project costs in `0073`; later security migrations add channel-feed token hashes in `0091`, shared IP ingress limits in `0092` and unique API token hashes in `0093`).
 - **124 tables carry `workspace_id`**; 8 do not: `users`, `workspaces`, `schema_migrations`, `social_data_deletion_requests`, `website_pricing_plans`, `website_pricing_history`, `website_pricing_addons`, `website_pricing_addon_history`.
 - `workspace_id` is the verified Firebase UID. There is no membership, team or role table.
 - Soft delete (`is_deleted`) exists on `companies`, `contacts`, `opportunities` and `competitors` only.
@@ -59,7 +59,7 @@ All entries are **current canonical storage** unless marked otherwise.
 
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|
-| API token | `crm.api_tokens` | 0000 | Workspace | Stores SHA-256 hash, prefix and scopes; raw secret returned once. `token_hash` is not unique (finding P0-F-08). |
+| API token | `crm.api_tokens` | 0000 | Workspace | Stores SHA-256 hash, prefix and scopes; raw secret returned once. Migration `0093` enforces a global unique index for non-null `token_hash` values. |
 | API rate limit | `crm.api_rate_limits` | 0023 | Workspace (no FK) | Fixed window per workspace/action for email, Sheets, feed reads, web search, channel sync, communications and Assistant provider calls. |
 | IP ingress rate limit | `crm.api_ingress_rate_limits` | 0092 | HMAC-pseudonymized IP | Shared fixed-window bucket for unauthenticated ingress; raw IP addresses are never persisted. |
 

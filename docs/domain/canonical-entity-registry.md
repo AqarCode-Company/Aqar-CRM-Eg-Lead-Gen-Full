@@ -60,7 +60,8 @@ All entries are **current canonical storage** unless marked otherwise.
 | Concept | Storage | Migration | Tenant scope | Notes |
 |---|---|---|---|---|
 | API token | `crm.api_tokens` | 0000 | Workspace | Stores SHA-256 hash, prefix and scopes; raw secret returned once. `token_hash` is not unique (finding P0-F-08). |
-| API rate limit | `crm.api_rate_limits` | 0023 | Workspace (no FK) | Fixed window per workspace/action; used only by email send and Sheets fetch. |
+| API rate limit | `crm.api_rate_limits` | 0023 | Workspace (no FK) | Fixed window per workspace/action for email, Sheets, feed reads, web search, channel sync, communications and Assistant provider calls. |
+| IP ingress rate limit | `crm.api_ingress_rate_limits` | 0092 | HMAC-pseudonymized IP | Shared fixed-window bucket for unauthenticated ingress; raw IP addresses are never persisted. |
 
 ### 2.6 Market intelligence
 

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { handleResendWebhook } from '../_lib/webhooks.js';
 import { sendJson, sendResult } from '../_lib/http.js';
+import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
 
 // Signed callbacks must be read as their original bounded bytes, not pre-parsed JSON.
 export const config = { api: { bodyParser: false } };
@@ -41,6 +42,7 @@ export default async function handler(
   req: IncomingMessage & { body?: unknown },
   res: ServerResponse,
 ) {
+  if (!(await enforceIpRateLimit(req, res, 'api-webhook-resend', 300, 60))) return;
   if ((req.method ?? 'POST').toUpperCase() !== 'POST') {
     sendJson(res, 405, { error: 'Method not allowed. Resend delivers webhooks by POST.' });
     return;

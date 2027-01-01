@@ -57,6 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/dakahlia-import-helper.mjs validate
+          node --test scripts/check-dakahlia-coverage.node.mjs
 
       - name: Generate sector checklist artifact
         if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'

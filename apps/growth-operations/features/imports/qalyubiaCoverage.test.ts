@@ -113,7 +113,7 @@ describe('Qalyubia coverage scaffold', () => {
       expect(field(row, 1), field(row, 0)).toBe('قرية');
       expect(field(row, 6), field(row, 0)).toBe('لا');
       const code = field(row, 3).trim();
-      expect(code, field(row, 0)).toMatch(/^\\d{6}$/);
+      expect(code, field(row, 0)).toMatch(/^\d{6}$/);
       expect(codes.has(code), `duplicate village code: ${code}`).toBe(false);
       codes.add(code);
     }

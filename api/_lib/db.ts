@@ -382,7 +382,8 @@ export type RateLimitAction =
   | 'templates-sync'
   | 'social-replies-sync'
   | 'social-metrics-sync'
-  | 'social-ads-sync';
+  | 'social-ads-sync'
+  | 'channel-feed-read';
 
 export async function consumeApiRateLimit(
   workspaceId: string,

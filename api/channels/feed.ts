@@ -4,6 +4,7 @@ import { toIcs } from '../_lib/channelSync.js';
 import { hashOutToken, syncStaleFeeds } from '../_lib/channelFeeds.js';
 import { rereadDuePages } from '../_lib/pageRereads.js';
 import { sendJson } from '../_lib/http.js';
+import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
 import { safeEqual } from '../_lib/secretBox.js';
 
 /**
@@ -23,6 +24,7 @@ import { safeEqual } from '../_lib/secretBox.js';
  * is late can double-book a room and a page that is late cannot.
  */
 export default async function handler(req: IncomingMessage, res: ServerResponse) {
+  if (!(await enforceIpRateLimit(req, res, 'api-channel-feed', 60, 60))) return;
   const url = new URL(req.url ?? '/', 'https://placeholder.local');
   const token = url.searchParams.get('token') ?? '';
   res.setHeader('Cache-Control', 'no-store');

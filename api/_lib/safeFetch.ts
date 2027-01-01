@@ -21,7 +21,7 @@ function privateAddress(address: string): boolean {
     if (lower.startsWith('::ffff:')) return true;
     const first = Number.parseInt(lower.split(':')[0] || '0', 16);
     if ((first & 0xe000) !== 0x2000) return true; // only global unicast 2000::/3
-    return lower.startsWith('2001:db8:') || lower.startsWith('2001:10:');
+    return lower.startsWith('2001:db8:') || lower.startsWith('2001:10:') || lower.startsWith('2001:0:') || lower.startsWith('2002:');
   }
 
   const parts = address.split('.').map(Number);
@@ -32,7 +32,7 @@ function privateAddress(address: string): boolean {
     (a === 100 && b >= 64 && b <= 127) ||
     (a === 169 && b === 254) ||
     (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && (b === 0 || b === 2 || b === 168)) ||
+    (a === 192 && (b === 0 || b === 2 || b === 88 && c === 99 || b === 168)) ||
     (a === 198 && (b === 18 || b === 19 || b === 51)) ||
     (a === 203 && b === 0 && c === 113)
   );
@@ -48,14 +48,22 @@ export async function resolvePublicHost(
   if (/^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname) || hostname.includes(':')) {
     return { ok: false, reason: 'IP literals are not allowed.' };
   }
+  let timeout: ReturnType<typeof setTimeout> | undefined;
   try {
-    const records = await resolver(hostname, { all: true, verbatim: true });
+    const records = await Promise.race([
+      resolver(hostname, { all: true, verbatim: true }),
+      new Promise<never>((_, reject) => {
+        timeout = setTimeout(() => reject(new Error('DNS lookup timed out.')), 5000);
+      }),
+    ]);
     if (records.length === 0 || records.some((record) => privateAddress(record.address))) {
       return { ok: false, reason: 'Host does not resolve exclusively to public addresses.' };
     }
     return { ok: true, addresses: records };
   } catch {
     return { ok: false, reason: 'Host could not be resolved.' };
+  } finally {
+    if (timeout) clearTimeout(timeout);
   }
 }
 

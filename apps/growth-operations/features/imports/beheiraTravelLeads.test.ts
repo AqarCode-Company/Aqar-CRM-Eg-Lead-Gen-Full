@@ -35,7 +35,7 @@ describe('the Beheira travel dataset', () => {
   });
 
   it('does not classify email addresses or placeholders as published websites', () => {
-    const lines = BEHEIRA_TRAVEL_LEADS_TSV.split(/\\r?\\n/).filter(Boolean).map((line) => line.split('\\t'));
+    const lines = BEHEIRA_TRAVEL_LEADS_TSV.split(/\r?\n/).filter(Boolean).map((line) => line.split('\t'));
     const headers = lines[0] ?? [];
     const websiteIndex = headers.indexOf('حالة الموقع');
     const emailIndex = headers.indexOf('إيميل');
@@ -46,11 +46,11 @@ describe('the Beheira travel dataset', () => {
       const status = row[websiteIndex] ?? '';
       if (!status.startsWith('موقع منشور:')) return false;
       const value = status.slice('موقع منشور:'.length).trim();
-      return !/^(https?:\\/\\/|www\\.)[^@\\s|]+\\.[a-z]{2,}(?:\\/[^\\s|]*)?$/i.test(value);
+      return !/^(https?:\/\/|www\.)[^@\s|]+\.[a-z]{2,}(?:\/[^\s|]*)?$/i.test(value);
     });
     const malformedEmails = lines.slice(1).filter((row) => {
       const email = (row[emailIndex] ?? '').trim();
-      return email !== '' && email !== '—' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+      return email !== '' && email !== '—' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
     });
 
     expect(badWebsiteValues).toEqual([]);

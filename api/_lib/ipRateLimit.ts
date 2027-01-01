@@ -82,7 +82,16 @@ export async function enforceIpRateLimit(
   max: number,
   windowSeconds: number,
 ): Promise<boolean> {
-  const allowed = await consumeIpRateLimit(req, action, max, windowSeconds);
+  let allowed: boolean;
+  try {
+    allowed = await consumeIpRateLimit(req, action, max, windowSeconds);
+  } catch {
+    res.setHeader('Cache-Control', 'no-store');
+    res.setHeader('Content-Type', 'application/json; charset=utf-8');
+    res.statusCode = 503;
+    res.end(JSON.stringify({ error: 'Request protection is temporarily unavailable.' }));
+    return false;
+  }
   if (allowed) return true;
 
   res.setHeader('Retry-After', String(windowSeconds));

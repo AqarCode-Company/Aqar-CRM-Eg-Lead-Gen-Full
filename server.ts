@@ -1,7 +1,7 @@
 import { handleMetaWebhook } from './api/_lib/socialWebhooks';
 import { handleTelegramWebhook } from './api/_lib/telegramChatbot';
 import 'dotenv/config';
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
 import { increment, observe, renderPrometheus, statusClass } from './api/_lib/metrics';
 import { handleResendWebhook } from './api/_lib/webhooks';
@@ -176,6 +176,19 @@ function startServer() {
     const result = await handleEmailSend(req.body, req.headers);
     res.status(result.status).json(result.body);
   });
+
+  // Body-parser failures are untrusted ingress errors. Keep their response shape stable and
+  // never echo parser messages, request fragments or framework details to an anonymous caller.
+  const requestBodyErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (res.headersSent) return;
+    const candidate = error && typeof error === 'object' ? error as { status?: unknown; type?: unknown } : {};
+    const tooLarge = candidate.status === 413 || candidate.type === 'entity.too.large';
+    console.error('HTTP request body rejected.', tooLarge ? 'too_large' : 'invalid');
+    res.status(tooLarge ? 413 : 400).json({
+      error: tooLarge ? 'Request body is too large.' : 'Invalid request body.',
+    });
+  };
+  app.use(requestBodyErrorHandler);
 
   // The screens are the applications under apps/. This process answers the API and nothing else.
   app.use((_req, res) => {

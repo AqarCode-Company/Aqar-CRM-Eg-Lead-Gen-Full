@@ -81,6 +81,15 @@ describe.skipIf(!databaseUrl)('tenant chatbot through the real signed webhook an
     expect(calls).not.toHaveBeenCalled();
     expect((await admin('save', { id: botId, name: 'Site FAQ', accountId, channel: 'whatsapp', enabled: true })).status).toBe(200);
   });
+  it('does not allow another workspace to delete a bot answer', async () => {
+    const saved = await admin('answer-save', { botId, question: 'Delete scope question', answer: 'Scoped answer.' });
+    expect(saved.status).toBe(200);
+    const answerId = (saved.body as { id: string }).id;
+
+    expect((await admin('answer-delete', { botId, id: answerId }, other)).status).toBe(404);
+    expect((await admin('answer-delete', { botId, id: answerId })).status).toBe(200);
+  });
+
   it('checks signatures and replies using only the right account, exactly once for concurrent replays', async () => {
     expect((await inbound('tampered', ask, contact, 1000, false)).status).toBe(401);
     expect(await con(contact)).toBeUndefined();

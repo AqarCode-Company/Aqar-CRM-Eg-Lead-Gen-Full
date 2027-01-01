@@ -255,7 +255,7 @@ interface FeedRow {
   listing_name: string;
   direction: string;
   ics_url: string | null;
-  out_token_hash: string | null;
+  out_token_hash?: string | null;
   last_synced_at: Date | null;
   last_attempt_at: Date | null;
   failure_count: number;
@@ -426,7 +426,7 @@ export async function channelFeedSync(
 
   const pool = getDbPool();
   const found = await pool.query<FeedRow>(
-    `select id, channel, listing_name, direction, ics_url, out_token_hash, last_synced_at,
+    `select id, channel, listing_name, direction, ics_url, last_synced_at,
             last_attempt_at, failure_count, next_attempt_at, last_status, last_error, company_id,
             null as company_name
        from crm.channel_feeds where id = $1 and workspace_id = $2`,

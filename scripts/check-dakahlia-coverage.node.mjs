@@ -92,9 +92,23 @@ test('Dakahlia coverage matrix is complete and consistent', () => {
     assert.equal(new Set(types).size, 22, `${name} must have 22 types`);
   }
 
+  for (const c of cells) {
+    assert.ok(c.status.trim(), `missing status for ${c.unit} × ${c.type}`);
+    assert.match(c.status, /^(?:مفتوحة|مقفولة|صفر مؤرخ)/, `unrecognized status for ${c.unit} × ${c.type}: ${c.status}`);
+  }
+
   const open = cells.filter((c) => isOpen(c.status)).length;
-  assert.ok(open + (cells.length - open) === 836);
-  assert.ok(open >= 800, `scaffolding PR should keep most cells open, got open=${open}`);
+  const closed = cells.length - open;
+  assert.ok(open > 0, 'the matrix must retain cells that still need research');
+  assert.ok(closed > 0, 'the matrix must retain its evidenced closed cells');
+
+  const summary = parseTsv(readFileSync(loadCoverageParts()[0], 'utf8')).find((row) => row[0] === 'بيان');
+  assert.ok(summary, 'the first matrix part needs an aggregate summary row');
+  assert.match(summary[4], new RegExp(`مقفولة ${closed} · مفتوحة ${open}`), 'aggregate open/closed totals must match the cells');
+  for (const [sector, total] of [['الإقامة', 228], ['السفر', 228], ['العقارات', 190], ['القاعات والمناسبات', 190]]) {
+    const sectorClosed = cells.filter((c) => c.lane === sector && !isOpen(c.status)).length;
+    assert.ok(summary[6].includes(`${sector} ${sectorClosed}/${total}`), `${sector} aggregate must match the cells`);
+  }
 });
 
 test('Dakahlia village inventory has only unique coded rows and matches declared centre counts', () => {
@@ -112,11 +126,13 @@ test('Dakahlia village inventory has only unique coded rows and matches declared
     .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
   assert.equal(villageFiles.length, 5, 'the village inventory must use five numbered parts');
 
+  const villageHeader = parseTsv(readFileSync(unitsPath, 'utf8'))[0];
   const villages = [];
   for (const name of villageFiles) {
     const rows = parseTsv(readFileSync(join(importsDir, name), 'utf8'));
     assert.match(rows[0]?.[0] ?? '', /^الجزء \d+ من 5/, name + ' must start with its part banner');
-    for (const row of rows.slice(1)) {
+    assert.deepEqual(rows[1], villageHeader, name + ' must use the shared eight-column header');
+    for (const row of rows.slice(2)) {
       assert.equal(row.length, 8, name + ' contains a non-tabular row');
       assert.equal(row[1], 'قرية', name + ' contains a non-village row');
       assert.match(row[3] ?? '', /^\d{6}$/, name + ' contains a non-six-digit official code');

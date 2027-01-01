@@ -47,6 +47,14 @@ integration('shared PostgreSQL API rate limiter', () => {
     expect(await consumeApiRateLimit(workspaceId, 'email-send', 2, 600)).toBe(false);
   });
 
+  it('accepts and atomically enforces the channel feed action vocabulary', async () => {
+    const workspaceId = `${testPrefix}fixed-window`;
+
+    expect(await consumeApiRateLimit(workspaceId, 'channel-feed-read', 2, 600)).toBe(true);
+    expect(await consumeApiRateLimit(workspaceId, 'channel-feed-read', 2, 600)).toBe(true);
+    expect(await consumeApiRateLimit(workspaceId, 'channel-feed-read', 2, 600)).toBe(false);
+  });
+
   it('enforces the limit atomically under concurrent requests', async () => {
     const workspaceId = `${testPrefix}concurrent`;
     const decisions = await Promise.all(

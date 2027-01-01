@@ -1173,7 +1173,7 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
        values ($1, $2, $3, $4, $5, $6, $7, now())`,
       [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes, expiresAt],
     );
-    await auditTokenChange(client, user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10) }, ['label', 'scopes', 'token_hash']);
+    await auditTokenChange(client, user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10), expiresAt: expiresAt.toISOString() }, ['label', 'scopes', 'token_hash', 'expires_at']);
     await client.query('commit');
   } catch (error) {
     await client.query('rollback');

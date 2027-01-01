@@ -147,3 +147,30 @@ https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0/query?wh
 - **العدد لا يثبت الأسماء:** بيان المحافظة يونيو 2024 يثبت التوزيع العددي (16، 15، 13، 11، 11، 9، 8، 6، 5، 4) وإجمالي 98، لكنه لا يسرد أسماء الوحدات. رابط البيان: https://kfs.gov.eg/wp-content/uploads/2024/08/%D8%AA%D9%82%D8%B3%D9%8A%D9%85-%D8%A7%D8%AF%D8%A7%D8%B1%D9%89-%D8%B4%D9%87%D8%B1-6.pdf .
 
 **الخلاصة التنفيذية:** التدقيق القانوني عزز الإثبات لبعض المراكز/التبعيات، لكنه لم ينتج حتى الآن سجلًا قانونيًا كاملاً بأسماء وأكواد الـ98 وحدة. تظل كل صفوف القائمة في حالة «بانتظار مطابقة GIS». لا تغيّر الحالة إلى «مطابق GIS»، ولا تُغلق أي خلية بصفر، قبل استخراج Mun_Name وMun_GCode ومطابقتهما مع Markaz_Name وMarkaz_GCode من طبقة المحافظة الرسمية.
+
+## Cross-check against KFS official February 2024 health/population bulletin
+
+Source: محافظة كفر الشيخ، الإدارة العامة لنظم المعلومات والتحول الرقمي، النشرة الشهرية "الصحة والزيادة الطبيعية للسكان"، إصدار فبراير 2024، section ((5)) "القرى المحرومة من الوحدات الصحية", PDF pages around 13-14 / extracted lines 727-881. Official PDF:
+https://kfs.gov.eg/wp-content/uploads/2024/08/%D8%A7%D9%84%D9%86%D8%B4%D8%B1%D8%A9-%D8%A7%D9%84%D8%B4%D9%87%D8%B1%D9%8A%D8%A9-%D8%A7%D9%84%D8%B5%D8%AD%D8%A9-%D9%88%D8%A7%D9%84%D8%B3%D9%83%D8%A7%D9%86-%D9%81%D8%A8%D8%B1%D8%A7%D9%8A%D8%B1-2024.pdf
+
+This is a primary-source cross-check for selected local-unit / تابع relationships, not a complete register of the 98 units. Preserve the source spelling as printed and do not silently overwrite the GIS candidate roster.
+
+Observed records in the bulletin:
+- Desouk: "كفر مجر" -> تابع "ابو حصن"; "شباس الملح" -> "على الملح" and "كوم النص"; "الكوم الطويل" -> "كوم الازر".
+- Biala: "أبشان" -> "كوم الملاحه"; "الكراكات" -> "ابوقطفه"; "الجريدة" -> "سرايوا"; "النصارية" -> "دار السلام".
+- El-Riyadh: "المجد ٥٥" -> "٧٤"; "الفيروز" -> "المصطفى".
+- Sidi Salem: "الوحدة المحلية بسيدي سالم" -> "الزحاليق" and "عزيزه الكوم"; "الوحدة المحلية باللاصلي" -> "الشروق البحريه".
+- Baltim: "الوحدة المحلية بالعاش" -> "الزهراء"; "الوحدة المحلية بالسباعية" -> "السباعية".
+
+Reconciliation flags for the current candidate roster:
+- Current Biala candidate rows include "الجرايدة" and "الناصرية", while the 2024 bulletin spells corresponding local-unit names "الجريدة" and "النصارية". Treat these as possible spelling/identity mismatches pending GIS code match, not confirmed aliases.
+- The bulletin explicitly names "الكراكات" as a local unit in Biala; it is not present as a Biala row in the current 98-name candidate roster. This is a material discrepancy to resolve against GIS and the official final register.
+- The bulletin includes "الكوم الطويل" as a Desouk local unit; it is not present as a Desouk row in the current candidate roster. Resolve against GIS; do not add or remove solely from this partial health-service table.
+- The bulletin's "الفيروز" and "المجد ٥٥" for El-Riyadh appear in the current candidate roster, providing corroboration for those spellings.
+- "الزهراء" appears as a تابع under "الوحدة المحلية بالعاش" in Baltim, so do not mistake the تابع name for the local-unit name.
+- The bulletin's row labels contain some extraction/OCR irregularities (for example "سوق" where context suggests Desouk); verify against the original PDF visual and GIS before normalizing.
+
+A separate academic paper using 2022 data reports 99 rural local units and a different centre breakdown (including a 17-unit Kafr El-Sheikh count and "البرلس"), while the governorate's June 2024 administrative statement reports 98 and lists Baltim in the current 10-centre distribution. This discrepancy is documented as a historical/stale-data warning, not as a competing current source:
+https://asejaiqjsae.journals.ekb.eg/article_366333_8a1098c8ce974257b6a9427029d6f17f.pdf
+
+The authoritative closure gate remains: reconcile the entire roster to distinct Mun_Name + Mun_GCode + Markaz_Name + Markaz_GCode from the governorate's Shiakhat FeatureServer, then verify parent villages and geometries. The February 2024 bulletin is partial corroboration only. Keep all roster rows pending GIS match until then.

@@ -1040,7 +1040,7 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
   const status = str(asRecord(body).status, 20);
   const result = await getDbPool().query(
     `select id, conversation_id, message_id, tool, summary, payload, status, decided_at,
-            applied_at, result, created_at, expires_at
+            applied_at, result, created_at
        from crm.assistant_proposals
       where workspace_id = $1 and ($2 = '' or status = $2) and tool <> $3
       order by created_at desc limit 100`,
@@ -1075,7 +1075,7 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
             ? row.result.errorCode
             : null,
         createdAt: row.created_at.toISOString(),
-        expiresAt: row.expires_at.toISOString(),
+        expiresAt: row.expires_at ? row.expires_at.toISOString() : null,
       })),
     },
   };

@@ -171,6 +171,22 @@ function loadEverything() {
 function cmdValidate() {
   const { master, lines } = loadEverything();
 
+  // Administrative source inventory must remain tabular and separate from its notes.
+  const unitRows = parseTsv(readFileSync(resolve(IMPORTS, 'kafrElsheikhUnits.tsv'), 'utf8')).slice(1);
+  if (unitRows.length !== 254) throw new Error(`kafrElsheikhUnits.tsv has ${unitRows.length} data rows, expected 254`);
+  if (unitRows.some((row) => row.length !== 8)) throw new Error('kafrElsheikhUnits.tsv contains a non-eight-column data row');
+  const centres = unitRows.filter((row) => row[1] === 'مركز');
+  const cities = unitRows.filter((row) => row[1] === 'مدينة عاصمة مركز' || row[1] === 'مدينة مش عاصمة');
+  const coverageUnits = unitRows.filter((row) => row[6] === 'نعم');
+  if (centres.length !== 10 || cities.length !== 14 || coverageUnits.length !== UNIT_COUNT) {
+    throw new Error(`Expected 10 centres + 14 cities = ${UNIT_COUNT} coverage units; got ${centres.length} centres, ${cities.length} cities, ${coverageUnits.length} coverage units`);
+  }
+  const localUnits = parseTsv(readFileSync(resolve(IMPORTS, 'kafrElsheikhLocalUnits.tsv'), 'utf8')).slice(1);
+  if (localUnits.length !== 98) throw new Error(`Expected 98 provisional local-unit names, got ${localUnits.length}`);
+  if (localUnits.some((row) => row.length !== 7 || row[4] !== 'بانتظار مطابقة GIS')) {
+    throw new Error('Every local-unit candidate must remain a seven-column row pending GIS reconciliation');
+  }
+
   // 1. The master itself.
   if (master.length !== MASTER_TOTAL) {
     throw new Error(`Master has ${master.length} cells, expected ${MASTER_TOTAL}`);

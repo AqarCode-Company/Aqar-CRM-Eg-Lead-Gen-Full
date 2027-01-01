@@ -17,7 +17,7 @@ integration('shared PostgreSQL API rate limiter', () => {
     await setupPool.query(`
       create table if not exists crm.api_rate_limits (
         workspace_id text not null,
-        action text not null check (action in ('email-send', 'sheets-fetch', 'channel-feed-read', 'website-check', 'web-search-run', 'channel-feed-sync', 'comms-ingest', 'comms-results', 'assistant-provider-test', 'assistant-provider-retest', 'assistant-provider-probe', 'assistant-enrich-company')),
+        action text not null check (action in ('email-send', 'sheets-fetch', 'channel-feed-read', 'website-check', 'web-search-run', 'channel-feed-sync', 'comms-ingest', 'comms-results', 'assistant-provider-test', 'assistant-provider-retest', 'assistant-provider-probe', 'assistant-provider-models', 'assistant-enrich-company')),
         window_started_at timestamptz not null,
         request_count integer not null check (request_count >= 0),
         updated_at timestamptz not null default now(),
@@ -85,6 +85,7 @@ integration('shared PostgreSQL API rate limiter', () => {
       'assistant-provider-test',
       'assistant-provider-retest',
       'assistant-provider-probe',
+      'assistant-provider-models',
       'assistant-enrich-company',
     ] as const;
 

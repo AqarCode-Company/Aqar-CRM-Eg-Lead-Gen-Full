@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import { authorizeToken, hashToken, isTokenHeader, requiredScope } from './tokenAuth.js';
 
 /** A fake table that behaves like the single UPDATE ... RETURNING in resolveToken. */
-function fakePool(tokens: Array<{ id: string; workspace: string; scopes: string[]; revoked: boolean; used: Date | null; hash: string }>) {
+function fakePool(tokens: Array<{ id: string; workspace: string; scopes: string[]; revoked: boolean; used: Date | null; hash: string; expiresAt: Date }>) {
   return {
     async query(_sql: string, params: unknown[]) {
-      const row = tokens.find((t) => t.hash === params[0] && !t.revoked);
+      const row = tokens.find((t) => t.hash === params[0] && !t.revoked && t.expiresAt.getTime() > Date.now());
       if (!row) return { rows: [] };
       row.used = new Date();
       return { rows: [{ id: row.id, workspace_id: row.workspace, scopes: row.scopes }] };
@@ -15,6 +15,7 @@ function fakePool(tokens: Array<{ id: string; workspace: string; scopes: string[
 
 const make = (id: string, workspace: string, token: string, scopes: string[]) => ({
   id, workspace, scopes, revoked: false, used: null as Date | null, hash: hashToken(token),
+  expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
 });
 
 describe('API token authorization', () => {
@@ -39,6 +40,13 @@ describe('API token authorization', () => {
     t.revoked = true;
     const after = await authorizeToken(pool, 'aqc_one', 'companies-page', {});
     expect(!after.ok && after.result.status).toBe(401);
+  });
+
+  it('refuses an expired token even when it has not been revoked', async () => {
+    const t = make('t-expired', 'ws-a', 'aqc_expired', ['companies:read']);
+    t.expiresAt = new Date(Date.now() - 1000);
+    const decision = await authorizeToken(fakePool([t]), 'aqc_expired', 'companies-page', {});
+    expect(!decision.ok && decision.result.status).toBe(401);
   });
 
   it('cannot exceed its scopes', async () => {

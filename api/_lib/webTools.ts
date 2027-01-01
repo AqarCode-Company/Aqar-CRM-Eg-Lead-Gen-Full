@@ -195,7 +195,7 @@ export async function fetchPage(rawUrl: string, session: FetchSession): Promise<
     return { ok: false, url: rawUrl, reason: 'robots', detail: `robots.txt disallows this page (rule: ${verdict.rule}).` };
   }
   await politeWait(session, host);
-  let response: Response;
+  let response: Response | undefined;
   let finalUrl = parsed;
   try {
     for (let hop = 0; hop <= 3; hop += 1) {
@@ -215,14 +215,23 @@ export async function fetchPage(rawUrl: string, session: FetchSession): Promise<
         (redirected.protocol === 'https:' && redirected.port && redirected.port !== '443') ||
         (redirected.protocol === 'http:' && redirected.port && redirected.port !== '80')
       ) throw new Error('Redirect target is not allowed.');
+      const redirectedHost = redirected.hostname.toLowerCase();
+      if (session.blocked.has(redirectedHost)) throw new Error('Redirect target is blocked for this run.');
+      const redirectedRules = await rulesFor(session, redirected.origin, redirectedHost);
+      if (!robotsAllows(redirectedRules, `${redirected.pathname}${redirected.search}`).allowed) {
+        throw new Error('Redirect target robots.txt disallows this page.');
+      }
+      await politeWait(session, redirectedHost);
       finalUrl = redirected;
     }
   } catch {
     return { ok: false, url: rawUrl, reason: 'network', detail: 'The site did not answer safely in time.' };
   }
+  if (!response) return { ok: false, url: rawUrl, reason: 'network', detail: 'The site did not return a response.' };
+  const finalHost = finalUrl.hostname.toLowerCase();
   if (response.status === 403 || response.status === 429) {
     const why = `HTTP ${response.status}`;
-    session.blocked.set(host, why);
+    session.blocked.set(finalHost, why);
     return { ok: false, url: rawUrl, reason: 'blocked', status: response.status, detail: `${why}: not retried, this site is left alone for the rest of the run.` };
   }
   if (!response.ok) return { ok: false, url: rawUrl, reason: 'http', status: response.status, detail: `HTTP ${response.status}` };
@@ -231,7 +240,7 @@ export async function fetchPage(rawUrl: string, session: FetchSession): Promise<
   }
   const html = (await response.text()).slice(0, MAX_PAGE_BYTES);
   if (CAPTCHA.test(html.slice(0, 4000)) && readableText(html).length < 600) {
-    session.blocked.set(host, 'captcha or access challenge');
+    session.blocked.set(finalHost, 'captcha or access challenge');
     return { ok: false, url: rawUrl, reason: 'blocked', status: response.status, detail: 'A captcha or access challenge: not retried.' };
   }
   return { ok: true, url: finalUrl.toString(), status: response.status, html, text: readableText(html), observedAt: new Date(session.now()).toISOString() };

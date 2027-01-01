@@ -9,7 +9,7 @@
 | `kafrElsheikhUnits.tsv` | المراكز والمدن والقرى المسجلة في دليل CAPMAS | حد واحد بس، مسؤول الوحدات |
 | `kafrElsheikhLocalUnits.tsv` | قائمة مرشحة بـ98 اسمًا تحتاج مطابقة GIS على مستوى الاسم والكود والتبعية | مسؤول الوحدات فقط |
 | `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` | خلية لكل وحدة × 22 نوع (الحالة، عدد الصفوف، عدد verified، المسارات) | كل خط بيعدّل خلاياه بس |
-| `kafrElsheikhRealEstateLeads-1..9.tsv` · `kafrElsheikhRealEstateCoverage-1.tsv` · `kafrElsheikhRealEstate15-1..7.json` | ليدز العقارات والمقاولات (282 صف · 145 verified) ومصفوفة 120 خلية (93 مقفولة) بنمط TSV/JSON | مسؤول خط العقارات |
+| `kafrElsheikhRealEstateLeads-1..11.tsv` · `kafrElsheikhRealEstateCoverage-1..2.tsv` · `kafrElsheikhRealEstate15-1..8.json` | ليدز العقارات والمقاولات (337 صف · 167 verified) ومصفوفة 120 خلية (114 مقفولة) بنمط TSV/JSON | مسؤول خط العقارات |
 | `kafrElsheikhWORKING-RULES.md` | الملف ده | مسؤول المحافظة |
 
 الماستر `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` (528 خلية موزّعة على ثلاثة أجزاء) هو المصدر الوحيد للحقيقة. لو مش مكتوب فيه، يعني مش حصل.

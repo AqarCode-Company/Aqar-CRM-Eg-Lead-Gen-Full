@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { handleSocialCron } from '../_lib/socialCron.js';
 import { sendJson } from '../_lib/http.js';
+import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
 
 /**
  * The cron entry point for scheduled posts. Vercel calls it with `Authorization: Bearer
@@ -11,6 +12,7 @@ export default async function handler(
   req: IncomingMessage,
   res: ServerResponse,
 ) {
+  if (!(await enforceIpRateLimit(req, res, 'api-cron-social', 30, 60))) return;
   const method = (req.method ?? 'GET').toUpperCase();
   if (method !== 'GET' && method !== 'POST') {
     sendJson(res, 405, { error: 'Use GET or POST.' });

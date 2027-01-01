@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { handleResendWebhook, verifyResendSignature } from './webhooks.js';
 
 describe('Resend webhook signature verification', () => {
@@ -40,6 +40,38 @@ describe('Resend webhook signature verification', () => {
       ok: false,
       reason: 'Webhook timestamp is outside the allowed tolerance.',
     });
+  });
+
+  it('does not write recipient addresses or provider free text to application logs', () => {
+    const raw = JSON.stringify({
+      type: 'email.bounced',
+      data: {
+        email_id: 'email_fixture',
+        to: ['private-recipient@example.test'],
+        bounce: { type: 'hard', message: 'private provider diagnostic text' },
+      },
+    });
+    const signature = createHmac('sha256', key)
+      .update(`${id}.${timestamp}.${raw}`)
+      .digest('base64');
+    const previous = process.env.RESEND_WEBHOOK_SECRET;
+    const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      process.env.RESEND_WEBHOOK_SECRET = secret;
+      expect(handleResendWebhook(raw, {
+        'svix-id': id,
+        'svix-timestamp': timestamp,
+        'svix-signature': `v1,${signature}`,
+      }).status).toBe(200);
+      const output = String(log.mock.calls[0]?.[0] ?? '');
+      expect(output).not.toContain('private-recipient@example.test');
+      expect(output).not.toContain('private provider diagnostic text');
+      expect(output).toContain('bounceType');
+    } finally {
+      if (previous === undefined) delete process.env.RESEND_WEBHOOK_SECRET;
+      else process.env.RESEND_WEBHOOK_SECRET = previous;
+      log.mockRestore();
+    }
   });
 
   it('reports malformed signing configuration before checking request headers', () => {

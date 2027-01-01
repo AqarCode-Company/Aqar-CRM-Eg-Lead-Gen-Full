@@ -3,6 +3,9 @@ import { handleMetaWebhook } from '../_lib/socialWebhooks.js';
 import { handleTelegramWebhook } from '../_lib/telegramChatbot.js';
 import { sendJson } from '../_lib/http.js';
 
+// Signed callbacks must be read as their original bounded bytes, not pre-parsed JSON.
+export const config = { api: { bodyParser: false } };
+
 /** Read the stream before touching Vercel's lazy body parser. Never reserialize signed JSON. */
 async function readRawBody(req: IncomingMessage & { body?: unknown }): Promise<string | null> {
   const body = Object.getOwnPropertyDescriptor(req, 'body')?.value;

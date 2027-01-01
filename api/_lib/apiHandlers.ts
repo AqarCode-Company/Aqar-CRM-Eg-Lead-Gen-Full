@@ -144,7 +144,10 @@ export async function fetchPublicSheetsCsv(
       response = resolution?.ok
         ? await fetchPinnedPublicHttps(parsed, requestInit, { resolution, timeoutMs: remaining, maxBytes: SHEETS_MAX_BYTES })
         : await fetcher(parsed.toString(), requestInit);
-    } catch {
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('size limit')) {
+        return { ok: false, status: 413, error: 'The Google Sheet export is larger than the 5 MiB limit.' };
+      }
       return { ok: false, status: 502, error: 'Google Sheets did not answer in time.' };
     }
 

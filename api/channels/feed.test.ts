@@ -9,6 +9,7 @@ vi.mock('../_lib/db.js', () => ({
 }));
 
 import handler from './feed.js';
+import { hashOutToken } from '../_lib/channelFeeds.js';
 
 function response() {
   const state: { statusCode: number; body: string; headers: Record<string, string> } = {
@@ -53,6 +54,8 @@ describe('public channel calendar feed rate limit', () => {
 
     expect(consume).toHaveBeenCalledWith('workspace-a', 'channel-feed-read', 120, 600);
     expect(query).toHaveBeenCalledOnce();
+    expect(query.mock.calls[0][0]).toContain('out_token_hash = $1');
+    expect(query.mock.calls[0][1]).toEqual([hashOutToken('feed-token-123456789')]);
     expect(state.statusCode).toBe(429);
     expect(state.body).toContain('rate limit');
   });

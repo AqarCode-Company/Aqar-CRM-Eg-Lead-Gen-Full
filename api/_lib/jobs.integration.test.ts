@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { withConstraintRetry } from '../../tests/support/constraintDdl';
+import { newSession } from './webTools';
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 const integration = describe.skipIf(!databaseUrl);
@@ -17,6 +18,13 @@ integration('extraction jobs', () => {
   const user = { uid: ws, email: `${ws}@example.invalid`, emailVerified: true };
   let mod: typeof import('./jobs');
   let pool: ReturnType<typeof import('./db').getDbPool>;
+
+  const runStep = (body: unknown) => mod.runJobStep(user, body, newSession({
+    fetcher: async () => new Response('', { status: 404 }),
+    hostCheck: async () => true,
+    sleep: async () => undefined,
+    delayMs: 0,
+  }));
 
   beforeAll(async () => {
     process.env.DATABASE_URL = databaseUrl;
@@ -58,7 +66,7 @@ integration('extraction jobs', () => {
 
   it('works a batch, records the failure on its own item, and finishes', async () => {
     const job = (await pool.query('select id from crm.jobs where workspace_id = $1', [ws])).rows[0];
-    const step = await mod.runJobStep(user, { id: job.id, batch: 5 });
+    const step = await runStep({ id: job.id, batch: 5 });
     expect(step.status).toBe(200);
     const body = step.body as { job: { status: string; done: number; failed: number; total: number } };
     // A site that cannot be read is a finished item with a reason, not a crashed run.
@@ -78,8 +86,8 @@ integration('extraction jobs', () => {
     const id = (created.body as { id: string }).id;
 
     const [first, second] = await Promise.all([
-      mod.runJobStep(user, { id, batch: 5 }),
-      mod.runJobStep(user, { id, batch: 5 }),
+      runStep({ id, batch: 5 }),
+      runStep({ id, batch: 5 }),
     ]);
     expect(first.status).toBe(200);
     expect(second.status).toBe(200);
@@ -113,8 +121,8 @@ integration('extraction jobs', () => {
       const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
       const id = (created.body as { id: string }).id;
       await Promise.all([
-        mod.runJobStep(user, { id, batch: 5 }),
-        mod.runJobStep(user, { id, batch: 5 }),
+        runStep({ id, batch: 5 }),
+        runStep({ id, batch: 5 }),
       ]);
       const job = await pool.query(
         'select status, done from crm.jobs where id = $1 and workspace_id = $2',
@@ -133,7 +141,7 @@ integration('extraction jobs', () => {
     // returns before it on a finished job.
     const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
     const id = (created.body as { id: string }).id;
-    await mod.runJobStep(user, { id, batch: 5 });
+    await runStep({ id, batch: 5 });
     await pool.query(
       `update crm.job_items set status = 'pending', finished_at = null
         where id = (select id from crm.job_items
@@ -163,7 +171,7 @@ integration('extraction jobs', () => {
       [id, ws],
     );
 
-    const step = await mod.runJobStep(user, { id, batch: 5 });
+    const step = await runStep({ id, batch: 5 });
     expect(step.status).toBe(200);
     const job = await pool.query(
       'select status, done from crm.jobs where id = $1 and workspace_id = $2',
@@ -182,7 +190,7 @@ integration('extraction jobs', () => {
       [id],
     );
 
-    const step = await mod.runJobStep(user, { id, batch: 5 });
+    const step = await runStep({ id, batch: 5 });
     expect(step.status).toBe(200);
     expect((step.body as { worked: number }).worked).toBe(3);
     const rows = await pool.query(
@@ -206,7 +214,7 @@ integration('extraction jobs', () => {
       [id],
     );
 
-    const step = await mod.runJobStep(user, { id, batch: 5 });
+    const step = await runStep({ id, batch: 5 });
     expect((step.body as { worked: number }).worked).toBe(2);
     const held = await pool.query(
       `select status, started_at from crm.job_items where job_id = $1 and status = 'running'`,
@@ -231,7 +239,7 @@ integration('extraction jobs', () => {
       [id],
     );
 
-    const step = await mod.runJobStep(user, { id, batch: 5 });
+    const step = await runStep({ id, batch: 5 });
     expect((step.body as { worked: number }).worked).toBe(3);
     const job = await pool.query('select status, done from crm.jobs where id = $1', [id]);
     expect(job.rows[0].status).toBe('done');
@@ -294,7 +302,7 @@ integration('extraction jobs', () => {
     expect(visibleItems.some((item) => item.id === `${foreignWs}-item`)).toBe(false);
     expect(visibleItems.some((item) => item.id === `${ws}-company-mismatch-item`)).toBe(false);
 
-    const step = await mod.runJobStep(user, { id, batch: 5 });
+    const step = await runStep({ id, batch: 5 });
     expect(step.status).toBe(200);
     expect((step.body as { job: { status: string } }).job.status).toBe('done');
 
@@ -314,7 +322,7 @@ integration('extraction jobs', () => {
     const created = await mod.createExtractionJob(user, { perDomainCap: 5 });
     const id = (created.body as { id: string }).id;
     await mod.stopJob(user, { id });
-    const step = await mod.runJobStep(user, { id, batch: 5 });
+    const step = await runStep({ id, batch: 5 });
     const body = step.body as { worked: number; job: { status: string } };
     expect(body.worked).toBe(0);
     expect(body.job.status).toBe('stopped');

@@ -12,7 +12,7 @@ import { GHARBIA_TRAVEL_LEADS_TSV } from './gharbiaTravelLeads';
 import { MENOUFIA_HOSPITALITY_LEADS_TSV } from './menoufiaHospitalityLeads';
 import { MENOUFIA_REAL_ESTATE_COVERAGE_TSV } from './menoufiaRealEstateCoverage';
 import { MENOUFIA_REAL_ESTATE_LEADS } from './menoufiaRealEstateLeads';
-import { MENOUFIA_VENUES_LEADS_TSV } from './menoufiaVenuesLeads';
+import { buildMenoufiaVenuesImport } from './menoufiaVenuesImport';
 import { MENOUFIA_TRAVEL_LEADS_TSV } from './menoufiaTravelLeads';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
@@ -62,6 +62,7 @@ const MENOUFIA_REAL_ESTATE_LEADS_HEADER = ['الاسم', 'النوع', 'العن
 const MENOUFIA_REAL_ESTATE_LEADS_TSV = [MENOUFIA_REAL_ESTATE_LEADS_HEADER.join('\t'), ...MENOUFIA_REAL_ESTATE_LEADS].join('\n');
 const MENOUFIA_REAL_ESTATE_LEAD_COUNT = leadRowCount(MENOUFIA_REAL_ESTATE_LEADS_TSV);
 const MENOUFIA_REAL_ESTATE_COVERAGE_CELLS = leadRowCount(MENOUFIA_REAL_ESTATE_COVERAGE_TSV);
+const MENOUFIA_VENUES_LEADS_TSV = buildMenoufiaVenuesImport();
 const MENOUFIA_VENUES_LEAD_COUNT = leadRowCount(MENOUFIA_VENUES_LEADS_TSV);
 
 /**

@@ -22,11 +22,15 @@ function response() {
     body: '',
     headers: {},
   };
-  const res = {
+  const res: { statusCode: number; setHeader(name: string, value: string): void; end(value?: string): void } = {
     statusCode: 200,
     setHeader(name: string, value: string) { state.headers[name] = value; },
     end(value?: string) { state.body = value ?? ''; },
   };
+  Object.defineProperty(res, 'statusCode', {
+    get: () => state.statusCode,
+    set: (value: number) => { state.statusCode = value; },
+  });
   return { state, res: res as unknown as ServerResponse };
 }
 

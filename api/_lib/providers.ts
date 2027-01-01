@@ -111,6 +111,8 @@ export function safeProviderFetcher(
         if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(url.hostname)))) {
           throw new Error('Provider host must resolve to a public HTTPS address.');
         }
+        // DNS was validated as public above and fetchPinnedPublicHttps pins the socket to that exact result.
+        // codeql[js/request-forgery]
         const response = await fetchPinnedPublicHttps(url, {
           ...init,
           redirect: 'manual',

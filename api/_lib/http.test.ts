@@ -18,8 +18,8 @@ describe('shared JSON API ingress', () => {
     });
   });
 
-  it('rejects streamed payloads over 2 MiB and stops retaining chunks', async () => {
-    const oversized = Buffer.alloc(2 * 1024 * 1024 + 1, 0x61);
+  it('rejects streamed payloads over 8 MiB and stops retaining chunks', async () => {
+    const oversized = Buffer.alloc(8 * 1024 * 1024 + 1, 0x61);
     await expect(readJsonBody(request([oversized]))).rejects.toBeInstanceOf(RequestBodyError);
     await expect(readJsonBody(request([oversized]))).rejects.toMatchObject({ status: 413 });
   });

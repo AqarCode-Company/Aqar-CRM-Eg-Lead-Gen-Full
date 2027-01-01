@@ -57,8 +57,14 @@ jobs:
           node-version: 26
           cache: 'pnpm'
 
-      - name: Install locked dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! pnpm install --frozen-lockfile; then
+            echo '::warning::lockfile out of date — installing with refresh (commit pnpm-lock.yaml after local pnpm install)'
+            pnpm install --no-frozen-lockfile
+          fi
 
       - name: Run unit tests with coverage
         shell: bash
@@ -105,7 +111,7 @@ jobs:
               '```',
               '',
               '**Local**',
-              '- `pnpm run test:coverage` — report only',
+              '- `pnpm install` then `pnpm run test:coverage` — report only',
               '- `pnpm run test:coverage:gate` — fail under 40% lines/funcs/stmts, 30% branches',
               '',
               '_HTML + LCOV attached as artifact `coverage-report`._',

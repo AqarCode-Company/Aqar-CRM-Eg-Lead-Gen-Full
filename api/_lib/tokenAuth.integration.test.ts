@@ -35,6 +35,7 @@ integration('API tokens against PostgreSQL', () => {
     const b = await mint({ uid: wsB, email: null, emailVerified: true }, { label: 'B', scopes: ['companies:read'] });
     tokenA = (a.body as { token: string }).token;
     tokenAId = (a.body as { id: string }).id;
+    expect(new Date((a.body as { expiresAt: string }).expiresAt).getTime()).toBeGreaterThan(Date.now() + 89 * 24 * 60 * 60 * 1000);
     tokenB = (b.body as { token: string }).token;
     tokenBId = (b.body as { id: string }).id;
   });

@@ -5,12 +5,14 @@ on:
     paths:
       - 'apps/growth-operations/features/imports/dakahlia*'
       - 'scripts/dakahlia-import-helper.mjs'
+      - 'scripts/check-dakahlia-coverage.node.mjs'
       - '.github/workflows/dakahlia-coverage.yml'
   push:
     branches: [main]
     paths:
       - 'apps/growth-operations/features/imports/dakahlia*'
       - 'scripts/dakahlia-import-helper.mjs'
+      - 'scripts/check-dakahlia-coverage.node.mjs'
   workflow_dispatch:
     inputs:
       sector:

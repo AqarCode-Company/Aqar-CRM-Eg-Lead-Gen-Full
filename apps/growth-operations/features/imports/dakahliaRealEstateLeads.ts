@@ -1,34 +1,44 @@
 /**
- * Dakahlia real-estate and contracting leads across the 38 coverage units
- * (18 markaz + 20 cities, per the CAPMAS unit guide of January 2023).
+ * Dakahlia real-estate & contracting leads — reader.
  *
- * A row is verified when it has a live Maps place page and a full published phone
- * (11-digit mobile starting 01, or a landline on the 050 governorate code); a partial
- * number stays a candidate and never closes a cell. Rows outside the governorate box
- * (lat 30.5-31.6, lon 31.1-32.0) were dropped. Cell states live in
- * dakahliaRealEstateCoverage.ts.
+ * The data lives in dakahliaRealEstateLeads-1.tsv .. dakahliaRealEstateLeads-12.tsv as plain
+ * text (split so no file in this folder goes over 40 KB). Each part opens with a
+ * "الجزء X من Y" title line and repeats the header, so a part can be read on its own.
+ * Nothing here is a TypeScript literal: the files are read from disk, so there are no type
+ * signatures to drift from the data.
  *
- * Rows are arrays joined with a tab built from its code point, because the GitHub web
- * editor collapses literal tab characters.
+ * Same pattern as dakahliaVenues-1.tsv / dakahliaVenues-2.tsv and their test.
  */
 
-const TAB = String.fromCharCode(9);
+import { readFileSync } from 'node:fs';
 
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_1 } from './dakahliaRealEstateLeads-1';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_2 } from './dakahliaRealEstateLeads-2';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_3 } from './dakahliaRealEstateLeads-3';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_4 } from './dakahliaRealEstateLeads-4';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_5 } from './dakahliaRealEstateLeads-5';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_6 } from './dakahliaRealEstateLeads-6';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_7 } from './dakahliaRealEstateLeads-7';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_8 } from './dakahliaRealEstateLeads-8';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_9 } from './dakahliaRealEstateLeads-9';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_10 } from './dakahliaRealEstateLeads-10';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_11 } from './dakahliaRealEstateLeads-11';
-import { DAKAHLIA_REAL_ESTATE_LEADS_PART_12 } from './dakahliaRealEstateLeads-12';
+const PARTS = [
+  'dakahliaRealEstateLeads-1.tsv',
+  'dakahliaRealEstateLeads-2.tsv',
+  'dakahliaRealEstateLeads-3.tsv',
+  'dakahliaRealEstateLeads-4.tsv',
+  'dakahliaRealEstateLeads-5.tsv',
+  'dakahliaRealEstateLeads-6.tsv',
+  'dakahliaRealEstateLeads-7.tsv',
+  'dakahliaRealEstateLeads-8.tsv',
+  'dakahliaRealEstateLeads-9.tsv',
+  'dakahliaRealEstateLeads-10.tsv',
+  'dakahliaRealEstateLeads-11.tsv',
+  'dakahliaRealEstateLeads-12.tsv',
+];
 
-const LF = String.fromCharCode(10);
+const read = (name: string): string[] =>
+  readFileSync(new URL(name, import.meta.url), 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0);
 
-export const DAKAHLIA_REAL_ESTATE_LEADS: string[][] = [DAKAHLIA_REAL_ESTATE_LEADS_PART_1, DAKAHLIA_REAL_ESTATE_LEADS_PART_2, DAKAHLIA_REAL_ESTATE_LEADS_PART_3, DAKAHLIA_REAL_ESTATE_LEADS_PART_4, DAKAHLIA_REAL_ESTATE_LEADS_PART_5, DAKAHLIA_REAL_ESTATE_LEADS_PART_6, DAKAHLIA_REAL_ESTATE_LEADS_PART_7, DAKAHLIA_REAL_ESTATE_LEADS_PART_8, DAKAHLIA_REAL_ESTATE_LEADS_PART_9, DAKAHLIA_REAL_ESTATE_LEADS_PART_10, DAKAHLIA_REAL_ESTATE_LEADS_PART_11, DAKAHLIA_REAL_ESTATE_LEADS_PART_12];
+const blocks = PARTS.map(read);
 
-export const DAKAHLIA_REAL_ESTATE_LEADS_TSV = DAKAHLIA_REAL_ESTATE_LEADS.map((r) => r.join('\t')).join(LF);
+/** One header, then every data line across the parts (part title lines dropped). */
+export const DAKAHLIA_REAL_ESTATE_LEADS: string[] = [
+  blocks[0]?.[1] ?? '',
+  ...blocks.flatMap((lines) => lines.slice(2)),
+].filter((line) => line.length > 0);
+
+/** The same rows as one tab-separated document. */
+export const DAKAHLIA_REAL_ESTATE_LEADS_TSV = DAKAHLIA_REAL_ESTATE_LEADS.join('\n');

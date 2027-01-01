@@ -12,6 +12,7 @@
  * an unpriced model is how someone spends money by accident.
  */
 import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
 
 import {
   AUTO_FREE_MODEL,
@@ -101,9 +102,26 @@ export function safeProviderFetcher(
         url.protocol !== 'https:' ||
         url.username ||
         url.password ||
-        (url.port !== '' && url.port !== '443') ||
-        !(await hostCheck(url.hostname))
+        (url.port !== '' && url.port !== '443')
       ) {
+        throw new Error('Provider host must resolve to a public HTTPS address.');
+      }
+      if (fetcher === fetch) {
+        const resolution = await resolvePublicHost(url.hostname);
+        if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(url.hostname)))) {
+          throw new Error('Provider host must resolve to a public HTTPS address.');
+        }
+        const response = await fetchPinnedPublicHttps(url, {
+          ...init,
+          redirect: 'manual',
+          signal: init?.signal ?? AbortSignal.timeout(15_000),
+        }, { resolution, timeoutMs: 15_000, maxBytes: 2_000_000 });
+        if (response.status >= 300 && response.status < 400) {
+          throw new Error('Provider redirects are not allowed.');
+        }
+        return response;
+      }
+      if (!(await hostCheck(url.hostname))) {
         throw new Error('Provider host must resolve to a public HTTPS address.');
       }
     }

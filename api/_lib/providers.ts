@@ -113,6 +113,7 @@ export function safeProviderFetcher(
         }
         // DNS was validated as public above and fetchPinnedPublicHttps pins the socket to that exact result.
         // codeql[js/request-forgery]
+
         const response = await fetchPinnedPublicHttps(url, {
           ...init,
           redirect: 'manual',

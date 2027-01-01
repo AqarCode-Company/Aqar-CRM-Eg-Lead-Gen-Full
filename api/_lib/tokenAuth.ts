@@ -117,7 +117,7 @@ export async function authorizeToken(
 ): Promise<TokenDecision> {
   const identity = await resolveToken(pool, token);
   if (!identity) {
-    return { ok: false, result: { status: 401, body: { error: 'Invalid or revoked token.' } } };
+    return { ok: false, result: { status: 401, body: { error: 'Invalid, expired or revoked token.' } } };
   }
   const needed = requiredScope(action, body);
   if (!needed) {

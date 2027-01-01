@@ -285,6 +285,7 @@ export async function saveAssistantProvider(
   }
 
   const existing = id ? (await loadProviders(user.uid)).find((row) => row.id === id) ?? null : null;
+  if (id && !existing) return { status: 404, body: { error: 'No provider with that id.' } };
   const incomingKey = str(payload.key, 400);
   let key: string;
   if (incomingKey) key = incomingKey;

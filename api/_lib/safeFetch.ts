@@ -1,11 +1,16 @@
 import { lookup as dnsLookup } from 'node:dns/promises';
-import type { LookupAddress, LookupFunction } from 'node:net';
+import type { LookupFunction } from 'node:net';
 import { request as httpsRequest, Agent as HttpsAgent } from 'node:https';
 import { request as httpRequest, Agent as HttpAgent } from 'node:http';
 
+export interface PublicAddress {
+  address: string;
+  family: number;
+}
+
 export interface PublicHostResolution {
   ok: true;
-  addresses: LookupAddress[];
+  addresses: PublicAddress[];
 }
 
 export interface RejectedHostResolution {

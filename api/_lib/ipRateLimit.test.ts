@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const query = vi.hoisted(() => vi.fn());
 vi.mock('./db.js', () => ({ getDbPool: () => ({ query }) }));
 
-import { clientIpForRateLimit, consumeIpRateLimit, enforceIpRateLimit } from './ipRateLimit.js';
+import { clientIpForRateLimit, consumeIpRateLimit, enforceIpRateLimit, ingressPolicyForPath } from './ipRateLimit.js';
 
 afterEach(() => {
   query.mockReset();
@@ -12,6 +12,22 @@ afterEach(() => {
 });
 
 describe('shared IP ingress rate limits', () => {
+  it('maps every Express ingress route to the shared Vercel policy vocabulary', () => {
+    expect(ingressPolicyForPath('/db/companies').action).toBe('api-db');
+    expect(ingressPolicyForPath('/email/send').action).toBe('api-email-send');
+    expect(ingressPolicyForPath('/sheets/fetch').action).toBe('api-sheets-fetch');
+    expect(ingressPolicyForPath('/channels/feed').action).toBe('api-channel-feed');
+    expect(ingressPolicyForPath('/webhooks/meta').action).toBe('api-webhook-meta');
+    expect(ingressPolicyForPath('/webhooks/telegram').action).toBe('api-webhook-meta');
+    expect(ingressPolicyForPath('/webhooks/resend').action).toBe('api-webhook-resend');
+    expect(ingressPolicyForPath('/social/oauth').action).toBe('api-social-oauth');
+    expect(ingressPolicyForPath('/social/data-deletion').action).toBe('api-social-data-deletion');
+    expect(ingressPolicyForPath('/cron/social').action).toBe('api-cron-social');
+    expect(ingressPolicyForPath('/health').action).toBe('api-health');
+    expect(ingressPolicyForPath('/v1/openapi.json').action).toBe('api-v1-openapi');
+    expect(ingressPolicyForPath('/unknown').action).toBe('api-global');
+  });
+
   it('prefers platform-authenticated client IP headers and normalizes mapped IPv4', () => {
     expect(clientIpForRateLimit({
       headers: { 'x-vercel-forwarded-for': '203.0.113.8, 10.0.0.2' },

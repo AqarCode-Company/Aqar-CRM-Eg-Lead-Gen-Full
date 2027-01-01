@@ -13,15 +13,6 @@
  * cairoHospitalityLeads.ts: typed TSV, fifteenth column carries documentation status.
  */
 
-import { DAKAHLIA_TRAVEL_LEADS_PART_1 } from './dakahliaTravelLeads-1';
-import { DAKAHLIA_TRAVEL_LEADS_PART_2 } from './dakahliaTravelLeads-2';
-import { DAKAHLIA_TRAVEL_LEADS_PART_3 } from './dakahliaTravelLeads-3';
-import { DAKAHLIA_TRAVEL_LEADS_PART_4 } from './dakahliaTravelLeads-4';
-import { DAKAHLIA_TRAVEL_LEADS_PART_5 } from './dakahliaTravelLeads-5';
-import { DAKAHLIA_TRAVEL_LEADS_PART_6 } from './dakahliaTravelLeads-6';
-import { DAKAHLIA_TRAVEL_LEADS_PART_7 } from './dakahliaTravelLeads-7';
-import { DAKAHLIA_TRAVEL_LEADS_PART_8 } from './dakahliaTravelLeads-8';
-import { DAKAHLIA_TRAVEL_LEADS_PART_9 } from './dakahliaTravelLeads-9';
 
 import { DAKAHLIA_TRAVEL_LEADS_PART_1 } from './dakahliaTravelLeads-1';
 import { DAKAHLIA_TRAVEL_LEADS_PART_2 } from './dakahliaTravelLeads-2';

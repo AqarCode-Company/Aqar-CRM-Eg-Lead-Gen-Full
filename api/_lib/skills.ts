@@ -17,8 +17,7 @@
  * Everything it leaves out comes back with the reason, so the owner can see why a skill did not load.
  */
 import { createHash } from 'node:crypto';
-import { isIP } from 'node:net';
-import { lookup } from 'node:dns/promises';
+import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
 
 export const JOBS = ['email_draft', 'support_reply', 'lead_work', 'dev_help', 'search', 'any'] as const;
 export type Job = (typeof JOBS)[number];

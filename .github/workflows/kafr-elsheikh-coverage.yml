@@ -1,0 +1,80 @@
+name: Kafr El-Sheikh coverage automation
+
+on:
+  pull_request:
+    paths:
+      - 'apps/growth-operations/features/imports/kafr*'
+      - 'apps/growth-operations/features/imports/kfs*'
+      - 'scripts/kafr-elsheikh-import-helper.mjs'
+      - '.github/workflows/kafr-elsheikh-coverage.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/growth-operations/features/imports/kafr*'
+      - 'apps/growth-operations/features/imports/kfs*'
+      - 'scripts/kafr-elsheikh-import-helper.mjs'
+  workflow_dispatch:
+
+# Read-only on purpose: the run validates the master against the four line files and prints
+# the summary to the job log and the step summary. Nothing is written back to the repository
+# or the PR, so there is no token worth stealing and no write scope to abuse.
+permissions:
+  contents: read
+
+concurrency:
+  group: kafr-elsheikh-coverage-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-report:
+    name: Validate Kafr El-Sheikh matrix + summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Validate Kafr El-Sheikh TSV structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/kafr-elsheikh-import-helper.mjs validate
+
+      - name: Write the coverage summary
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts/kafr-elsheikh
+          node scripts/kafr-elsheikh-import-helper.mjs summary > artifacts/kafr-elsheikh/summary.txt || true
+
+      - name: Publish summary to the run page
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f artifacts/kafr-elsheikh/summary.txt ]; then
+            {
+              echo '## Kafr El-Sheikh coverage automation'
+              echo
+              echo '```'
+              cat artifacts/kafr-elsheikh/summary.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload automation artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: kafr-elsheikh-automation
+          path: artifacts/kafr-elsheikh/
+          if-no-files-found: ignore
+          retention-days: 14

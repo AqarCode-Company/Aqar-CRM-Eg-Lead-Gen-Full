@@ -102,7 +102,14 @@
 
 ## الوحدات المحلية القروية
 
-القائمة الحالية: `kafrElsheikhLocalUnits.tsv` — 98 اسمًا مرشحًا فريدًا من قائمة 2019، موزعة عدديًا بما يطابق بيان يونيو 2024، لكنها لم تُطابق بعد على طبقة GIS الرسمية. طبقة المطابقة: `https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0`؛ الحقول اللازمة: `Mun_Name`, `Mun_GCode`, `Markaz_Name`, `Markaz_GCode`, `Shiakha_Name`, `Gov_Name`. طبقة المراكز المساندة: `https://portal.kfs.gov.eg/server/rest/services/Hosted/Marakez_V3/FeatureServer/0`. طبقة حدود المراكز والمدن: `https://portal.kfs.gov.eg/server/rest/services/KFS/KFS_Boundaries_V1/MapServer`. لا تدّعِ تطابق الأسماء أو الأكواد قبل استخراج distinct `Mun_Name`/`Mun_GCode` ومقارنتها صفًا بصف.
+القائمة الحالية: `kafrElsheikhLocalUnits.tsv` — 98 اسمًا مرشحًا فريدًا من قائمة 2019، موزعة عدديًا بما يطابق بيان يونيو 2024، لكنها لم تُطابق بعد على طبقة GIS الرسمية. طبقة المطابقة: `https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0`؛ الحقول اللازمة: `Mun_Name`, `Mun_GCode`, `Markaz_Name`, `Markaz_GCode`, `Shiakha_Name`, `Gov_Name`. 
+
+رابط استعلام REST مباشر لاستخراج التركيبات الفريدة (قرية/شياخة + وحدة محلية + كودها + المركز + الأكواد):
+https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0/query?where=1%3D1&outFields=Shiakha_Name%2CMun_Name%2CMun_GCode%2CMarkaz_Name%2CMarkaz_GCode%2CGov_Name&returnGeometry=false&returnDistinctValues=true&resultRecordCount=2000&f=pjson
+
+يجب تصفية النتائج على المحافظة كفر الشيخ ومراجعة اختلاف تهجئة `Gov_Name` إن وجدت. هذا الاستعلام يعيد بيانات السمات فقط؛ للحصول على الحدود، أعد الاستعلام مع `returnGeometry=true` أو استخدم طبقة المضلعات في QGIS/ArcGIS، ثم اجمع مضلعات `Shiakha` حسب `Mun_GCode`. لا تعتمد على الاسم وحده؛ الكود هو مفتاح المطابقة الأساسي.
+
+طبقة المراكز المساندة: `https://portal.kfs.gov.eg/server/rest/services/Hosted/Marakez_V3/FeatureServer/0`. طبقة حدود المراكز والمدن: `https://portal.kfs.gov.eg/server/rest/services/KFS/KFS_Boundaries_V1/MapServer`. لا تدّعِ تطابق الأسماء أو الأكواد قبل استخراج distinct `Mun_Name`/`Mun_GCode` ومقارنتها صفًا بصف.
 
 العدد الرسمي 98 وحدة محلية قروية موزعة حسب بيان المحافظة يونيو 2024: كفر الشيخ 16، سيدي سالم 15، الرياض 13، بيلا 11، دسوق 11، الحامول 9، قلين 8، بلطيم 6، مطوبس 5، فوه 4. الفهرس الاسمي التشغيلي موجود في `kafrElsheikhLocalUnits.tsv`، ويستند إلى قائمة رؤساء القرى المنشورة 2019 مع تصحيحات قرارات مجلس الوزراء ذات الصلة. لا تستخدم أعداد 229 أو القيم القديمة في الملف السابق. تحقق من حدود كل وحدة على خريطة رسمية قبل إثبات الصفر.
 

@@ -3,6 +3,7 @@ import {
   CHANNELS,
   STALE_AFTER_MINUTES,
   fetchCalendar,
+  hashOutToken,
   newOutToken,
   nightsFromIcs,
   outFeedPath,
@@ -198,6 +199,10 @@ describe('retryDelayMinutes', () => {
 });
 
 describe('out feed addresses', () => {
+  it('hashes bearer tokens with SHA-256 before persistence', () => {
+    expect(hashOutToken('abc')).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
+  });
+
   it('carries an opaque token and never the workspace id', () => {
     const token = newOutToken();
     expect(token).toMatch(/^[0-9a-f]{48}$/);

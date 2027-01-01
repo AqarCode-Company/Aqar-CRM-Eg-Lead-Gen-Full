@@ -10,6 +10,7 @@
 
 import { authenticateRequest, consumeApiRateLimit, ensureWorkspaceFor } from './db.js';
 import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
 
 export interface ApiResult {
   status: number;
@@ -121,7 +122,13 @@ export async function fetchPublicSheetsCsv(
     ) {
       return { ok: false, status: 422, error: 'Google Sheets redirected to an unsupported address.' };
     }
-    if (!(await hostCheck(parsed.hostname))) {
+    let resolution;
+    if (fetcher === fetch) {
+      resolution = await resolvePublicHost(parsed.hostname);
+      if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {
+        return { ok: false, status: 422, error: 'The Google Sheets export host is not publicly reachable.' };
+      }
+    } else if (!(await hostCheck(parsed.hostname))) {
       return { ok: false, status: 422, error: 'The Google Sheets export host is not publicly reachable.' };
     }
 
@@ -129,11 +136,14 @@ export async function fetchPublicSheetsCsv(
     try {
       const remaining = deadline - Date.now();
       if (remaining <= 0) throw new Error('timeout');
-      response = await fetcher(parsed.toString(), {
+      const requestInit: RequestInit = {
         headers: { 'User-Agent': 'AqarCode-CRM/1.0', Accept: 'text/csv,text/plain;q=0.9,*/*;q=0.1' },
         redirect: 'manual',
         signal: AbortSignal.timeout(remaining),
-      });
+      };
+      response = resolution?.ok
+        ? await fetchPinnedPublicHttps(parsed, requestInit, { resolution, timeoutMs: remaining, maxBytes: SHEETS_MAX_BYTES })
+        : await fetcher(parsed.toString(), requestInit);
     } catch {
       return { ok: false, status: 502, error: 'Google Sheets did not answer in time.' };
     }

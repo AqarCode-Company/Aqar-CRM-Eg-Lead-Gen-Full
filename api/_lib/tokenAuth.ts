@@ -92,7 +92,7 @@ type Queryable = { query: (sql: string, params: unknown[]) => Promise<{ rows: Ar
 export async function resolveToken(pool: Queryable, token: string): Promise<TokenIdentity | null> {
   const result = await pool.query(
     `update crm.api_tokens set last_used_at = now()
-      where token_hash = $1 and revoked_at is null
+      where token_hash = $1 and revoked_at is null and expires_at > now()
       returning id, workspace_id, scopes`,
     [hashToken(token)],
   );

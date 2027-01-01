@@ -9,7 +9,7 @@ import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 import { closeDbPool, getDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
 import { safeEqual } from './api/_lib/secretBox';
 import { rateLimit } from './api/_lib/rateLimit';
-import { enforceIpRateLimit } from './api/_lib/ipRateLimit';
+import { enforceIpRateLimit, ingressPolicyForPath } from './api/_lib/ipRateLimit';
 import channelFeedHandler from './api/channels/feed';
 import socialCronHandler from './api/cron/social';
 import socialDataDeletionHandler from './api/social/data-deletion';
@@ -44,21 +44,7 @@ function startServer() {
   // credentials and signed callback endpoints are bounded consistently with Vercel functions.
   app.use('/api', async (req, res, next) => {
     const path = new URL(req.originalUrl, 'http://localhost').pathname.replace(/^\/api/, '') || '/';
-    const policies: Array<{ match: RegExp; action: string; max: number; windowSeconds: number }> = [
-      { match: /^\/db(?:\/|$)/, action: 'api-db', max: 300, windowSeconds: 60 },
-      { match: /^\/email\/send$/, action: 'api-email-send', max: 30, windowSeconds: 60 },
-      { match: /^\/sheets\/fetch$/, action: 'api-sheets-fetch', max: 30, windowSeconds: 60 },
-      { match: /^\/channels\/feed$/, action: 'api-channel-feed', max: 60, windowSeconds: 60 },
-      { match: /^\/webhooks\/(?:meta|telegram)$/, action: 'api-webhook-meta', max: 300, windowSeconds: 60 },
-      { match: /^\/webhooks\/resend$/, action: 'api-webhook-resend', max: 300, windowSeconds: 60 },
-      { match: /^\/social\/oauth$/, action: 'api-social-oauth', max: 20, windowSeconds: 60 },
-      { match: /^\/social\/data-deletion$/, action: 'api-social-data-deletion', max: 60, windowSeconds: 60 },
-      { match: /^\/cron\/social$/, action: 'api-cron-social', max: 30, windowSeconds: 60 },
-      { match: /^\/health$/, action: 'api-health', max: 120, windowSeconds: 60 },
-      { match: /^\/v1\/openapi\.json$/, action: 'api-v1-openapi', max: 120, windowSeconds: 60 },
-    ];
-    const policy = policies.find((candidate) => candidate.match.test(path)) ??
-      { action: 'api-global', max: 600, windowSeconds: 60 };
+    const policy = ingressPolicyForPath(path);
     if (await enforceIpRateLimit(req, res, policy.action, policy.max, policy.windowSeconds)) next();
   });
 

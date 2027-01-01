@@ -1,22 +1,28 @@
 /**
- * Dakahlia real-estate and contracting coverage matrix: 38 units x 5 types = 190 cells.
+ * Dakahlia real-estate & contracting coverage matrix — reader.
  *
- * Two separate counts per cell: how many rows it carries and how many of those are
- * verified. A cell closes on a verified row or on a dated zero after every local unit of
- * that markaz has been swept village by village. The last row is a one-line Arabic
- * summary for a reviewer.
- *
- * Rows are arrays joined with a tab built from its code point, because the GitHub web
- * editor collapses literal tab characters.
+ * The data lives in dakahliaRealEstateCoverage-1.tsv and dakahliaRealEstateCoverage-2.tsv as
+ * plain text. Each part opens with a "الجزء X من Y" title line and repeats the header.
+ * Same disk-read pattern as dakahliaVenues-1.tsv and its test: no TypeScript literals, so no
+ * type signatures can drift from the data.
  */
 
-const TAB = String.fromCharCode(9);
+import { readFileSync } from 'node:fs';
 
-import { DAKAHLIA_REAL_ESTATE_COVERAGE_PART_1 } from './dakahliaRealEstateCoverage-1';
-import { DAKAHLIA_REAL_ESTATE_COVERAGE_PART_2 } from './dakahliaRealEstateCoverage-2';
+const PARTS = ['dakahliaRealEstateCoverage-1.tsv', 'dakahliaRealEstateCoverage-2.tsv'];
 
-const LF = String.fromCharCode(10);
+const read = (name: string): string[] =>
+  readFileSync(new URL(name, import.meta.url), 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0);
 
-export const DAKAHLIA_REAL_ESTATE_COVERAGE: string[][] = [DAKAHLIA_REAL_ESTATE_COVERAGE_PART_1, DAKAHLIA_REAL_ESTATE_COVERAGE_PART_2];
+const blocks = PARTS.map(read);
 
-export const DAKAHLIA_REAL_ESTATE_COVERAGE_TSV = DAKAHLIA_REAL_ESTATE_COVERAGE.map((r) => r.join('\t')).join(LF);
+/** One header, then every matrix line across the two parts (part title lines dropped). */
+export const DAKAHLIA_REAL_ESTATE_COVERAGE: string[] = [
+  blocks[0]?.[1] ?? '',
+  ...blocks.flatMap((lines) => lines.slice(2)),
+].filter((line) => line.length > 0);
+
+/** The same rows as one tab-separated document. */
+export const DAKAHLIA_REAL_ESTATE_COVERAGE_TSV = DAKAHLIA_REAL_ESTATE_COVERAGE.join('\n');

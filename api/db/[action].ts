@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { handleDbAction, handlePublicWebsitePricing } from '../_lib/db.js';
-import { applyCors, readJsonBody, sendJson } from '../_lib/http.js';
+import { applyCors, readJsonBody, RequestBodyError, sendJson } from '../_lib/http.js';
 
 /**
  * The one function behind every /api/db/<action> route. Vercel Hobby allows 12 functions per
@@ -33,7 +33,18 @@ export default async function handler(
     sendJson(res, 405, { error: 'Use POST.' });
     return;
   }
-  const result = await handleDbAction(action, await readJsonBody(req), req.headers);
+  let body: unknown;
+  try {
+    body = await readJsonBody(req);
+  } catch (error) {
+    setDbApiTiming();
+    const failure = error instanceof RequestBodyError
+      ? error
+      : new RequestBodyError(400, 'Request body could not be read.');
+    sendJson(res, failure.status, { error: failure.message });
+    return;
+  }
+  const result = await handleDbAction(action, body, req.headers);
   setDbApiTiming();
   sendJson(res, result.status, result.body);
 }

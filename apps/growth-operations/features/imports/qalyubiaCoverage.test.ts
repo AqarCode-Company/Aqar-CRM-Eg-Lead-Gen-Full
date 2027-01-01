@@ -138,8 +138,8 @@ describe('Qalyubia coverage scaffold', () => {
   });
 
   it('headers are stable', () => {
-    expect(unitsHeadefield(r, 0)).toBe('الوحدة');
-    expect(coverageHeadefield(r, 0)).toBe('القسم');
+    expect(field(unitsHeader, 0)).toBe('الوحدة');
+    expect(field(coverageHeader, 0)).toBe('القسم');
     expect(field(coverageHeader, 4)).toBe('الحالة');
   });
 });

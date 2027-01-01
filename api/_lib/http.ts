@@ -64,7 +64,11 @@ export function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise
         reject(new RequestBodyError(413, 'Request body is too large.'));
         return;
       }
-      resolve(parseJsonBody(Buffer.concat(chunks).toString('utf8')));
+      try {
+        resolve(parseJsonBody(Buffer.concat(chunks).toString('utf8')));
+      } catch (error) {
+        reject(error);
+      }
     });
     req.on('error', () => reject(new RequestBodyError(400, 'Request body could not be read.')));
   });

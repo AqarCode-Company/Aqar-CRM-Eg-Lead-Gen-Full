@@ -1,8 +1,10 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { createHmac } from 'node:crypto';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const query = vi.hoisted(() => vi.fn());
+const ipLimit = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/ipRateLimit.js', () => ({ enforceIpRateLimit: ipLimit }));
 vi.mock('../_lib/db.js', () => ({
   getDbPool: () => ({ query }),
 }));
@@ -34,9 +36,12 @@ function response() {
   return { state, res: res as unknown as ServerResponse };
 }
 
+beforeEach(() => ipLimit.mockResolvedValue(true));
+
 afterEach(() => {
   vi.unstubAllEnvs();
   query.mockReset();
+  ipLimit.mockReset();
   vi.restoreAllMocks();
 });
 

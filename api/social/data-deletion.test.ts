@@ -41,6 +41,21 @@ afterEach(() => {
 });
 
 describe('Meta data-deletion callback error contract', () => {
+  it('rejects oversized pre-parsed callback bodies before database access', async () => {
+    vi.stubEnv('META_APP_SECRET', 'test-meta-secret');
+    const { state, res } = response();
+    const req = {
+      method: 'POST',
+      body: { signed_request: 'x'.repeat(2 * 1024 * 1024 + 1) },
+    } as unknown as IncomingMessage & { body?: unknown };
+
+    await handler(req, res);
+
+    expect(state.statusCode).toBe(413);
+    expect(state.body).toContain('too large');
+    expect(query).not.toHaveBeenCalled();
+  });
+
   it('does not expose database exception details when persistence fails', async () => {
     vi.stubEnv('META_APP_SECRET', 'test-meta-secret');
     vi.stubEnv('APP_URL', 'https://example.test');

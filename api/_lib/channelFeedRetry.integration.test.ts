@@ -27,8 +27,17 @@ const CALENDAR = [
 
 let setupPool: Pool | undefined;
 let server: http.Server | undefined;
-let baseUrl = '';
-const loopbackFetch: typeof fetch = (input, init) => fetch(input, init);
+const loopbackFetch: typeof fetch = (input, init) => {
+  const address = server?.address();
+  if (!address || typeof address === 'string') return Promise.reject(new Error('test server is not listening'));
+  const url = new URL(String(input));
+  if (url.hostname !== 'channel-retry.test' || (url.port && url.port !== '80')) {
+    return Promise.reject(new Error('unexpected calendar test host'));
+  }
+  url.hostname = '127.0.0.1';
+  url.port = String(address.port);
+  return fetch(url, init);
+};
 
 interface FeedRow {
   last_status: string;
@@ -61,7 +70,6 @@ integration('channel feed retry', () => {
       response.end('down');
     });
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
-    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
     await setupPool.query(
       `insert into crm.workspaces (id, owner_id, owner_email, owner_name)
@@ -73,7 +81,7 @@ integration('channel feed retry', () => {
       `insert into crm.channel_feeds (id, workspace_id, channel, listing_name, direction, ics_url, last_status)
        values ($1, $3, 'booking', 'Working listing', 'in', $2, 'new'),
               ($4, $3, 'airbnb', 'Broken listing', 'in', $5, 'new')`,
-      [GOOD_FEED, `${baseUrl}/good.ics`, prefix, BROKEN_FEED, `${baseUrl}/broken.ics`],
+      [GOOD_FEED, 'http://channel-retry.test/good.ics', prefix, BROKEN_FEED, 'http://channel-retry.test/broken.ics'],
     );
   });
 

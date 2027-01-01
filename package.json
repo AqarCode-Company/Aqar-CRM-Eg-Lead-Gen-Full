@@ -40,7 +40,8 @@
     "cf:dev": "wrangler dev",
     "cf:deploy": "wrangler deploy",
     "check:crm-copies": "node scripts/check-crm-copies.mjs",
-    "test:e2e": "playwright test --config e2e/next/playwright.config.mjs"
+    "test:e2e": "playwright test --config e2e/next/playwright.config.mjs",
+    "check:damietta-coverage": "node --test scripts/check-damietta-coverage.node.mjs"
   },
   "dependencies": {
     "@aqar/api-client": "workspace:*",

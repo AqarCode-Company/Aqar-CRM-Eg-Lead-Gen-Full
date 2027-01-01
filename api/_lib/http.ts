@@ -39,6 +39,7 @@ export function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise
       return Promise.resolve(parseJsonBody(pre.toString('utf8')));
     }
     const serialized = JSON.stringify(pre);
+    if (serialized === undefined) throw new RequestBodyError(400, 'Request body must be valid JSON.');
     if (Buffer.byteLength(serialized, 'utf8') > MAX_JSON_BODY_BYTES) {
       throw new RequestBodyError(413, 'Request body is too large.');
     }

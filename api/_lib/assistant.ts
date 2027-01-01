@@ -1236,6 +1236,7 @@ export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
         lastUsedAt: row.last_used_at ? row.last_used_at.toISOString() : null,
         revokedAt: row.revoked_at ? row.revoked_at.toISOString() : null,
         createdAt: row.created_at.toISOString(),
+        expiresAt: row.expires_at.toISOString(),
       })),
     },
   };

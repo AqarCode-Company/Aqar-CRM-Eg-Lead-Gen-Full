@@ -202,6 +202,7 @@ export async function fetchPinnedPublicHttps(
     const agent = new HttpsAgent({ keepAlive: false, lookup: lookupPinned });
     // Keep the original host for TLS and HTTP identity while the custom lookup pins the socket to the verified public IP.
     // codeql[js/request-forgery]
+
     const request = httpsRequest(url, {
       method: init.method ?? 'GET',
       headers: headersRecord(init.headers),

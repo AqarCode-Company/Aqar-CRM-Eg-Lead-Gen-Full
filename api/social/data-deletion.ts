@@ -25,7 +25,7 @@ export async function readRawBody(req: IncomingMessage & { body?: unknown }): Pr
   if (Buffer.isBuffer(pre)) return pre.byteLength <= MAX_BODY_BYTES ? pre.toString('utf8') : null;
   if (pre && typeof pre === 'object') {
     const serialized = JSON.stringify(pre);
-    return Buffer.byteLength(serialized, 'utf8') <= MAX_BODY_BYTES ? serialized : null;
+    return serialized !== undefined && Buffer.byteLength(serialized, 'utf8') <= MAX_BODY_BYTES ? serialized : null;
   }
   return new Promise((resolve) => {
     const chunks: Buffer[] = [];

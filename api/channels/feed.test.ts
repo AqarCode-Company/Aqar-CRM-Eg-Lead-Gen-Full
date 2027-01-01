@@ -3,6 +3,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const query = vi.hoisted(() => vi.fn());
 const consume = vi.hoisted(() => vi.fn());
+const ipLimit = vi.hoisted(() => vi.fn());
+vi.mock('../_lib/ipRateLimit.js', () => ({ enforceIpRateLimit: ipLimit }));
 vi.mock('../_lib/db.js', () => ({
   getDbPool: () => ({ query }),
   consumeApiRateLimit: consume,
@@ -40,10 +42,12 @@ function request(): IncomingMessage {
 afterEach(() => {
   query.mockReset();
   consume.mockReset();
+  ipLimit.mockReset();
 });
 
 describe('public channel calendar feed rate limit', () => {
   it('rejects a valid feed token after the shared workspace limit is exhausted', async () => {
+    ipLimit.mockResolvedValue(true);
     query.mockResolvedValueOnce({
       rows: [{ id: 'feed-1', workspace_id: 'workspace-a', listing_name: 'Hotel A' }],
     });
@@ -61,6 +65,7 @@ describe('public channel calendar feed rate limit', () => {
   });
 
   it('reads nights only after the shared limit accepts the workspace', async () => {
+    ipLimit.mockResolvedValue(true);
     query
       .mockResolvedValueOnce({
         rows: [{ id: 'feed-1', workspace_id: 'workspace-a', listing_name: 'Hotel A' }],

@@ -23,9 +23,9 @@ describe('DNS-pinned public fetch', () => {
       .mockResolvedValueOnce([{ address: '8.8.8.8', family: 4 }, { address: '10.0.0.4', family: 4 }])
       .mockResolvedValueOnce([{ address: '192.0.2.10', family: 4 }]);
 
-    expect(await resolvePublicHost('loopback.example', resolver)).toMatchObject({ ok: false });
-    expect(await resolvePublicHost('mixed.example', resolver)).toMatchObject({ ok: false });
-    expect(await resolvePublicHost('docs.example', resolver)).toMatchObject({ ok: false });
+    expect(await resolvePublicHost('loopback.example', resolver as never)).toMatchObject({ ok: false });
+    expect(await resolvePublicHost('mixed.example', resolver as never)).toMatchObject({ ok: false });
+    expect(await resolvePublicHost('docs.example', resolver as never)).toMatchObject({ ok: false });
     expect(await resolvePublicHost('127.0.0.1', resolver)).toMatchObject({ ok: false });
     expect(await resolvePublicHost('localhost')).toMatchObject({ ok: false });
   });

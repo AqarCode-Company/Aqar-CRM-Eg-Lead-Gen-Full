@@ -9,13 +9,15 @@ export default async function handler(
 ) {
   if (applyCors(req, res)) return;
   if (!(await enforceIpRateLimit(req, res, 'api-sheets-fetch', 30, 60))) return;
+  let body: unknown;
   try {
-    const body = await readJsonBody(req);
-    sendResult(res, await handleSheetsFetch(body, req.headers));
+    body = await readJsonBody(req);
   } catch (error) {
     const failure = error instanceof RequestBodyError
       ? error
       : new RequestBodyError(400, 'Request body could not be read.');
     sendJson(res, failure.status, { error: failure.message });
+    return;
   }
+  sendResult(res, await handleSheetsFetch(body, req.headers));
 }

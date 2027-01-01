@@ -40,7 +40,8 @@
     "cf:dev": "wrangler dev",
     "cf:deploy": "wrangler deploy",
     "check:crm-copies": "node scripts/check-crm-copies.mjs",
-    "test:e2e": "playwright test --config e2e/next/playwright.config.mjs"
+    "test:e2e": "playwright test --config e2e/next/playwright.config.mjs",
+    "check:api-action-matrix": "node scripts/check-api-action-matrix.mjs"
   },
   "dependencies": {
     "@aqar/api-client": "workspace:*",

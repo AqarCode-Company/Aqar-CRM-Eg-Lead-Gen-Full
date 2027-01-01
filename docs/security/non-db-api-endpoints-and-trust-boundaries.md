@@ -13,7 +13,7 @@
 | `/api/webhooks/telegram` | Rewritten to `/api/webhooks/meta` by `vercel.json` | POST | Telegram secret header plus account identifier | Telegram chatbot inbound |
 | `/api/webhooks/resend` | `api/webhooks/resend.ts` | POST | Svix signature, timestamp tolerance, raw request body | Verified email delivery event logging |
 | `/api/cron/social` | `api/cron/social.ts` | GET/POST | `CRON_SECRET` | Publish already-approved, due social posts |
-| `/api/channels/feed` | `api/channels/feed.ts` | Feed read; GET/POST scheduled sync | Opaque outbound feed token OR `CRON_SECRET` | Calendar availability read / stale inbound feed sync |
+| `/api/channels/feed` | `api/channels/feed.ts` | Feed read; GET/POST scheduled sync | SHA-256-hashed outbound feed token OR `CRON_SECRET` | Calendar availability read / stale inbound feed sync; raw feed tokens are returned only on create/rotate and never listed |
 | `/api/social/oauth` | `api/social/oauth.ts` | GET | Signed OAuth state, no Firebase session | Meta OAuth callback and redirect |
 | `/api/social/data-deletion` | `api/social/data-deletion.ts` | POST | Meta signed_request HMAC | Persist data-deletion request |
 | `/api/email/send` | `api/email/send.ts` | Adapter delegates method behavior to handler | Firebase verified-email bearer | Resend outbound email or client handoff |

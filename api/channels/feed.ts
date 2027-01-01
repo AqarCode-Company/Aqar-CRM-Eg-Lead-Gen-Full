@@ -1,5 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'http';
-import { getDbPool } from '../_lib/db.js';
+import { consumeApiRateLimit, getDbPool } from '../_lib/db.js';
 import { toIcs } from '../_lib/channelSync.js';
 import { syncStaleFeeds } from '../_lib/channelFeeds.js';
 import { rereadDuePages } from '../_lib/pageRereads.js';
@@ -51,6 +51,14 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     if (!row) {
       res.statusCode = 404;
       res.end('Not found');
+      return;
+    }
+
+    // A valid feed URL is a bearer credential. Limit reads per owning workspace using
+    // the shared PostgreSQL window so Vercel and Express cannot multiply the allowance.
+    const withinLimit = await consumeApiRateLimit(row.workspace_id, 'channel-feed-read', 120, 600);
+    if (!withinLimit) {
+      sendJson(res, 429, { error: 'Calendar feed rate limit exceeded. Retry later.' });
       return;
     }
 

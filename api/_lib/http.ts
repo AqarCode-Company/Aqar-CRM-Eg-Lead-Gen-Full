@@ -71,6 +71,7 @@ export function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise
         reject(error);
       }
     });
+    req.on('aborted', () => reject(new RequestBodyError(400, 'Request body was interrupted.')));
     req.on('error', () => reject(new RequestBodyError(400, 'Request body could not be read.')));
   });
 }

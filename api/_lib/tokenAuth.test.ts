@@ -4,7 +4,8 @@ import { authorizeToken, hashToken, isTokenHeader, requiredScope } from './token
 /** A fake table that behaves like the single UPDATE ... RETURNING in resolveToken. */
 function fakePool(tokens: Array<{ id: string; workspace: string; scopes: string[]; revoked: boolean; used: Date | null; hash: string; expiresAt: Date }>) {
   return {
-    async query(_sql: string, params: unknown[]) {
+    async query(sql: string, params: unknown[]) {
+      expect(sql).toContain('expires_at > now()');
       const row = tokens.find((t) => t.hash === params[0] && !t.revoked && t.expiresAt.getTime() > Date.now());
       if (!row) return { rows: [] };
       row.used = new Date();

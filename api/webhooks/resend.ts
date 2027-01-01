@@ -2,6 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { handleResendWebhook } from '../_lib/webhooks.js';
 import { sendJson, sendResult } from '../_lib/http.js';
 
+// Signed callbacks must be read as their original bounded bytes, not pre-parsed JSON.
+export const config = { api: { bodyParser: false } };
+
 /** Bound unauthenticated ingress before signature verification or JSON parsing. */
 const MAX_BODY_BYTES = 256 * 1024;
 

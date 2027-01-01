@@ -66,10 +66,21 @@ function coverageFiles() {
   return files;
 }
 
-/** A cell is open unless it is closed by verified rows or by a dated zero. */
+/**
+ * A cell is open unless it is closed by verified rows or by a full dated zero. A zero that
+ * only covers the markaz town leaves the cell open: the villages are still unswept, so the
+ * cell cannot be called closed yet.
+ */
 function isOpen(status) {
   const s = (status ?? '').trim();
+  if (s.includes('القرى لم تُمسح') || s.includes('بلدة المركز فقط')) return true;
   return !(s.startsWith('مقفولة') || s.startsWith('صفر'));
+}
+
+/** Cells whose zero only covers the markaz town, reported separately from open cells. */
+function markazOnlyZero(status) {
+  const s = (status ?? '').trim();
+  return s.includes('القرى لم تُمسح') || s.includes('بلدة المركز فقط');
 }
 
 function loadCoverage() {
@@ -128,6 +139,8 @@ function cmdSummary() {
   }
   console.log(`الدقهلية — إجمالي الخلايا: ${cells.length}`);
   console.log(`مفتوحة: ${open.length} · مقفولة: ${cells.length - open.length}`);
+  const markazOnly = cells.filter((c) => markazOnlyZero(c.status)).length;
+  console.log(`من المفتوحة: ${markazOnly} خلية صفرها مؤرخ على بلدة المركز فقط (القرى لسه ما اتمسحتش)`);
   console.log('');
   for (const [s, v] of Object.entries(bySector)) {
     console.log(`  ${s}: ${v.open}/${v.total} مفتوحة`);

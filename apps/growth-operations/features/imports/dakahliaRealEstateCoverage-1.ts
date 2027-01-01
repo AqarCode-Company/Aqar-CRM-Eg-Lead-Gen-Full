@@ -1,6 +1,6 @@
 // Dakahlia real-estate coverage matrix — part 1 of 2
 // Split so no file here exceeds 40 KB, which some repo tooling truncates.
-export const DAKAHLIA_REAL_ESTATE_COVERAGE_PART_1: string[] = [
+export const DAKAHLIA_REAL_ESTATE_COVERAGE_PART_1: string[][] = [
   ["القسم", "الوحدة", "المحافظة", "النوع", "الحالة", "عدد الصفوف", "عدد verified", "المسارات", "التاريخ", "المصدر"].join(String.fromCharCode(9)),
   ["بيان", "الملف", "الدقهلية", "", "", "", "", "مصفوفة الريال استيت والمقاولات — 38 وحدة × 5 أنواع = 190 خلية (من 836 خلية للمحافظة × 22 نوعًا)", "1 يناير 2027", ""].join(String.fromCharCode(9)),
   ["بيان", "قاعدة verified", "الدقهلية", "", "", "", "", "verified = صفحة مكان على الخرائط + تليفون منشور كامل (11 رقم موبايل يبدأ 01 أو أرضي بكود 050) + رابط http في عمود المصدر", "1 يناير 2027", ""].join(String.fromCharCode(9)),

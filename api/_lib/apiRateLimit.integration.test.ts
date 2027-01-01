@@ -17,7 +17,7 @@ integration('shared PostgreSQL API rate limiter', () => {
     await setupPool.query(`
       create table if not exists crm.api_rate_limits (
         workspace_id text not null,
-        action text not null check (action in ('email-send', 'sheets-fetch', 'channel-feed-read')),
+        action text not null check (action in ('email-send', 'sheets-fetch', 'channel-feed-read', 'website-check')),
         window_started_at timestamptz not null,
         request_count integer not null check (request_count >= 0),
         updated_at timestamptz not null default now(),
@@ -53,6 +53,13 @@ integration('shared PostgreSQL API rate limiter', () => {
     expect(await consumeApiRateLimit(workspaceId, 'channel-feed-read', 2, 600)).toBe(true);
     expect(await consumeApiRateLimit(workspaceId, 'channel-feed-read', 2, 600)).toBe(true);
     expect(await consumeApiRateLimit(workspaceId, 'channel-feed-read', 2, 600)).toBe(false);
+  });
+
+  it('accepts and enforces the website-check action vocabulary', async () => {
+    const workspaceId = `${testPrefix}fixed-window`;
+
+    expect(await consumeApiRateLimit(workspaceId, 'website-check', 1, 600)).toBe(true);
+    expect(await consumeApiRateLimit(workspaceId, 'website-check', 1, 600)).toBe(false);
   });
 
   it('enforces the limit atomically under concurrent requests', async () => {

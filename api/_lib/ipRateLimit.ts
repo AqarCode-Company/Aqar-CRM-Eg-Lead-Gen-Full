@@ -49,6 +49,23 @@ export function clientIpForRateLimit(req: RateLimitRequest): string {
   );
 }
 
+/**
+ * The browser journey suite starts one API server against this throwaway database and the Firebase
+ * Auth emulator. Its loopback requests all share one IP bucket, which is unlike real clients and
+ * can exhaust the production budget while the suite runs. Exempt only the exact CI fixture.
+ */
+function usesDisposableE2eStack(): boolean {
+  if (process.env.FIREBASE_PROJECT_ID !== 'demo-aqarcode' || process.env.FIREBASE_AUTH_EMULATOR_HOST !== '127.0.0.1:9099') return false;
+  try {
+    const database = new URL(process.env.DATABASE_URL ?? '');
+    return database.hostname === 'localhost' &&
+      database.port === '5432' &&
+      database.pathname === '/aqar_e2e';
+  } catch {
+    return false;
+  }
+}
+
 function hashClientIp(ip: string): string {
   const secret = process.env.API_RATE_LIMIT_SECRET || process.env.DATABASE_URL || 'local-development-only';
   return createHmac('sha256', secret).update(ip, 'utf8').digest('hex');
@@ -67,6 +84,7 @@ export async function consumeIpRateLimit(
   if (!action || !Number.isInteger(max) || max < 1 || !Number.isInteger(windowSeconds) || windowSeconds < 1) {
     throw new Error('Invalid IP rate-limit configuration.');
   }
+  if (usesDisposableE2eStack()) return true;
 
   const result = await getDbPool().query<{ request_count: number }>(
     `with cleanup as (

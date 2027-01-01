@@ -8,7 +8,7 @@ import { clientIpForRateLimit, consumeIpRateLimit, enforceIpRateLimit, ingressPo
 
 afterEach(() => {
   query.mockReset();
-  delete process.env.API_RATE_LIMIT_SECRET;
+  vi.unstubAllEnvs();
 });
 
 describe('shared IP ingress rate limits', () => {
@@ -45,8 +45,33 @@ describe('shared IP ingress rate limits', () => {
     } as never)).toBe('192.0.2.9');
   });
 
+  it('exempts only the disposable browser-journey stack from the shared IP budget', async () => {
+    vi.stubEnv('FIREBASE_PROJECT_ID', 'demo-aqarcode');
+    vi.stubEnv('FIREBASE_AUTH_EMULATOR_HOST', '127.0.0.1:9099');
+    vi.stubEnv('DATABASE_URL', 'postgresql://postgres:postgres@localhost:5432/aqar_e2e?sslmode=disable');
+
+    await expect(consumeIpRateLimit({
+      headers: {},
+      socket: { remoteAddress: '127.0.0.1' },
+    } as never, 'api-db', 300, 60)).resolves.toBe(true);
+    expect(query).not.toHaveBeenCalled();
+  });
+
+  it('does not exempt an external database even with the emulator project id', async () => {
+    vi.stubEnv('FIREBASE_PROJECT_ID', 'demo-aqarcode');
+    vi.stubEnv('FIREBASE_AUTH_EMULATOR_HOST', '127.0.0.1:9099');
+    vi.stubEnv('DATABASE_URL', 'postgresql://postgres:secret@db.example.test:5432/aqar_e2e');
+    query.mockResolvedValue({ rows: [{ request_count: 1 }], rowCount: 1 });
+
+    await expect(consumeIpRateLimit({
+      headers: {},
+      socket: { remoteAddress: '127.0.0.1' },
+    } as never, 'api-db', 300, 60)).resolves.toBe(true);
+    expect(query).toHaveBeenCalledOnce();
+  });
+
   it('stores only an HMAC of the client IP and uses an atomic database bucket', async () => {
-    process.env.API_RATE_LIMIT_SECRET = 'test-rate-limit-secret';
+    vi.stubEnv('API_RATE_LIMIT_SECRET', 'test-rate-limit-secret');
     query.mockResolvedValue({ rows: [{ request_count: 2 }], rowCount: 1 });
     const req = {
       headers: { 'x-vercel-forwarded-for': '203.0.113.10' },

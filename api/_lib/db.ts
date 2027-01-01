@@ -1444,6 +1444,12 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];
         const values = assignments.map((item) => item.value);
+        if (table === 'workspaces' && columns.has('owner_id')) {
+          // The owner is authenticated above and cannot be caller-controlled. Include it on
+          // insert so a NOT NULL owner_id is satisfied even when the client upserts its workspace.
+          insertColumns.push('owner_id');
+          values.push(user.uid);
+        }
         if (scope === 'workspace_id') {
           insertColumns.unshift('workspace_id');
           values.unshift(user.uid);

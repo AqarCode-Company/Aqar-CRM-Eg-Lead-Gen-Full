@@ -285,9 +285,13 @@ export function AssistantView() {
               </div>
               <div className="crm-row" data-wrap="false">
                 <span className="text-2xs text-[var(--muted-foreground)]">
-                  {token.revokedAt ? t('assistant.revoked') : t('assistant.active')}
+                  {token.revokedAt
+                    ? t('assistant.revoked')
+                    : Date.parse(token.expiresAt) <= Date.now()
+                      ? (locale === 'ar' ? 'منتهي' : 'Expired')
+                      : t('assistant.active')}
                 </span>
-                {!token.revokedAt && (
+                {!token.revokedAt && Date.parse(token.expiresAt) > Date.now() && (
                   <Button
                     size="sm"
                     variant="outline"

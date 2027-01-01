@@ -252,6 +252,8 @@ const DB_ACTION_RATE_LIMITS: Record<string, { max: number; windowSeconds: number
   'social-ads-sync': { max: 30, windowSeconds: 600 },
   // Website checks perform bounded outbound fetches; cap each workspace independently.
   'website-check': { max: 20, windowSeconds: 600 },
+  // External search spends provider credits and must be bounded per workspace.
+  'web-search-run': { max: 20, windowSeconds: 600 },
 };
 
 // Generic hard deletion is intentionally limited to disposable saved-view configuration.
@@ -386,7 +388,8 @@ export type RateLimitAction =
   | 'social-metrics-sync'
   | 'social-ads-sync'
   | 'channel-feed-read'
-  | 'website-check';
+  | 'website-check'
+  | 'web-search-run';
 
 export async function consumeApiRateLimit(
   workspaceId: string,

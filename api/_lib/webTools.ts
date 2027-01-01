@@ -100,6 +100,13 @@ export type PageResult =
   | { ok: true; url: string; status: number; text: string; html: string; observedAt: string }
   | { ok: false; url: string; reason: 'invalid_url' | 'not_public' | 'robots' | 'blocked' | 'http' | 'not_text' | 'network'; detail: string; status?: number };
 
+class DestinationNotPublicError extends Error {
+  constructor() {
+    super('Destination host is not public.');
+    this.name = 'DestinationNotPublicError';
+  }
+}
+
 const CAPTCHA = /captcha|cf-chl|attention required|verify you are human|are you a robot|access denied/i;
 
 async function fetchSessionUrl(
@@ -111,7 +118,7 @@ async function fetchSessionUrl(
   if (session.fetcher === fetch) {
     const resolution = await resolvePublicHost(url.hostname);
     if (!resolution.ok || (session.hostCheck !== publicHostCheck && !(await session.hostCheck(url.hostname)))) {
-      throw new Error('Destination host is not public.');
+      throw new DestinationNotPublicError();
     }
     return url.protocol === 'https:'
       ? fetchPinnedPublicHttps(url, init, { resolution, timeoutMs: 8000, maxBytes })
@@ -224,7 +231,10 @@ export async function fetchPage(rawUrl: string, session: FetchSession): Promise<
       await politeWait(session, redirectedHost);
       finalUrl = redirected;
     }
-  } catch {
+  } catch (error) {
+    if (error instanceof DestinationNotPublicError) {
+      return { ok: false, url: rawUrl, reason: 'not_public', detail: 'The destination host is not public.' };
+    }
     return { ok: false, url: rawUrl, reason: 'network', detail: 'The site did not answer safely in time.' };
   }
   if (!response) return { ok: false, url: rawUrl, reason: 'network', detail: 'The site did not return a response.' };

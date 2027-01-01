@@ -68,7 +68,7 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 - Outbound feed requires an opaque token of at least 16 characters; unknown tokens return 404.
 - Calendar read is scoped by the workspace resolved from the matching outbound feed token.
-- Resolved feed reads consume a shared PostgreSQL-backed limit of 120 requests per workspace per 10 minutes (`channel-feed-read`, migration `0086_channel_feed_read_rate_limit.sql`), shared by Vercel and Express.
+- Resolved feed reads consume a shared PostgreSQL-backed limit of 120 requests per workspace per 10 minutes (`channel-feed-read`, migration `0086_channel_feed_read_rate_limit.sql`), and manual inbound sync is limited to 30 requests per workspace per 10 minutes (`channel-feed-sync`, migration `0089_channel_sync_and_comms_rate_limits.sql`); these are shared by Vercel and Express.
 - Scheduled inbound sync uses `CRON_SECRET` when no feed token is supplied.
 - Feed URLs are bearer-like secrets and are currently stored in `crm.channel_feeds.out_token` in plaintext; a database read exposes active feed URLs. Rotation is workspace-scoped, but hashed-at-rest storage and a one-time display/rotate UX are still required. The shared limiter currently applies after a valid token resolves; invalid-token/IP-level ingress limiting remains a separate control.
 - Inbound calendar URLs are checked on every redirect hop by `publicHostCheck`, limited to public HTTP(S) hosts and bounded by a 10-second timeout and 512 KiB response cap; retain regression coverage for DNS rebinding and redirect chains.

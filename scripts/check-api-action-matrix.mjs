@@ -28,7 +28,7 @@ if (actions.size === 0) {
   throw new Error('Could not find the DB action dispatcher switch in api/_lib/db.ts.');
 }
 
-const missing = [...actions].filter((action) => !matrix.includes(`\`\${action}\``)).sort();
+const missing = [...actions].filter((action) => !matrix.includes('`' + action + '`')).sort();
 if (missing.length > 0) {
   console.error(`Security action matrix is missing ${missing.length} of ${actions.size} registered DB actions:`);
   for (const action of missing) console.error(`- ${action}`);

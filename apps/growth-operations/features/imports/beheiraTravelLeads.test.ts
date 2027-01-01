@@ -5,6 +5,12 @@ import { parsePastedTableText } from './importService';
 import { BEHEIRA_TRAVEL_LEADS_TSV } from './beheiraTravelLeads';
 
 /**
+ * Explicit comparator: the linter refuses a bare sort() because the default one compares
+ * stringified elements, and the assertions below depend on the order being predictable.
+ */
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+
+/**
  * The Beheira travel dataset keeps growing as units are scanned, so nothing
  * here counts rows by hand. The test holds the shape together: a header and rows
  * that agree on the column count, plus the columns the import cannot work without.
@@ -50,8 +56,8 @@ describe('the Beheira travel dataset', () => {
     const lines = BEHEIRA_TRAVEL_LEADS_TSV.split(/\r?\n/).filter(Boolean).map((line) => line.split('\t'));
     const sharedPhoneRows = lines.slice(1).filter((row) => row[4] === '01030020098');
 
-    expect(sharedPhoneRows.map((row) => row[0]).sort()).toEqual(['بيت العرب للسياحة', 'نورداك ترافيل']);
-    expect(sharedPhoneRows.map((row) => row[13]?.match(/licc=(\d+)/)?.[1]).sort()).toEqual(['2066', '2225']);
+    expect(sharedPhoneRows.map((row) => row[0] ?? '').sort(byText)).toEqual(['بيت العرب للسياحة', 'نورداك ترافيل']);
+    expect(sharedPhoneRows.map((row) => row[13]?.match(/licc=(\d+)/)?.[1] ?? '').sort(byText)).toEqual(['2066', '2225']);
   });
 
   it('keeps travel coverage cells synchronized with the lead rows and master matrix', () => {

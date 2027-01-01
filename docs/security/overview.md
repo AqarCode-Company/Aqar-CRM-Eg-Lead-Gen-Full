@@ -4,7 +4,7 @@
 
 ## Authentication & Authorization
 
-- **Identity:** Protected workspace API calls use a server-verified Firebase ID token or an explicitly scoped aqc_ API token. API tokens are workspace-bound, limited to server-owned action/collection allow-lists, denied generic writes and privileged administration, immediately revocable, and expire after 90 days. Pre-existing tokens receive a one-time 90-day grace period from migration 0057_api_token_expiry.sql.
+- **Identity:** Protected workspace API calls use a server-verified Firebase ID token or an explicitly scoped aqc_ API token. API tokens are workspace-bound, limited to server-owned action/collection allow-lists, denied generic writes and privileged administration, immediately revocable, and expire after 90 days. Pre-existing tokens receive a one-time 90-day grace period from migration 0085_api_token_expiry.sql.
 - **Provider/system entry points:** Webhooks, OAuth callbacks, scheduled jobs and public channel feeds use their own signature, one-time state, secret or opaque feed-token boundary; they are not interchangeable with a signed-in browser session.
 - **Workspace isolation:** Generic CRUD applies trusted workspace predicates. Specialized handlers and linked-record joins require the per-action evidence and negative tests recorded in the authorization matrix; a shared authentication check alone is not proof of object-level authorization.
 - **Rate limiting:** Shared PostgreSQL fixed-window limits protect outbound integration actions (including website checks) and authenticated email/Sheets calls. Public channel feed reads use a shared workspace limit after a valid feed token resolves. Invalid-token/IP-level limits and remaining public/provider route policies are still tracked under #18.

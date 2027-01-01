@@ -26,9 +26,11 @@ on:
         required: false
         default: 'false'
 
+# Read-only on purpose: the run reports coverage in the job log, the step summary and an
+# artifact. Nothing is written back to the repository or the PR, so a malicious input has
+# no token worth stealing and no write scope to abuse.
 permissions:
   contents: read
-  pull-requests: write
 
 concurrency:
   group: coverage-${{ github.event.pull_request.number || github.ref }}
@@ -59,18 +61,26 @@ jobs:
 
       - name: Install dependencies
         shell: bash
+        # Frozen only: a green run must prove the lockfile, not a refreshed tree that
+        # installed different dependency versions than the ones committed.
         run: |
           set -euo pipefail
-          if ! pnpm install --frozen-lockfile; then
-            echo '::warning::lockfile out of date — installing with refresh (commit pnpm-lock.yaml after local pnpm install)'
-            pnpm install --no-frozen-lockfile
-          fi
+          pnpm install --frozen-lockfile
 
       - name: Run unit tests with coverage
         shell: bash
+        # Inputs reach the shell through the environment, never by interpolating
+        # ${{ }} into the script body, so their content cannot become code.
+        env:
+          INPUT_GATE: ${{ github.event.inputs.gate }}
         run: |
           set -euo pipefail
-          if [ '${{ github.event.inputs.gate || 'false' }}' = 'true' ]; then
+          GATE="${INPUT_GATE:-false}"
+          case "$GATE" in
+            true|false) ;;
+            *) echo "::error::gate must be true or false"; exit 1 ;;
+          esac
+          if [ "$GATE" = "true" ]; then
             pnpm run test:coverage:gate
           else
             pnpm run test:coverage
@@ -91,52 +101,21 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Comment on PR
-        if: github.event_name == 'pull_request' && always()
-        uses: actions/github-script@v7
-        with:
-          script: |
-            const fs = require('fs');
-            let summary = '';
-            try {
-              summary = fs.readFileSync('coverage-summary.txt', 'utf8').trim();
-            } catch {
-              summary = '(coverage summary missing — check the workflow log)';
-            }
-            const body = [
-              '## Code coverage',
-              '',
-              '```',
-              summary,
-              '```',
-              '',
-              '**Local**',
-              '- `pnpm install` then `pnpm run test:coverage` — report only',
-              '- `pnpm run test:coverage:gate` — fail under 40% lines/funcs/stmts, 30% branches',
-              '',
-              '_HTML + LCOV attached as artifact `coverage-report`._',
-            ].join('\n');
-
-            const { data: comments } = await github.rest.issues.listComments({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              issue_number: context.issue.number,
-              per_page: 100,
-            });
-            const marker = '## Code coverage';
-            const existing = comments.find(c => c.user?.type === 'Bot' && c.body?.includes(marker));
-            if (existing) {
-              await github.rest.issues.updateComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                comment_id: existing.id,
-                body,
-              });
-            } else {
-              await github.rest.issues.createComment({
-                owner: context.repo.owner,
-                repo: context.repo.repo,
-                issue_number: context.issue.number,
-                body,
-              });
-            }
+      - name: Publish coverage summary to the run page
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          {
+            echo '## Code coverage'
+            echo
+            echo '```'
+            if [ -f coverage-summary.txt ]; then
+              cat coverage-summary.txt
+            else
+              echo '(coverage summary missing — check the workflow log)'
+            fi
+            echo '```'
+            echo
+            echo '_HTML + LCOV attached as artifact `coverage-report`._'
+          } >> "$GITHUB_STEP_SUMMARY"

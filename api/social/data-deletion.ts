@@ -42,6 +42,7 @@ export async function readRawBody(req: IncomingMessage & { body?: unknown }): Pr
       chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
     });
     req.on('end', () => resolve(overflow ? null : Buffer.concat(chunks).toString('utf8')));
+    req.on('aborted', () => resolve(null));
     req.on('error', () => resolve(null));
   });
 }

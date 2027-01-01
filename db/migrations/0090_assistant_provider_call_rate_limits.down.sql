@@ -3,7 +3,7 @@
 
 delete from crm.api_rate_limits
  where action in (
-   'assistant-provider-test', 'assistant-provider-retest', 'assistant-provider-probe', 'assistant-enrich-company'
+   'assistant-provider-test', 'assistant-provider-retest', 'assistant-provider-probe', 'assistant-provider-models', 'assistant-enrich-company'
  );
 
 alter table crm.api_rate_limits drop constraint if exists api_rate_limits_action_check;

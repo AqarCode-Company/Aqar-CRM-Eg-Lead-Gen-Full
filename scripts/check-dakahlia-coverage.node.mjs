@@ -96,3 +96,43 @@ test('Dakahlia coverage matrix is complete and consistent', () => {
   assert.ok(open + (cells.length - open) === 836);
   assert.ok(open >= 800, `scaffolding PR should keep most cells open, got open=${open}`);
 });
+
+test('Dakahlia village inventory has only unique coded rows and matches declared centre counts', () => {
+  const unitsPath = join(importsDir, 'dakahliaUnits.tsv');
+  const unitRows = parseTsv(readFileSync(unitsPath, 'utf8')).slice(1);
+  const declared = new Map(
+    unitRows
+      .filter((row) => row[1] === 'مركز')
+      .map((row) => [row[0], Number(row[5])]),
+  );
+  assert.equal(declared.size, 18, 'exactly 18 centre village totals must be declared');
+
+  const villageFiles = readdirSync(importsDir)
+    .filter((name) => /^dakahliaVillages-\d+\.tsv$/.test(name))
+    .sort((a, b) => Number(a.match(/\d+/)[0]) - Number(b.match(/\d+/)[0]));
+  assert.equal(villageFiles.length, 5, 'the village inventory must use five numbered parts');
+
+  const villages = [];
+  for (const name of villageFiles) {
+    const rows = parseTsv(readFileSync(join(importsDir, name), 'utf8'));
+    assert.match(rows[0]?.[0] ?? '', /^الجزء \d+ من 5/, name + ' must start with its part banner');
+    for (const row of rows.slice(1)) {
+      assert.equal(row.length, 8, name + ' contains a non-tabular row');
+      assert.equal(row[1], 'قرية', name + ' contains a non-village row');
+      assert.match(row[3] ?? '', /^\d{6}$/, name + ' contains a non-six-digit official code');
+      assert.equal(row[6], 'لا', row[0] + ' is a village, not a coverage unit');
+      assert.ok(declared.has(row[2]), row[0] + ' has an unknown parent centre: ' + row[2]);
+      villages.push(row);
+    }
+  }
+
+  assert.equal(villages.length, 500, 'the inventory must contain exactly 500 village rows');
+  const codes = villages.map((row) => row[3]);
+  assert.equal(new Set(codes).size, 500, 'village codes must be unique');
+
+  const actual = new Map();
+  for (const row of villages) actual.set(row[2], (actual.get(row[2]) ?? 0) + 1);
+  for (const [centre, expected] of declared) {
+    assert.equal(actual.get(centre) ?? 0, expected, centre + ' village count must match dakahliaUnits.tsv');
+  }
+});

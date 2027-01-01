@@ -18,14 +18,14 @@ describe('shared JSON API ingress', () => {
     });
   });
 
-  it('rejects streamed payloads over 8 MiB and stops retaining chunks', async () => {
-    const oversized = Buffer.alloc(8 * 1024 * 1024 + 1, 0x61);
+  it('rejects streamed payloads over 4 MiB and stops retaining chunks', async () => {
+    const oversized = Buffer.alloc(4 * 1024 * 1024 + 1, 0x61);
     await expect(readJsonBody(request([oversized]))).rejects.toBeInstanceOf(RequestBodyError);
     await expect(readJsonBody(request([oversized]))).rejects.toMatchObject({ status: 413 });
   });
 
   it('applies the same byte limit to platform-preparsed request bodies', async () => {
-    const maxBytes = 8 * 1024 * 1024;
+    const maxBytes = 4 * 1024 * 1024;
     const emptyPayloadBodyBytes = Buffer.byteLength(JSON.stringify({ payload: '' }));
     const exactLimitBody = { payload: 'x'.repeat(maxBytes - emptyPayloadBodyBytes) };
     const accepted = { body: exactLimitBody } as unknown as IncomingMessage & { body?: unknown };

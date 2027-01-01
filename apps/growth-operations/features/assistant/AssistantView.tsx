@@ -278,6 +278,10 @@ export function AssistantView() {
                 <p className="w-fit text-2xs text-[var(--muted-foreground)]" dir="ltr">
                   {`${token.prefix}… · ${token.scopes.join(', ')}`}
                 </p>
+                <p className="text-2xs text-[var(--muted-foreground)]">
+                  {locale === 'ar' ? 'ينتهي في ' : 'Expires '}
+                  {new Intl.DateTimeFormat(locale).format(new Date(token.expiresAt))}
+                </p>
               </div>
               <div className="crm-row" data-wrap="false">
                 <span className="text-2xs text-[var(--muted-foreground)]">

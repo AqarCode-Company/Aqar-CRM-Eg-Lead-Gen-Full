@@ -39,11 +39,6 @@ const LEAD_HEADERS = [
   'حالة التوثيق',
 ];
 
-function isOpen(status) {
-  const s = (status ?? '').trim();
-  return !(s.startsWith('مقفولة') || s.startsWith('صفر'));
-}
-
 function parseTsv(text) {
   return text
     .split(/\r?\n/)
@@ -52,23 +47,34 @@ function parseTsv(text) {
     .map((l) => l.split('\t'));
 }
 
-function loadCoverage() {
-  // The matrix is split into parts so no file in this folder exceeds 40 KB, which some
-  // repo tooling truncates. Read the single file when it exists, otherwise the parts.
+/**
+ * The matrix is split into parts so no file in this folder exceeds 40 KB, which some
+ * repo tooling truncates. Use the single file when it exists, otherwise every part.
+ */
+function coverageFiles() {
   const files = [];
   const single = resolve(IMPORTS, 'dakahliaCoverage.tsv');
   if (existsSync(single)) {
     files.push(single);
   } else {
-    for (let i = 1; i <= 10; i++) {
+    for (let i = 1; i <= 20; i++) {
       const part = resolve(IMPORTS, `dakahliaCoverage-${i}.tsv`);
       if (existsSync(part)) files.push(part);
     }
   }
   if (files.length === 0) throw new Error(`Missing dakahliaCoverage.tsv (or its parts) in ${IMPORTS}`);
+  return files;
+}
 
+/** A cell is open unless it is closed by verified rows or by a dated zero. */
+function isOpen(status) {
+  const s = (status ?? '').trim();
+  return !(s.startsWith('مقفولة') || s.startsWith('صفر'));
+}
+
+function loadCoverage() {
   const cells = [];
-  for (const file of files) {
+  for (const file of coverageFiles()) {
     const rows = parseTsv(readFileSync(file, 'utf8'));
     for (const r of rows) {
       // Skip a part banner, the column header and the master summary row.
@@ -218,12 +224,11 @@ function cmdChecklist() {
 }
 
 function cmdValidate() {
-  const coveragePath = resolve(IMPORTS, 'dakahliaCoverage.tsv');
+  const coveragePaths = coverageFiles();
   const unitsPath = resolve(IMPORTS, 'dakahliaUnits.tsv');
-  if (!existsSync(coveragePath)) throw new Error(`Missing ${coveragePath}`);
   if (!existsSync(unitsPath)) throw new Error(`Missing ${unitsPath}`);
 
-  const coverageText = readFileSync(coveragePath, 'utf8');
+  const coverageText = coveragePaths.map((f) => readFileSync(f, 'utf8')).join('\n');
   const unitsText = readFileSync(unitsPath, 'utf8');
 
   for (const bad of ['إجمالي:', 'أسماء القرى مستخرجة', 'PLACEHOLDER']) {

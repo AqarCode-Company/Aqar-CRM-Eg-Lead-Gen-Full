@@ -51,8 +51,9 @@ describe('Resend webhook signature verification', () => {
         bounce: { type: 'hard', message: 'private provider diagnostic text' },
       },
     });
+    const currentTimestamp = String(Math.floor(Date.now() / 1000));
     const signature = createHmac('sha256', key)
-      .update(`${id}.${timestamp}.${raw}`)
+      .update(`${id}.${currentTimestamp}.${raw}`)
       .digest('base64');
     const previous = process.env.RESEND_WEBHOOK_SECRET;
     const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
@@ -60,7 +61,7 @@ describe('Resend webhook signature verification', () => {
       process.env.RESEND_WEBHOOK_SECRET = secret;
       expect(handleResendWebhook(raw, {
         'svix-id': id,
-        'svix-timestamp': timestamp,
+        'svix-timestamp': currentTimestamp,
         'svix-signature': `v1,${signature}`,
       }).status).toBe(200);
       const output = String(log.mock.calls[0]?.[0] ?? '');

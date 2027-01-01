@@ -547,7 +547,6 @@ export function collectImportedFiles(files, appDir) {
  * same folder still has to earn its place.
  */
 const DATA_ONLY_MODULES = new Set([
-  'growth-operations/features/imports/dakahliaHospitalityLeads.ts',
   'growth-operations/features/imports/dakahliaImportAutomation.ts',
   'growth-operations/features/imports/dakahliaRealEstateCoverage.ts',
   'growth-operations/features/imports/dakahliaRealEstateLeads.ts',

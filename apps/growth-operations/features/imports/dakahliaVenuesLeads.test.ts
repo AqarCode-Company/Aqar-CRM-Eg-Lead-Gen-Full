@@ -1,23 +1,39 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parsePastedTableText } from './importService';
-import { DAKAHLIA_VENUES_LEADS_TSV } from './dakahliaVenuesLeads';
 
 /**
- * The Dakahlia venues dataset grows as units are scanned, so nothing here counts
- * rows by hand. The test holds the shape together: a header and rows that agree on
- * the column count, plus the columns the import cannot work without.
+ * The Dakahlia venues dataset grows as units are scanned, so nothing here counts rows by
+ * hand. The data lives in dakahliaVenues-1.tsv and dakahliaVenues-2.tsv (split so no file in
+ * this folder goes over 40 KB); each part opens with a "الجزء X من Y" title line and repeats
+ * the header, so a part can be read on its own. The test holds the shape together across the
+ * parts: one header, rows that agree on the column count, and the columns the import needs.
  */
-describe('the Dakahlia venues dataset', () => {
-  it('parses with a header and rows that agree on the column count, keeping the columns the import needs', async () => {
-    const lines = DAKAHLIA_VENUES_LEADS_TSV.split('\n').filter((line) => line.trim().length > 0);
-    const headerLine = lines[0] ?? '';
-    const dataLines = lines.slice(1);
-    const parsed = await parsePastedTableText(DAKAHLIA_VENUES_LEADS_TSV);
+const read = (name: string) => readFileSync(new URL(name, import.meta.url), 'utf8');
 
+const parts = ['dakahliaVenues-1.tsv', 'dakahliaVenues-2.tsv'].map((name) =>
+  read(name)
+    .split(/\r?\n/)
+    .filter((line) => line.trim().length > 0)
+    .slice(1),
+);
+
+const headerLine = parts[0]?.[0] ?? '';
+const dataLines = parts.flatMap((lines) => lines.slice(1));
+const dataset = [headerLine, ...dataLines].join('\n');
+
+describe('the Dakahlia venues dataset', () => {
+  it('parses with one header and rows that agree on the column count, keeping the columns the import needs', async () => {
     const headerColumnCount = headerLine.split('\t').length;
     expect(headerColumnCount).toBe(16);
-    const ragged = dataLines.filter((line) => line.split('\t').length !== headerColumnCount);
-    expect(ragged).toEqual([]);
+
+    for (const lines of parts) {
+      expect(lines[0]).toBe(headerLine);
+      const ragged = lines.slice(1).filter((line) => line.split('\t').length !== headerColumnCount);
+      expect(ragged).toEqual([]);
+    }
+
+    const parsed = await parsePastedTableText(dataset);
     expect(parsed.headers).toHaveLength(headerColumnCount);
     expect(parsed.rows).toHaveLength(dataLines.length);
 

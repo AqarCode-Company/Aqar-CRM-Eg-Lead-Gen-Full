@@ -8,9 +8,9 @@ import { pgConnectionOptions } from './pgSsl.js';
  * used by `npm run dev` and any node host) and by the Vercel function
  * (api/db/[...action].ts), so there is one implementation.
  *
- * Every request must carry a Firebase Auth ID token. The token is verified with
- * Google and cached only until the earlier of five minutes or its signed expiry, and every statement is scoped
- * to that user's workspace, so one user can never read or write another's rows.
+ * Workspace requests are authenticated by a verified Firebase ID token or an explicitly scoped API token.
+ * Generic collection operations and each specialized handler enforce workspace ownership in their own
+ * SQL predicates; the shared identity check is not a substitute for per-action/related-record authorization.
  *
  * The client speaks the same shape the app used against Firestore (collection,
  * document id, where/orderBy/limit/startAfter), which keeps the service layer
@@ -254,6 +254,9 @@ const DB_ACTION_RATE_LIMITS: Record<string, { max: number; windowSeconds: number
   'website-check': { max: 20, windowSeconds: 600 },
   // External search spends provider credits and must be bounded per workspace.
   'web-search-run': { max: 20, windowSeconds: 600 },
+  'channel-feed-sync': { max: 30, windowSeconds: 600 },
+  'comms-ingest': { max: 120, windowSeconds: 600 },
+  'comms-results': { max: 120, windowSeconds: 600 },
 };
 
 // Generic hard deletion is intentionally limited to disposable saved-view configuration.
@@ -389,7 +392,10 @@ export type RateLimitAction =
   | 'social-ads-sync'
   | 'channel-feed-read'
   | 'website-check'
-  | 'web-search-run';
+  | 'web-search-run'
+  | 'channel-feed-sync'
+  | 'comms-ingest'
+  | 'comms-results';
 
 export async function consumeApiRateLimit(
   workspaceId: string,

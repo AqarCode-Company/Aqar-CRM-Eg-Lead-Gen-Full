@@ -8,13 +8,14 @@
 | --- | --- | --- |
 | `kafrElsheikhUnits.tsv` | المراكز والمدن والقرى المسجلة في دليل CAPMAS | حد واحد بس، مسؤول الوحدات |
 | `kafrElsheikhLocalUnits.tsv` | قائمة مرشحة بـ98 اسمًا تحتاج مطابقة GIS على مستوى الاسم والكود والتبعية | مسؤول الوحدات فقط |
-| `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` + `kfsCoverage-4.tsv` + `kfsCoverage-5.tsv` | خلية لكل وحدة × 22 نوع (الحالة، عدد الصفوف، عدد verified، المسارات) | كل خط بيعدّل خلاياه بس |
+| `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` + `kfsCoverage-4.tsv` + `kfsCoverage-5.tsv` + `kfsCoverage-6.tsv` | خلية لكل وحدة × 22 نوع (الحالة، عدد الصفوف، عدد verified، المسارات) | كل خط بيعدّل خلاياه بس |
 | `kafrElsheikhRealEstateLeads-1..11.tsv` · `kafrElsheikhRealEstateCoverage-1..2.tsv` · `kafrElsheikhRealEstate15-1..8.json` | ليدز العقارات والمقاولات (337 صف · 167 verified) ومصفوفة 120 خلية (114 مقفولة) بنمط TSV/JSON | مسؤول خط العقارات |
 | `kafrElsheikhHospitalityLeads-1..3.tsv` · `kafrElsheikhHospitalityCoverage-1..2.tsv` · `kafrElsheikhHospitality15-1..3.json` | ليدز الإقامة (119 صف · 26 verified) ومصفوفة 144 خلية (27 مقفولة) بنمط TSV/JSON | مسؤول خط الإقامة |
 | `kafrElsheikhTravelLeads-1..6.tsv` · `kafrElsheikhTravelCoverage-1..2.tsv` · `kafrElsheikhTravel15-1..7.json` | ليدز السفر (207 صف · 139 verified) ومصفوفة 144 خلية (133 مقفولة) بنمط TSV/JSON | مسؤول خط السفر |
+| `kfsVenues-1..5.tsv` · `kfsVenuesCoverage-1..2.tsv` | ليدز القاعات والمناسبات (188 صف · 143 verified) ومصفوفة 120 خلية (114 مقفولة) بنمط TSV | مسؤول خط القاعات |
 | `kafrElsheikhWORKING-RULES.md` | الملف ده | مسؤول المحافظة |
 
-الماستر `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` + `kfsCoverage-4.tsv` + `kfsCoverage-5.tsv` (528 خلية موزّعة على خمسة أجزاء) هو المصدر الوحيد للحقيقة. لو مش مكتوب فيه، يعني مش حصل.
+الماستر `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` + `kfsCoverage-4.tsv` + `kfsCoverage-5.tsv` (528 خلية موزّعة على ستة أجزاء) هو المصدر الوحيد للحقيقة. لو مش مكتوب فيه، يعني مش حصل.
 
 ## الموديل: 528 خلية
 
@@ -126,7 +127,7 @@ https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0/query?wh
 
 بعد كل رن:
 
-1. عدّل `kfsCoverage-1.tsv` أو `kfsCoverage-2.tsv` أو `kfsCoverage-3.tsv` أو `kfsCoverage-4.tsv` أو `kfsCoverage-5.tsv`: الحالة، عدد الصفوف، عدد verified، المسارات، التاريخ، المصدر.
+1. عدّل `kfsCoverage-1.tsv` أو `kfsCoverage-2.tsv` أو `kfsCoverage-3.tsv` أو `kfsCoverage-4.tsv` أو `kfsCoverage-5.tsv` أو `kfsCoverage-6.tsv`: الحالة، عدد الصفوف، عدد verified، المسارات، التاريخ، المصدر.
 2. اكتب عدد الخلايا المقفولة من الإجمالي (528)، واللي فاضل.
 3. لو ظهرت مدينة أو وحدة مش في `kafrElsheikhUnits.tsv`، قولها فورًا. الليستة الناقصة بتضيع شغل.
 

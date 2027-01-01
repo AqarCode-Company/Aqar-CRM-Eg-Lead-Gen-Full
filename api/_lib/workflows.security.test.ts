@@ -112,13 +112,13 @@ describe('workflow workspace authorization', () => {
   it.each([
     ['workflow-template-revise', { templateId: 'foreign-template' }, 'workflow_templates'],
     ['workflow-template-publish', { versionId: 'foreign-version' }, 'workflow_template_versions'],
-    ['workflow-transition', { instanceId: 'foreign-instance', transitionKey: 'advance', expectedVersion: 1, idempotencyKey: 'key-a' }, 'workflow_instances'],
-    ['workflow-complete', { instanceId: 'foreign-instance', expectedVersion: 1, idempotencyKey: 'key-b' }, 'workflow_instances'],
-    ['workflow-approval-request', { instanceId: 'foreign-instance', idempotencyKey: 'key-c' }, 'workflow_instances'],
-    ['workflow-approval-decide', { instanceId: 'foreign-instance', approvalId: 'foreign-approval', decision: 'approved', idempotencyKey: 'key-d' }, 'workflow_instances'],
-    ['workflow-control', { instanceId: 'foreign-instance', operation: 'pause', expectedVersion: 1, idempotencyKey: 'key-e' }, 'workflow_instances'],
-    ['workflow-assignment-set', { instanceId: 'foreign-instance', assigneeUid: 'workspace-a', expectedVersion: 1, idempotencyKey: 'key-f' }, 'workflow_instances'],
-    ['workflow-reopen', { instanceId: 'foreign-instance', targetStageKey: 'start', expectedVersion: 1, idempotencyKey: 'key-g' }, 'workflow_instances'],
+    ['workflow-transition', { instanceId: 'foreign-instance', transitionKey: 'advance', expectedVersion: 1, idempotencyKey: 'workflow-key-a' }, 'workflow_instances'],
+    ['workflow-complete', { instanceId: 'foreign-instance', expectedVersion: 1, idempotencyKey: 'workflow-key-b' }, 'workflow_instances'],
+    ['workflow-approval-request', { instanceId: 'foreign-instance', idempotencyKey: 'workflow-key-c' }, 'workflow_instances'],
+    ['workflow-approval-decide', { instanceId: 'foreign-instance', approvalId: 'foreign-approval', decision: 'approved', idempotencyKey: 'workflow-key-d' }, 'workflow_instances'],
+    ['workflow-control', { instanceId: 'foreign-instance', operation: 'pause', expectedVersion: 1, idempotencyKey: 'workflow-key-e' }, 'workflow_instances'],
+    ['workflow-assignment-set', { instanceId: 'foreign-instance', assigneeUid: 'workspace-a', expectedVersion: 1, idempotencyKey: 'workflow-key-f' }, 'workflow_instances'],
+    ['workflow-reopen', { instanceId: 'foreign-instance', targetStageKey: 'start', expectedVersion: 1, idempotencyKey: 'workflow-key-g' }, 'workflow_instances'],
   ])('%s cannot mutate a foreign template or instance', async (action, payload, table) => {
     const clientQuery = vi.fn().mockResolvedValue({ rows: [], rowCount: 0 });
     const release = vi.fn();
@@ -148,7 +148,7 @@ describe('workflow workspace authorization', () => {
     const result = await handleWorkflowAction(pool, 'workspace-a', 'workflow-start', {
       templateVersionId: 'template-a',
       title: 'Workflow',
-      idempotencyKey: 'key-a',
+      idempotencyKey: 'workflow-key-a',
     });
 
     expect(result.status).toBe(403);

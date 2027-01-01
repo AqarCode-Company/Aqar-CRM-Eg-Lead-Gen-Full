@@ -201,6 +201,8 @@ export async function fetchSkillSource(
         if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {
           return { ok: false, error: 'That address is not a public website.' };
         }
+        // DNS was validated as public above and fetchPinnedPublicHttps pins the socket to that exact result.
+        // codeql[js/request-forgery]
         response = await fetchPinnedPublicHttps(parsed, requestInit, {
           resolution,
           timeoutMs: 6000,

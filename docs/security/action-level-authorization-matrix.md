@@ -207,7 +207,7 @@ The dispatcher currently exposes 232 top-level actions. Actions already covered 
 
 ### Channel feeds and work matching
 
-`channel-feed-add`, `channel-feed-remove`, `channel-feed-rotate`, `channel-feed-sync`, `work-post-add`, `work-post-status`, `work-post-remove`
+
 
 ### Assistant skills and evaluation
 

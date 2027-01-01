@@ -3,8 +3,8 @@ import { handleDbAction, handlePublicWebsitePricing } from '../_lib/db.js';
 import { applyCors, readJsonBody, RequestBodyError, sendJson } from '../_lib/http.js';
 import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
 
-// Allow the bounded 8 MiB JSON reader to accept the documented attachment envelope.
-export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
+// Match the shared 4 MiB application limit and stay below Vercel's default request-body ceiling.
+export const config = { api: { bodyParser: { sizeLimit: '4mb' } } };
 
 /**
  * The one function behind every /api/db/<action> route. Vercel Hobby allows 12 functions per

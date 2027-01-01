@@ -177,6 +177,9 @@ export async function fetchSkillSource(
   options: { fetcher?: typeof fetch; hostCheck?: HostCheck } = {},
 ): Promise<{ ok: true; url: string; text: string; hash: string; fetchedAt: string } | { ok: false; error: string }> {
   const fetcher = options.fetcher ?? fetch;
+  if (process.env.NODE_ENV === 'production' && fetcher !== fetch) {
+    return { ok: false, error: 'Custom fetch clients are not allowed in production.' };
+  }
   const hostCheck = options.hostCheck ?? publicHostCheck;
   let current = rawUrl.trim();
   for (let hop = 0; hop < 4; hop += 1) {

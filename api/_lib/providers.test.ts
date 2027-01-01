@@ -46,6 +46,26 @@ describe('the generic OpenAI-compatible adapter', () => {
     expect(fetcher).not.toHaveBeenCalled();
   });
 
+  it('does not allow injected provider fetchers to bypass production SSRF checks', async () => {
+    const previous = process.env.NODE_ENV;
+    const fetcher = vi.fn(async () => new Response('unexpected'));
+    const hostCheck = vi.fn(async () => true);
+    try {
+      process.env.NODE_ENV = 'production';
+      const safeFetch = safeProviderFetcher(fetcher as typeof fetch, {
+        hostCheck,
+        enforcePublicHost: false,
+      });
+
+      await expect(safeFetch('https://provider.example/v1/models')).rejects.toThrow(/not allowed in production/i);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(hostCheck).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
+
   it('disables redirects and applies a bounded timeout for production provider calls', async () => {
     const fetcher = vi.fn(async () => new Response('ok'));
     const hostCheck = vi.fn(async () => true);

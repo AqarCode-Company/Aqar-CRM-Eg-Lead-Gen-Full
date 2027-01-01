@@ -88,7 +88,8 @@ export function safeProviderFetcher(
   options: { hostCheck?: HostCheck; enforcePublicHost?: boolean } = {},
 ): Fetcher {
   const hostCheck = options.hostCheck ?? publicHostCheck;
-  const enforcePublicHost = options.enforcePublicHost ?? process.env.NODE_ENV === 'production';
+  // Production must not let an internal caller disable SSRF checks.
+  const enforcePublicHost = process.env.NODE_ENV === 'production' || options.enforcePublicHost === true;
   return async (input, init) => {
     const rawUrl = input instanceof Request ? input.url : String(input);
     let url: URL;
@@ -98,6 +99,9 @@ export function safeProviderFetcher(
       throw new Error('Provider URL is invalid.');
     }
     if (enforcePublicHost) {
+      if (process.env.NODE_ENV === 'production' && fetcher !== fetch) {
+        throw new Error('Custom provider fetchers are not allowed in production.');
+      }
       if (
         url.protocol !== 'https:' ||
         url.username ||

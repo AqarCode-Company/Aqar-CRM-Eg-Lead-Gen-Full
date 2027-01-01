@@ -82,6 +82,24 @@ describe('importing a skill from the web', () => {
     expect((await fetchSkillSource('https://127.0.0.1/s.md', { fetcher: f })).ok).toBe(false);
     expect((await fetchSkillSource('https://example.org/s.png', { fetcher: ok('x'.repeat(50), 'image/png') as unknown as typeof fetch, hostCheck: pub })).ok).toBe(false);
   });
+  it('rejects injected network clients in production', async () => {
+    const previous = process.env.NODE_ENV;
+    let calls = 0;
+    const injected = (async () => {
+      calls += 1;
+      return new Response(FILE, { status: 200, headers: { 'content-type': 'text/markdown' } });
+    }) as unknown as typeof fetch;
+    try {
+      process.env.NODE_ENV = 'production';
+      const result = await fetchSkillSource('https://example.org/s.md', { fetcher: injected, hostCheck: pub });
+      expect(result).toEqual({ ok: false, error: 'Custom fetch clients are not allowed in production.' });
+      expect(calls).toBe(0);
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
+
   it('re-checks the host on every redirect', async () => {
     const calls: string[] = [];
     const redirecting = (async (url: string) => {

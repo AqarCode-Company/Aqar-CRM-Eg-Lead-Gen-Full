@@ -1,7 +1,7 @@
 /**
  * Dakahlia real-estate & contracting leads — reader.
  *
- * The data lives in dakahliaRealEstateLeads-1.tsv .. dakahliaRealEstateLeads-14.tsv as plain
+ * The data lives in dakahliaRealEstateLeads-1.tsv .. dakahliaRealEstateLeads-16.tsv as plain
  * text (split so no file in this folder goes over 40 KB). Each part opens with a
  * "الجزء X من Y" title line; the rows carry no header, so the reader drops only that title.
  * Nothing here is a TypeScript literal: the files are read from disk, so there are no type
@@ -27,6 +27,8 @@ const PARTS = [
   'dakahliaRealEstateLeads-12.tsv',
   'dakahliaRealEstateLeads-13.tsv',
   'dakahliaRealEstateLeads-14.tsv',
+  'dakahliaRealEstateLeads-15.tsv',
+  'dakahliaRealEstateLeads-16.tsv',
 ];
 
 const read = (name: string): string[] =>

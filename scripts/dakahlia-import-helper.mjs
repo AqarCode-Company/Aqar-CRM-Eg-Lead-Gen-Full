@@ -39,6 +39,11 @@ const LEAD_HEADERS = [
   'حالة التوثيق',
 ];
 
+function isOpen(status) {
+  const s = (status ?? '').trim();
+  return !(s.startsWith('مقفولة') || s.startsWith('صفر'));
+}
+
 function parseTsv(text) {
   return text
     .split(/\r?\n/)
@@ -48,17 +53,37 @@ function parseTsv(text) {
 }
 
 function loadCoverage() {
-  const p = resolve(IMPORTS, 'dakahliaCoverage.tsv');
-  if (!existsSync(p)) throw new Error(`Missing ${p}`);
-  const rows = parseTsv(readFileSync(p, 'utf8'));
-  return rows.slice(1).map((r) => ({
-    sector: r[0] ?? '',
-    unit: r[1] ?? '',
-    type: r[2] ?? '',
-    status: r[4] ?? '',
-    rowCount: Number(r[5] || 0),
-    verifiedCount: Number(r[6] || 0),
-  }));
+  // The matrix is split into parts so no file in this folder exceeds 40 KB, which some
+  // repo tooling truncates. Read the single file when it exists, otherwise the parts.
+  const files = [];
+  const single = resolve(IMPORTS, 'dakahliaCoverage.tsv');
+  if (existsSync(single)) {
+    files.push(single);
+  } else {
+    for (let i = 1; i <= 10; i++) {
+      const part = resolve(IMPORTS, `dakahliaCoverage-${i}.tsv`);
+      if (existsSync(part)) files.push(part);
+    }
+  }
+  if (files.length === 0) throw new Error(`Missing dakahliaCoverage.tsv (or its parts) in ${IMPORTS}`);
+
+  const cells = [];
+  for (const file of files) {
+    const rows = parseTsv(readFileSync(file, 'utf8'));
+    for (const r of rows) {
+      // Skip a part banner, the column header and the master summary row.
+      if (!r[1] || r[0] === 'القسم' || r[0] === 'بيان') continue;
+      cells.push({
+        sector: r[3] ?? '',
+        unit: r[1] ?? '',
+        type: r[2] ?? '',
+        status: r[4] ?? '',
+        rowCount: Number(r[5] || 0),
+        verifiedCount: Number(r[6] || 0),
+      });
+    }
+  }
+  return cells;
 }
 
 function loadVillages() {
@@ -88,12 +113,12 @@ function arg(name, fallback = null) {
 
 function cmdSummary() {
   const cells = loadCoverage();
-  const open = cells.filter((c) => c.status === 'مفتوحة');
+  const open = cells.filter((c) => isOpen(c.status));
   const bySector = {};
   for (const c of cells) {
     bySector[c.sector] ??= { total: 0, open: 0 };
     bySector[c.sector].total++;
-    if (c.status === 'مفتوحة') bySector[c.sector].open++;
+    if (isOpen(c.status)) bySector[c.sector].open++;
   }
   console.log(`الدقهلية — إجمالي الخلايا: ${cells.length}`);
   console.log(`مفتوحة: ${open.length} · مقفولة: ${cells.length - open.length}`);
@@ -107,7 +132,7 @@ function cmdOpen() {
   const sector = arg('sector');
   const unit = arg('unit');
   const cells = loadCoverage().filter((c) => {
-    if (c.status !== 'مفتوحة') return false;
+    if (!isOpen(c.status)) return false;
     if (sector && c.sector !== sector) return false;
     if (unit && c.unit !== unit) return false;
     return true;
@@ -177,7 +202,7 @@ function cmdChecklist() {
     console.error('مطلوب: --sector الإقامة|السفر|العقارات|القاعات والمناسبات');
     process.exit(1);
   }
-  const open = loadCoverage().filter((c) => c.status === 'مفتوحة' && c.sector === sector);
+  const open = loadCoverage().filter((c) => isOpen(c.status) && c.sector === sector);
   const byUnit = new Map();
   for (const c of open) {
     const list = byUnit.get(c.unit) ?? [];
@@ -244,7 +269,7 @@ function cmdValidate() {
     pairs.add(key);
   }
 
-  const open = cells.filter((c) => c.status === 'مفتوحة').length;
+  const open = cells.filter((c) => isOpen(c.status)).length;
   console.log('validate: OK');
   console.log(`  cells: ${cells.length}`);
   console.log(`  units: ${unitsRows.length}`);

@@ -75,7 +75,7 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 ### Web search
 
-- `web-search-run` sends the names of a market and a place to Tavily, and nothing else from the workspace. The key is the deployment's, read on the server only.
+- `web-search-run` sends the names of a market and a place to Tavily, and nothing else from the workspace. The key is the deployment's, read on the server only. The DB dispatcher applies a shared limit of 20 calls per workspace per 10 minutes (migration `0088_web_search_rate_limit.sql`).
 - What comes back is untrusted: only `http` and `https` addresses without credentials are kept, titles and extracts are stored and shown as text, and no page is opened by the search.
 - Results stay proposals until a person keeps them. The assistant's proposal actions refuse them.
 

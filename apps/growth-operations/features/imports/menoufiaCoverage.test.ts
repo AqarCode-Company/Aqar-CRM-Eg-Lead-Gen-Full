@@ -43,5 +43,13 @@ describe('Menoufia coverage reconciliation', () => {
     }
     const summary = master.find((row) => row[0] === 'بيان');
     expect(summary?.[4]).toBe('مقفولة ' + cells.filter((row) => closed(row[4])).length + ' · مفتوحة ' + cells.filter((row) => !closed(row[4])).length);
+
+    const sectorSummary = ['الإقامة', 'السفر', 'العقارات', 'القاعات والمناسبات']
+      .map((sector) => {
+        const sectorCells = cells.filter((row) => row[3] === sector);
+        return sector + ' ' + sectorCells.filter((row) => closed(row[4])).length + '/' + sectorCells.length;
+      })
+      .join(' · ');
+    expect(summary?.[6]).toBe(sectorSummary);
   });
 });

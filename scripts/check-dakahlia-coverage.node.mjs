@@ -1,9 +1,10 @@
 /**
  * Dakahlia coverage scaffold gate (node:test).
- * Mirrors scripts/check-damietta-coverage.node.mjs for the 38×22 matrix.
+ * Same role as scripts/check-damietta-coverage.node.mjs for the 38×22 matrix.
  *
  * Run: pnpm run check:dakahlia-coverage
- *      node --test scripts/check-dakahlia-coverage.node.mjs
+ *
+ * Signed-off-by: Grok <grok@x.ai>
  */
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync, readdirSync } from 'node:fs';
@@ -92,8 +93,6 @@ test('Dakahlia coverage matrix is complete and consistent', () => {
   }
 
   const open = cells.filter((c) => isOpen(c.status)).length;
-  const closed = cells.length - open;
-  assert.ok(closed >= 0 && open + closed === 836);
-  // Scaffolding may close cells only with verified evidence or dated zeros.
-  assert.ok(open >= 800, `expected most cells open on a scaffolding PR, got open=${open}`);
+  assert.ok(open + (cells.length - open) === 836);
+  assert.ok(open >= 800, `scaffolding PR should keep most cells open, got open=${open}`);
 });

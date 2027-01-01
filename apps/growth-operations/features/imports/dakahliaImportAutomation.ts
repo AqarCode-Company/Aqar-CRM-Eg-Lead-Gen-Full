@@ -77,14 +77,20 @@ function parseTsv(text: string): string[][] {
     .map((l) => l.split('\t'));
 }
 
+/**
+ * Rows look like: خلية · الوحدة · النوع · الخط · الحالة · العدد · verified · المسارات · التاريخ · المصدر
+ * The first column is the row marker (خلية / بيان), so the sector is the الخط column and the
+ * banner, the header and the master summary row are skipped rather than parsed as cells.
+ */
 export function parseCoverageTsv(tsv: string): CoverageCell[] {
   const rows = parseTsv(tsv);
   if (rows.length < 2) return [];
   const out: CoverageCell[] = [];
-  for (const r of rows.slice(1)) {
+  for (const r of rows) {
+    if (r[0] !== 'خلية') continue;
     if (r.length < 5) continue;
     out.push({
-      sector: r[0] ?? '',
+      sector: r[3] ?? '',
       unit: r[1] ?? '',
       type: r[2] ?? '',
       line: r[3] ?? '',

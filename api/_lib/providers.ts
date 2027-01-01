@@ -75,6 +75,44 @@ export const DEFAULT_BASE_URLS: Record<ProviderKind, string> = {
 
 type Fetcher = typeof fetch;
 
+/**
+ * Provider base URLs are user-configurable, so they are an SSRF boundary. In production,
+ * re-resolve the destination before every outbound call, require public HTTPS on the standard
+ * port, and reject redirects rather than allowing a provider to redirect into a private network.
+ */
+export function safeProviderFetcher(
+  fetcher: Fetcher = fetch,
+  options: { hostCheck?: HostCheck; enforcePublicHost?: boolean } = {},
+): Fetcher {
+  const hostCheck = options.hostCheck ?? publicHostCheck;
+  const enforcePublicHost = options.enforcePublicHost ?? process.env.NODE_ENV === 'production';
+  return async (input, init) => {
+    const rawUrl = input instanceof Request ? input.url : String(input);
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      throw new Error('Provider URL is invalid.');
+    }
+    if (enforcePublicHost) {
+      if (
+        url.protocol !== 'https:' ||
+        url.username ||
+        url.password ||
+        (url.port !== '' && url.port !== '443') ||
+        !(await hostCheck(url.hostname))
+      ) {
+        throw new Error('Provider host must resolve to a public HTTPS address.');
+      }
+    }
+    return fetcher(input, {
+      ...init,
+      redirect: enforcePublicHost ? 'error' : (init?.redirect ?? 'follow'),
+      signal: init?.signal ?? AbortSignal.timeout(15_000),
+    });
+  };
+}
+
 export function providerBaseUrl(config: ProviderConfig): string {
   const raw = (config.baseUrl ?? '').trim() || DEFAULT_BASE_URLS[config.kind];
   return raw.replace(/\/+$/, '');
@@ -85,7 +123,17 @@ function normaliseBaseUrl(raw: string): string | null {
   if (!trimmed) return null;
   try {
     const url = new URL(trimmed);
-    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname.toLowerCase());
+    const localDevelopment = process.env.NODE_ENV !== 'production' && localHost;
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      (url.protocol !== 'https:' && !(localDevelopment && url.protocol === 'http:')) ||
+      (localHost && !localDevelopment) ||
+      (process.env.NODE_ENV === 'production' && url.port !== '' && url.port !== '443')
+    ) {
       return null;
     }
     return url.toString().replace(/\/+$/, '');
@@ -174,8 +222,9 @@ export async function listProviderModels(
   config: ProviderConfig,
   fetcher: Fetcher = fetch,
 ): Promise<ProviderModel[]> {
+  const safeFetch = safeProviderFetcher(fetcher);
   if (config.kind === 'openrouter') {
-    const catalogue = await getCatalogue({ fetcher });
+    const catalogue = await getCatalogue({ fetcher: safeFetch });
     return chatModels(catalogue.models).map((model) => ({
       ...model,
       providerId: config.id,
@@ -183,7 +232,7 @@ export async function listProviderModels(
       priceKnown: true,
     }));
   }
-  return listOpenAiCompatibleModels(config, fetcher);
+  return listOpenAiCompatibleModels(config, safeFetch);
 }
 
 // ---------------------------------------------------------------------------
@@ -229,7 +278,7 @@ export async function chatWithProvider(
     messages: input.messages,
     tools: input.tools,
     maxTokens: input.maxTokens,
-    fetcher,
+    fetcher: safeProviderFetcher(fetcher),
     // The OpenAI-compatible surface is the same call; only the URL differs.
     baseUrl: base,
   });
@@ -284,7 +333,7 @@ export async function probeProviderModels(
   models: ProviderModel[],
   options: { max?: number; maxAgeMs?: number; only?: string[]; fetcher?: Fetcher } = {},
 ): Promise<ProviderModel[]> {
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = safeProviderFetcher(options.fetcher ?? fetch);
   const max = options.max ?? 8;
   const maxAge = options.maxAgeMs ?? 24 * 60 * 60 * 1000;
   const now = Date.now();
@@ -344,7 +393,7 @@ export async function testProviderConnection(
     };
   }
 
-  const account = config.kind === 'openrouter' ? await fetchAccount(config.key, fetcher) : null;
+  const account = config.kind === 'openrouter' ? await fetchAccount(config.key, safeProviderFetcher(fetcher)) : null;
   const candidates =
     config.kind === 'openrouter'
       ? [...new Set([AUTO_FREE_MODEL, ...models.filter((model) => model.free && !NOT_CHAT.test(model.id) && !/toolcall|tool-call/i.test(model.id)).slice(0, 2).map((model) => model.id)])]

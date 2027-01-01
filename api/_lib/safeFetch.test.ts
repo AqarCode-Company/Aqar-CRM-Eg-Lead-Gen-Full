@@ -21,11 +21,13 @@ describe('DNS-pinned public fetch', () => {
     const resolver = vi.fn()
       .mockResolvedValueOnce([{ address: '127.0.0.1', family: 4 }])
       .mockResolvedValueOnce([{ address: '8.8.8.8', family: 4 }, { address: '10.0.0.4', family: 4 }])
-      .mockResolvedValueOnce([{ address: '192.0.2.10', family: 4 }]);
+      .mockResolvedValueOnce([{ address: '192.0.2.10', family: 4 }])
+      .mockResolvedValueOnce([{ address: '2001:db8::1', family: 6 }]);
 
     expect(await resolvePublicHost('loopback.example', resolver as never)).toMatchObject({ ok: false });
     expect(await resolvePublicHost('mixed.example', resolver as never)).toMatchObject({ ok: false });
     expect(await resolvePublicHost('docs.example', resolver as never)).toMatchObject({ ok: false });
+    expect(await resolvePublicHost('ipv6-docs.example', resolver as never)).toMatchObject({ ok: false });
     expect(await resolvePublicHost('127.0.0.1', resolver)).toMatchObject({ ok: false });
     expect(await resolvePublicHost('localhost')).toMatchObject({ ok: false });
   });

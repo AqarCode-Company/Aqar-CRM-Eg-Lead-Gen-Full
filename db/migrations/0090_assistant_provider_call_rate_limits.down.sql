@@ -15,5 +15,5 @@ alter table crm.api_rate_limits add constraint api_rate_limits_action_check
     'comms-queue', 'social-publish', 'social-tick', 'job-step',
     'templates-sync', 'social-replies-sync', 'social-metrics-sync', 'social-ads-sync',
     'attachment-upload', 'channel-feed-read', 'website-check', 'web-search-run',
-    'channel-feed-sync', 'comms-ingest', 'comms-results', 'comms-log'
+    'channel-feed-sync', 'comms-ingest', 'comms-results'
   ));

@@ -195,11 +195,11 @@ The matrix now names all **232 top-level DB dispatcher actions**. No registered 
 
 1. **Ingress abuse controls:** shared HMAC-pseudonymized PostgreSQL IP buckets now run before authentication on Vercel handlers and Express routes, with stricter route-specific limits for DB actions, email, Sheets, feeds, webhooks, OAuth, deletion callbacks and cron. Continue validating trusted proxy headers at the deployment edge and tune thresholds from production telemetry; do not trust arbitrary `X-Forwarded-For` values.
 2. **Channel feed credentials:** hashed-at-rest storage and one-time display are implemented. Finish explicit sync-lock/idempotency regression coverage and ensure operators understand rollback revokes existing URLs.
-3. **Custom provider DNS rebinding:** production provider requests now require public HTTPS DNS and reject redirects, but the resolved address is not pinned to the socket connection. Add DNS-pinned transport or an equivalent rebinding-resistant egress layer.
+3. **DNS-rebinding-resistant egress:** [x] `safeFetch.ts` resolves all A/AAAA answers, rejects any private/reserved result, pins the socket lookup to the validated address, preserves the original TLS SNI/Host and never follows redirects automatically. Applied to custom AI providers, Google Sheets exports, website checks, inbound calendar feeds, skill imports and web enrichment. Keep tests for every caller and revalidate redirects hop by hop.
 4. **Social publishing and OAuth:** finish callback redirect/credential lifecycle review, approval-authority evidence under the single-owner model, and provider retry/idempotency guarantees.
 5. **Chatbot and communications:** finish staff-send idempotency, provider response reconciliation, queue-worker trust and event-origin validation.
 6. **Remaining read projections:** add final foreign-workspace negative tests for dashboard/notification projections and any specialized CRM joins not already covered by the linked integration suites.
-7. **External fetch budgets:** finish per-domain resource budgets and DNS-rebinding protection for website checks and extraction workers.
+7. **External fetch budgets:** finish per-domain resource budgets for extraction jobs and any remaining provider/page workers; the main user-supplied URL fetch paths now enforce byte/time caps and pinned DNS.
 8. **Runtime parity:** verify method, body, CORS, authentication, rate-limit and sanitized-error behavior for every non-DB route in both Vercel and Express adapters.
 9. **Release evidence:** close this issue only after the exact PR head passes PostgreSQL integration tests, migration up/down verification, unit/integration/E2E, typecheck/lint, CodeQL and Semgrep.
 

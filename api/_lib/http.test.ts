@@ -24,8 +24,14 @@ describe('shared JSON API ingress', () => {
     await expect(readJsonBody(request([oversized]))).rejects.toMatchObject({ status: 413 });
   });
 
-  it('applies the same limit to platform-preparsed request bodies', async () => {
-    const req = { body: { payload: 'x'.repeat(8 * 1024 * 1024 + 1) } } as unknown as IncomingMessage & { body?: unknown };
-    await expect(readJsonBody(req)).rejects.toMatchObject({ status: 413 });
+  it('applies the same byte limit to platform-preparsed request bodies', async () => {
+    const maxBytes = 8 * 1024 * 1024;
+    const emptyPayloadBodyBytes = Buffer.byteLength(JSON.stringify({ payload: '' }));
+    const exactLimitBody = { payload: 'x'.repeat(maxBytes - emptyPayloadBodyBytes) };
+    const accepted = { body: exactLimitBody } as unknown as IncomingMessage & { body?: unknown };
+    await expect(readJsonBody(accepted)).resolves.toEqual(exactLimitBody);
+
+    const oversized = { body: { payload: exactLimitBody.payload + 'x' } } as unknown as IncomingMessage & { body?: unknown };
+    await expect(readJsonBody(oversized)).rejects.toMatchObject({ status: 413 });
   });
 });

@@ -26,7 +26,9 @@ export interface ChannelFeed {
   companyName: string | null;
   takenNights: number;
   upcomingNights: string[];
-  /** The path of the feed we publish; the screen turns it into an address on its own host. */
+  /** True when a hashed outbound bearer is configured; the raw value is never listed. */
+  hasOutToken: boolean;
+  /** A raw bearer path is returned only by create/rotate and held in client memory. */
   outPath: string | null;
 }
 
@@ -56,6 +58,8 @@ export async function fetchChannelFeeds(signal?: AbortSignal): Promise<ChannelOv
   return {
     feeds: (response.feeds ?? []).map((feed) => ({
       ...feed,
+      hasOutToken: feed.hasOutToken ?? Boolean(feed.outPath),
+      outPath: feed.outPath ?? null,
       lastAttemptAt: feed.lastAttemptAt ?? null,
       failureCount: feed.failureCount ?? 0,
       nextRetryAt: feed.nextRetryAt ?? null,

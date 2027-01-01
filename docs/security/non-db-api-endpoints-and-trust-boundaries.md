@@ -25,6 +25,24 @@
 
 The public legal pages are static frontend routes, not API endpoints: `/privacy-policy`, `/terms`, `/data-deletion`, and `/data-deletion/confirmed`.
 
+## 1.1 Shared IP-level ingress limits
+
+Vercel adapters call the shared PostgreSQL limiter before body parsing/authentication; the Express server applies the same policy before route handlers. The limiter stores only an HMAC-SHA-256 IP pseudonym, never a raw address. It trusts Vercel's `x-vercel-forwarded-for`, Cloudflare's `cf-connecting-ip`, or the direct socket address; arbitrary `X-Forwarded-For` is not trusted.
+
+| Route family | Shared IP threshold |
+|---|---:|
+| `/api/db/:action` | 300 / minute |
+| `/api/email/send`, `/api/sheets/fetch` | 30 / minute each |
+| `/api/channels/feed` | 60 / minute |
+| Meta/Telegram and Resend webhooks | 300 / minute each |
+| `/api/social/oauth` | 20 / minute |
+| `/api/social/data-deletion` | 60 / minute |
+| `/api/cron/social` | 30 / minute |
+| `/api/health`, `/api/v1/openapi.json` | 120 / minute each |
+| Other Express `/api/*` routes | 600 / minute |
+
+These are additional to per-workspace limits on selected authenticated/provider actions. The optional `API_RATE_LIMIT_SECRET` overrides the HMAC key; the limiter otherwise derives it from `DATABASE_URL`. Keep #18 open until deployment proxy headers are verified and thresholds are calibrated from production telemetry.
+
 ## 2. Verified trust-boundary details
 
 ### Meta webhook

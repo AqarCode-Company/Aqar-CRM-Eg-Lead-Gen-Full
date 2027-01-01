@@ -181,8 +181,16 @@ function startServer() {
   // never echo parser messages, request fragments or framework details to an anonymous caller.
   const requestBodyErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
     if (res.headersSent) return;
-    const candidate = error && typeof error === 'object' ? error as { status?: unknown; type?: unknown } : {};
+    const candidate = error && typeof error === 'object'
+      ? error as { status?: unknown; type?: unknown; name?: unknown }
+      : {};
     const tooLarge = candidate.status === 413 || candidate.type === 'entity.too.large';
+    const invalidBody = candidate.type === 'entity.parse.failed' || candidate.type === 'request.aborted';
+    if (!tooLarge && !invalidBody) {
+      console.error('Unhandled API request error.', typeof candidate.name === 'string' ? candidate.name : 'unknown');
+      res.status(500).json({ error: 'The request could not be completed. Please try again later.' });
+      return;
+    }
     console.error('HTTP request body rejected.', tooLarge ? 'too_large' : 'invalid');
     res.status(tooLarge ? 413 : 400).json({
       error: tooLarge ? 'Request body is too large.' : 'Invalid request body.',

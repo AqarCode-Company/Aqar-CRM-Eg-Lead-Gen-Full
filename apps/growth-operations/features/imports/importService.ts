@@ -51,6 +51,7 @@ export type CrmImportField =
   | 'otaPlatforms'
   | 'googleRating'
   | 'reviewCount'
+  | 'verificationStatus'
   | 'sourceLabel'
   | 'notes'
   | 'contactName'
@@ -116,12 +117,13 @@ const HEADER_SYNONYMS: Record<CrmImportField, string[]> = {
   demoUrl: ['رابط الديمو', 'لينك الديمو', 'ديمو', 'demo_url', 'demo url', 'demo link', 'demo'],
   website: ['الموقع الإلكتروني', 'رابط الموقع', 'website', 'url', 'web', 'site', 'الموقع'],
   address: ['العنوان', 'الموقع الجغرافي', 'address', 'location', 'street'],
-  regionLabel: ['المنطقة', 'المحافظة', 'المدينة', 'الحي', 'region', 'city', 'governorate', 'area'],
+  regionLabel: ['المنطقة', 'المحافظة', 'المدينة', 'الحي', 'الوحدة', 'المركز', 'region', 'unit', 'city', 'governorate', 'area'],
   propertyType: ['النوع', 'نوع المنشأة', 'التصنيف', 'property_type', 'type', 'category'],
   roomCount: ['عدد الغرف', 'الغرف', 'rooms', 'room_count', 'keys'],
   otaPlatforms: ['ota / منصات الحجز', 'منصات الحجز', 'ota', 'booking platforms'],
   googleRating: ['التقييم (google)', 'تقييم google', 'تقييم Google', 'تقييم جوجل', 'التقييم', 'google rating', 'rating'],
   reviewCount: ['عدد المراجعات', 'عدد تقييمات google', 'عدد تقييمات Google', 'عدد التقييمات', 'المراجعات', 'review count', 'reviews'],
+  verificationStatus: ['حالة التوثيق', 'حالة التحقق', 'التوثيق', 'verification', 'verification status', 'verified', 'candidate'],
   sourceLabel: ['المصدر', 'source', 'lead source'],
   notes: ['ملاحظات / الزاوية', 'ملاحظات', 'وصف', 'notes', 'note', 'comment', 'comments'],
   contactName: ['contact', 'contact_name', 'manager', 'owner', 'اسم المسؤول', 'جهة الاتصال', 'المدير'],
@@ -140,6 +142,7 @@ const MAPPING_PRIORITY: CrmImportField[] = [
   'otaPlatforms',
   'googleRating',
   'reviewCount',
+  'verificationStatus',
   'sourceLabel',
   'propertyType',
   'roomCount',
@@ -149,6 +152,17 @@ const MAPPING_PRIORITY: CrmImportField[] = [
   'contactName',
   'contactTitle',
 ];
+
+const MAPS_URL_PATTERN =
+  /^(https?:\/\/)?(www\.)?(google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|maps\.app\.goo\.gl|goo\.gl\/maps)/i;
+
+/**
+ * A Google Maps place page is a lead's source, not its own website: a column that repeats the
+ * place URL must not land in the website field, where it would read as the company's site.
+ */
+export function isMapsPlaceUrl(value: string | null | undefined): boolean {
+  return Boolean(value && MAPS_URL_PATTERN.test(value.trim()));
+}
 
 export function suggestColumnMapping(headers: string[]): Record<string, CrmImportField> {
   const mapping: Record<string, CrmImportField> = {};
@@ -691,8 +705,10 @@ export async function analyzeImportRows(
     const googleRating = pick('googleRating');
     const reviewCount = pick('reviewCount');
     const sourceLabel = pick('sourceLabel');
+    const verificationStatus = pick('verificationStatus');
 
-    const website = pick('website') || extractDomainFromNotes(rawNotes);
+    const rawWebsite = pick('website');
+    const website = isMapsPlaceUrl(rawWebsite) ? null : rawWebsite || extractDomainFromNotes(rawNotes);
     const demoUrl = pick('demoUrl');
     const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
     const address = pick('address')?.slice(0, 400) ?? null;
@@ -734,6 +750,9 @@ export async function analyzeImportRows(
     }
     if (rawPhoneCell && phoneParsed.allE164.length > 1) {
       noteParts.push(`أرقام إضافية: ${rawPhoneCell}`);
+    }
+    if (verificationStatus) {
+      noteParts.push(`حالة التوثيق: ${verificationStatus}`);
     }
     if (rawNotes) {
       noteParts.push(rawNotes);

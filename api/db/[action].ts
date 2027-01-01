@@ -2,6 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { handleDbAction, handlePublicWebsitePricing } from '../_lib/db.js';
 import { applyCors, readJsonBody, RequestBodyError, sendJson } from '../_lib/http.js';
 
+// Allow the bounded 8 MiB JSON reader to accept the documented attachment envelope.
+export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
+
 /**
  * The one function behind every /api/db/<action> route. Vercel Hobby allows 12 functions per
  * deployment, so actions are not separate files. Authentication, scoping and the action allow-list

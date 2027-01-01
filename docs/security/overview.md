@@ -8,7 +8,7 @@
 - **Provider/system entry points:** Webhooks, OAuth callbacks, scheduled jobs and public channel feeds use their own signature, one-time state, secret or opaque feed-token boundary; they are not interchangeable with a signed-in browser session.
 - **Workspace isolation:** Generic CRUD applies trusted workspace predicates. Specialized handlers and linked-record joins require the per-action evidence and negative tests recorded in the authorization matrix; a shared authentication check alone is not proof of object-level authorization.
 - **Rate limiting:** Shared PostgreSQL fixed-window limits protect outbound integration actions (including website checks) and authenticated email/Sheets calls. Public channel feed reads use a shared workspace limit after a valid feed token resolves. Invalid-token/IP-level limits and remaining public/provider route policies are still tracked under #18.
-- **Ingress:** The shared Vercel DB-action JSON reader is capped at 2 MiB; Resend webhook bodies are capped at 256 KiB; Meta webhook and data-deletion bodies are capped at 2 MiB. Express body-parser errors are returned through a sanitized error contract.
+- **Ingress:** The shared Vercel DB-action JSON reader is capped at 8 MiB; Resend webhook bodies are capped at 256 KiB; Meta webhook and data-deletion bodies are capped at 2 MiB. Express body-parser errors are returned through a sanitized error contract.
 
 ## Secrets Management
 

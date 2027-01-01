@@ -193,7 +193,7 @@ The route inventory must be reconciled with every file under `api/` and Express 
 
 The matrix now names all **232 top-level DB dispatcher actions**. No registered DB action is missing from the inventory; `scripts/check-api-action-matrix.mjs` enforces this in CI. Inventory coverage is not a claim that every runtime risk is closed. The following items remain open and keep #18 active:
 
-1. **Ingress abuse controls:** invalid/expired Firebase identity handling and IP-level rate limits need consistent coverage across Vercel and Express adapters, beyond the shared per-workspace limits already added for expensive actions.
+1. **Ingress abuse controls:** shared HMAC-pseudonymized PostgreSQL IP buckets now run before authentication on Vercel handlers and Express routes, with stricter route-specific limits for DB actions, email, Sheets, feeds, webhooks, OAuth, deletion callbacks and cron. Continue validating trusted proxy headers at the deployment edge and tune thresholds from production telemetry; do not trust arbitrary `X-Forwarded-For` values.
 2. **Channel feed credentials:** hashed-at-rest storage and one-time display are implemented. Finish explicit sync-lock/idempotency regression coverage and ensure operators understand rollback revokes existing URLs.
 3. **Custom provider DNS rebinding:** production provider requests now require public HTTPS DNS and reject redirects, but the resolved address is not pinned to the socket connection. Add DNS-pinned transport or an equivalent rebinding-resistant egress layer.
 4. **Social publishing and OAuth:** finish callback redirect/credential lifecycle review, approval-authority evidence under the single-owner model, and provider retry/idempotency guarantees.

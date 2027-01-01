@@ -9,6 +9,11 @@ import { GHARBIA_VENUES_LEADS_TSV } from './gharbiaVenuesLeads';
 import { GHARBIA_REAL_ESTATE_LEADS_TSV } from './gharbiaRealEstateLeads';
 import { GHARBIA_REAL_ESTATE_COVERAGE_TSV } from './gharbiaRealEstateCoverage';
 import { GHARBIA_TRAVEL_LEADS_TSV } from './gharbiaTravelLeads';
+import { MENOUFIA_HOSPITALITY_LEADS_TSV } from './menoufiaHospitalityLeads';
+import { MENOUFIA_REAL_ESTATE_COVERAGE_TSV } from './menoufiaRealEstateCoverage';
+import { MENOUFIA_REAL_ESTATE_LEADS } from './menoufiaRealEstateLeads';
+import { buildMenoufiaVenuesImport } from './menoufiaVenuesImport';
+import { MENOUFIA_TRAVEL_LEADS_TSV } from './menoufiaTravelLeads';
 import { useAuth } from '@aqar/auth';
 import { useI18n } from '@aqar/i18n';
 import { createAbortableRequestController, createRequestSequenceGuard } from '@aqar/shared-utils';
@@ -49,6 +54,16 @@ const GHARBIA_VENUES_LEAD_COUNT = leadRowCount(GHARBIA_VENUES_LEADS_TSV);
 const GHARBIA_REAL_ESTATE_LEAD_COUNT = leadRowCount(GHARBIA_REAL_ESTATE_LEADS_TSV);
 const GHARBIA_REAL_ESTATE_COVERAGE_CELLS = leadRowCount(GHARBIA_REAL_ESTATE_COVERAGE_TSV);
 const GHARBIA_TRAVEL_LEAD_COUNT = leadRowCount(GHARBIA_TRAVEL_LEADS_TSV);
+const MENOUFIA_HOSPITALITY_LEAD_COUNT = leadRowCount(MENOUFIA_HOSPITALITY_LEADS_TSV);
+const MENOUFIA_TRAVEL_LEAD_COUNT = leadRowCount(MENOUFIA_TRAVEL_LEADS_TSV);
+// The Menoufia real-estate file keeps its rows as tab-joined lines with no header, so the
+// header the import maps against is carried here instead of in the data file.
+const MENOUFIA_REAL_ESTATE_LEADS_HEADER = ['الاسم', 'النوع', 'العنوان', 'الوحدة', 'القسم/الحي', 'الهاتف', 'الموقع/فيسبوك', 'التقييم', 'عدد المراجعات', 'حالة التوثيق', 'المصدر', 'التاريخ', 'ملاحظات'];
+const MENOUFIA_REAL_ESTATE_LEADS_TSV = [MENOUFIA_REAL_ESTATE_LEADS_HEADER.join('\t'), ...MENOUFIA_REAL_ESTATE_LEADS].join('\n');
+const MENOUFIA_REAL_ESTATE_LEAD_COUNT = leadRowCount(MENOUFIA_REAL_ESTATE_LEADS_TSV);
+const MENOUFIA_REAL_ESTATE_COVERAGE_CELLS = leadRowCount(MENOUFIA_REAL_ESTATE_COVERAGE_TSV);
+const MENOUFIA_VENUES_LEADS_TSV = buildMenoufiaVenuesImport();
+const MENOUFIA_VENUES_LEAD_COUNT = leadRowCount(MENOUFIA_VENUES_LEADS_TSV);
 
 /**
  * The sector each shipped lead batch belongs to. A batch with no sector of its own is listed as
@@ -60,7 +75,11 @@ export const LEAD_PRESET_SECTORS = {
   gharbiaHospitality: 'hotels',
   gharbiaVenues: undefined,
   gharbiaTravel: 'travel',
+  menoufiaHospitality: 'hotels',
+  menoufiaTravel: 'travel',
   gharbiaRealEstate: 'real_estate',
+  menoufiaRealEstate: 'real_estate',
+  menoufiaVenues: undefined,
 } as const;
 
 export type LeadPresetSector = (typeof LEAD_PRESET_SECTORS)[keyof typeof LEAD_PRESET_SECTORS];
@@ -104,6 +123,7 @@ const CRM_FIELD_OPTIONS: Array<{ value: CrmImportField; labelAr: string; labelEn
   { value: 'otaPlatforms', labelAr: 'منصات الحجز (OTA)', labelEn: 'OTA / Booking Platforms' },
   { value: 'googleRating', labelAr: 'تقييم Google', labelEn: 'Google Rating' },
   { value: 'reviewCount', labelAr: 'عدد المراجعات', labelEn: 'Review Count' },
+  { value: 'verificationStatus', labelAr: 'حالة التوثيق', labelEn: 'Verification Status' },
   { value: 'sourceLabel', labelAr: 'المصدر', labelEn: 'Source' },
   { value: 'notes', labelAr: 'ملاحظات / الزاوية', labelEn: 'Notes / Angle' },
   { value: 'contactName', labelAr: 'اسم المسؤول', labelEn: 'Contact Name' },
@@ -322,6 +342,30 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
     loadLeadPreset(GHARBIA_VENUES_LEADS_TSV, `Gharbia Venues Lead List (${GHARBIA_VENUES_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaVenues);
   const handleLoadGharbiaTravelPreset = () =>
     loadLeadPreset(GHARBIA_TRAVEL_LEADS_TSV, `Gharbia Travel Lead List (${GHARBIA_TRAVEL_LEAD_COUNT})`, LEAD_PRESET_SECTORS.gharbiaTravel);
+  const handleLoadMenoufiaHospitalityPreset = () =>
+    loadLeadPreset(
+      MENOUFIA_HOSPITALITY_LEADS_TSV,
+      `Menoufia Hospitality Lead List (${MENOUFIA_HOSPITALITY_LEAD_COUNT})`,
+      LEAD_PRESET_SECTORS.menoufiaHospitality,
+    );
+  const handleLoadMenoufiaTravelPreset = () =>
+    loadLeadPreset(
+      MENOUFIA_TRAVEL_LEADS_TSV,
+      `Menoufia Travel Lead List (${MENOUFIA_TRAVEL_LEAD_COUNT})`,
+      LEAD_PRESET_SECTORS.menoufiaTravel,
+    );
+  const handleLoadMenoufiaVenuesPreset = () =>
+    loadLeadPreset(
+      MENOUFIA_VENUES_LEADS_TSV,
+      `Menoufia Venues Lead List (${MENOUFIA_VENUES_LEAD_COUNT})`,
+      LEAD_PRESET_SECTORS.menoufiaVenues,
+    );
+  const handleLoadMenoufiaRealEstatePreset = () =>
+    loadLeadPreset(
+      MENOUFIA_REAL_ESTATE_LEADS_TSV,
+      `Menoufia Real Estate Lead List (${MENOUFIA_REAL_ESTATE_LEAD_COUNT} rows, ${MENOUFIA_REAL_ESTATE_COVERAGE_CELLS} coverage cells)`,
+      LEAD_PRESET_SECTORS.menoufiaRealEstate,
+    );
   const handleLoadGharbiaRealEstatePreset = () =>
     loadLeadPreset(
       GHARBIA_REAL_ESTATE_LEADS_TSV,
@@ -660,6 +704,46 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               >
                 <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{locale === 'ar' ? 'تحميل قائمة مكاتب السفر — الغربية' : 'Load Gharbia travel agencies'}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadMenoufiaHospitalityPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{locale === 'ar' ? 'تحميل قائمة فنادق المنوفية' : 'Load Menoufia hotels'}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadMenoufiaTravelPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{locale === 'ar' ? 'تحميل قائمة مكاتب السفر — المنوفية' : 'Load Menoufia travel agencies'}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadMenoufiaRealEstatePreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{locale === 'ar' ? 'تحميل قائمة عقارات المنوفية' : 'Load Menoufia real estate'}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                loading={busy}
+                onClick={() => void handleLoadMenoufiaVenuesPreset()}
+              >
+                <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{locale === 'ar' ? 'تحميل قائمة قاعات المنوفية' : 'Load Menoufia venues'}</span>
               </Button>
             </div>
             <Form onSubmit={(e) => void handlePasteParse(e)} className="crm-form-rows">

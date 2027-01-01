@@ -1,5 +1,5 @@
 /**
- * Dakahlia travel & tourism leads (474 rows): travel agencies, Hajj & Umrah, visa services,
+ * Dakahlia travel & tourism leads (537 rows): travel agencies, Hajj & Umrah, visa services,
  * airline ticketing, car rental and religious tourism across all 38 Dakahlia coverage units.
  *
  * Sources: the ETAA member index filtered to Dakahlia with each company's licence page
@@ -7,7 +7,7 @@
  * search per unit plus a village-level sweep. Markaz cells that closed as zeros carry the
  * note that only the markaz town was searched.
  *
- * The data lives in dakahliaTravelLeads-1.tsv .. dakahliaTravelLeads-13.tsv as plain text
+ * The data lives in dakahliaTravelLeads-1.tsv .. dakahliaTravelLeads-15.tsv as plain text
  * (split so no file in this folder goes over 40 KB). Each part opens with a "الجزء X من Y"
  * title line and repeats the header. Same disk-read pattern as dakahliaVenues-1.tsv and its
  * test: no TypeScript literals, so no type signatures can drift from the data.
@@ -29,6 +29,8 @@ const PARTS = [
   'dakahliaTravelLeads-11.tsv',
   'dakahliaTravelLeads-12.tsv',
   'dakahliaTravelLeads-13.tsv',
+  'dakahliaTravelLeads-14.tsv',
+  'dakahliaTravelLeads-15.tsv',
 ];
 
 const read = (name: string): string[] =>

@@ -123,7 +123,6 @@ export function handleResendWebhook(
   }
 
   const emailId = event.data?.email_id ?? null;
-  const to = Array.isArray(event.data?.to) ? event.data?.to.join(', ') : (event.data?.to ?? null);
   const recorded = ['email.delivered', 'email.bounced', 'email.complained', 'email.delivery_delayed'].includes(
     event.type ?? '',
   );
@@ -134,9 +133,8 @@ export function handleResendWebhook(
       source: 'resend-webhook',
       type: event.type ?? null,
       emailId,
-      to,
       recorded,
-      bounce: event.data?.bounce?.message ?? null,
+      bounceType: event.data?.bounce?.type ?? null,
     }),
   );
 

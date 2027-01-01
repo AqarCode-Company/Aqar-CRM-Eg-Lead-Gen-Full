@@ -3,7 +3,7 @@ import { parsePastedTableText } from './importService';
 import { MENOUFIA_TRAVEL_LEADS_TSV } from './menoufiaTravelLeads';
 
 /**
- * The Gharbia travel dataset keeps growing as cells are re-cut and units gain rows,
+ * The Menoufia travel dataset keeps growing as cells are re-cut and units gain rows,
  * so nothing here counts columns or rows by hand. The test holds the shape together:
  * a header and rows that agree, plus the columns the import cannot work without.
  */
@@ -24,5 +24,11 @@ describe('the Menoufia travel dataset', () => {
     for (const column of ['الاسم', 'المنطقة', 'النوع', 'التليفون', 'المصدر', 'حالة التوثيق']) {
       expect(parsed.headers).toContain(column);
     }
+
+    const statusColumn = parsed.headers.indexOf('حالة التوثيق');
+    expect(statusColumn).toBeGreaterThanOrEqual(0);
+    expect(
+      parsed.rows.filter((row) => !['verified', 'candidate'].includes((row[parsed.headers[statusColumn] ?? ''] ?? '').trim())),
+    ).toEqual([]);
   });
 });

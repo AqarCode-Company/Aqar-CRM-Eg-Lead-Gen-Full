@@ -52,6 +52,89 @@ describe('workflow workspace authorization', () => {
     expect(release).toHaveBeenCalledOnce();
   });
 
+  it('keeps workflow template and instance list reads inside the caller workspace', async () => {
+    const query = vi.fn(async () => ({ rows: [], rowCount: 0 }));
+    const pool = { query } as unknown as Pool;
+
+    const templates = await handleWorkflowAction(pool, 'workspace-a', 'workflow-template-list', {});
+    const instances = await handleWorkflowAction(pool, 'workspace-a', 'workflow-instance-page', { status: 'open' });
+
+    expect(templates.status).toBe(200);
+    expect(instances.status).toBe(200);
+    expect(query.mock.calls.length).toBeGreaterThanOrEqual(3);
+    expect(query.mock.calls.every((call) => call[1]?.[0] === 'workspace-a')).toBe(true);
+    expect(query.mock.calls.some((call) => String(call[0]).includes('where t.workspace_id = $1'))).toBe(true);
+    expect(query.mock.calls.some((call) => String(call[0]).includes('where i.workspace_id = $1'))).toBe(true);
+  });
+
+  it('seeds the validation template only inside the current workspace', async () => {
+    const query = vi.fn(async () => ({
+      rows: [{ id: 'template-a', version_id: 'version-a', version_no: 1, status: 'published' }],
+      rowCount: 1,
+    }));
+    const pool = { query } as unknown as Pool;
+
+    const result = await handleWorkflowAction(pool, 'workspace-a', 'workflow-validation-template', {});
+
+    expect(result.status).toBe(200);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('where t.workspace_id = $1 and t.template_key'),
+      ['workspace-a'],
+    );
+  });
+
+  it('creates every workflow template child with the authenticated workspace ID', async () => {
+    clientQuery.mockResolvedValue({ rows: [], rowCount: 1 });
+    connect.mockResolvedValue({ query: clientQuery, release });
+
+    const result = await handleWorkflowAction(
+      { connect } as unknown as Pool,
+      'workspace-a',
+      'workflow-template-create',
+      {
+        templateKey: 'security-test',
+        name: 'Security test workflow',
+        stages: [{ key: 'start', name: 'Start', position: 1, terminal: true }],
+        transitions: [],
+      },
+    );
+
+    expect(result.status).toBe(201);
+    const inserts = clientQuery.mock.calls.filter(([sql]) => String(sql).startsWith('insert into crm.workflow_'));
+    expect(inserts.length).toBeGreaterThanOrEqual(3);
+    expect(inserts.every((call) => call[1]?.[1] === 'workspace-a')).toBe(true);
+  });
+
+  it.each([
+    ['workflow-template-revise', { templateId: 'foreign-template' }, 'workflow_templates'],
+    ['workflow-template-publish', { versionId: 'foreign-version' }, 'workflow_template_versions'],
+    ['workflow-transition', { instanceId: 'foreign-instance', transitionKey: 'advance', expectedVersion: 1, idempotencyKey: 'key-a' }, 'workflow_instances'],
+    ['workflow-complete', { instanceId: 'foreign-instance', expectedVersion: 1, idempotencyKey: 'key-b' }, 'workflow_instances'],
+    ['workflow-approval-request', { instanceId: 'foreign-instance', idempotencyKey: 'key-c' }, 'workflow_instances'],
+    ['workflow-approval-decide', { instanceId: 'foreign-instance', approvalId: 'foreign-approval', decision: 'approved', idempotencyKey: 'key-d' }, 'workflow_instances'],
+    ['workflow-control', { instanceId: 'foreign-instance', operation: 'pause', expectedVersion: 1, idempotencyKey: 'key-e' }, 'workflow_instances'],
+    ['workflow-assignment-set', { instanceId: 'foreign-instance', assigneeUid: 'workspace-a', expectedVersion: 1, idempotencyKey: 'key-f' }, 'workflow_instances'],
+    ['workflow-reopen', { instanceId: 'foreign-instance', targetStageKey: 'start', expectedVersion: 1, idempotencyKey: 'key-g' }, 'workflow_instances'],
+  ])('%s cannot mutate a foreign template or instance', async (action, payload, table) => {
+    clientQuery.mockResolvedValue({ rows: [], rowCount: 0 });
+    connect.mockResolvedValue({ query: clientQuery, release });
+
+    const result = await handleWorkflowAction(
+      { connect } as unknown as Pool,
+      'workspace-a',
+      action,
+      payload,
+    );
+
+    expect(result.status).toBe(404);
+    const scoped = clientQuery.mock.calls.find(([sql]) =>
+      String(sql).includes(`from crm.${table}`) && String(sql).includes('workspace_id = $1'),
+    );
+    expect(scoped).toBeDefined();
+    expect(scoped?.[1]?.[0]).toBe('workspace-a');
+    expect(scoped?.[1]?.[1]).toMatch(/^foreign-/);
+  });
+
   it('refuses write actions in a read-only workspace before opening a transaction', async () => {
     writable.mockResolvedValue({ status: 403, body: { error: 'Workspace is read-only.' } });
     const connect = vi.fn();

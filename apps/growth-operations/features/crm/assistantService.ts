@@ -254,6 +254,7 @@ export interface ApiToken {
   lastUsedAt: string | null;
   revokedAt: string | null;
   createdAt: string;
+  expiresAt: string;
 }
 
 export function listApiTokens(): Promise<{ tokens: ApiToken[] }> {
@@ -263,7 +264,7 @@ export function listApiTokens(): Promise<{ tokens: ApiToken[] }> {
 export function mintApiToken(
   label: string,
   scopes: ApiTokenScope[],
-): Promise<{ id: string; label: string; token: string; scopes: string[] }> {
+): Promise<{ id: string; label: string; token: string; scopes: string[]; expiresAt: string }> {
   return callApi('api-token-mint', { label, scopes });
 }
 

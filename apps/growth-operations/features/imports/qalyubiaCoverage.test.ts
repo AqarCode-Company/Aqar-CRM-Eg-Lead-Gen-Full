@@ -7,6 +7,7 @@ const table = (text: string) =>
     .split(/\r?\n/)
     .filter((line) => line.trim().length > 0)
     .map((line) => line.split('\t'));
+const field = (row: readonly string[] | undefined, index: number) => row?.[index] ?? '';
 
 const EXPECTED_UNITS = 18;
 const EXPECTED_TYPES = 22;
@@ -52,19 +53,19 @@ describe('Qalyubia coverage scaffold', () => {
   const coverageHeader = coverageRaw[0];
   const cells = coverageRaw.slice(1);
   // villages file may end with note lines that are not data rows
-  const villages = villagesRaw.slice(1).filter((row) => row[1] === 'قرية');
+  const villages = villagesRaw.slice(1).filter((row) => field(row, 1) === 'قرية');
 
   it('has the expected coverage-unit count and all marked as coverage units', () => {
     expect(units).toHaveLength(EXPECTED_UNITS);
     for (const row of units) {
-      expect(row[6], row[0]).toBe('نعم');
+      expect(field(row, 6), field(row, 0)).toBe('نعم');
     }
   });
 
   it('has no footer/summary data rows inside the units table', () => {
     // every data row must have a non-empty official code
     for (const row of units) {
-      expect((row[3] ?? '').trim().length, row[0]).toBeGreaterThan(0);
+      expect((field(row, 3) ?? '').trim().length, field(row, 0)).toBeGreaterThan(0);
     }
   });
 
@@ -72,13 +73,13 @@ describe('Qalyubia coverage scaffold', () => {
     expect(cells).toHaveLength(EXPECTED_CELLS);
 
     const pairs = new Set<string>();
-    const unitNames = new Set(units.map((r) => r[0]));
+    const unitNames = new Set(units.map((r) => field(r, 0)));
     const typesSeen = new Set<string>();
 
     for (const row of cells) {
-      const unit = row[1];
-      const type = row[2];
-      const status = row[4];
+      const unit = field(row, 1);
+      const type = field(row, 2);
+      const status = field(row, 4);
 
       expect(unitNames.has(unit), `unknown unit in coverage: ${unit}`).toBe(true);
       expect(EXPECTED_TYPE_SET.has(type), `unknown type: ${type}`).toBe(true);
@@ -97,9 +98,9 @@ describe('Qalyubia coverage scaffold', () => {
   it('every coverage unit appears exactly 22 times in the matrix', () => {
     const counts = new Map<string, number>();
     for (const row of cells) {
-      counts.set(row[1], (counts.get(row[1]) ?? 0) + 1);
+      counts.set(field(row, 1), (counts.get(field(row, 1)) ?? 0) + 1);
     }
-    for (const u of units.map((r) => r[0])) {
+    for (const u of units.map((r) => field(r, 0))) {
       expect(counts.get(u), u).toBe(EXPECTED_TYPES);
     }
   });
@@ -107,24 +108,24 @@ describe('Qalyubia coverage scaffold', () => {
   it('lists the expected number of cleaned villages', () => {
     expect(villages).toHaveLength(EXPECTED_VILLAGES);
     for (const row of villages) {
-      expect(row[6], row[0]).toBe('لا');
-      expect((row[3] ?? '').trim().length, row[0]).toBeGreaterThan(0);
+      expect(field(row, 6), field(row, 0)).toBe('لا');
+      expect((field(row, 3) ?? '').trim().length, field(row, 0)).toBeGreaterThan(0);
     }
   });
 
   it('village counts per parent match the numbers declared on the units rows', () => {
     const declared = new Map<string, number>();
     for (const row of units) {
-      const n = row[5];
+      const n = field(row, 5);
       if (n && n !== '—' && /^\d+$/.test(n.trim())) {
-        declared.set(row[0], Number(n));
+        declared.set(field(row, 0), Number(n));
       }
     }
 
     // Qaha villages are parented under "مدينة قها" in the villages file
     const actual = new Map<string, number>();
     for (const row of villages) {
-      const parent = row[2];
+      const parent = field(row, 2);
       actual.set(parent, (actual.get(parent) ?? 0) + 1);
     }
 
@@ -137,8 +138,8 @@ describe('Qalyubia coverage scaffold', () => {
   });
 
   it('headers are stable', () => {
-    expect(unitsHeader[0]).toBe('الوحدة');
-    expect(coverageHeader[0]).toBe('القسم');
-    expect(coverageHeader[4]).toBe('الحالة');
+    expect(unitsHeadefield(r, 0)).toBe('الوحدة');
+    expect(coverageHeadefield(r, 0)).toBe('القسم');
+    expect(field(coverageHeader, 4)).toBe('الحالة');
   });
 });

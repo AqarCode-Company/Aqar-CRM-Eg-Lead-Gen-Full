@@ -153,7 +153,7 @@ export async function fetchPinnedPublicHttp(
   });
 }
 
-function headersRecord(input: HeadersInit | undefined): Record<string, string> {
+function headersRecord(input: RequestInit['headers'] | undefined): Record<string, string> {
   const headers = new Headers(input);
   if (!headers.has('accept-encoding')) headers.set('accept-encoding', 'identity');
   return Object.fromEntries(headers.entries());

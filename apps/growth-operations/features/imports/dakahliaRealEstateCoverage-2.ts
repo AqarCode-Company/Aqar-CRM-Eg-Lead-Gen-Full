@@ -1,6 +1,6 @@
 // Dakahlia real-estate coverage matrix — part 2 of 2
 // Split so no file here exceeds 40 KB, which some repo tooling truncates.
-export const DAKAHLIA_REAL_ESTATE_COVERAGE_PART_2: string[] = [
+export const DAKAHLIA_REAL_ESTATE_COVERAGE_PART_2: string[][] = [
   ["خلية", "مدينة ميت سلسيل", "الدقهلية", "تسويق عقاري", "مفتوحة — لسه ما اتمسحتش قرويًا", "0", "0", "خرائط جوجل — 5 صيغ بحث على مستوى الوحدة · 1 يناير 2027", "1 يناير 2027", ""].join(String.fromCharCode(9)),
   ["خلية", "مدينة ميت سلسيل", "الدقهلية", "مقاولات ومقاولون", "مقفولة — صفوف موثّقة", "4", "2", "خرائط جوجل — 5 صيغ بحث على مستوى الوحدة · 1 يناير 2027", "1 يناير 2027", "https://www.google.com/maps"].join(String.fromCharCode(9)),
   ["خلية", "مركز ميت سلسيل", "الدقهلية", "مطور عقاري", "مقفولة — صفوف موثّقة", "4", "2", "خرائط جوجل — 5 صيغ بحث على مستوى الوحدة · 1 يناير 2027", "1 يناير 2027", "https://www.google.com/maps"].join(String.fromCharCode(9)),

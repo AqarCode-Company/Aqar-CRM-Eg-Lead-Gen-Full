@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const httpsRequest = vi.hoisted(() => vi.fn());
 const agentDestroy = vi.hoisted(() => vi.fn());
 const HttpsAgent = vi.hoisted(() => vi.fn().mockImplementation(() => ({ destroy: agentDestroy })));
+let capturedOptions: { url: URL; options: { servername: string; lookup: (host: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => void } } | null = null;
 vi.mock('node:https', () => ({ request: httpsRequest, Agent: HttpsAgent }));
 
 import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
@@ -12,6 +13,7 @@ afterEach(() => {
   httpsRequest.mockReset();
   HttpsAgent.mockClear();
   agentDestroy.mockReset();
+  capturedOptions = null;
 });
 
 describe('DNS-pinned public fetch', () => {
@@ -51,7 +53,7 @@ describe('DNS-pinned public fetch', () => {
         response.emit('data', Buffer.from('{"ok":true}'));
         response.emit('end');
       });
-      httpsRequest.mock.lastOptions = { url, options };
+      capturedOptions = { url, options };
       return request;
     });
 
@@ -63,11 +65,10 @@ describe('DNS-pinned public fetch', () => {
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
-    const { url, options } = (httpsRequest as typeof httpsRequest & { mock: { lastOptions: { url: URL; options: { servername: string; lookup: (host: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => void } } } }).mock.lastOptions;
-    expect(url.hostname).toBe('provider.example');
-    expect(options.servername).toBe('provider.example');
+    expect(capturedOptions?.url.hostname).toBe('provider.example');
+    expect(capturedOptions?.options.servername).toBe('provider.example');
 
-    const lookup = options.lookup as unknown as (host: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => void;
+    const lookup = capturedOptions!.options.lookup;
     const resolved = await new Promise<{ address: string; family: number }>((resolve, reject) => {
       lookup('provider.example', {}, (error: unknown, address: unknown, family: unknown) => {
         if (error) reject(error);

@@ -10,7 +10,7 @@
 
 import { authenticateRequest, consumeApiRateLimit, ensureWorkspaceFor } from './db.js';
 import { publicHostCheck, type HostCheck } from './skills.js';
-import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
+import { fetchPinnedPublicHttps, resolvePublicHost, type HostResolution } from './safeFetch.js';
 
 export interface ApiResult {
   status: number;
@@ -122,7 +122,7 @@ export async function fetchPublicSheetsCsv(
     ) {
       return { ok: false, status: 422, error: 'Google Sheets redirected to an unsupported address.' };
     }
-    let resolution;
+    let resolution: HostResolution | undefined;
     if (fetcher === fetch) {
       resolution = await resolvePublicHost(parsed.hostname);
       if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {

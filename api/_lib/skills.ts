@@ -203,6 +203,7 @@ export async function fetchSkillSource(
         }
         // DNS was validated as public above and fetchPinnedPublicHttps pins the socket to that exact result.
         // codeql[js/request-forgery]
+
         response = await fetchPinnedPublicHttps(parsed, requestInit, {
           resolution,
           timeoutMs: 6000,

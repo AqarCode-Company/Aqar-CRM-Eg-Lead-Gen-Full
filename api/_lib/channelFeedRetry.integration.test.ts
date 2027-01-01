@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { Pool } from 'pg';
 import { closeDbPool } from './db';
 import { STALE_AFTER_MINUTES, retryDelayMinutes, syncStaleFeeds } from './channelFeeds';

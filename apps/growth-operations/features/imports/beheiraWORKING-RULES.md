@@ -116,4 +116,4 @@
 - نوع مخترع مش من الـ22.
 - صف verified من غير رابط http.
 
-**القرى في ملف منفصل:** `beheiraVillages.tsv` — وملف `beheiraUnits.tsv` فيه وحدات التغطية بس.
+**القرى في ملف منفصل:** `beheiraVillages-1..5.tsv` — وملف `beheiraUnits.tsv` فيه وحدات التغطية بس.

@@ -1,7 +1,6 @@
 import { lookup as dnsLookup } from 'node:dns/promises';
 import type { LookupAddress, LookupFunction } from 'node:net';
 import { request as httpsRequest, Agent } from 'node:https';
-import type { RequestInit } from 'node-fetch';
 
 export interface PublicHostResolution {
   ok: true;

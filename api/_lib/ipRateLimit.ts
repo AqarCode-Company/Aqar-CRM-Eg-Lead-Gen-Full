@@ -6,6 +6,30 @@ import { getDbPool } from './db.js';
 type RateLimitRequest = Pick<IncomingMessage, 'headers' | 'socket'> & { ip?: string };
 type RateLimitResponse = Pick<ServerResponse, 'statusCode' | 'setHeader' | 'end'>;
 
+export interface IngressRateLimitPolicy {
+  action: string;
+  max: number;
+  windowSeconds: number;
+}
+
+export function ingressPolicyForPath(path: string): IngressRateLimitPolicy {
+  const policies: Array<{ match: RegExp; policy: IngressRateLimitPolicy }> = [
+    { match: /^\/db(?:\/|$)/, policy: { action: 'api-db', max: 300, windowSeconds: 60 } },
+    { match: /^\/email\/send$/, policy: { action: 'api-email-send', max: 30, windowSeconds: 60 } },
+    { match: /^\/sheets\/fetch$/, policy: { action: 'api-sheets-fetch', max: 30, windowSeconds: 60 } },
+    { match: /^\/channels\/feed$/, policy: { action: 'api-channel-feed', max: 60, windowSeconds: 60 } },
+    { match: /^\/webhooks\/(?:meta|telegram)$/, policy: { action: 'api-webhook-meta', max: 300, windowSeconds: 60 } },
+    { match: /^\/webhooks\/resend$/, policy: { action: 'api-webhook-resend', max: 300, windowSeconds: 60 } },
+    { match: /^\/social\/oauth$/, policy: { action: 'api-social-oauth', max: 20, windowSeconds: 60 } },
+    { match: /^\/social\/data-deletion$/, policy: { action: 'api-social-data-deletion', max: 60, windowSeconds: 60 } },
+    { match: /^\/cron\/social$/, policy: { action: 'api-cron-social', max: 30, windowSeconds: 60 } },
+    { match: /^\/health$/, policy: { action: 'api-health', max: 120, windowSeconds: 60 } },
+    { match: /^\/v1\/openapi\.json$/, policy: { action: 'api-v1-openapi', max: 120, windowSeconds: 60 } },
+  ];
+  return policies.find((candidate) => candidate.match.test(path))?.policy ??
+    { action: 'api-global', max: 600, windowSeconds: 60 };
+}
+
 function firstHeader(value: string | string[] | undefined): string | null {
   const raw = Array.isArray(value) ? value[0] : value;
   if (!raw) return null;

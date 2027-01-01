@@ -2,6 +2,9 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { randomUUID } from 'node:crypto';
 import { getDbPool } from '../_lib/db.js';
 import { sendJson } from '../_lib/http.js';
+
+// Signed callbacks must be read as their original bounded bytes, not pre-parsed JSON.
+export const config = { api: { bodyParser: false } };
 import {
   confirmationFor,
   newConfirmationCode,

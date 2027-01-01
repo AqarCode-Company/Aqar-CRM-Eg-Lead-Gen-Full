@@ -53,7 +53,7 @@ describe('Qalyubia coverage scaffold', () => {
   const coverageHeader = coverageRaw[0];
   const cells = coverageRaw.slice(1);
   // villages file may end with note lines that are not data rows
-  const villages = villagesRaw.slice(1).filter((row) => field(row, 1) === 'قرية');
+  const villages = villagesRaw.slice(1);
 
   it('has the expected coverage-unit count and all marked as coverage units', () => {
     expect(units).toHaveLength(EXPECTED_UNITS);
@@ -105,12 +105,19 @@ describe('Qalyubia coverage scaffold', () => {
     }
   });
 
-  it('lists the expected number of cleaned villages', () => {
+  it('contains only the expected village records with unique six-digit codes', () => {
     expect(villages).toHaveLength(EXPECTED_VILLAGES);
+    const codes = new Set<string>();
     for (const row of villages) {
+      expect(row, field(row, 0)).toHaveLength(8);
+      expect(field(row, 1), field(row, 0)).toBe('قرية');
       expect(field(row, 6), field(row, 0)).toBe('لا');
-      expect((field(row, 3) ?? '').trim().length, field(row, 0)).toBeGreaterThan(0);
+      const code = field(row, 3).trim();
+      expect(code, field(row, 0)).toMatch(/^\\d{6}$/);
+      expect(codes.has(code), `duplicate village code: ${code}`).toBe(false);
+      codes.add(code);
     }
+    expect(codes.size).toBe(EXPECTED_VILLAGES);
   });
 
   it('village counts per parent match the numbers declared on the units rows', () => {

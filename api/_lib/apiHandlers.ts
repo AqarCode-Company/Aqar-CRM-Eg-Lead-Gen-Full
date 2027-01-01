@@ -101,6 +101,7 @@ export async function fetchPublicSheetsCsv(
   rawUrl: string,
   options: { fetcher?: typeof fetch; hostCheck?: HostCheck } = {},
 ): Promise<SheetsCsvResult> {
+  const usesDefaultFetcher = options.fetcher === undefined;
   const fetcher = options.fetcher ?? fetch;
   const hostCheck = options.hostCheck ?? publicHostCheck;
   const deadline = Date.now() + SHEETS_TIMEOUT_MS;
@@ -123,7 +124,7 @@ export async function fetchPublicSheetsCsv(
       return { ok: false, status: 422, error: 'Google Sheets redirected to an unsupported address.' };
     }
     let resolution: HostResolution | undefined;
-    if (fetcher === fetch) {
+    if (usesDefaultFetcher) {
       resolution = await resolvePublicHost(parsed.hostname);
       if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {
         return { ok: false, status: 422, error: 'The Google Sheets export host is not publicly reachable.' };

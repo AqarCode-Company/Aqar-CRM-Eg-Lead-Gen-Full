@@ -34,6 +34,29 @@ describe('the Beheira travel dataset', () => {
     }
   });
 
+  it('does not classify email addresses or placeholders as published websites', () => {
+    const lines = BEHEIRA_TRAVEL_LEADS_TSV.split(/\\r?\\n/).filter(Boolean).map((line) => line.split('\\t'));
+    const headers = lines[0] ?? [];
+    const websiteIndex = headers.indexOf('حالة الموقع');
+    const emailIndex = headers.indexOf('إيميل');
+    expect(websiteIndex).toBeGreaterThanOrEqual(0);
+    expect(emailIndex).toBeGreaterThanOrEqual(0);
+
+    const badWebsiteValues = lines.slice(1).filter((row) => {
+      const status = row[websiteIndex] ?? '';
+      if (!status.startsWith('موقع منشور:')) return false;
+      const value = status.slice('موقع منشور:'.length).trim();
+      return !/^(https?:\\/\\/|www\\.)[^@\\s|]+\\.[a-z]{2,}(?:\\/[^\\s|]*)?$/i.test(value);
+    });
+    const malformedEmails = lines.slice(1).filter((row) => {
+      const email = (row[emailIndex] ?? '').trim();
+      return email !== '' && email !== '—' && !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email);
+    });
+
+    expect(badWebsiteValues).toEqual([]);
+    expect(malformedEmails).toEqual([]);
+  });
+
   it('keeps the five village chunks as machine-readable TSV with unique CAPMAS codes', () => {
     const expectedHeader = 'الوحدة\tالنوع\tتابع لـ\tالرمز الرسمي\tعدد الوحدات المحلية\tعدد القرى\tوحدة تغطية؟\tالمصدر';
     const villageRows: string[][] = [];

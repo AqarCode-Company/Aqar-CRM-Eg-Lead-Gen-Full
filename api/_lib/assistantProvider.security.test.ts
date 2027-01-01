@@ -4,12 +4,14 @@ const query = vi.hoisted(() => vi.fn());
 const writable = vi.hoisted(() => vi.fn());
 vi.mock('./db.js', () => ({ getDbPool: () => ({ query }) }));
 vi.mock('./workspaceGuard.js', () => ({ assertWritableWorkspace: writable }));
+vi.mock('./secretBox.js', () => ({ encryptionConfigured: () => true, openSecret: () => 'secret', sealSecret: () => 'sealed' }));
 
 import {
   deleteAssistantProvider,
   probeAssistantProvider,
   refreshProviderModels,
   retestAssistantProvider,
+  saveAssistantProvider,
   setProviderOptions,
 } from './assistant.js';
 
@@ -26,6 +28,26 @@ afterEach(() => {
 });
 
 describe('Assistant provider workspace authorization', () => {
+  it('does not treat a foreign provider ID as a new provider during save', async () => {
+    query.mockResolvedValue({ rows: [], rowCount: 0 });
+    const fetcher = vi.fn();
+
+    const result = await saveAssistantProvider(owner, {
+      id: 'foreign-provider',
+      kind: 'openai_compatible',
+      label: 'Foreign provider',
+      baseUrl: 'https://api.example.test/v1',
+      key: 'provider-secret',
+    }, fetcher as typeof fetch);
+
+    expect(result.status).toBe(404);
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining('where workspace_id = $1'),
+      ['workspace-a'],
+    );
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
   it('does not retest, probe or refresh a provider from another workspace', async () => {
     query.mockResolvedValue({ rows: [], rowCount: 0 });
     const fetcher = vi.fn();

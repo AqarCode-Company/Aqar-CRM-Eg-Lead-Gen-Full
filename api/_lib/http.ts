@@ -2,24 +2,70 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import type { ApiResult } from './apiHandlers.js';
 
 /** Shared request/response plumbing for the per-route Vercel functions. */
-export function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<unknown> {
-  if (req.body !== undefined && req.body !== null && req.body !== '') {
-    return Promise.resolve(req.body);
+const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024;
+
+export class RequestBodyError extends Error {
+  constructor(
+    readonly status: 400 | 413,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'RequestBodyError';
   }
-  return new Promise((resolve) => {
-    let raw = '';
-    req.on('data', (chunk) => {
-      raw += chunk;
+}
+
+function parseJsonBody(raw: string): unknown {
+  if (!raw) return {};
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    throw new RequestBodyError(400, 'Request body must be valid JSON.');
+  }
+}
+
+export function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<unknown> {
+  const pre = req.body;
+  if (pre !== undefined && pre !== null && pre !== '') {
+    if (typeof pre === 'string') {
+      if (Buffer.byteLength(pre, 'utf8') > MAX_JSON_BODY_BYTES) {
+        throw new RequestBodyError(413, 'Request body is too large.');
+      }
+      return Promise.resolve(parseJsonBody(pre));
+    }
+    if (Buffer.isBuffer(pre)) {
+      if (pre.byteLength > MAX_JSON_BODY_BYTES) {
+        throw new RequestBodyError(413, 'Request body is too large.');
+      }
+      return Promise.resolve(parseJsonBody(pre.toString('utf8')));
+    }
+    const serialized = JSON.stringify(pre);
+    if (Buffer.byteLength(serialized, 'utf8') > MAX_JSON_BODY_BYTES) {
+      throw new RequestBodyError(413, 'Request body is too large.');
+    }
+    return Promise.resolve(pre);
+  }
+  return new Promise((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let bytes = 0;
+    let overflow = false;
+    req.on('data', (chunk: Buffer | string) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      bytes += buffer.byteLength;
+      if (bytes > MAX_JSON_BODY_BYTES) {
+        overflow = true;
+        chunks.length = 0;
+        return;
+      }
+      if (!overflow) chunks.push(buffer);
     });
     req.on('end', () => {
-      if (!raw) return resolve({});
-      try {
-        resolve(JSON.parse(raw));
-      } catch {
-        resolve({});
+      if (overflow) {
+        reject(new RequestBodyError(413, 'Request body is too large.'));
+        return;
       }
+      resolve(parseJsonBody(Buffer.concat(chunks).toString('utf8')));
     });
-    req.on('error', () => resolve({}));
+    req.on('error', () => reject(new RequestBodyError(400, 'Request body could not be read.')));
   });
 }
 

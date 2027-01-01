@@ -1,9 +1,17 @@
 import { EventEmitter } from 'node:events';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-const httpsRequest = vi.hoisted(() => vi.fn());
-const agentDestroy = vi.hoisted(() => vi.fn());
-const HttpsAgent = vi.hoisted(() => vi.fn().mockImplementation(() => ({ destroy: agentDestroy })));
+const { httpsRequest, agentDestroy, HttpsAgent } = vi.hoisted(() => {
+  const httpsRequest = vi.fn();
+  const agentDestroy = vi.fn();
+  class MockHttpsAgent {
+    constructor(_options: unknown) {}
+    destroy() {
+      agentDestroy();
+    }
+  }
+  return { httpsRequest, agentDestroy, HttpsAgent: MockHttpsAgent };
+});
 let capturedOptions: { url: URL; options: { servername: string; lookup: (host: string, options: { all?: boolean }, callback: (...args: unknown[]) => void) => void } } | null = null;
 vi.mock('node:https', () => ({ request: httpsRequest, Agent: HttpsAgent }));
 
@@ -11,7 +19,6 @@ import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
 
 afterEach(() => {
   httpsRequest.mockReset();
-  HttpsAgent.mockClear();
   agentDestroy.mockReset();
   capturedOptions = null;
 });

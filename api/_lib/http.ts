@@ -24,7 +24,7 @@ function parseJsonBody(raw: string): unknown {
   }
 }
 
-export function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<unknown> {
+export async function readJsonBody(req: IncomingMessage & { body?: unknown }): Promise<unknown> {
   const pre = req.body;
   if (pre !== undefined && pre !== null && pre !== '') {
     if (typeof pre === 'string') {

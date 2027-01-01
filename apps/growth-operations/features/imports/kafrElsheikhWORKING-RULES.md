@@ -9,10 +9,10 @@
 | `kafrElsheikhUnits.tsv` | المراكز والمدن والقرى المسجلة في دليل CAPMAS | حد واحد بس، مسؤول الوحدات |
 | `kafrElsheikhLocalUnits.tsv` | قائمة مرشحة بـ98 اسمًا تحتاج مطابقة GIS على مستوى الاسم والكود والتبعية | مسؤول الوحدات فقط |
 | `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` + `kfsCoverage-4.tsv` + `kfsCoverage-5.tsv` + `kfsCoverage-6.tsv` + `kfsCoverage-7.tsv` + `kfsCoverage-8.tsv` | خلية لكل وحدة × 22 نوع (الحالة، عدد الصفوف، عدد verified، المسارات) | كل خط بيعدّل خلاياه بس |
-| `kafrElsheikhRealEstateLeads-1..11.tsv` · `kafrElsheikhRealEstateCoverage-1..2.tsv` · `kafrElsheikhRealEstate15-1..8.json` | ليدز العقارات والمقاولات (337 صف · 167 verified) ومصفوفة 120 خلية (114 مقفولة) بنمط TSV/JSON | مسؤول خط العقارات |
-| `kafrElsheikhHospitalityLeads-1..3.tsv` · `kafrElsheikhHospitalityCoverage-1..2.tsv` · `kafrElsheikhHospitality15-1..3.json` | ليدز الإقامة (119 صف · 26 verified) ومصفوفة 144 خلية (27 مقفولة) بنمط TSV/JSON | مسؤول خط الإقامة |
-| `kafrElsheikhTravelLeads-1..6.tsv` · `kafrElsheikhTravelCoverage-1..2.tsv` · `kafrElsheikhTravel15-1..7.json` | ليدز السفر (207 صف · 139 verified) ومصفوفة 144 خلية (133 مقفولة) بنمط TSV/JSON | مسؤول خط السفر |
-| `kfsVenues-1..5.tsv` · `kfsVenuesCoverage-1..2.tsv` | ليدز القاعات والمناسبات (188 صف · 143 verified) ومصفوفة 120 خلية (114 مقفولة) بنمط TSV | مسؤول خط القاعات |
+| `kafrElsheikhRealEstateLeads-1..11.tsv` · `kafrElsheikhRealEstateCoverage-1..2.tsv` · `kafrElsheikhRealEstate15-1..8.json` | ليدز العقارات والمقاولات (337 صف · 167 verified) ومصفوفة 120 خلية (55 خلية مقفولة بصفوف موثقة) بنمط TSV/JSON | مسؤول خط العقارات |
+| `kafrElsheikhHospitalityLeads-1..3.tsv` · `kafrElsheikhHospitalityCoverage-1..2.tsv` · `kafrElsheikhHospitality15-1..3.json` | ليدز الإقامة (24 صف · 20 verified) ومصفوفة 144 خلية (11 خلية مقفولة بصفوف موثقة) بنمط TSV/JSON | مسؤول خط الإقامة |
+| `kafrElsheikhTravelLeads-1..6.tsv` · `kafrElsheikhTravelCoverage-1..2.tsv` · `kafrElsheikhTravel15-1..7.json` | ليدز السفر (207 صف · 140 verified) ومصفوفة 144 خلية (39 خلية مقفولة بصفوف موثقة) بنمط TSV/JSON | مسؤول خط السفر |
+| `kfsVenues-1..5.tsv` · `kfsVenuesCoverage-1..2.tsv` | ليدز القاعات والمناسبات (188 صف · 143 verified) ومصفوفة 120 خلية (38 خلية مقفولة بصفوف موثقة) بنمط TSV | مسؤول خط القاعات |
 | `kafrElsheikhWORKING-RULES.md` | الملف ده | مسؤول المحافظة |
 
 الماستر `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` + `kfsCoverage-4.tsv` + `kfsCoverage-5.tsv` + `kfsCoverage-6.tsv` + `kfsCoverage-7.tsv` + `kfsCoverage-8.tsv` (528 خلية موزّعة على ثمانية أجزاء) هو المصدر الوحيد للحقيقة. لو مش مكتوب فيه، يعني مش حصل.
@@ -242,3 +242,8 @@ The authoritative closure gate remains: reconcile the entire roster to distinct 
 2. **شرط العنوان:** العنوان لازم يذكر «كفر الشيخ» صراحةً. صف إحداثياته جوّه النطاق بس عنوانه محافظة تانية (مثال: فندق جراند كيلوبرتا — المحلة الكبرى، الغربية) بيتسقط برضه، لأن الإحداثي وحده مش دليل ولاية إدارية.
 
 **السبب:** النطاق القديم (30.90–31.70 / 30.25–31.25) كان بيسحب منشآت الغربية والدقهلية جوه حدود كفر الشيخ.
+
+
+## تصحيح حالات التغطية — 1 يناير 2027
+
+أُعيد فتح 343 خلية صفرية كانت معلّمة كمقفولة قبل مطابقة وحدات القرى الـ98 على طبقة GIS الرسمية. لم تتغير أعداد الصفوف أو verified أو بيانات العملاء. أصبح الماستر 143 خلية مقفولة بصفوف موثقة و385 مفتوحة؛ حسب الخط: الإقامة 11/144، السفر 39/144، العقارات 55/120، والقاعات والمناسبات 38/120. تظل كل الخلايا الصفرية مفتوحة حتى استكمال المطابقة والمسح المحلي وتوثيق المسارات والتاريخ.

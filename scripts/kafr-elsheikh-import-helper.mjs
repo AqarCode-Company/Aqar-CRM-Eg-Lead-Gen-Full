@@ -186,6 +186,7 @@ function cmdValidate() {
   if (localUnits.some((row) => row.length !== 7 || row[4] !== 'بانتظار مطابقة GIS')) {
     throw new Error('Every local-unit candidate must remain a seven-column row pending GIS reconciliation');
   }
+  const pendingLocalUnitGis = localUnits.some((row) => row[4] === 'بانتظار مطابقة GIS');
 
   // 1. The master itself.
   if (master.length !== MASTER_TOTAL) {
@@ -232,6 +233,9 @@ function cmdValidate() {
 
   // 3. Closed cells are closed for a reason: either they carry rows, or the zero is dated.
   for (const cell of master) {
+    if (pendingLocalUnitGis && isClosed(cell.status) && cell.rowCount === 0) {
+      throw new Error(`Zero cell cannot be closed while local-unit GIS reconciliation is pending: ${cell.unit} / ${cell.type}`);
+    }
     if (cell.status.startsWith('صفر') && cell.rowCount !== 0) {
       throw new Error(`Zero cell carrying rows: ${cell.unit} / ${cell.type} (${cell.rowCount} rows)`);
     }

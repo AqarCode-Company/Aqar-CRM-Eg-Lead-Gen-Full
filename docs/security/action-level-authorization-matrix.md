@@ -189,72 +189,18 @@ The route inventory must be reconciled with every file under `api/` and Express 
 4. Add missing negative tests before changing authorization behavior.
 5. Only after these results are reviewed should new universal workflow permissions be designed.
 
-## Remaining registered actions awaiting individual authorization attestation
+## Remaining cross-cutting closure gates
 
-The dispatcher currently exposes 232 top-level actions. Actions already covered by the verified rows above remain there; the following 149 registered actions are explicitly inventoried here but are **not yet individually attested**. For each, closure still requires: the trusted identity/scope boundary, workspace and related-record predicates, side-effect/idempotency behavior, and positive plus negative tests. Presence in this inventory is not proof of authorization.
+The matrix now names all **232 top-level DB dispatcher actions**. No registered DB action is missing from the inventory; `scripts/check-api-action-matrix.mjs` enforces this in CI. Inventory coverage is not a claim that every runtime risk is closed. The following items remain open and keep #18 active:
 
-### Public and proposal-link entry points
+1. **Ingress abuse controls:** invalid/expired Firebase identity handling and IP-level rate limits need consistent coverage across Vercel and Express adapters, beyond the shared per-workspace limits already added for expensive actions.
+2. **Channel feed credentials:** `crm.channel_feeds.out_token` is still stored plaintext. Migrate to hashed-at-rest tokens with one-time display, rotation/revocation and regression coverage; finish sync locking/idempotency tests.
+3. **Custom provider DNS rebinding:** production provider requests now require public HTTPS DNS and reject redirects, but the resolved address is not pinned to the socket connection. Add DNS-pinned transport or an equivalent rebinding-resistant egress layer.
+4. **Social publishing and OAuth:** finish callback redirect/credential lifecycle review, approval-authority evidence under the single-owner model, and provider retry/idempotency guarantees.
+5. **Chatbot and communications:** finish staff-send idempotency, provider response reconciliation, queue-worker trust and event-origin validation.
+6. **Remaining read projections:** add final foreign-workspace negative tests for dashboard/notification projections and any specialized CRM joins not already covered by the linked integration suites.
+7. **External fetch budgets:** finish per-domain resource budgets and DNS-rebinding protection for website checks and extraction workers.
+8. **Runtime parity:** verify method, body, CORS, authentication, rate-limit and sanitized-error behavior for every non-DB route in both Vercel and Express adapters.
+9. **Release evidence:** close this issue only after the exact PR head passes PostgreSQL integration tests, migration up/down verification, unit/integration/E2E, typecheck/lint, CodeQL and Semgrep.
 
-
-
-### Workflow engine
-
-
-
-### Website pricing and add-on administration
-
-
-
-### Chatbot and reference data
-
-
-
-### Assistant provider operations
-
-
-
-### Automation, communications and ICP
-
-
-
-### Channel feeds and work matching
-
-
-
-### Assistant skills and evaluation
-
-
-### Social account and OAuth operations
-
-
-
-### Social calendar and publishing
-
-
-
-### Social reply operations
-
-
-
-### Ideas, audit and attachments
-
-
-
-### Solution Studio
-
-
-
-### Research and market systems
-
-
-
-### Delivery operations
-
-
-
-### Commercial proposals and templates
-
-
-
-### Evidence, page changes and web search
-
+Do not introduce a new RBAC/team model as part of this work. The current platform is single-owner per workspace; actions that assign or approve remain limited to that owner until membership and roles are designed explicitly.

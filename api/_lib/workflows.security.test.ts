@@ -84,8 +84,9 @@ describe('workflow workspace authorization', () => {
   });
 
   it('creates every workflow template child with the authenticated workspace ID', async () => {
-    clientQuery.mockResolvedValue({ rows: [], rowCount: 1 });
-    connect.mockResolvedValue({ query: clientQuery, release });
+    const clientQuery = vi.fn().mockResolvedValue({ rows: [], rowCount: 1 });
+    const release = vi.fn();
+    const connect = vi.fn().mockResolvedValue({ query: clientQuery, release });
 
     const result = await handleWorkflowAction(
       { connect } as unknown as Pool,
@@ -119,8 +120,9 @@ describe('workflow workspace authorization', () => {
     ['workflow-assignment-set', { instanceId: 'foreign-instance', assigneeUid: 'workspace-a', expectedVersion: 1, idempotencyKey: 'key-f' }, 'workflow_instances'],
     ['workflow-reopen', { instanceId: 'foreign-instance', targetStageKey: 'start', expectedVersion: 1, idempotencyKey: 'key-g' }, 'workflow_instances'],
   ])('%s cannot mutate a foreign template or instance', async (action, payload, table) => {
-    clientQuery.mockResolvedValue({ rows: [], rowCount: 0 });
-    connect.mockResolvedValue({ query: clientQuery, release });
+    const clientQuery = vi.fn().mockResolvedValue({ rows: [], rowCount: 0 });
+    const release = vi.fn();
+    const connect = vi.fn().mockResolvedValue({ query: clientQuery, release });
 
     const result = await handleWorkflowAction(
       { connect } as unknown as Pool,

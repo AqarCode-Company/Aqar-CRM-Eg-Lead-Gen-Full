@@ -2,7 +2,7 @@
 
 **Source baseline:** `main` @ `0a119a513f652ecd46b640f83cf216ffa1f3b042`  
 **Sources:** complete `api/` directory listing, `server.ts`, `vercel.json`, endpoint adapters and shared handlers.  
-**Scope:** route inventory and first-pass trust-boundary review. No runtime code changed.
+**Scope:** route inventory and trust-boundary review. This document is not proof of runtime correctness; incremental controls are implemented in PR #601 and the remaining gates below stay open.
 
 ## 1. Discovered Vercel function routes
 
@@ -31,7 +31,7 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 - GET handshake requires `META_VERIFY_TOKEN` and `hub.mode=subscribe`.
 - POST requires `META_APP_SECRET` and validates `X-Hub-Signature-256` against the exact raw body before JSON parsing.
-- Request body is capped at 2 MiB in the Vercel adapter.
+- Request body is capped at 2 MiB in the Vercel adapter; the raw signed body is read before JSON parsing.
 - Workspace is derived from a uniquely matched connected page/account identity; ambiguous matches are not assigned to a workspace.
 - Inbound social rows use provider account/external ID uniqueness to avoid duplicate comment insertion.
 - Telegram is routed through the same Vercel function but requires its own secret header and account ID.
@@ -40,6 +40,8 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 - Requires `RESEND_WEBHOOK_SECRET`.
 - Validates Svix ID, timestamp, signature and a five-minute timestamp tolerance against the exact raw body.
+- Raw body is capped at 256 KiB in both Vercel and Express adapters; the Vercel route disables pre-parsing.
+- Logs omit recipient addresses and provider free-text diagnostics; only verified event metadata is retained in logs.
 - Current handler logs verified event metadata and returns success. It explicitly does not persist delivery events against CRM activities yet; this is a known functional gap, not a verified end-to-end delivery-state workflow.
 
 ### Meta OAuth
@@ -51,6 +53,8 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 ### Meta data deletion
 
 - Requires `META_APP_SECRET` and verifies the signed request before using the payload.
+- Raw body is capped at 2 MiB, including platform-preparsed body paths, and the Vercel route disables pre-parsing.
+- Persistence failures return a generic 503; database exception messages are not exposed.
 - Stores a request row and returns a confirmation URL/code.
 - The callback records receipt; this adapter does not itself perform deletion. Operational deletion fulfillment, status transitions, retention and proof-of-completion need a separate workflow.
 
@@ -66,7 +70,8 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 - Calendar read is scoped by the workspace resolved from the matching outbound feed token.
 - Resolved feed reads consume a shared PostgreSQL-backed limit of 120 requests per workspace per 10 minutes (`channel-feed-read`, migration `0086_channel_feed_read_rate_limit.sql`), shared by Vercel and Express.
 - Scheduled inbound sync uses `CRON_SECRET` when no feed token is supplied.
-- Feed URLs are bearer-like secrets. Rotation, revocation, storage/logging policy, SSRF prevention, URL allow-listing and retry idempotency need explicit tests. The shared limiter currently applies after a valid token resolves; invalid-token/IP-level ingress limiting remains a separate control.
+- Feed URLs are bearer-like secrets and are currently stored in `crm.channel_feeds.out_token` in plaintext; a database read exposes active feed URLs. Rotation is workspace-scoped, but hashed-at-rest storage and a one-time display/rotate UX are still required. The shared limiter currently applies after a valid token resolves; invalid-token/IP-level ingress limiting remains a separate control.
+- Inbound calendar URLs are checked on every redirect hop by `publicHostCheck`, limited to public HTTP(S) hosts and bounded by a 10-second timeout and 512 KiB response cap; retain regression coverage for DNS rebinding and redirect chains.
 
 ### Web search
 
@@ -76,10 +81,10 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 ### Email and Google Sheets
 
-- Both use the shared Firebase verified-email authentication boundary.
-- Both enforce per-workspace rate limits.
-- Sheets parser only accepts `docs.google.com/spreadsheets/d/<id>` and constructs the export URL; inspect redirects and response-size limits as a separate SSRF/resource-exhaustion control.
-- Email bounds payload size and field lengths; consent, suppression, audit correlation, abuse controls and delivery persistence still need review.
+- Both use the shared Firebase verified-email authentication boundary and shared PostgreSQL per-workspace rate limits.
+- Shared JSON parsing is bounded at 8 MiB; email applies its stricter handler-level field/payload limits.
+- Sheets parser only accepts `docs.google.com/spreadsheets/d/<id>` and constructs the export URL; redirect destination and response-size controls still require explicit verification.
+- Email consent, suppression, audit correlation, abuse controls and delivery persistence still need review.
 
 ## 3. Express vs Vercel route parity
 
@@ -104,7 +109,7 @@ Treat those three as Vercel-only until an explicit Express adapter or a delibera
 | API-03 | Data-deletion callback records receipt but does not perform deletion | `api/social/data-deletion.ts`, `socialDataDeletion.ts` | High/compliance | Define fulfillment SLA, tenant/account mapping, deletion executor, evidence and completion status |
 | API-04 | OAuth callback state was signed and time-limited but reusable during its validity window; future-issued timestamps were accepted | `api/_lib/socialAccounts.ts`, `api/_lib/socialWebhooks.ts` | High | [x] Persist only a SHA-256 state hash, atomically consume each callback once, bind stored state to workspace/account/scopes, reject future/expired states, and cover replay/concurrency semantics. Migration `0026_social_oauth_states.sql` adds the state ledger |
 | API-05 | Potential Express/Vercel route parity gap | `server.ts` vs `api/` tree | Medium | Confirm intended runtime support; add explicit parity tests or document Vercel-only endpoints |
-| API-06 | Feed token is a bearer secret in URL by design | `api/channels/feed.ts` | Medium | Ensure high entropy, hashed-at-rest storage, rotation, no token logging and revocation tests |
+| API-06 | Feed token is a bearer secret in URL by design and is currently stored in plaintext | `api/channels/feed.ts`, `api/_lib/channelFeeds.ts`, migration `0020` | High | Hash at rest, return the raw URL only at create/rotate time, preserve revocation, and test no token logging. New shared per-workspace feed read limit is in PR #601; invalid-token/IP limiting remains open |
 | API-07 | Sheets proxy redirect and response resource limits need verification | `api/_lib/apiHandlers.ts` | Medium | Bound response bytes/time, validate redirect destinations and test SSRF/resource exhaustion |
 | API-08 | Public health/readiness/OpenAPI exposure needs deployment policy | `server.ts`, `api/v1/openapi.json.ts` | Low/Medium | Ensure only intended metadata is returned and no sensitive config/labels are exposed |
 
@@ -120,4 +125,4 @@ Treat those three as Vercel-only until an explicit Express adapter or a delibera
 - [ ] Add route-level integration tests for all trust-boundary types.
 - [ ] Confirm deployment secrets and cron configuration without exposing secret values.
 
-No code, runtime behavior or schema was changed in this inventory.
+This inventory is documentation, not a runtime proof. PR #601 adds bounded ingress, safe error responses, PII-safe Resend logging and shared feed-read limiting; the unresolved findings and closure checklist remain open.

@@ -8,6 +8,7 @@
  *   pnpm tsx scripts/dakahlia-import-helper.mjs template --unit "مركز المنصورة" --type فندق
  *   pnpm tsx scripts/dakahlia-import-helper.mjs queries --unit "مدينة جمصة" --type ريزورت
  *   pnpm tsx scripts/dakahlia-import-helper.mjs checklist --sector السفر
+ *   pnpm tsx scripts/dakahlia-import-helper.mjs validate
  *
  * Paths default to apps/growth-operations/features/imports/
  */
@@ -191,6 +192,66 @@ function cmdChecklist() {
   }
 }
 
+function cmdValidate() {
+  const coveragePath = resolve(IMPORTS, 'dakahliaCoverage.tsv');
+  const unitsPath = resolve(IMPORTS, 'dakahliaUnits.tsv');
+  if (!existsSync(coveragePath)) throw new Error(`Missing ${coveragePath}`);
+  if (!existsSync(unitsPath)) throw new Error(`Missing ${unitsPath}`);
+
+  const coverageText = readFileSync(coveragePath, 'utf8');
+  const unitsText = readFileSync(unitsPath, 'utf8');
+
+  for (const bad of ['إجمالي:', 'أسماء القرى مستخرجة', 'PLACEHOLDER']) {
+    if (coverageText.includes(bad)) throw new Error(`coverage contains forbidden text: ${bad}`);
+    if (unitsText.includes(bad)) throw new Error(`units contains forbidden text: ${bad}`);
+  }
+
+  const cells = loadCoverage();
+  if (cells.length !== 836) {
+    throw new Error(`Expected 836 coverage cells, got ${cells.length}`);
+  }
+
+  const unitsRows = parseTsv(unitsText).slice(1).filter((r) => r[0] && !r[0].startsWith('إجمالي'));
+  if (unitsRows.length !== 38) {
+    throw new Error(`Expected 38 coverage units in dakahliaUnits.tsv, got ${unitsRows.length}`);
+  }
+
+  const unitNames = new Set(unitsRows.map((r) => r[0]));
+  const cellUnits = new Set(cells.map((c) => c.unit));
+  for (const u of cellUnits) {
+    if (!unitNames.has(u)) throw new Error(`Coverage unit missing from units file: ${u}`);
+  }
+  for (const u of unitNames) {
+    if (!cellUnits.has(u)) throw new Error(`Units file has unit with no coverage cells: ${u}`);
+  }
+
+  const byUnit = new Map();
+  for (const c of cells) {
+    const set = byUnit.get(c.unit) ?? new Set();
+    set.add(c.type);
+    byUnit.set(c.unit, set);
+  }
+  for (const [u, types] of byUnit) {
+    if (types.size !== 22) {
+      throw new Error(`Unit ${u} has ${types.size} types, expected 22`);
+    }
+  }
+
+  const pairs = new Set();
+  for (const c of cells) {
+    const key = `${c.unit}\t${c.type}`;
+    if (pairs.has(key)) throw new Error(`Duplicate coverage cell: ${key}`);
+    pairs.add(key);
+  }
+
+  const open = cells.filter((c) => c.status === 'مفتوحة').length;
+  console.log('validate: OK');
+  console.log(`  cells: ${cells.length}`);
+  console.log(`  units: ${unitsRows.length}`);
+  console.log(`  open: ${open}`);
+  console.log(`  closed: ${cells.length - open}`);
+}
+
 const cmd = process.argv[2] || 'summary';
 const handlers = {
   summary: cmdSummary,
@@ -198,6 +259,7 @@ const handlers = {
   template: cmdTemplate,
   queries: cmdQueries,
   checklist: cmdChecklist,
+  validate: cmdValidate,
 };
 
 if (!handlers[cmd]) {

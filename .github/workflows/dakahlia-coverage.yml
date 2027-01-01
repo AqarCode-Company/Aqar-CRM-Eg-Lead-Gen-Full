@@ -1,0 +1,136 @@
+name: Dakahlia coverage automation
+
+on:
+  pull_request:
+    paths:
+      - 'apps/growth-operations/features/imports/dakahlia*'
+      - 'scripts/dakahlia-import-helper.mjs'
+      - '.github/workflows/dakahlia-coverage.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/growth-operations/features/imports/dakahlia*'
+      - 'scripts/dakahlia-import-helper.mjs'
+  workflow_dispatch:
+    inputs:
+      sector:
+        description: 'Sector for checklist artifact (الإقامة | السفر | العقارات | القاعات والمناسبات)'
+        required: false
+        default: 'الإقامة'
+      unit:
+        description: 'Optional unit for template/queries (e.g. مركز المنصورة)'
+        required: false
+        default: ''
+      type:
+        description: 'Optional type for template/queries (e.g. فندق)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: dakahlia-coverage-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-report:
+    name: Validate matrix + summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Validate Dakahlia TSV structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/dakahlia-import-helper.mjs validate
+
+      - name: Generate sector checklist artifact
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+        shell: bash
+        run: |
+          set -euo pipefail
+          SECTOR='${{ github.event.inputs.sector || 'الإقامة' }}'
+          mkdir -p artifacts/dakahlia
+          node scripts/dakahlia-import-helper.mjs checklist --sector "$SECTOR" > "artifacts/dakahlia/checklist.md"
+          node scripts/dakahlia-import-helper.mjs summary > artifacts/dakahlia/summary.txt
+          if [ -n "${{ github.event.inputs.unit }}" ] && [ -n "${{ github.event.inputs.type }}" ]; then
+            node scripts/dakahlia-import-helper.mjs template \
+              --unit "${{ github.event.inputs.unit }}" \
+              --type "${{ github.event.inputs.type }}" \
+              --out "artifacts/dakahlia/template.tsv"
+            node scripts/dakahlia-import-helper.mjs queries \
+              --unit "${{ github.event.inputs.unit }}" \
+              --type "${{ github.event.inputs.type }}" \
+              > "artifacts/dakahlia/queries.txt"
+          fi
+
+      - name: Upload automation artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dakahlia-automation
+          path: artifacts/dakahlia/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Comment summary on PR
+        if: github.event_name == 'pull_request'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            let summary = '';
+            try {
+              summary = fs.readFileSync('artifacts/dakahlia/summary.txt', 'utf8');
+            } catch {
+              summary = '(summary not generated)';
+            }
+            const body = [
+              '## Dakahlia coverage automation',
+              '',
+              '```',
+              summary.trim(),
+              '```',
+              '',
+              '**Tools**',
+              '- `pnpm tsx scripts/dakahlia-import-helper.mjs summary|open|template|queries|checklist|validate`',
+              '- Manual run: Actions → **Dakahlia coverage automation** → Run workflow (sector / unit / type)',
+              '',
+              '_Artifacts (checklist + optional template) attached to this workflow run._',
+            ].join('\n');
+
+            const { data: comments } = await github.rest.issues.listComments({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: context.issue.number,
+              per_page: 100,
+            });
+            const marker = '## Dakahlia coverage automation';
+            const existing = comments.find(c => c.user?.type === 'Bot' && c.body?.includes(marker));
+            if (existing) {
+              await github.rest.issues.updateComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                comment_id: existing.id,
+                body,
+              });
+            } else {
+              await github.rest.issues.createComment({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                issue_number: context.issue.number,
+                body,
+              });
+            }

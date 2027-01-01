@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { handleDbAction, handlePublicWebsitePricing } from '../_lib/db.js';
 import { applyCors, readJsonBody, RequestBodyError, sendJson } from '../_lib/http.js';
+import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
 
 // Allow the bounded 8 MiB JSON reader to accept the documented attachment envelope.
 export const config = { api: { bodyParser: { sizeLimit: '8mb' } } };
@@ -15,6 +16,7 @@ export default async function handler(
   res: ServerResponse,
 ) {
   if (applyCors(req, res)) return;
+  if (!(await enforceIpRateLimit(req, res, 'api-db', 300, 60))) return;
   const requestStartedAt = Date.now();
   const setDbApiTiming = () => {
     // Expose aggregate server processing time for browser waterfall attribution.

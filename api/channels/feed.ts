@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { consumeApiRateLimit, getDbPool } from '../_lib/db.js';
 import { toIcs } from '../_lib/channelSync.js';
-import { syncStaleFeeds } from '../_lib/channelFeeds.js';
+import { hashOutToken, syncStaleFeeds } from '../_lib/channelFeeds.js';
 import { rereadDuePages } from '../_lib/pageRereads.js';
 import { sendJson } from '../_lib/http.js';
 import { safeEqual } from '../_lib/secretBox.js';
@@ -43,9 +43,9 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     const feed = await getDbPool().query<{ id: string; workspace_id: string; listing_name: string }>(
       `select id, workspace_id, listing_name
          from crm.channel_feeds
-        where out_token = $1 and direction = 'out'
+        where out_token_hash = $1 and direction = 'out'
         limit 1`,
-      [token],
+      [hashOutToken(token)],
     );
     const row = feed.rows[0];
     if (!row) {

@@ -175,3 +175,75 @@ The route inventory must be reconciled with every file under `api/` and Express 
 3. Trace React route components to service methods and exact action strings. Use generated `DB_ACTIONS` as the API surface baseline.
 4. Add missing negative tests before changing authorization behavior.
 5. Only after these results are reviewed should new universal workflow permissions be designed.
+
+## Remaining registered actions awaiting individual authorization attestation
+
+The dispatcher currently exposes 232 top-level actions. Actions already covered by the verified rows above remain there; the following 149 registered actions are explicitly inventoried here but are **not yet individually attested**. For each, closure still requires: the trusted identity/scope boundary, workspace and related-record predicates, side-effect/idempotency behavior, and positive plus negative tests. Presence in this inventory is not proof of authorization.
+
+### Public and proposal-link entry points
+
+`website-pricing-public`, `proposal-link-open`, `proposal-link-decide`
+
+### Workflow engine
+
+`workflow-template-list`, `workflow-validation-template`, `workflow-template-create`, `workflow-template-revise`, `workflow-template-publish`, `workflow-start`, `workflow-instance-page`, `workflow-instance-get`, `workflow-transition`, `workflow-complete`, `workflow-approval-request`, `workflow-approval-decide`, `workflow-control`, `workflow-assignment-set`, `workflow-reopen`
+
+### Website pricing and add-on administration
+
+`website-addons-admin`, `website-addons-save`, `website-addons-history`, `website-pricing-access`, `website-pricing-admin`, `website-pricing-save`, `website-pricing-history`
+
+### Chatbot and reference data
+
+`chatbot-answer-save`, `chatbot-answer-delete`, `reference-data`, `competitor-markets-set`
+
+### Assistant provider operations
+
+`assistant-provider-test`, `assistant-provider-save`, `assistant-provider-options`, `assistant-provider-delete`, `assistant-provider-models`, `assistant-provider-retest`, `assistant-provider-probe`
+
+### Automation, communications and ICP
+
+`automation-monitor`, `comms-monitor`, `icp-profile-save`, `icp-profile-delete`
+
+### Channel feeds and work matching
+
+`channel-feed-add`, `channel-feed-remove`, `channel-feed-rotate`, `channel-feed-sync`, `work-post-add`, `work-post-status`, `work-post-remove`
+
+### Assistant skills and evaluation
+
+`assistant-skill-get`, `assistant-skill-save`, `assistant-skill-enable`, `assistant-skill-delete`, `assistant-skill-import`, `assistant-eval-start`, `assistant-eval-step`, `assistant-eval-history`
+
+### Social account and OAuth operations
+
+`social-account-save`, `social-account-connect`, `social-account-disconnect`, `social-oauth-start`, `social-oauth-complete`
+
+### Social calendar and publishing
+
+`social-calendar-get`, `social-calendar-create`, `social-post-update`, `social-post-approve`, `social-post-reject`, `social-post-schedule`
+
+### Social reply operations
+
+`social-reply-draft`, `social-reply-save`, `social-reply-send`, `social-reply-ignore`
+
+### Ideas, audit and attachments
+
+`ideas-page`, `idea-get`, `idea-save`, `idea-transition`, `idea-convert`, `idea-evaluate`, `audit-history`, `attachments-page`, `attachment-upload`
+
+### Solution Studio
+
+`solution-briefs-page`, `solution-brief-get`, `solution-brief-save`, `solution-requirement-save`, `solution-requirement-update`, `solution-requirement-delete`, `solution-risk-save`, `solution-risk-update`, `solution-risk-delete`, `solution-features-page`, `solution-feature-save`, `solution-feature-delete`, `solution-blueprint-get`, `solution-blueprint-save`, `solution-blueprint-step-save`, `solution-blueprint-step-delete`, `solution-brief-provenance`, `solution-brief-link-proposal`
+
+### Research and market systems
+
+`research-projects-page`, `research-brief`, `research-project-get`, `research-project-save`, `research-project-transition`, `research-item-save`, `research-item-delete`, `research-finding-save`, `research-finding-delete`, `research-validation-save`, `research-brief-links`, `market-systems-map`, `hospitality-systems-add`, `company-pains-get`, `company-business-profile-get`, `company-business-profile-save`, `company-business-coverage`, `company-pain-set`, `pain-idea`, `market-pricing-map`, `price-package-save`, `price-promotion-save`, `market-performance`
+
+### Delivery operations
+
+`delivery-projects-page`, `delivery-project-get`, `delivery-project-save`, `delivery-milestone-save`, `delivery-deliverable-save`, `delivery-project-link`, `delivery-project-expansion-link`, `delivery-checklist-page`, `delivery-checklist-save`, `delivery-onboarding-start`
+
+### Commercial proposals and templates
+
+`commercial-proposals`, `commercial-proposal-get`, `commercial-proposal-save`, `commercial-proposal-issue`, `commercial-proposal-decide`, `commercial-proposal-revise`, `commercial-proposal-link-create`, `commercial-proposal-link-revoke`, `commercial-templates`, `commercial-template-save`, `commercial-template-delete`
+
+### Evidence, page changes and web search
+
+`evidence-library-page`, `evidence-source-save`, `evidence-link-save`, `evidence-link-delete`, `page-changes`, `page-change-review`, `web-search-results`, `web-search-decide`

@@ -17,6 +17,7 @@ import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { nightsOf, parseIcs, reconcile } from './channelSync.js';
 import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttp, fetchPinnedPublicHttps, resolvePublicHost, type PublicHostResolution } from './safeFetch.js';
 
 export const CHANNELS = ['booking', 'airbnb', 'expedia', 'other'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -168,12 +169,24 @@ export async function fetchCalendar(
       (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
       parsed.username ||
       parsed.password ||
-      !(await hostCheck(parsed.hostname))
+      (parsed.protocol === 'https:' && parsed.port && parsed.port !== '443') ||
+      (parsed.protocol === 'http:' && parsed.port && parsed.port !== '80')
     ) {
       return { ok: false, code: 'UNREACHABLE' };
     }
 
-    const outcome = await fetchOnce(parsed, fetchImpl);
+    let resolution: PublicHostResolution | undefined;
+    if (fetchImpl === fetch) {
+      const checked = await resolvePublicHost(parsed.hostname);
+      if (!checked.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {
+        return { ok: false, code: 'UNREACHABLE' };
+      }
+      resolution = checked;
+    } else if (!(await hostCheck(parsed.hostname))) {
+      return { ok: false, code: 'UNREACHABLE' };
+    }
+
+    const outcome = await fetchOnce(parsed, fetchImpl, resolution);
     if (outcome.kind === 'calendar') return { ok: true, body: outcome.body };
     if (outcome.kind === 'failure') return { ok: false, code: outcome.code };
     current = outcome.location;
@@ -188,17 +201,22 @@ type FetchOutcome =
   | { kind: 'redirect'; location: string };
 
 /** One checked hop: two attempts for a 5xx or a network error, none for a 4xx or a redirect. */
-async function fetchOnce(parsed: URL, fetchImpl: typeof fetch): Promise<FetchOutcome> {
+async function fetchOnce(parsed: URL, fetchImpl: typeof fetch, resolution?: PublicHostResolution): Promise<FetchOutcome> {
   let lastError: CalendarErrorCode = 'UNREACHABLE';
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      const response = await fetchImpl(parsed.toString(), {
+      const requestInit: RequestInit = {
         signal: controller.signal,
         redirect: 'manual',
         headers: { Accept: 'text/calendar, text/plain;q=0.8, */*;q=0.5' },
-      });
+      };
+      const response = resolution
+        ? parsed.protocol === 'https:'
+          ? await fetchPinnedPublicHttps(parsed, requestInit, { resolution, timeoutMs: FETCH_TIMEOUT_MS, maxBytes: MAX_CALENDAR_BYTES })
+          : await fetchPinnedPublicHttp(parsed, requestInit, { resolution, timeoutMs: FETCH_TIMEOUT_MS, maxBytes: MAX_CALENDAR_BYTES })
+        : await fetchImpl(parsed.toString(), requestInit);
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');
         if (!location) return { kind: 'failure', code: 'UNREACHABLE' };

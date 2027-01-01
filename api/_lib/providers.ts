@@ -11,6 +11,8 @@
  * models whose price is `null` and whose free/paid state is unknown, not zero. Guessing "free" for
  * an unpriced model is how someone spends money by accident.
  */
+import { publicHostCheck, type HostCheck } from './skills.js';
+
 import {
   AUTO_FREE_MODEL,
   chatCompletion,

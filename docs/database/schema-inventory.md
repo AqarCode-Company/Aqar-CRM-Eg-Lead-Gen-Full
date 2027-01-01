@@ -24,6 +24,7 @@ workspace's record.
 | --- | --- | --- | --- | --- | --- | --- |
 | `activities` | 17 | 1 | 0 | 0 | 0 | 5 |
 | `api_rate_limits` | 5 | 1 | 0 | 0 | 2 | 1 |
+| `api_ingress_rate_limits` | 6 | 0 | 0 | 0 | 3 | 2 |
 | `api_tokens` | 9 | 1 | 0 | 0 | 0 | 3 |
 | `assistant_eval_runs` | 9 | 2 | 0 | 0 | 0 | 2 |
 | `assistant_messages` | 13 | 1 | 0 | 0 | 1 | 2 |

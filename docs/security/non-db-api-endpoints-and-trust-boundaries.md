@@ -64,8 +64,9 @@ The public legal pages are static frontend routes, not API endpoints: `/privacy-
 
 - Outbound feed requires an opaque token of at least 16 characters; unknown tokens return 404.
 - Calendar read is scoped by the workspace resolved from the matching outbound feed token.
+- Resolved feed reads consume a shared PostgreSQL-backed limit of 120 requests per workspace per 10 minutes (`channel-feed-read`, migration `0059_channel_feed_read_rate_limit.sql`), shared by Vercel and Express.
 - Scheduled inbound sync uses `CRON_SECRET` when no feed token is supplied.
-- Feed URLs are bearer-like secrets. Rotation, revocation, storage/logging policy, SSRF prevention, URL allow-listing and retry idempotency need explicit tests.
+- Feed URLs are bearer-like secrets. Rotation, revocation, storage/logging policy, SSRF prevention, URL allow-listing and retry idempotency need explicit tests. The shared limiter currently applies after a valid token resolves; invalid-token/IP-level ingress limiting remains a separate control.
 
 ### Web search
 

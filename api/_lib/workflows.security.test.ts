@@ -94,8 +94,11 @@ describe('workflow workspace authorization', () => {
       {
         templateKey: 'security-test',
         name: 'Security test workflow',
-        stages: [{ key: 'start', name: 'Start', position: 1, terminal: true }],
-        transitions: [],
+        stages: [
+          { key: 'start', name: 'Start', position: 1, terminal: false },
+          { key: 'finish', name: 'Finish', position: 2, terminal: true },
+        ],
+        transitions: [{ key: 'finish', from: 'start', to: 'finish' }],
       },
     );
 

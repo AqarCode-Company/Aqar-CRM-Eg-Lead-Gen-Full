@@ -2,7 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import type { ApiResult } from './apiHandlers.js';
 
 /** Shared request/response plumbing for the per-route Vercel functions. */
-const MAX_JSON_BODY_BYTES = 2 * 1024 * 1024;
+// 8 MiB accommodates the 6.8 MiB base64 envelope for a 5 MiB attachment plus JSON metadata.
+const MAX_JSON_BODY_BYTES = 8 * 1024 * 1024;
 
 export class RequestBodyError extends Error {
   constructor(

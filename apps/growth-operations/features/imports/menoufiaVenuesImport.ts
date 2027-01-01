@@ -7,6 +7,6 @@ export function buildMenoufiaVenuesImport(tsv = MENOUFIA_VENUES_LEADS_TSV): stri
   const [header, ...rows] = tsv.split('\n');
   return [header, ...rows.filter((row) => {
     const [name, , type] = row.split('\t');
-    return type !== 'وكالات سفر وسياحة' || !TRAVEL_RECORDS.has(name);
+    return type !== 'وكالات سفر وسياحة' || !TRAVEL_RECORDS.has(name ?? '');
   })].join('\n');
 }

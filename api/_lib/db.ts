@@ -260,6 +260,7 @@ const DB_ACTION_RATE_LIMITS: Record<string, { max: number; windowSeconds: number
   'assistant-provider-test': { max: 10, windowSeconds: 600 },
   'assistant-provider-retest': { max: 10, windowSeconds: 600 },
   'assistant-provider-probe': { max: 10, windowSeconds: 600 },
+  'assistant-provider-models': { max: 10, windowSeconds: 600 },
   'assistant-enrich-company': { max: 10, windowSeconds: 600 },
 };
 
@@ -403,6 +404,7 @@ export type RateLimitAction =
   | 'assistant-provider-test'
   | 'assistant-provider-retest'
   | 'assistant-provider-probe'
+  | 'assistant-provider-models'
   | 'assistant-enrich-company';
 
 export async function consumeApiRateLimit(

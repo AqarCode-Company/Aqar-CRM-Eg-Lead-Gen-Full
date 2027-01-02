@@ -122,7 +122,8 @@ function extractSourceReferences(values: string[], sourceLabelText: string): Cli
       return false;
     }
   });
-  const normalizedSourceText = sourceLabelText.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));\n  const checkedAt = normalizedSourceText.match(/20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}\s+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+20\d{2}/i)?.[0] ?? null;
+  const normalizedSourceText = sourceLabelText.replace(/[٠-٩]/g, (digit) => String('٠١٢٣٤٥٦٧٨٩'.indexOf(digit)));
+  const checkedAt = normalizedSourceText.match(/20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}\s+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+20\d{2}/i)?.[0] ?? null;
   const references: ClientSourceReference[] = unique.map((url) => ({ ...classifySource(url), checkedAt }));
   const labels: Array<{ pattern: RegExp; platform: string; kind: SourceKind }> = [
     { pattern: /خرائط جوجل|Google Maps/i, platform: 'Google Maps', kind: 'map' },

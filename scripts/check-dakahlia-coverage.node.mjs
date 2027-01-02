@@ -181,11 +181,17 @@ test('Dakahlia venue coverage matches the master matrix', () => {
   assert.equal(master.size, seen.size);
 });
 
-const queryAliases = new Map([['قاعات أفراح', ['قاعة أفراح']]]);
+const queryAliases = new Map([
+  ['قاعات أفراح', ['قاعة أفراح']],
+  ['قاعات مؤتمرات', ['قاعة مؤتمرات']],
+  ['وكالات سفر وسياحة', ['وكالة سياحة']],
+  ['خدمات تأشيرات', ['مكتب تأشيرات']],
+  ['تذاكر طيران', ['تذكرة طيران', 'حجز تذاكر طيران']],
+]);
 
 function hasTypeQuery(route, type) {
   return [type, ...(queryAliases.get(type) ?? [])].some((term) =>
-    route.includes('«' + term + '»') || route.includes('استعلام ' + term) || route.includes('بحث ' + term));
+    route.includes('«' + term) || route.includes('استعلام ' + term) || route.includes('بحث ' + term));
 }
 
 test('dated zero cells record a query for their own type', () => {
@@ -227,6 +233,15 @@ test('all sector statuses match the Dakahlia master', () => {
     }
   }
   assert.equal(seen.size, master.size);
+});
+
+test('type-specific routes accept explicit singular and scoped query terms', () => {
+  assert.equal(hasTypeQuery('خرائط جوجل: «قاعة أفراح المنصورة»', 'قاعات أفراح'), true);
+  assert.equal(hasTypeQuery('خرائط جوجل: «قاعة مؤتمرات السنبلاوين»', 'قاعات مؤتمرات'), true);
+  assert.equal(hasTypeQuery('خرائط جوجل: «وكالة سياحة مركز المنصورة»', 'وكالات سفر وسياحة'), true);
+  assert.equal(hasTypeQuery('خرائط جوجل: «مكتب تأشيرات مركز أجا»', 'خدمات تأشيرات'), true);
+  assert.equal(hasTypeQuery('خرائط جوجل: «حجز تذاكر طيران المنصورة»', 'تذاكر طيران'), true);
+  assert.equal(hasTypeQuery('خرائط جوجل — مسح القرى × «عقارات» و«مقاولات»', 'وسيط/معارض عقاري'), false);
 });
 
 test('generic searches cannot substantiate a dated zero for another type', () => {
@@ -306,7 +321,7 @@ test('closed cells name their own type in the recorded path', () => {
       if (!status.startsWith('مقفولة')) continue;
       const type = row[2] ?? '';
       const path = pathOf(row);
-      const namesType = path.includes(type);
+      const namesType = hasTypeQuery(path, type);
       const generic = GENERIC.some((pattern) => pattern.test(path));
       if (!namesType || generic) {
         warnings.push({

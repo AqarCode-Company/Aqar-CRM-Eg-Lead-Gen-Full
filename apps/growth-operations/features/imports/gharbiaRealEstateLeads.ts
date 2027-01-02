@@ -4,7 +4,7 @@
  * Mahalla al-Kubra and the eight markaz). Same conventions as cairoVenuesLeads.ts.
  *
  * Current audit: 145 rows (89 verified / 56 candidate). A row is verified only with a
- * published phone and a specific Maps place page or official directory entry; a generic Google
+ * published phone and a specific Maps place page or named recognized directory entry; a generic Google
  * Maps home/search URL does not qualify. Rating is a quality signal, not proof the place exists.
  * The Maps URL is in the website/source-link column, while the source column carries the search
  * route and date (and may repeat the URL). Candidates never close a cell. Cell states live in

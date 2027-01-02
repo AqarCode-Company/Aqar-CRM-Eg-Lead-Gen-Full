@@ -428,7 +428,8 @@ function createProfile(input: {
   const hasContact = /\d{7,}/.test(`${input.phone} ${input.mobile}`);
   const missingSourcePlatforms = [
     ...(!hasMap ? ['Google Maps / Business Profile'] : []),
-    ...(!hasWebsite ? ['الموقع الرسمي'] : []),\n    ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['ذُكر موقع رسمي في الملاحظات لكن لم يُحفظ رابطه المباشر'] : []),
+    ...(!hasWebsite ? ['الموقع الرسمي'] : []),
+    ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['ذُكر موقع رسمي في الملاحظات لكن لم يُحفظ رابطه المباشر'] : []),
     ...(!hasSocial ? ['Facebook / Instagram'] : []),
     ...(!sourceReferences.some((source) => source.kind === 'directory') ? ['الأدلة المحلية المصرية المناسبة (Yellow Pages Egypt / 140online / Cybo)'] : []),
     ...(input.sector === 'accommodation' && !hasBooking ? ['Booking.com / Agoda / Expedia / Trip.com / Tripadvisor / Hostelz بحسب نوع الإقامة'] : []),
@@ -438,7 +439,8 @@ function createProfile(input: {
   ];
   const evidenceGaps = [
     ...(!hasContact ? ['رقم تواصل منشور غير متاح أو غير مكتمل'] : []),
-    ...(!hasWebsite ? ['لم يُسجل رابط موقع رسمي مستقل'] : []),\n    ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['الموقع الرسمي مذكور نصيًا لكن رابط URL غير محفوظ؛ يلزم استعادته والتحقق منه'] : []),
+    ...(!hasWebsite ? ['لم يُسجل رابط موقع رسمي مستقل'] : []),
+    ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['الموقع الرسمي مذكور نصيًا لكن رابط URL غير محفوظ؛ يلزم استعادته والتحقق منه'] : []),
     ...(!hasMap ? ['لم يُسجل رابط صفحة خرائط خاصة بالمنشأة'] : []),
     ...(input.sector === 'accommodation' && !hasBooking ? ['لم تُسجل صفحة حجز مباشرة على منصة إقامة'] : []),
     ...(input.status === 'candidate' ? ['المنشأة ما زالت مرشحة وتحتاج استكمال شروط التحقق قبل اعتمادها كعميل مؤكد'] : []),
@@ -489,7 +491,7 @@ function fromTsv(
 }
 
 const accommodationProfiles = fromTsv(GHARBIA_HOSPITALITY_LEADS_TSV, 'accommodation', {
-  name: 0, locality: 1, niche: 2, phone: 4, mobile: 5, rating: 9, status: 14,
+  name: 0, locality: 1, niche: 2, phone: 4, mobile: 5, rating: 9, source: 13, status: 14,
 });
 const travelProfiles = fromTsv(GHARBIA_TRAVEL_LEADS_TSV, 'travel', {
   name: 0, locality: 1, niche: 2, phone: 4, mobile: 5, rating: 9, source: 13, status: 14,

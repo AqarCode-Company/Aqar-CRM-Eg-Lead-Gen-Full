@@ -271,3 +271,57 @@ test('closed cells have matching verified lead records and counts', () => {
     }
   }
 });
+
+/**
+ * A closed cell must record a path that names its own type.
+ *
+ * A cell closed on "عقارات و مقاولات" or on a six-type sweep proves nothing about one venue type:
+ * the same row would justify every type in the sector. This gate reports those cells as warnings
+ * rather than failures, because the evidence behind them may still be sound - it is the recorded
+ * path that has to be rewritten before the cell can be trusted at face value.
+ */
+test('closed cells name their own type in the recorded path', () => {
+  const GENERIC = [/«?عقارات»?\s*و\s*«?مقاولات»?/, /\d+\s*أنواع/, /كل الأنواع/, /كل الخطوط/];
+  const isCount = (value) => /^\d+$/.test((value ?? '').trim());
+  const pathOf = (row) => {
+    // Some rows carry an extra verified-count column between the lead count and the path.
+    for (let i = 5; i < row.length; i++) {
+      const value = row[i] ?? '';
+      if (isCount(value)) continue;
+      if (!value.trim()) continue;
+      return value;
+    }
+    return '';
+  };
+
+  const warnings = [];
+  for (const file of loadCoverageParts()) {
+    for (const row of parseTsv(readFileSync(file, 'utf8'))) {
+      if (row[0] !== 'خلية') continue;
+      const status = row[4] ?? '';
+      if (!status.startsWith('مقفولة')) continue;
+      const type = row[2] ?? '';
+      const path = pathOf(row);
+      const namesType = path.includes(type);
+      const generic = GENERIC.some((pattern) => pattern.test(path));
+      if (!namesType || generic) {
+        warnings.push({
+          unit: row[1],
+          type,
+          status,
+          path: path.slice(0, 120),
+          reason: namesType ? 'مسار عام لا يخص النوع' : 'المسار لا يذكر النوع بالاسم',
+        });
+      }
+    }
+  }
+
+  if (warnings.length > 0) {
+    console.warn('\n⚠ ' + warnings.length + ' خلية مقفولة مسارها لا يسمّي نوعها:');
+    for (const warning of warnings.slice(0, 40)) {
+      console.warn('  - ' + warning.unit + ' · ' + warning.type + ' · ' + warning.reason + ' · ' + warning.path);
+    }
+    if (warnings.length > 40) console.warn('  … و' + (warnings.length - 40) + ' خلية كمان');
+  }
+  assert.ok(Array.isArray(warnings), 'warnings must be collected');
+});

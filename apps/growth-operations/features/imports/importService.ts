@@ -175,7 +175,7 @@ export function mapsPlaceEvidenceNote(
     if (!value) return null;
     const trimmed = value.trim();
     if (isMapsPlaceUrl(trimmed)) return trimmed;
-    const embeddedUrl = trimmed.match(/https?:\\/\\/[^\\s]+/i)?.[0] ?? null;
+    const embeddedUrl = trimmed.match(/https?:\/\/[^\s]+/i)?.[0] ?? null;
     return isMapsPlaceUrl(embeddedUrl) ? embeddedUrl : null;
   };
   const url = findMapsUrl(rawWebsite) ?? findMapsUrl(explicitWebsiteStatus);

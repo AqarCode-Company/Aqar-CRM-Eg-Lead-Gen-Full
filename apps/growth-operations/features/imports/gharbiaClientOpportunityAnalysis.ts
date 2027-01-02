@@ -102,6 +102,7 @@ function classifySource(url: string): ClientSourceReference {
 }
 
 function extractSourceReferences(values: string[]): ClientSourceReference[] {
+  const allText = values.join(' ');
   const urls = values.flatMap((value) => (value.match(URL_PATTERN) ?? []).map(cleanUrl));
   const unique = [...new Set(urls)].filter((url) => {
     try {
@@ -111,7 +112,8 @@ function extractSourceReferences(values: string[]): ClientSourceReference[] {
       return false;
     }
   });
-  const checkedAt = allText.match(/20\\d{2}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2}|\\d{1,2}\\s+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\\s+20\\d{2}/i)?.[0] ?? null;\n  return unique.map((url) => ({ ...classifySource(url), checkedAt }));
+  const checkedAt = allText.match(/20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}\s+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+20\d{2}/i)?.[0] ?? null;
+  return unique.map((url) => ({ ...classifySource(url), checkedAt }));
 }
 
 function parseTsv(value: string): string[][] {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { seedDocumentId } from './seedService';
+import { CURRENT_SEED_VERSION, SEED_SECTORS, seedDocumentId } from './seedService';
 import { inferLocationHierarchy, qualifierForCountry } from './location';
 import type { Region } from './types';
 
@@ -120,5 +120,18 @@ describe('inference on a seeded workspace', () => {
 
     expect(inferred.governorateId).toBe('eg_gov_cairo');
     expect(inferred.cityId).toBe('eg_city_abdeen');
+  });
+});
+
+describe('venues and events seed sector', () => {
+  it('adds a workspace-seeded sector and advances the seed version for existing workspaces', () => {
+    expect(CURRENT_SEED_VERSION).toBe(3);
+    expect(SEED_SECTORS.find((sector) => sector.code === 'venues_events')).toMatchObject({
+      id: 'sec_venues_events',
+      nameAr: 'الوجهات والفعاليات',
+      nameEn: 'Venues & Events',
+      sortOrder: 7,
+    });
+    expect(new Set(SEED_SECTORS.map((sector) => sector.code)).size).toBe(SEED_SECTORS.length);
   });
 });

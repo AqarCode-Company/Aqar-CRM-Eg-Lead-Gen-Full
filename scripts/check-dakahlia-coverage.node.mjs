@@ -238,10 +238,10 @@ test('generic searches cannot substantiate a dated zero for another type', () =>
 test('closed cells have matching verified lead records and counts', () => {
   const counts = new Map();
   const sources = [
-    { pattern: /^dakahliaHospitalityLeads\.tsv$/, unit: 1, type: 2, state: 8 },
-    { pattern: /^dakahliaTravelLeads-\d+\.tsv$/, unit: 1, type: 2, state: 14 },
-    { pattern: /^dakahliaRealEstateLeads-\d+\.tsv$/, unit: 3, type: 1, state: 9 },
-    { pattern: /^dakahliaVenues-\d+\.tsv$/, unit: 1, type: 2, state: 14 },
+    { pattern: /^dakahliaHospitalityLeads\.tsv$/, unit: 1, type: 2, state: 8, source: 10 },
+    { pattern: /^dakahliaTravelLeads-\d+\.tsv$/, unit: 1, type: 2, state: 14, source: 13 },
+    { pattern: /^dakahliaRealEstateLeads-\d+\.tsv$/, unit: 3, type: 1, state: 9, source: 10 },
+    { pattern: /^dakahliaVenues-\d+\.tsv$/, unit: 1, type: 2, state: 14, source: 13 },
   ];
   for (const source of sources) {
     const files = readdirSync(importsDir).filter((file) => source.pattern.test(file));
@@ -250,9 +250,12 @@ test('closed cells have matching verified lead records and counts', () => {
       for (const row of parseTsv(readFileSync(join(importsDir, file), 'utf8'))) {
         if (!/^(verified|candidate)/.test(row[source.state] ?? '')) continue;
         const key = row[source.unit] + '\0' + row[source.type];
-        const count = counts.get(key) ?? { total: 0, verified: 0 };
+        const count = counts.get(key) ?? { total: 0, verified: 0, linkedVerified: 0 };
         count.total++;
-        if (row[source.state].startsWith('verified')) count.verified++;
+        if (row[source.state].startsWith('verified')) {
+          count.verified++;
+          if (/https?:\/\//i.test(row[source.source] ?? '')) count.linkedVerified++;
+        }
         counts.set(key, count);
       }
     }
@@ -263,6 +266,7 @@ test('closed cells have matching verified lead records and counts', () => {
       const key = row[1] + '\0' + row[2];
       const count = counts.get(key);
       assert.ok(count?.verified, 'closed cell lacks verified leads: ' + key);
+      assert.ok(count.linkedVerified, 'closed cell lacks a verified lead with a source URL: ' + key);
       const expected = row[3] === 'السفر' ? count.verified : count.total;
       assert.equal(Number(row[5]), expected, 'lead count differs: ' + key);
       if (row[3] === 'العقارات' || row[3] === 'القاعات والمناسبات') {

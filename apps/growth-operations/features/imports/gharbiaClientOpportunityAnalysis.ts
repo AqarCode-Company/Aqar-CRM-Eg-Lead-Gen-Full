@@ -458,7 +458,6 @@ const realEstateProfiles = GHARBIA_REAL_ESTATE_LEADS_ROWS.slice(1).filter((row) 
   phone: row[5] ?? '',
   mobile: '',
   rating: row[7] ?? '',
-  sourceValues: [row[10] ?? ''],
   allValues: row,
 }));
 

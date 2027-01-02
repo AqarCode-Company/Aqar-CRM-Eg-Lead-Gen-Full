@@ -79,7 +79,12 @@ The Gharbia research snapshot now has a derived client-opportunity layer in `gha
 Each profile contains:
 - Client identity, sector, niche, locality and current verification status.
 - `sourceReferences[]`: the platform/directory name, exact URL when captured (otherwise `null`), source kind, URL scope and parsed checked date. The original source-column text is retained separately as `sourceNotes`.
-- `missingSourcePlatforms[]`: relevant presence channels not represented by a direct link in the current snapshot.
+- `sourceNotes`: the original source-column wording, including platform names and notes that could not be converted into direct links.
+- `observedServices[]`: services evidenced by the recorded business niche and explicit notes; these are not claims about unverified internal capabilities.
+- `observedDigitalAssets[]`: source pages and public assets found in the snapshot, distinguishing direct business pages from category/search pages and source mentions without URLs.
+- `systemsToDiscover[]`: relevant internal systems to ask about, always marked `needs_discovery` until the client confirms the current stack.
+- `primaryEvidenceGap`: the first actionable evidence gap for prospecting, not an independently confirmed operational problem.
+- `missingSourcePlatforms[]`: relevant presence channels not represented by a direct business-profile link in the current snapshot.
 - `evidenceGaps[]`: missing or incomplete facts that need follow-up.
 - `opportunities[]`: suggested services with rationale, evidence, priority and confidence.
 
@@ -138,4 +143,4 @@ Google's own guidance says local results are mainly based on relevance, distance
 
 ### Current implementation boundary
 
-The current code derives structured profiles and evidence-based recommendations for all 430 rows from the existing reviewed dataset. It does not yet perform fresh, individual web research for every client, store per-platform check dates, or persist source references as normalized CRM evidence records. Those are explicit next-stage data-enrichment tasks. Keep the raw research snapshot as the source of truth until a dedicated evidence schema and review workflow are implemented.
+The current code derives structured profiles, observed public-service signals, source provenance and evidence-based recommendations for all 430 rows from the existing reviewed dataset. It does not yet perform fresh, individual web research for every client, store per-platform check dates, or persist source references as normalized CRM evidence records. Those are explicit next-stage data-enrichment tasks. Keep the raw research snapshot as the source of truth until a dedicated evidence schema and review workflow are implemented.

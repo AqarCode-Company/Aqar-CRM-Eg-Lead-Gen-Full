@@ -8,13 +8,14 @@
  * والسفر والريال استيت والمقاولات — مش محسوبة هنا ولا بتقفل من الملف ده.
  * القسم/الحي (أول/ثاني) بقى عمود في الصف (col 1)، مش خلية: صف عنوانه «طنطا» من غير قسم بيتحسب على
  * وحدة طنطا، والقسم بيتسجل في عموده لو معروف.
- * Rules identical to the Cairo file: a row needs a named establishment with a live page,
- * a phone and a rating; a private unit with no named operator is not a row; a zero is
- * only earned by a search of that type in that unit, dated, with the routes named.
+ * Gharbia verification rule (aligned with #594): a verified row needs a named establishment,
+ * a published phone/mobile number, and a Maps place page or official directory entry. A rating
+ * is optional and is a quality signal, not an existence requirement. Candidates never close a
+ * coverage cell; a cell closes only on verified rows or a dated, fully routed zero.
  * Columns (0-13): name, district, type, rooms, phone, mobile/whatsapp, address, site status,
  * OTA/platforms, rating, review count, notes, email, source.
- * Column 14 = حالة التوثيق: verified (phone + rating + live page) or candidate
- * (exists with a trace but missing documentation). Candidates never close a cell:
+ * Column 14 = حالة التوثيق: verified (published phone/mobile + Maps place page or official
+ * directory entry) or candidate (exists with a trace but misses the verification rule).
  * a cell is closed by verified rows or by a dated zero.
  * الأرقام: 17 صف (9 verified / 8 candidate) · 60/60 خلية إقامة مقفولة.
  */
@@ -25,7 +26,7 @@ Green House Hotel (فندق جرين هاوس)\tحي ثان طنطا\tفندق\t
 Arafa Hotel (فندق عرفة الجديد)\tحي أول طنطا\tفندق\t—\t+20 40 3336954\t—\tميدان المحطة، بجوار محطة قطار طنطا، الغربية\tشغال\tBooking + Tripadvisor\t2.7\t24\tTripadvisor 2.7 من 24 («#1 of 1 B&B/Inns in Tanta») · صفحة Booking موجودة (fndq-rfh-lhdyd) بدون تقييم ظاهر · قاعة البرنسيسة للمناسبات في نفس الفندق · العنوان على Booking: seka hadid street 6623132 (31/12/2026) · مدرج في دليل المنشآت الفندقية الرسمي لمحافظة الغربية (يونيو 2022)\t—\thttps://www.booking.com/hotel/eg/fndq-rfh-lhdyd.ar.html — Booking + Tripadvisor + Wikivoyage — 31/12/2026 + سجل وزارة السياحة (يونيو 2022)\tverified
 Delta City Hotel (فندق دلتا سيتي مول)\tحي أول طنطا\tفندق\t—\t040 3421500\t—\t42 شارع الجيش، متفرع من شارع النحاس، بجوار مبنى محافظة الغربية، طنطا\tشغال\tدليل فقط\t—\t—\tمول تجاري فيه فندق 5 نجوم وقاعات مؤتمرات وأفراح ومطاعم (أطلس B2B) · مفيش صفحة OTA ولا تقييم منشور — الفحص 31/12/2026\t—\thttps://www.egyptyello.com/company/422104/DELTA_CITY_HOTEL — أطلس B2B + YellowPages + 140online — 31/12/2026\tverified
 High Way Hotel\tمركز طنطا\tفندق\t—\t+20 102 096 9944\t—\tطريق القاهرة الإسكندرية الزراعي، نافية، طنطا 31111\tشغال\tBooking + HotelsCombined\t4.8\t59\t2 نجوم · 4.8 من 59 على HotelsCombined · صفحة Booking موجودة (high-way) · على الطريق الزراعي خارج كتلة المدينة (31/12/2026)\t—\thttps://www.expedia.com/Tanta-Hotels-High-Way-Hotel.h27724287.Hotel-Information — Booking + HotelsCombined + near-place — 31/12/2026\tverified
-Rural Guest House (فندق البيت الريفي)\tمركز طنطا\tجيست هاوس\t—\t—\t—\tشارع محمد بسيوني، سبيرباي 6، طنطا 31733\tشغال\tBooking + bedandbreakfast.eu\t8.6\t56\t8.6 من 56 على HotelsCombined · ضيافة ريفية في سبيرباي (قرية في مركز طنطا) · مفيش رقم منشور — الفحص 31/12/2026 · مفيش شكوى مكتوبة محررة\t—\thttps://www.bedandbreakfast.eu/fr/a/O3DAX5EpkZzK/rural-guest-house-fndk-albyt-alryfy — HotelsCombined + bedandbreakfast.eu + wanderboat — 31/12/2026\tverified
+Rural Guest House (فندق البيت الريفي)\tمركز طنطا\tجيست هاوس\t—\t—\t—\tشارع محمد بسيوني، سبيرباي 6، طنطا 31733\tشغال\tBooking + bedandbreakfast.eu\t8.6\t56\t8.6 من 56 على HotelsCombined · ضيافة ريفية في سبيرباي (قرية في مركز طنطا) · مفيش رقم منشور — الفحص 31/12/2026 · مفيش شكوى مكتوبة محررة\t—\thttps://www.bedandbreakfast.eu/fr/a/O3DAX5EpkZzK/rural-guest-house-fndk-albyt-alryfy — HotelsCombined + bedandbreakfast.eu + wanderboat — 31/12/2026\tcandidate
 Grand Cleopatra Hotel (فندق جراند كيلوباترا)\tحي أول المحلة الكبرى\tفندق\t—\t+20 40 238 4788\t+20 10 92966663\tامتداد شارع شكري القوتلي، المحلة الكبرى (قسم 2)، 6763001\tشغال\tGoogle Hotels + دليل\t3.4\t585\t3 نجوم · Google 3.4 من 585 · Google بيكتب العنوان «المحلة الكبرى (قسم 2)، قسم أول المحلة الكبرى» — التعارض مسجل مش محسوم · الأرضي من Wikivoyage والموبايل من Google (31/12/2026)\t—\thttps://www.trip.com/hotels/al-mahalah-al-kubra-hotel-detail-22871824/grand-cleopatra-hotel/ — Google Hotels + Wikivoyage — 31/12/2026\tverified
 Dream Inn Hotel (فندق دريم ان)\tحي أول المحلة الكبرى\tفندق\t40\t040 2120563 / 040 2120819\t—\tشارع منشية البكري، متفرع من شارع جمال عبد الناصر، المحلة الكبرى\tشغال\tدليل فقط\t—\t—\t3 نجوم، 40 غرفة، مُدار ومملوك بشركة الأحلام للفنادق (أطلس B2B) · مفيش صفحة OTA ولا تقييم منشور — الفحص 31/12/2026\t—\thttps://www.egyptyello.com/company/422126/DREAM_INN_HOTEL — أطلس B2B + egyptyello + soopage — 31/12/2026\tverified
 بيت شباب اولاد فضل\tمركز زفتى\tهوستل\t—\tمفيش رقم منشور\t—\tاولاد فضل ابو كبير، مدينة زفتى 7234016\tشغال\tAgoda\t—\t—\tصفحة Agoda موجودة بصور ومرافق (مطبخ مشترك، حدائق، جولات) — بدون رقم وبدون أي تقييم على أي منصة. مرشح مش صف موثق، ومش بيقفل الخلية (31/12/2026)\t—\thttps://www.agoda.com/h100451830/hotel/zefta-eg.html — Agoda (h100451830) + yeogi — 31/12/2026\tcandidate

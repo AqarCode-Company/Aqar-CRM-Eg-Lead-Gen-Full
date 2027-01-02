@@ -83,7 +83,7 @@ describe('the projects a change deploys', () => {
 describe('Vercel team-wide deployment limits', () => {
   it('uses the daily, hourly, and five-minute windows together', () => {
     expect([DAILY_LIMIT, HOURLY_LIMIT, FIVE_MINUTE_LIMIT]).toEqual([100, 100, 60]);
-    expect(deploymentCapacity({ day: 93, hour: 99, fiveMinutes: 58 })).toBe(2);
+    expect(deploymentCapacity({ day: 93, hour: 99, fiveMinutes: 58 })).toBe(1);
     expect(deploymentCapacity({ day: 100, hour: 12, fiveMinutes: 1 })).toBe(0);
     expect(deploymentCapacity({ day: 50, hour: 100, fiveMinutes: 0 })).toBe(0);
     expect(deploymentCapacity({ day: 50, hour: 3, fiveMinutes: 60 })).toBe(0);

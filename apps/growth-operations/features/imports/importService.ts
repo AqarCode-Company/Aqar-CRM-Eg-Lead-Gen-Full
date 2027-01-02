@@ -169,10 +169,17 @@ export function mapsPlaceEvidenceNote(
   rawWebsite: string | null | undefined,
   rawNotes: string | null | undefined,
   sourceLabel: string | null | undefined,
+  explicitWebsiteStatus?: string | null,
 ): string | null {
-  if (!isMapsPlaceUrl(rawWebsite)) return null;
-  const url = rawWebsite!.trim();
-  if (rawNotes?.includes(url) || sourceLabel?.includes(url)) return null;
+  const findMapsUrl = (value: string | null | undefined): string | null => {
+    if (!value) return null;
+    const trimmed = value.trim();
+    if (isMapsPlaceUrl(trimmed)) return trimmed;
+    const embeddedUrl = trimmed.match(/https?:\\/\\/[^\\s]+/i)?.[0] ?? null;
+    return isMapsPlaceUrl(embeddedUrl) ? embeddedUrl : null;
+  };
+  const url = findMapsUrl(rawWebsite) ?? findMapsUrl(explicitWebsiteStatus);
+  if (!url || rawNotes?.includes(url) || sourceLabel?.includes(url)) return null;
   return `رابط صفحة المكان على خرائط Google: ${url}`;
 }
 
@@ -781,7 +788,7 @@ export async function analyzeImportRows(
     if (sourceLabel) {
       noteParts.push(`المصدر: ${sourceLabel}`);
     }
-    const mapsEvidenceNote = mapsPlaceEvidenceNote(rawWebsite, rawNotes, sourceLabel);
+    const mapsEvidenceNote = mapsPlaceEvidenceNote(rawWebsite, rawNotes, sourceLabel, explicitWebsiteStatus);
     if (mapsEvidenceNote) noteParts.push(mapsEvidenceNote);
     const notes = noteParts.length > 0 ? noteParts.join('\n').slice(0, 4000) : null;
 

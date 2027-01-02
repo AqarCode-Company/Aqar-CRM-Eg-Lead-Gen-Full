@@ -325,3 +325,31 @@ test('closed cells name their own type in the recorded path', () => {
   }
   assert.ok(Array.isArray(warnings), 'warnings must be collected');
 });
+
+test('selected village names stay attached to their CAPMAS codes', () => {
+  // CAPMAS January 2023, PDF pages 87, 88, 89, 93, 96 and 97.
+  const expected = new Map([
+    ['120324', 'سالمون'],
+    ['120402', 'ابو دواود العنب'],
+    ['120405', 'البساتين (ميت بزو وكفر عثمان سليم سابقا)'],
+    ['120407', 'الدير'],
+    ['120421', 'سماحة'],
+    ['120451', 'ميت دمسيس (ميت دمسيس وكفر أبو جرج)'],
+    ['120452', 'ميت فضالة'],
+    ['120458', 'السلام'],
+    ['120610', 'بشلا'],
+    ['121403', 'الاتحاد'],
+    ['121406', 'النظارة'],
+    ['122026', 'سرسق'],
+    ['122218', 'دملاش'],
+  ]);
+  const found = new Map();
+  for (const file of readdirSync(importsDir).filter((name) => /^dakahliaVillages-\d+\.tsv$/.test(name))) {
+    for (const row of parseTsv(readFileSync(join(importsDir, file), 'utf8'))) {
+      if (!expected.has(row[3])) continue;
+      assert.ok(!found.has(row[3]), 'duplicate code: ' + row[3]);
+      found.set(row[3], row[0]);
+    }
+  }
+  for (const [code, name] of expected) assert.equal(found.get(code), name, 'CAPMAS code ' + code);
+});

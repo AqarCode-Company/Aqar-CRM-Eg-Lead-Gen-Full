@@ -13,6 +13,7 @@ import { API_PATHS, DAILY_LIMIT, FIVE_MINUTE_LIMIT, HOURLY_LIMIT, PROJECTS, depl
  */
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const APPS = readdirSync(path.join(ROOT, 'apps'));
+const read = (file: string) => readFileSync(path.join(ROOT, file), 'utf8');
 const reached = (...files: string[]) => Object.keys(PROJECTS).filter((project) => reachedBy(ROOT, project, files));
 
 describe('the projects a change deploys', () => {

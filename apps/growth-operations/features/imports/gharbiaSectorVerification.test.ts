@@ -104,4 +104,18 @@ describe('Gharbia sector verification contract', () => {
     }
   });
 
+  it('merges the Anwar Al Madina ETAA record and Maps listing into one Senuta establishment', () => {
+    const rows = parseTsv(GHARBIA_TRAVEL_LEADS_TSV);
+    const anwarRows = rows.filter((row) => row[11]?.includes('ترخيص 2162'));
+    expect(anwarRows).toHaveLength(1);
+    expect(anwarRows[0]).toMatchObject({
+      0: 'أنوار المدينة ترافيل (شركة أنوار المدينة للسياحة - السنطة)',
+      1: 'مركز السنطة',
+      2: 'وكالات سفر وسياحة + حج وعمرة',
+      4: '01004076506',
+      5: '+20 10 04429896',
+      14: 'verified',
+    });
+  });
+
 });

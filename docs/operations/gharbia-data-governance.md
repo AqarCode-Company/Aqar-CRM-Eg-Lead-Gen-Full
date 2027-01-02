@@ -50,7 +50,7 @@ The master matrix currently has 75 cells closed by verified rows, 139 closed by 
 - Import history is stored in workspace import batches and rows. Import execution uses bounded chunks and supports undo.
 - The importer deduplicates by normalized company name and phone/contact phone. A phone-only match to a differently named company now raises a warning; review shared numbers before skipping or inserting a separate company.
 - Multiple mapped locality columns (for example, markaz/unit plus district/area) are combined before the existing workspace-safe location inference runs.
-- A Google Maps URL supplied in a website/source-link column is not a company's website. The importer clears it from the website field and preserves it as source evidence in notes when the source label does not already contain the URL.
+- A Google Maps URL supplied in a website/source-link column or embedded in a website-status cell is not a company's website. The importer clears it from the website field and preserves it as source evidence in notes when the source label does not already contain the URL.
 - Verification status and source metadata are currently retained in import notes; there is not yet a dedicated structured evidence record with independent `sourceUrl`, `checkedAt`, `nextReviewAt` and reviewer fields.
 - Never run a bulk import against production until preview mapping, location resolution, duplicate decisions, batch audit and undo readiness have been reviewed.
 

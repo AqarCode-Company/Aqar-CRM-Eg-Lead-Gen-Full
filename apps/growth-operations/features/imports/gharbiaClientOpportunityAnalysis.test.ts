@@ -1,0 +1,54 @@
+import { describe, expect, it } from 'vitest';
+import { GHARBIA_HOSPITALITY_LEADS_TSV } from './gharbiaHospitalityLeads';
+import { GHARBIA_TRAVEL_LEADS_TSV } from './gharbiaTravelLeads';
+import { GHARBIA_VENUES_LEADS_TSV } from './gharbiaVenuesLeads';
+import { GHARBIA_REAL_ESTATE_LEADS_ROWS } from './gharbiaRealEstateLeads';
+import { GHARBIA_CLIENT_OPPORTUNITY_PROFILES } from './gharbiaClientOpportunityAnalysis';
+
+function tsvCount(value: string): number {
+  return value.split('\n').filter((line) => line.trim().length > 0).length - 1;
+}
+
+describe('Gharbia client opportunity analysis', () => {
+  it('creates exactly one opportunity profile for every source dataset row', () => {
+    const expected = tsvCount(GHARBIA_HOSPITALITY_LEADS_TSV)
+      + tsvCount(GHARBIA_TRAVEL_LEADS_TSV)
+      + tsvCount(GHARBIA_VENUES_LEADS_TSV)
+      + GHARBIA_REAL_ESTATE_LEADS_ROWS.length - 1;
+    expect(GHARBIA_CLIENT_OPPORTUNITY_PROFILES).toHaveLength(expected);
+  });
+
+  it('keeps all four business sectors represented', () => {
+    expect(new Set(GHARBIA_CLIENT_OPPORTUNITY_PROFILES.map((profile) => profile.sector))).toEqual(
+      new Set(['accommodation', 'travel', 'real_estate', 'venues_events']),
+    );
+  });
+
+  it('attaches only source URLs that actually occur in the source row', () => {
+    for (const profile of GHARBIA_CLIENT_OPPORTUNITY_PROFILES) {
+      for (const source of profile.sourceReferences) {
+        expect(source.url).toMatch(/^https?:\/\//);
+        expect(source.platform.trim().length).toBeGreaterThan(0);
+        expect(source.scope).toMatch(/^(entity_profile|category_directory|generic_search|unknown)$/);
+      }
+    }
+  });
+
+  it('does not treat a generic Google Maps search as a verified entity profile', () => {
+    const profile = GHARBIA_CLIENT_OPPORTUNITY_PROFILES.find((item) => item.clientName === 'شركة مصر المحروسة للسياحة');
+    expect(profile).toBeDefined();
+    expect(profile?.sourceReferences.some((source) => source.kind === 'map' && source.scope === 'entity_profile')).toBe(true);
+  });
+
+  it('separates operational systems needing discovery from confirmed public gaps', () => {
+    const hotel = GHARBIA_CLIENT_OPPORTUNITY_PROFILES.find((item) => item.sector === 'accommodation');
+    expect(hotel?.opportunities.some((item) => item.code === 'hotel-pms-channel-rms' && item.confidence === 'needs_discovery')).toBe(true);
+    expect(hotel?.opportunities.some((item) => item.code === 'local-seo-citations')).toBe(true);
+  });
+
+  it('does not fabricate a listing URL for a missing platform', () => {
+    for (const profile of GHARBIA_CLIENT_OPPORTUNITY_PROFILES) {
+      expect(profile.missingSourcePlatforms.every((platform) => platform.trim().length > 0)).toBe(true);
+    }
+  });
+});

@@ -1,0 +1,96 @@
+name: Cyclomatic complexity
+
+on:
+  pull_request:
+    paths:
+      - 'apps/growth-operations/**'
+      - 'scripts/**'
+      - '.github/workflows/complexity.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/growth-operations/**'
+      - 'scripts/**'
+  workflow_dispatch:
+    inputs:
+      max:
+        description: 'Max cyclomatic complexity threshold'
+        required: false
+        default: '25'
+      gate:
+        description: 'Fail the job when over threshold (true/false)'
+        required: false
+        default: 'false'
+
+# Read-only on purpose: the run reports complexity in the job log, the step summary and
+# an artifact. Nothing is written back to the repository or the PR, so a malicious input
+# has no token worth stealing and no write scope to abuse.
+permissions:
+  contents: read
+
+concurrency:
+  group: complexity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze:
+    name: Complexity report
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Run complexity analysis
+        shell: bash
+        # Inputs reach the shell through the environment, never by interpolating
+        # ${{ }} into the script body, so their content cannot become code.
+        # The scan is narrowed to the app this workflow series works on, plus the
+        # analyzer itself, instead of sweeping apps/packages/scripts whole.
+        env:
+          INPUT_MAX: ${{ github.event.inputs.max }}
+          INPUT_GATE: ${{ github.event.inputs.gate }}
+        run: |
+          set -euo pipefail
+          MAX="${INPUT_MAX:-25}"
+          if ! [[ "$MAX" =~ ^[0-9]{1,3}$ ]]; then
+            echo "::error::max must be a whole number between 1 and 200"
+            exit 1
+          fi
+          if [ "$MAX" -lt 1 ] || [ "$MAX" -gt 200 ]; then
+            echo "::error::max must be between 1 and 200"
+            exit 1
+          fi
+          GATE="${INPUT_GATE:-false}"
+          case "$GATE" in
+            true|false) ;;
+            *) echo "::error::gate must be true or false"; exit 1 ;;
+          esac
+          mkdir -p artifacts/complexity
+          node scripts/check-complexity.mjs --paths apps/growth-operations scripts --max "$MAX" --top 40 --report | tee artifacts/complexity/report.txt
+          node scripts/check-complexity.mjs --paths apps/growth-operations scripts --max "$MAX" --json --report > artifacts/complexity/report.json
+          if [ "$GATE" = "true" ]; then
+            node scripts/check-complexity.mjs --paths apps/growth-operations scripts --max "$MAX" --top 20
+          fi
+          {
+            echo '## Cyclomatic complexity'
+            echo
+            echo '```'
+            head -n 50 artifacts/complexity/report.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: complexity-report
+          path: artifacts/complexity/
+          retention-days: 14

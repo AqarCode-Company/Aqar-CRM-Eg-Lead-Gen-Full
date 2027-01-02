@@ -1,0 +1,112 @@
+name: Dakahlia coverage automation
+
+on:
+  pull_request:
+    paths:
+      - 'apps/growth-operations/features/imports/dakahlia*'
+      - 'scripts/dakahlia-import-helper.mjs'
+      - 'scripts/check-dakahlia-coverage.node.mjs'
+      - '.github/workflows/dakahlia-coverage.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'apps/growth-operations/features/imports/dakahlia*'
+      - 'scripts/dakahlia-import-helper.mjs'
+      - 'scripts/check-dakahlia-coverage.node.mjs'
+  workflow_dispatch:
+    inputs:
+      sector:
+        description: 'Sector for checklist artifact (الإقامة | السفر | العقارات | القاعات والمناسبات)'
+        required: false
+        default: 'الإقامة'
+      unit:
+        description: 'Optional unit for template/queries (e.g. مركز المنصورة)'
+        required: false
+        default: ''
+      type:
+        description: 'Optional type for template/queries (e.g. فندق)'
+        required: false
+        default: ''
+
+# Read-only on purpose: the run validates the matrix and prints the summary to the job
+# log and the step summary. Nothing is written back to the repository or the PR, so a
+# malicious input has no token worth stealing and no write scope to abuse.
+permissions:
+  contents: read
+
+concurrency:
+  group: dakahlia-coverage-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate-and-report:
+    name: Validate matrix + summary
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+
+      - name: Validate Dakahlia TSV structure
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/dakahlia-import-helper.mjs validate
+          node --test scripts/check-dakahlia-coverage.node.mjs
+
+      - name: Generate sector checklist artifact
+        if: github.event_name == 'workflow_dispatch' || github.event_name == 'pull_request'
+        shell: bash
+        # Inputs reach the shell through the environment, never by interpolating
+        # ${{ }} into the script body, so their content cannot become code.
+        env:
+          INPUT_SECTOR: ${{ github.event.inputs.sector }}
+          INPUT_UNIT: ${{ github.event.inputs.unit }}
+          INPUT_TYPE: ${{ github.event.inputs.type }}
+        run: |
+          set -euo pipefail
+          SECTOR="${INPUT_SECTOR:-الإقامة}"
+          mkdir -p artifacts/dakahlia
+          node scripts/dakahlia-import-helper.mjs checklist --sector "$SECTOR" > "artifacts/dakahlia/checklist.md"
+          node scripts/dakahlia-import-helper.mjs summary > artifacts/dakahlia/summary.txt
+          if [ -n "${INPUT_UNIT}" ] && [ -n "${INPUT_TYPE}" ]; then
+            node scripts/dakahlia-import-helper.mjs template \
+              --unit "${INPUT_UNIT}" \
+              --type "${INPUT_TYPE}" \
+              --out "artifacts/dakahlia/template.tsv"
+            node scripts/dakahlia-import-helper.mjs queries \
+              --unit "${INPUT_UNIT}" \
+              --type "${INPUT_TYPE}" \
+              > "artifacts/dakahlia/queries.txt"
+          fi
+
+      - name: Publish summary to the run page
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f artifacts/dakahlia/summary.txt ]; then
+            {
+              echo '## Dakahlia coverage automation'
+              echo
+              echo '```'
+              cat artifacts/dakahlia/summary.txt
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload automation artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dakahlia-automation
+          path: artifacts/dakahlia/
+          if-no-files-found: ignore
+          retention-days: 14

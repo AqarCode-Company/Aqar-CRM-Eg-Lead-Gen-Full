@@ -32,7 +32,7 @@ The workflow is intentionally **staged and reviewable**, not bidirectional. The 
 
 ## 4. Gharbia coverage baseline
 
-The current reviewed snapshot contains 431 unique dataset rows:
+The current reviewed snapshot contains 431 dataset rows (after removing two accommodation-only candidates from the venues sector):
 
 | Sector | Rows | Verified | Candidate | Coverage |
 |---|---:|---:|---:|---:|

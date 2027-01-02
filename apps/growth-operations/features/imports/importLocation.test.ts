@@ -67,4 +67,22 @@ describe('writable import locations', () => {
     );
     expect(inferWritableImportLocation(input, inconsistent, 'ws', qualify).areaId).toBeNull();
   });
+  it('resolves a combined Gharbia markaz and locality label into the full workspace hierarchy', () => {
+    const gharbiaRegions = [
+      region('ws_eg_gov_gharbia', 'governorate', null, { nameAr: 'الغربية', nameEn: 'Gharbia' }),
+      region('ws_gh_city_tanta', 'city', 'ws_eg_gov_gharbia', { nameAr: 'طنطا', nameEn: 'Tanta' }),
+      region('ws_gh_area_sabrebay', 'area', 'ws_gh_city_tanta', { nameAr: 'سبرباي', nameEn: 'Sabre Bay' }),
+    ];
+    expect(inferWritableImportLocation(
+      { countryId: 'ws_ctr_eg', regionLabel: 'مركز طنطا · سبرباي' },
+      gharbiaRegions,
+      'ws',
+      qualify,
+    )).toEqual({
+      governorateId: 'ws_eg_gov_gharbia',
+      cityId: 'ws_gh_city_tanta',
+      areaId: 'ws_gh_area_sabrebay',
+    });
+  });
+
 });

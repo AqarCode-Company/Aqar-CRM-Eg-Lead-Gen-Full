@@ -37,7 +37,13 @@ describe('Gharbia client opportunity analysis', () => {
   it('recognizes a direct Google Maps place page as an entity profile', () => {
     const profile = GHARBIA_CLIENT_OPPORTUNITY_PROFILES.find((item) => item.clientName === 'شركة مصر المحروسة للسياحة');
     expect(profile).toBeDefined();
-    expect(profile?.sourceReferences.some((source) => source.kind === 'map' && source.scope === 'entity_profile')).toBe(true);
+    expect(profile?.sourceReferences.some((source) => source.kind === 'map' && source.url !== null && source.scope === 'entity_profile')).toBe(true);
+  });
+
+  it('preserves a named source when its direct business URL was not captured', () => {
+    const profile = GHARBIA_CLIENT_OPPORTUNITY_PROFILES.find((item) => item.clientName === 'قاعة السندباد');
+    expect(profile?.sourceReferences.some((source) => source.platform === 'Google Maps' && source.url === null)).toBe(true);
+    expect(profile?.evidenceGaps.some((gap) => gap.includes('رابط صفحة المنشأة المباشر غير محفوظ'))).toBe(true);
   });
 
   it('retains a checked date when the source row records one', () => {

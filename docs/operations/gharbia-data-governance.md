@@ -24,12 +24,12 @@ The workflow is intentionally **staged and reviewable**, not bidirectional. The 
 
 ## 3. Verification contract
 
-- **verified:** a named establishment with a published phone/mobile and a live Maps place page or official directory/registry evidence. A rating is optional and is not proof of existence.
+- **verified:** a named establishment with a published phone/mobile and a specific live Maps place page or official directory/registry evidence. A generic Google Maps home/search URL does not qualify. A rating is optional and is not proof of existence.
 - **candidate:** a trace exists, but the contact, location, branch identity or source evidence is incomplete or contradictory. Candidate rows do not close coverage cells.
 - **dated zero:** a cell may close as zero only after a dated search has covered the named local units/villages and relevant source routes; candidate-only cells remain open.
 - **out-of-area map pin:** keep as candidate until a Gharbia branch is independently evidenced. Do not accept a matching brand name as proof of a local branch.
 - **shared phone:** a phone shared by differently named businesses is a review signal, not proof that the businesses are the same company. Choose `insert_new` only after confirming distinct establishments; otherwise update the matched company.
-- The current Gharbia review found shared numbers across Grand Babilon/Dimora, Villa Almasa/Porto Diamond, and two El-Safty contractor names. Keep these as review cases; do not merge by phone alone. Repeated travel brand names in different units are retained as separate branches where their place IDs and branch evidence differ.
+- The current Gharbia review found shared numbers across Grand Babilon/Dimora, Villa Almasa/Porto Diamond, and two El-Safty contractor names. Eleven real-estate rows with generic Google Maps home/search URLs were demoted to candidate; the Markaz El-Santa / Contractors cell is now open until specific place pages or official directory entries are found. Keep these as review cases; do not merge by phone alone. Repeated travel brand names in different units are retained as separate branches where their place IDs and branch evidence differ.
 
 ## 4. Gharbia coverage baseline
 
@@ -39,11 +39,11 @@ The current reviewed snapshot contains 431 dataset rows (after removing two acco
 |---|---:|---:|---:|---:|
 | Accommodation | 17 | 8 | 9 | 59/60 |
 | Travel and tourism | 154 | 125 | 29 | 58/60 |
-| Real estate and contracting | 145 | 100 | 45 | 49/50 |
+| Real estate and contracting | 145 | 89 | 56 | 48/50 |
 | Venues and events | 115 | 97 | 18 | 48/50 |
-| **Total** | **431** | **330** | **101** | **214/220** |
+| **Total** | **431** | **319** | **112** | **213/220** |
 
-The master matrix currently has 75 cells closed by verified rows, 139 closed by dated zero, and 6 open. These are **coverage cells**, not CRM import counts.
+The master matrix currently has 74 cells closed by verified rows, 139 closed by dated zero, and 7 open. These are **coverage cells**, not CRM import counts.
 
 ## 5. CRM sector alignment
 

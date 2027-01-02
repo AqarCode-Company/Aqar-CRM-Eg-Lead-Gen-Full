@@ -168,8 +168,10 @@ export function extractMapsPlaceUrl(value: string | null | undefined): string | 
   if (!value) return null;
   const trimmed = value.trim();
   if (isMapsPlaceUrl(trimmed)) return trimmed;
-  const embeddedUrl = trimmed.match(/https?:\/\/[^\s]+/i)?.[0] ?? null;
-  return isMapsPlaceUrl(embeddedUrl) ? embeddedUrl : null;
+  const embeddedUrls = trimmed.match(/https?:\/\/[^\s<>"'|]+/gi) ?? [];
+  return embeddedUrls
+    .map((url) => url.replace(/[),.;]+$/, ''))
+    .find((url) => isMapsPlaceUrl(url)) ?? null;
 }
 
 /** Keep an official site when a source cell also includes a Google Maps place URL. */

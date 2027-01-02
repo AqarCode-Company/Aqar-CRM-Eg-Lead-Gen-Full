@@ -27,7 +27,12 @@ describe('Gharbia client opportunity analysis', () => {
   it('attaches only source URLs that actually occur in the source row', () => {
     for (const profile of GHARBIA_CLIENT_OPPORTUNITY_PROFILES) {
       for (const source of profile.sourceReferences) {
-        expect(source.url).toMatch(/^https?:\/\//);
+        if (source.url) {
+          expect(source.url).toMatch(/^https?:\/\//);
+          expect(sourceText).toContain(source.url);
+        } else {
+          expect(source.scope).toBe('unknown');
+        }
         expect(source.platform.trim().length).toBeGreaterThan(0);
         expect(source.scope).toMatch(/^(entity_profile|category_directory|generic_search|unknown)$/);
       }

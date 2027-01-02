@@ -173,10 +173,12 @@ export function suggestColumnMapping(headers: string[]): Record<string, CrmImpor
     const norm = normalizeArabicText(header);
     let matched: CrmImportField = 'ignore';
     for (const field of MAPPING_PRIORITY) {
-      if (usedFields.has(field)) continue;
+      // Location is intentionally repeatable: unit/city and district/area columns must both
+      // reach inference instead of silently discarding every geographic column after the first.
+      if (usedFields.has(field) && field !== 'regionLabel') continue;
       if (HEADER_SYNONYMS[field].some((syn) => norm === normalizeArabicText(syn))) {
         matched = field;
-        usedFields.add(field);
+        if (field !== 'regionLabel') usedFields.add(field);
         break;
       }
     }
@@ -188,10 +190,10 @@ export function suggestColumnMapping(headers: string[]): Record<string, CrmImpor
     if (mapping[header] !== 'ignore') continue;
     const norm = normalizeArabicText(header);
     for (const field of MAPPING_PRIORITY) {
-      if (usedFields.has(field)) continue;
+      if (usedFields.has(field) && field !== 'regionLabel') continue;
       if (HEADER_SYNONYMS[field].some((syn) => norm.includes(normalizeArabicText(syn)))) {
         mapping[header] = field;
-        usedFields.add(field);
+        if (field !== 'regionLabel') usedFields.add(field);
         break;
       }
     }
@@ -664,6 +666,10 @@ export async function analyzeImportRows(
       }
       return null;
     };
+    const pickAll = (field: CrmImportField): string[] =>
+      Object.entries(mapping)
+        .filter(([header, mappedField]) => mappedField === field && raw[header]?.trim())
+        .map(([header]) => raw[header]!.trim());
 
     const rawNameAr = pick('nameAr');
     const rawNameEn = pick('nameEn');
@@ -712,7 +718,10 @@ export async function analyzeImportRows(
     const demoUrl = pick('demoUrl');
     const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
     const address = pick('address')?.slice(0, 400) ?? null;
-    const regionLabel = pick('regionLabel')?.slice(0, 180) ?? null;
+    // Preserve every mapped geographic column (e.g. markaz + village/district) as one
+    // inference label. Previously only the first column survived and the rest were ignored.
+    const regionParts = [...new Set(pickAll('regionLabel'))];
+    const regionLabel = regionParts.length > 0 ? regionParts.join(' · ').slice(0, 180) : null;
     const {
       governorateId: inferredGovernorateId,
       cityId: inferredCityId,

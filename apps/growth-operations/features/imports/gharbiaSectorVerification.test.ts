@@ -20,11 +20,11 @@ function hasPublishedPhone(row: string[], indexes: number[]): boolean {
 function hasQualifiedSourceEvidence(row: string[], indexes: number[]): boolean {
   return indexes.some((index) => {
     const value = row[index] ?? '';
-    const urls = value.match(/https?:\/\/[^\\s]+/gi) ?? [];
+    const urls = value.match(/https?:\/\/[^\s]+/gi) ?? [];
     return urls.some((url) => {
-      const isMapsUrl = /(?:google\\.[^/]+\\/maps|maps\\.app\\.goo\\.gl)/i.test(url);
+      const isMapsUrl = /(?:google\.[^/]+\/maps|maps\.app\.goo\.gl)/i.test(url);
       if (!isMapsUrl) return true;
-      return /\\/maps\\/place\\/|maps\\.app\\.goo\\.gl\\//i.test(url) || /[?&]cid=/i.test(url);
+      return /\/maps\/place\/|maps\.app\.goo\.gl\//i.test(url) || /[?&]cid=/i.test(url);
     });
   });
 }

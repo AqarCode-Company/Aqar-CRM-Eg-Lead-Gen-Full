@@ -31,6 +31,7 @@ describe('CRM import geographic column mapping', () => {
     expect(extractCompanyWebsite(websiteUrl)).toBe(websiteUrl);
     expect(extractCompanyWebsite(mapsUrl)).toBeNull();
     expect(extractCompanyWebsite(`${websiteUrl} | ${mapsUrl}`)).toBe(websiteUrl);
+    expect(mapsPlaceEvidenceNote(`${websiteUrl} | ${mapsUrl}`, null, 'directory record')).toContain(mapsUrl);
     expect(extractCompanyWebsite(`Google Maps: ${mapsUrl}`)).toBeNull();
   });
 

@@ -749,7 +749,7 @@ export async function analyzeImportRows(
 
     const rawWebsite = pick('website');
     const mapsPlaceUrl = extractMapsPlaceUrl(rawWebsite);
-    const website = rawWebsite ? extractCompanyWebsite(rawWebsite) : extractDomainFromNotes(rawNotes);
+    const website = mapsPlaceUrl ? null : rawWebsite ? extractCompanyWebsite(rawWebsite) : extractDomainFromNotes(rawNotes);
     const demoUrl = pick('demoUrl');
     const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
     const address = pick('address')?.slice(0, 400) ?? null;

@@ -436,7 +436,7 @@ function createProfile(input: {
     ...(!hasWebsite ? ['الموقع الرسمي'] : []),
     ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['ذُكر موقع رسمي في الملاحظات لكن لم يُحفظ رابطه المباشر'] : []),
     ...(!hasSocial ? [socialMentioned ? 'رابط صفحة Facebook / Instagram المباشر غير محفوظ' : 'Facebook / Instagram'] : []),
-    ...(!hasDirectoryUrl ? [directoryMentioned ? 'روابط صفحات الأدلة المذكورة غير محفوظة' : 'الأدلة المحلية المصرية المناسبة (Yellow Pages Egypt / 140online / Cybo)'] : []),
+    ...(!hasDirectoryUrl ? [directoryMentioned ? 'تم رصد دليل لكن رابط صفحة المنشأة المحددة غير محفوظ' : 'الأدلة المحلية المصرية المناسبة (Yellow Pages Egypt / 140online / Cybo)'] : []),
     ...(input.sector === 'accommodation' && !hasBooking ? [bookingMentioned ? 'رابط صفحة منصة الحجز المباشر غير محفوظ' : 'Booking.com / Agoda / Expedia / Trip.com / Tripadvisor / Hostelz بحسب نوع الإقامة'] : []),
     ...(input.sector === 'travel' && !sourceReferences.some((source) => /4safar/i.test(source.platform)) ? ['دليل شركات السياحة المرخصة / 4safar'] : []),
     ...(input.sector === 'real_estate' ? ['منصات عرض العقارات المناسبة لنوع النشاط'] : []),

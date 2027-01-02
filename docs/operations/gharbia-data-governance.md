@@ -44,7 +44,13 @@ The current reviewed snapshot contains 431 dataset rows (after removing two acco
 
 The master matrix currently has 75 cells closed by verified rows, 139 closed by dated zero, and 6 open. These are **coverage cells**, not CRM import counts.
 
-## 5. CRM import behaviour and guardrails
+## 5. CRM sector alignment
+
+- The CRM now has a dedicated `venues_events` sector (Arabic: الوجهات والفعاليات; English: Venues & Events) alongside hotels, travel and real estate.
+- Gharbia, Cairo and Menoufia venue presets select this sector instead of clearing the sector or inheriting the previous preset's sector.
+- Seed version 3 adds the sector and its standard pipeline stages to existing workspaces through the normal idempotent reference seeding path; it does not require a production SQL migration.
+
+## 6. CRM import behaviour and guardrails
 
 - Google Sheets import is currently a one-way fetch into preview. It does not create a continuous two-way sync.
 - Import history is stored in workspace import batches and rows. Import execution uses bounded chunks and supports undo.
@@ -54,7 +60,7 @@ The master matrix currently has 75 cells closed by verified rows, 139 closed by 
 - Verification status and source metadata are currently retained in import notes; there is not yet a dedicated structured evidence record with independent `sourceUrl`, `checkedAt`, `nextReviewAt` and reviewer fields.
 - Never run a bulk import against production until preview mapping, location resolution, duplicate decisions, batch audit and undo readiness have been reviewed.
 
-## 6. Required checks before each PR
+## 7. Required checks before each PR
 
 - Search open and closed Issues/PRs for the same sector, dataset, defect or import workflow.
 - Continue an existing open PR; reopen a closed unmerged PR only if GitHub allows it and the branch is still the right implementation.

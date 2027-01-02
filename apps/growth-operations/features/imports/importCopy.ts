@@ -17,6 +17,7 @@ const en = {
   shortPhone: (value: string) => `The Egyptian phone number is too short: ${value}`,
   saudiPhone: (value: string) => `The Saudi phone number has the wrong length: ${value}`,
   roomCount: (value: string) => `The room count was ignored because it is not valid: ${value}`,
+  sharedPhone: 'The phone number matches a differently named company/contact. Confirm whether it is shared before skipping or importing separately.',
   tooManyRows: 'The file has more rows than one import can take. The limit is 50,000 rows.',
   tooLarge: 'The file is larger than the 25 MB limit.',
   pasteTooLarge: 'The pasted text is larger than the 5 MB limit.',
@@ -41,6 +42,7 @@ const ar: typeof en = {
   shortPhone: (value) => `رقم التليفون المصري ناقص أرقام: ${value}`,
   saudiPhone: (value) => `عدد أرقام التليفون السعودي غير صحيح: ${value}`,
   roomCount: (value) => `عدد الغرف غير صالح واتجاهلناه: ${value}`,
+  sharedPhone: 'رقم الهاتف مرتبط بشركة أو جهة اتصال باسم مختلف. راجع هل الرقم مشترك قبل تخطي السجل أو استيراده كشركة مستقلة.',
   tooManyRows: 'الملف فيه صفوف أكتر من الحد المسموح في الاستيراد الواحد، وهو 50,000 صف.',
   tooLarge: 'الملف أكبر من الحد المسموح، وهو 25 ميجا.',
   pasteTooLarge: 'النص الملصق أكبر من الحد المسموح، وهو 5 ميجا.',
@@ -65,6 +67,7 @@ export function importIssueText(message: string, locale: string): string {
   if (message.startsWith('Egyptian phone number too short')) return copy.shortPhone(value);
   if (message.startsWith('Saudi phone number length invalid')) return copy.saudiPhone(value);
   if (message.startsWith('Invalid room count')) return copy.roomCount(value);
+  if (message.startsWith('Phone number matches a differently named company/contact')) return copy.sharedPhone;
   return message;
 }
 

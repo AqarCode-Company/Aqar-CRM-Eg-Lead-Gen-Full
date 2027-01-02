@@ -1,5 +1,5 @@
 /**
- * Gharbia travel & tourism leads (154 rows: 125 verified / 29 candidate): travel agencies, Hajj & Umrah, visa
+ * Gharbia travel & tourism leads (153 rows: 124 verified / 29 candidate): travel agencies, Hajj & Umrah, visa
  * services, airline ticketing, car rental and religious tourism across the ten
  * Gharbia units (Tanta, El-Mahalla El-Kubra and the eight markaz centres).
  *

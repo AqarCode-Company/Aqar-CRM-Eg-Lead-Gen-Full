@@ -1,10 +1,10 @@
 /**
- * Gharbia venues and events dataset (115 rows, 97 verified / 18 candidate): wedding and conference halls, clubs and
+ * Gharbia venues and events dataset (115 rows, 98 verified / 17 candidate): wedding and conference halls, clubs and
  * beaches, Nile boats, and booking desks — 10 units (طنطا، المحلة الكبرى
  * + المراكز الثمانية) per the 2026 division, 31 December 2026.
  * Travel agencies are NOT in this file: they live in gharbiaTravelLeads.ts.
  * Village rule: a row whose address names a village belongs to that village's markaz (column 15 keeps the village).
- * Verified = a published phone and a specific Maps place page or official directory entry, with its source URL in column 13. Generic Maps home/search URLs do not qualify; ratings are optional and candidate rows never close cells.
+ * Verified = a published phone and a specific Maps place page or named recognized directory entry, with its source URL in column 13. Generic Maps home/search URLs do not qualify; ratings are optional and candidate rows never close cells.
  * Columns: 0 الاسم · 1 الوحدة · 2 النوع · 3 عدد الغرف · 4 التليفون · 5 الموبايل/واتساب · 6 العنوان ·
  * 7 حالة الموقع · 8 OTA/المنصات · 9 التقييم · 10 عدد المراجعات · 11 ملاحظات · 12 ايميل · 13 المصدر ·
  * 14 حالة التوثيق · 15 القسم/الحي.

@@ -33,15 +33,15 @@ The workflow is intentionally **staged and reviewable**, not bidirectional. The 
 
 ## 4. Gharbia coverage baseline
 
-The current reviewed snapshot contains 431 dataset rows (after removing two accommodation-only candidates from the venues sector):
+The current reviewed snapshot contains 430 dataset rows (after removing two accommodation-only candidates from venues and merging the duplicate Anwar Al Madina travel records):
 
 | Sector | Rows | Verified | Candidate | Coverage |
 |---|---:|---:|---:|---:|
 | Accommodation | 17 | 8 | 9 | 59/60 |
-| Travel and tourism | 154 | 125 | 29 | 58/60 |
+| Travel and tourism | 153 | 124 | 29 | 58/60 |
 | Real estate and contracting | 145 | 89 | 56 | 48/50 |
 | Venues and events | 115 | 97 | 18 | 48/50 |
-| **Total** | **431** | **319** | **112** | **213/220** |
+| **Total** | **430** | **318** | **112** | **213/220** |
 
 The master matrix currently has 74 cells closed by verified rows, 139 closed by dated zero, and 7 open. These are **coverage cells**, not CRM import counts.
 

@@ -12,11 +12,11 @@ To avoid duplicate route and ownership catalogs, these existing documents are th
 
 | Requested deliverable | Canonical repository document |
 |---|---|
-| Feature and route inventory | [Frontend-to-Backend Dependency Map and Migration Feature Inventory](../frontend-to-backend-dependency-map.md) |
+| Feature and route inventory | Frontend-to-Backend Dependency Map and Migration Feature Inventory (not carried over from the source branch) |
 | Seven-app ownership | [Domain and Business-Application Ownership Matrix](../domain-ownership-matrix.md) |
-| Cross-app/backend dependencies | [Migration Domain Dependencies and Contracts](domain-dependencies.md) |
+| Cross-app/backend dependencies | Migration Domain Dependencies and Contracts (not carried over from the source branch) |
 | Migration sequence | This document |
-| Route/feature migration acceptance | [Migration Acceptance Matrix](acceptance-matrix.md) |
+| Route/feature migration acceptance | Migration Acceptance Matrix (not carried over from the source branch) |
 
 ## Target architecture boundary
 
@@ -91,4 +91,4 @@ The source baseline has Ideas and the workflow runtime on `main`, but several do
 
 The route-count/Idea drift within the frontend journey, navigation and screen documents was reconciled in those existing documents. Remaining domain/roadmap drift is reported rather than silently rewritten in a separate owner's document.
 
-The complete implementation evidence is governed by the [Migration Acceptance Matrix](acceptance-matrix.md); inventory completion does not mean migration completion.
+The complete implementation evidence is governed by the Migration Acceptance Matrix; inventory completion does not mean migration completion.

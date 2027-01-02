@@ -68,4 +68,13 @@ describe('Gharbia sector verification contract', () => {
     expect(statusOf(travel, 'فلايت أرابيا حجز ارخص تذاكر طيران')).toBe('candidate');
     expect(statusOf(venues, 'مركز المؤتمرات - جامعة طنطا')).toBe('candidate');
   });
+  it('keeps accommodation-only candidates out of the venues dataset', () => {
+    const hospitality = parseTsv(GHARBIA_HOSPITALITY_LEADS_TSV);
+    const venues = parseTsv(GHARBIA_VENUES_LEADS_TSV);
+    for (const name of ['بيت شباب اولاد فضل', 'Aqua Tanta Group طنطا Families Only']) {
+      expect(hospitality.some((row) => row[0] === name)).toBe(true);
+      expect(venues.some((row) => row[0] === name)).toBe(false);
+    }
+  });
+
 });

@@ -369,7 +369,6 @@ function createProfile(input: {
   phone: string;
   mobile: string;
   rating: string;
-  sourceValues: string[];
   allValues: string[];
 }): GharbiaClientOpportunityProfile {
   const sourceReferences = extractSourceReferences(input.allValues);
@@ -423,7 +422,7 @@ function createProfile(input: {
 function fromTsv(
   value: string,
   sector: GharbiaClientSector,
-  indexes: { name: number; locality: number; niche: number; phone: number; mobile: number; rating: number; source: number; status: number },
+  indexes: { name: number; locality: number; niche: number; phone: number; mobile: number; rating: number; status: number },
 ): GharbiaClientOpportunityProfile[] {
   return parseTsv(value).slice(1).filter((row) => row[indexes.name]?.trim()).map((row) => createProfile({
     name: row[indexes.name] ?? '',
@@ -434,13 +433,12 @@ function fromTsv(
     phone: row[indexes.phone] ?? '',
     mobile: row[indexes.mobile] ?? '',
     rating: row[indexes.rating] ?? '',
-    sourceValues: [row[indexes.source] ?? ''],
     allValues: row,
   }));
 }
 
 const accommodationProfiles = fromTsv(GHARBIA_HOSPITALITY_LEADS_TSV, 'accommodation', {
-  name: 0, locality: 1, niche: 2, phone: 4, mobile: 5, rating: 9, source: 13, status: 14,
+  name: 0, locality: 1, niche: 2, phone: 4, mobile: 5, rating: 9, status: 14,
 });
 const travelProfiles = fromTsv(GHARBIA_TRAVEL_LEADS_TSV, 'travel', {
   name: 0, locality: 1, niche: 2, phone: 4, mobile: 5, rating: 9, source: 13, status: 14,

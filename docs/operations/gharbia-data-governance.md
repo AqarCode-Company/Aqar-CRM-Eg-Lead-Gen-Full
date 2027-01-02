@@ -95,7 +95,7 @@ Each profile contains:
 3. Distinguish `entity_profile`, `category_directory`, `generic_search` and `unknown`. A category directory or generic search result is useful discovery evidence, but it is not a confirmed business profile.
 4. If a source name was recorded but its direct page URL was not preserved, keep a named source reference with a null URL, retain the original source text, and schedule source recovery. Do not create a clickable fake reference.
 5. If notes mention an official website but no URL was captured, keep the textual mention and flag the missing direct URL separately.
-6. Preserve the checked date when it is present in the source text, then re-open the page before presenting the information as current. The present derived model preserves source URLs and labels from the reviewed snapshot; it does not claim every page was re-opened in this change.
+6. Preserve the checked date when it is present in the source text (including Arabic-Indic numerals), then re-open the page before presenting the information as current. The present derived model preserves source URLs and labels from the reviewed snapshot; it does not claim every page was re-opened in this change.
 
 ### Opportunity confidence and sales safety
 

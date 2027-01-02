@@ -25,6 +25,7 @@ describe('Gharbia client opportunity analysis', () => {
   });
 
   it('attaches only source URLs that actually occur in the source row', () => {
+    const sourceText = [GHARBIA_HOSPITALITY_LEADS_TSV, GHARBIA_TRAVEL_LEADS_TSV, GHARBIA_VENUES_LEADS_TSV, GHARBIA_REAL_ESTATE_LEADS_ROWS.flat().join(' ')].join(' ');
     for (const profile of GHARBIA_CLIENT_OPPORTUNITY_PROFILES) {
       for (const source of profile.sourceReferences) {
         if (source.url) {

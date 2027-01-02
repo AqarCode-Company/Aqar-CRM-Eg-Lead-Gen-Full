@@ -16,9 +16,10 @@ describe('the Gharbia hospitality verification contract', () => {
       const columns = line.split('\t');
       if (columns[statusIndex] !== 'verified') return false;
       const hasPublishedPhone = [columns[phoneIndex], columns[mobileIndex]].some(
-        (value) => Boolean(value?.trim()) && value !== '—' && value !== 'مفيش رقم منشور',
+        (value) => /\\d{7,}/.test(value ?? '') && value !== 'مفيش رقم منشور',
       );
-      return !hasPublishedPhone || !Boolean(columns[sourceIndex]?.trim());
+      const hasSourceUrl = /https?:\\/\\//.test(columns[sourceIndex] ?? '');
+      return !hasPublishedPhone || !hasSourceUrl;
     });
 
     expect(invalidVerifiedRows).toEqual([]);

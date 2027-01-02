@@ -73,16 +73,16 @@ const MENOUFIA_VENUES_LEAD_COUNT = leadRowCount(MENOUFIA_VENUES_LEADS_TSV);
  */
 export const LEAD_PRESET_SECTORS = {
   cairoHospitality: 'hotels',
-  cairoVenues: undefined,
+  cairoVenues: 'venues_events',
   gharbiaHospitality: 'hotels',
-  gharbiaVenues: undefined,
+  gharbiaVenues: 'venues_events',
   gharbiaTravel: 'travel',
   beheiraTravel: 'travel',
   menoufiaHospitality: 'hotels',
   menoufiaTravel: 'travel',
   gharbiaRealEstate: 'real_estate',
   menoufiaRealEstate: 'real_estate',
-  menoufiaVenues: undefined,
+  menoufiaVenues: 'venues_events',
 } as const;
 
 export type LeadPresetSector = (typeof LEAD_PRESET_SECTORS)[keyof typeof LEAD_PRESET_SECTORS];

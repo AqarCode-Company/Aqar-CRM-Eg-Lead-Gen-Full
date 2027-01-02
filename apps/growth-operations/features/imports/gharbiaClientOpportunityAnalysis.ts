@@ -185,6 +185,9 @@ function buildOpportunities(input: {
         evidence: evidence('لا توجد روابط Booking/Agoda/Expedia/Trip.com/Tripadvisor/Hostelz مسجلة لهذا العميل.'),
       });
     }
+    if (/ريزورت|منتجع|resort/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'resort-guest-services', titleAr: 'إدارة باقات المنتجع والأنشطة والمطاعم والخدمات الإضافية', rationaleAr: 'تجميع الباقات والمرافق والأنشطة والمواعيد والحجوزات الإضافية وربطها بإقامة النزيل.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط منتجع؛ المرافق والأنشطة والخدمات الإضافية غير موثقة في سجل العميل.') });
+    }
     addOpportunity(opportunities, {
       code: 'hotel-direct-booking',
       titleAr: 'محرك حجز مباشر وربطه بالموقع',
@@ -242,6 +245,9 @@ function buildOpportunities(input: {
     } else if (/سيارات|تأجير|car rental/i.test(input.niche)) {
       addOpportunity(opportunities, { code: 'car-rental-fleet', titleAr: 'نظام إدارة أسطول السيارات والحجوزات والعقود', rationaleAr: 'متابعة توافر السيارات ومواعيد التسليم والاستلام والعقود والتأمين والصيانة.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط يشير إلى تأجير السيارات؛ حجم الأسطول وآلية التشغيل يحتاجان تحققًا.') });
     }
+    if (/سياحة دينية/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'religious-tour-operations', titleAr: 'إدارة برامج السياحة الدينية والرحلات الجماعية', rationaleAr: 'تنظيم البرامج والمواعيد والمجموعات والإقامة والنقل والوثائق والتحصيل والتواصل مع المسافرين.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط سياحة دينية؛ الوجهات والبرامج وطريقة التشغيل تحتاج تحققًا.') });
+    }
     if (!input.websitePresent) {
       addOpportunity(opportunities, {
         code: 'travel-service-catalog',
@@ -281,6 +287,8 @@ function buildOpportunities(input: {
       });
     } else if (/إدارة أملاك|إدارة عقارات|property management/i.test(input.niche)) {
       addOpportunity(opportunities, { code: 'property-management-operations', titleAr: 'نظام إدارة الأملاك والإيجارات والتحصيل والصيانة', rationaleAr: 'إدارة العقود والوحدات والمستأجرين والتحصيل ومواعيد الصيانة وطلبات الخدمة.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف المنشأة إدارة أملاك؛ عدد الوحدات والعقود والعمليات يحتاج تحققًا.') });
+    } else if (/وسيط|معرض عقاري|تسويق عقاري/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'broker-listing-lead-ops', titleAr: 'إدارة قوائم العقارات وتوزيع العملاء ومواعيد المعاينة', rationaleAr: 'توحيد بيانات الوحدات والأسعار والصور وحالة التوافر، ومطابقة طلبات العملاء وتوزيعها على الوسطاء ومتابعة المعاينات.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط وسيط/تسويق عقاري؛ حجم قوائم العقارات وفريق المبيعات يحتاجان تحققًا.') });
     } else {
       addOpportunity(opportunities, {
         code: 'property-listing-management',
@@ -314,6 +322,9 @@ function buildOpportunities(input: {
       addOpportunity(opportunities, { code: 'club-membership-pos', titleAr: 'إدارة العضويات والدخول والحجوزات ونقاط البيع', rationaleAr: 'إدارة العضويات والتذاكر اليومية والمرافق والحجوزات والمبيعات حسب نموذج النادي.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط نوادٍ/بيتشات؛ نموذج العضوية والدخول والمبيعات يحتاج تحققًا.') });
     } else if (/عائمات|مراكب|نيلية|boats|nile/i.test(input.niche)) {
       addOpportunity(opportunities, { code: 'nile-boat-operations', titleAr: 'نظام تشغيل الرحلات النيلية والحجوزات والسعة', rationaleAr: 'تنظيم مواعيد الرحلات والطاقة الاستيعابية وقوائم الركاب والباقات والتجهيزات والتحصيل.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط مراكب/عائمات؛ الجداول والسعة والخدمات الإضافية تحتاج تحققًا.') });
+    }
+    if (/مكاتب بيع وحجز/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'booking-desk-management', titleAr: 'نظام إدارة مكتب الحجز والتذاكر والمقاعد والعمولات', rationaleAr: 'تتبع طلبات الحجز والتوافر والتأكيد والإلغاء والتحصيل والعمولات وربط المكتب بالموردين أو مشغلي الرحلات.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط مكتب بيع/حجز؛ نوع المنتجات والموردين ودورة التسوية تحتاج تحققًا.') });
     }
     addOpportunity(opportunities, {
       code: 'venue-operations',

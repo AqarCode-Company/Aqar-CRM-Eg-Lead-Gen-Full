@@ -813,10 +813,16 @@ export async function analyzeImportRows(
 
     const normName = normalizeArabicText(companyName) || 'company';
     const nameKey = `${defaults.countryId}::${normName}`;
-    const existingMatch =
-      byNormName.get(nameKey) ??
+    const nameMatch = byNormName.get(nameKey);
+    const phoneMatch =
       (primaryPhoneE164 ? byPhone.get(primaryPhoneE164) : undefined) ??
       (mobileE164 ? byPhone.get(mobileE164) : undefined);
+    const existingMatch = nameMatch ?? phoneMatch;
+    if (!nameMatch && phoneMatch && normalizeArabicText(phoneMatch.name) !== normName) {
+      warnings.push(
+        'Phone number matches a differently named company/contact; confirm whether the contact is shared before skipping or inserting as a separate company.',
+      );
+    }
 
     let category: AnalyzedImportRow['category'] = 'new';
     let matchedCompanyId: string | null = null;

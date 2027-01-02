@@ -15,6 +15,7 @@ import type { Region } from './types';
 const SEED_BASE_IDS = [
   'sec_hotels',
   'sec_real_estate',
+  'sec_venues_events',
   'ctr_eg',
   'ctr_sa',
   'eg_gov_cairo',

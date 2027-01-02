@@ -8,7 +8,7 @@
  * والسفر والريال استيت والمقاولات — مش محسوبة هنا ولا بتقفل من الملف ده.
  * القسم/الحي (أول/ثاني) بقى عمود في الصف (col 1)، مش خلية: صف عنوانه «طنطا» من غير قسم بيتحسب على
  * وحدة طنطا، والقسم بيتسجل في عموده لو معروف.
- * Gharbia verification rule (aligned with #594): a verified row needs a named establishment,
+ * Gharbia verification rule (aligned with PR 594): a verified row needs a named establishment,
  * a published phone/mobile number, and a Maps place page or official directory entry. A rating
  * is optional and is a quality signal, not an existence requirement. Candidates never close a
  * coverage cell; a cell closes only on verified rows or a dated, fully routed zero.

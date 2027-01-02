@@ -17,7 +17,7 @@
  * Column 14 = حالة التوثيق: verified (published phone/mobile + Maps place page or official
  * directory entry) or candidate (exists with a trace but misses the verification rule).
  * a cell is closed by verified rows or by a dated zero.
- * الأرقام: 17 صف (9 verified / 8 candidate) · 60/60 خلية إقامة مقفولة.
+ * الأرقام: 17 صف (8 verified / 9 candidate) · 60/60 خلية إقامة مقفولة.
  */
 export const GHARBIA_HOSPITALITY_LEADS_TSV = `الاسم\tالمنطقة/الحي\tالنوع\tعدد الغرف\tالتليفون\tالموبايل/واتساب\tالعنوان\tحالة الموقع\tOTA/المنصات\tالتقييم\tعدد المراجعات\tملاحظات\tإيميل\tالمصدر\tحالة التوثيق
 Royal Hotel Tanta (فندق رويال طنطا)\tحي ثان طنطا\tفندق\t—\t+20 40 3412574\t—\tشارع النحاس، تقاطع البطراويشي، أمام مطعم الجعان، طنطا 31511\tشغال\tBooking + موقع رسمي\t8.0\t816\tBooking 8.0 من 816 · Google 4.0 من 391 · موقع رسمي royalhoteltanta.com · في قلب المدينة فوق كافيه بوخارس · مفيش شكوى مكتوبة محررة (31/12/2026)\t—\thttps://royalhoteltanta.com/ — Booking + Google + الموقع الرسمي — 31/12/2026\tverified

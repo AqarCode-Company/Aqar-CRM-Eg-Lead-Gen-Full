@@ -818,7 +818,7 @@ export async function analyzeImportRows(
       (primaryPhoneE164 ? byPhone.get(primaryPhoneE164) : undefined) ??
       (mobileE164 ? byPhone.get(mobileE164) : undefined);
     const existingMatch = nameMatch ?? phoneMatch;
-    if (!nameMatch && phoneMatch && normalizeArabicText(phoneMatch.name) !== normName) {
+    if (phoneMatch && nameMatch?.id !== phoneMatch.id && normalizeArabicText(phoneMatch.name) !== normName) {
       warnings.push(
         'Phone number matches a differently named company/contact; confirm whether the contact is shared before skipping or inserting as a separate company.',
       );

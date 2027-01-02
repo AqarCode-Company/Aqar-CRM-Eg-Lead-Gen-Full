@@ -2,10 +2,9 @@
 /**
  * Deploys the Vercel projects a change reaches, and no other.
  *
- * All eight projects share 100 deployments a day on the Hobby plan. Vercel's own two ways to skip a
- * project do not fit this repository: a build cancelled by the Ignored Build Step still counts, and
- * "Skip deployment" treats every file outside the workspace packages (docs/, api/, e2e/, .github/) as
- * a change to all of them. So the decision is made here, before a deployment exists.
+ * Only projects whose built inputs changed since their latest production deployment are included.
+ * Vercel applies owner-level limits to the whole team, so the count includes previews and deployments
+ * for other projects. This script checks the 24-hour, 1-hour, and 5-minute windows before deploying.
  *
  * Each project is compared with the commit it last deployed, not with the previous commit. Several
  * merges close together therefore become one deployment, and a deployment that failed or was refused
@@ -13,8 +12,6 @@
  *
  *   node scripts/deploy-changed.mjs --dry-run         # say what would be deployed
  *   node scripts/deploy-changed.mjs                   # deploy what changed
- *   node scripts/deploy-changed.mjs --budget=60       # leave it to a later run past 60 a day
- *   node scripts/deploy-changed.mjs --app=crm-sales   # deploy one project, changed or not
  *
  * Needs VERCEL_TOKEN. While `git.deploymentEnabled.main` is true in a project's vercel.json, Vercel
  * deploys that project by itself and this script leaves it alone, so the two never deploy it twice.
@@ -28,6 +25,10 @@ const DEFAULT_ROOT = fileURLToPath(new URL('..', import.meta.url));
 const API = 'https://api.vercel.com';
 const DAY_MS = 86_400_000;
 export const DAILY_LIMIT = 100;
+export const HOURLY_LIMIT = 100;
+export const FIVE_MINUTE_LIMIT = 60;
+const HOUR_MS = 3_600_000;
+const FIVE_MINUTES_MS = 300_000;
 
 /** The team and project ids are identifiers, not credentials. */
 const TEAM_ID = 'team_9QoV730Vt3ascAHG81C1Z7OJ';
@@ -110,7 +111,9 @@ async function vercel(token, route, params, body) {
   });
   const answer = await response.json().catch(() => ({}));
   if (!response.ok) {
-    throw new Error(`Vercel answered ${response.status} on ${route}: ${answer.error?.message ?? 'no message'}`);
+    const error = new Error(`Vercel answered ${response.status} on ${route}: ${answer.error?.message ?? 'no message'}`);
+    error.status = response.status;
+    throw error;
   }
   return answer;
 }
@@ -126,27 +129,34 @@ async function lastDeployedCommit(token, project) {
   return deployments[0]?.meta?.githubCommitSha ?? null;
 }
 
-/** Every deployment all projects created in the last day, whatever became of it. */
-async function deploymentsToday(token) {
+/** The team-wide deployment count in each Vercel owner-level rate-limit window. */
+async function deploymentsSince(token, since, limit) {
   const { deployments } = await vercel(token, '/v7/deployments', {
-    since: String(Date.now() - DAY_MS),
-    limit: String(DAILY_LIMIT),
+    since: String(since),
+    limit: String(limit),
   });
   return deployments;
 }
 
-/** When enough of the last day's deployments are a day old for `needed` more to fit in the budget. */
-export function roomAt(createdTimes, needed, budget) {
-  const excess = createdTimes.length + needed - budget;
-  if (excess <= 0) return new Date();
-  const oldestFirst = [...createdTimes].sort((a, b) => a - b);
-  return excess > oldestFirst.length ? null : new Date(oldestFirst[excess - 1] + DAY_MS);
+export async function deploymentUsage(token, now = Date.now()) {
+  const [day, hour, fiveMinutes] = await Promise.all([
+    deploymentsSince(token, now - DAY_MS, DAILY_LIMIT),
+    deploymentsSince(token, now - HOUR_MS, HOURLY_LIMIT),
+    deploymentsSince(token, now - FIVE_MINUTES_MS, FIVE_MINUTE_LIMIT),
+  ]);
+  return { day: day.length, hour: hour.length, fiveMinutes: fiveMinutes.length };
 }
 
-/** Who created the newest deployments, so a day that runs out can be explained. */
-function describe({ created, name, source, target, state, meta }) {
-  const time = new Date(created).toISOString().slice(0, 16);
-  return `${time} ${name} ${source ?? 'unknown'} ${target ?? 'preview'} ${state} ${meta?.githubCommitRef ?? ''}`.trim();
+/** The slots available before any Vercel owner-level deployment limit is reached. */
+export function deploymentCapacity(usage) {
+  return Math.max(
+    0,
+    Math.min(
+      DAILY_LIMIT - usage.day,
+      HOURLY_LIMIT - usage.hour,
+      FIVE_MINUTE_LIMIT - usage.fiveMinutes,
+    ),
+  );
 }
 
 function report(line) {
@@ -156,19 +166,14 @@ function report(line) {
 
 async function main() {
   const root = DEFAULT_ROOT;
-  const dryRun = process.argv.includes('--dry-run');
-  const option = (name) => process.argv.find((arg) => arg.startsWith(`--${name}=`))?.slice(name.length + 3);
-  const only = option('app');
-  const budget = Number(option('budget') ?? DAILY_LIMIT);
-  if (!Number.isInteger(budget)) throw new Error('--budget takes a whole number.');
-  if (only && !Object.hasOwn(PROJECTS, only)) {
-    throw new Error(`Unknown project "${only}". Known: ${Object.keys(PROJECTS).join(', ')}.`);
+  const argumentsAfterNode = process.argv.slice(2);
+  const unsupported = argumentsAfterNode.filter((argument) => argument !== '--dry-run');
+  if (unsupported.length > 0) {
+    throw new Error(`Only --dry-run is supported; found ${unsupported.join(', ')}.`);
   }
-
-  // A dry run answers for every project, so the token and the plan can be checked before the switch.
-  const wanted = only
-    ? [only]
-    : Object.keys(PROJECTS).filter((project) => dryRun || !deploysItself(root, project));
+  const dryRun = argumentsAfterNode.includes('--dry-run');
+  // A dry run answers for every project, and real runs only consider projects without Git auto-deployments.
+  const wanted = Object.keys(PROJECTS).filter((project) => dryRun || !deploysItself(root, project));
   if (wanted.length === 0) {
     report('Vercel deploys every project by itself (`git.deploymentEnabled.main` is true). Nothing to do.');
     return;
@@ -179,10 +184,6 @@ async function main() {
   const head = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
   const plan = [];
   for (const project of wanted) {
-    if (only) {
-      plan.push([project, 'asked for by name']);
-      continue;
-    }
     const base = await lastDeployedCommit(token, project);
     const files = base && changedSince(root, base, head);
     const file = files ? reachedBy(root, project, files) : null;
@@ -191,20 +192,19 @@ async function main() {
     else report(`- ${project}: skipped, nothing it is built from changed since ${base.slice(0, 8)}`);
   }
 
-  const today = await deploymentsToday(token);
-  const used = today.length;
-  report(`Deployments in the last 24 hours: ${used} of ${DAILY_LIMIT}. This run needs ${plan.length}.`);
-
-  if (!only && plan.length > 0 && used + plan.length > budget) {
-    const room = roomAt(today.map(({ created }) => created), plan.length, budget);
-    report(room ? `There is room from ${room.toISOString().slice(0, 16)} UTC.` : 'The budget is smaller than this run.');
-    report(`Newest: ${today.slice(0, 12).map(describe).join('; ')}.`);
-    report(`That is past this run's budget of ${budget}. Left for the next scheduled run: ${plan.map(([project]) => project).join(', ')}.`);
-    return;
-  }
+  const usage = await deploymentUsage(token);
+  let remaining = deploymentCapacity(usage);
+  report(
+    `Deployments in Vercel team windows: ${usage.day}/${DAILY_LIMIT} in 24h, ${usage.hour}/${HOURLY_LIMIT} in 1h, ${usage.fiveMinutes}/${FIVE_MINUTE_LIMIT} in 5m. Planned: ${plan.length}. Available now: ${remaining}.`,
+  );
 
   let failures = 0;
   for (const [project, reason] of plan) {
+    if (remaining <= 0) {
+      report(`- ${project}: deferred until a later run because the Vercel team limit is full.`);
+      continue;
+    }
+    remaining -= 1;
     if (dryRun) {
       report(`- ${project}: would deploy, ${reason}`);
       continue;
@@ -218,6 +218,10 @@ async function main() {
       });
       report(`- ${project}: deploying https://${url}, ${reason}`);
     } catch (error) {
+      if (error.status === 429) {
+        report(`- ${project}: Vercel rate limit reached. Remaining changed apps will be retried by the next scheduled run.`);
+        break;
+      }
       failures += 1;
       report(`- ${project}: not deployed. ${error.message}`);
     }

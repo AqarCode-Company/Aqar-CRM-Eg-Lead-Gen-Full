@@ -1,8 +1,9 @@
+import { spawnSync } from 'node:child_process';
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { API_PATHS, PROJECTS, reachedBy, roomAt, workspaceFolders } from '../scripts/deploy-changed.mjs';
+import { API_PATHS, DAILY_LIMIT, FIVE_MINUTE_LIMIT, HOURLY_LIMIT, PROJECTS, deploymentCapacity, reachedBy, workspaceFolders } from '../scripts/deploy-changed.mjs';
 
 /**
  * Which Vercel projects a change deploys.
@@ -12,6 +13,7 @@ import { API_PATHS, PROJECTS, reachedBy, roomAt, workspaceFolders } from '../scr
  */
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const APPS = readdirSync(path.join(ROOT, 'apps'));
+const read = (file: string) => readFileSync(path.join(ROOT, file), 'utf8');
 const reached = (...files: string[]) => Object.keys(PROJECTS).filter((project) => reachedBy(ROOT, project, files));
 
 describe('the projects a change deploys', () => {
@@ -78,15 +80,39 @@ describe('the projects a change deploys', () => {
   });
 });
 
-describe('when the daily limit has room again', () => {
-  const DAY = 86_400_000;
-
-  it('is when the oldest deployments in the way are a day old', () => {
-    expect(roomAt([300, 100, 200], 2, 3)?.getTime()).toBe(200 + DAY);
+describe('Vercel team-wide deployment limits', () => {
+  it('uses the daily, hourly, and five-minute windows together', () => {
+    expect([DAILY_LIMIT, HOURLY_LIMIT, FIVE_MINUTE_LIMIT]).toEqual([100, 100, 60]);
+    expect(deploymentCapacity({ day: 93, hour: 99, fiveMinutes: 58 })).toBe(1);
+    expect(deploymentCapacity({ day: 100, hour: 12, fiveMinutes: 1 })).toBe(0);
+    expect(deploymentCapacity({ day: 50, hour: 100, fiveMinutes: 0 })).toBe(0);
+    expect(deploymentCapacity({ day: 50, hour: 3, fiveMinutes: 60 })).toBe(0);
   });
 
-  it('is now when the run fits, and never when the budget is smaller than the run', () => {
-    expect(roomAt([100], 2, 3)?.getTime()).toBeGreaterThan(Date.now() - 1000);
-    expect(roomAt([100], 5, 3)).toBeNull();
+  it('keeps manual deployments tied to changes on main', () => {
+    const workflow = read('.github/workflows/deploy-changed-apps.yml');
+    expect(workflow).toContain('Confirm this commit is still main');
+    expect(workflow).not.toContain('Deploy one project, changed or not');
+    expect(workflow).not.toContain('--app=');
+    expect(workflow).not.toContain('--budget=60');
+  });
+
+  it('rejects forced-app and custom-budget arguments without contacting Vercel', () => {
+    for (const argument of ['--app=crm-sales', '--budget=60']) {
+      const result = spawnSync(process.execPath, [path.join(ROOT, 'scripts/deploy-changed.mjs'), argument], {
+        cwd: ROOT,
+        encoding: 'utf8',
+      });
+      expect(result.status).toBe(1);
+      expect(result.stderr).toContain('Only --dry-run is supported');
+    }
+  });
+
+  it('disables Vercel Git auto-deployments for all managed projects', () => {
+    for (const project of Object.keys(PROJECTS)) {
+      const file = project === 'api' ? 'vercel.json' : `apps/${project}/vercel.json`;
+      const config = JSON.parse(read(file));
+      expect(config.git.deploymentEnabled).toEqual({ '**': false, main: false });
+    }
   });
 });

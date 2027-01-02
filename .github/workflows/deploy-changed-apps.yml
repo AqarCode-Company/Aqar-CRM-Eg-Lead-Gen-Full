@@ -1,12 +1,9 @@
-# Deploys to Vercel only the projects a change reaches. scripts/deploy-changed.mjs decides, by
-# comparing each project with the commit it last deployed.
+# Only changed production projects are published. The script compares each project with the commit it
+# last deployed, and checks Vercel's team-wide 24-hour, 1-hour, and 5-minute limits before each call.
+# A run that becomes stale while queued is skipped so an older main commit cannot replace a newer one.
 #
-# The eight projects share 100 deployments a day on the Hobby plan. A merge deploys at once while the
-# day is under 60. Past that it waits for the scheduled run, which takes several merges as one
-# deployment. Four scheduled runs of eight at most keep the day under the limit.
-#
-# It deploys nothing while `git.deploymentEnabled.main` is true in the vercel.json files, because
-# Vercel's own Git integration is then the one deploying main.
+# Vercel project Git deployments stay disabled in each project's vercel.json. This workflow is the
+# only production publisher for these projects.
 #
 # Required repository secret: VERCEL_TOKEN, a Vercel access token for the team.
 name: Deploy changed apps (Vercel)
@@ -18,20 +15,6 @@ on:
     - cron: '20 */6 * * *'
   workflow_dispatch:
     inputs:
-      app:
-        description: "Deploy one project, changed or not. Leave on 'changed' to deploy what changed."
-        type: choice
-        default: changed
-        options:
-          - changed
-          - api
-          - crm-sales
-          - commercial-hub
-          - delivery-success
-          - growth-operations
-          - market-research
-          - solution-studio
-          - venture-studio
       dry_run:
         description: "Only say what would be deployed"
         type: boolean
@@ -66,16 +49,30 @@ jobs:
         with:
           node-version: 26
 
+      # GitHub can keep one pending run while a previous publish is running. Skip a queued
+      # commit if main advanced, so only the newest main update can own production.
+      - name: Confirm this commit is still main
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF" = "refs/heads/main" ]; then
+            current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+            if [ "$current" != "$GITHUB_SHA" ]; then
+              echo "publish=false" >> "$GITHUB_OUTPUT"
+              echo "::notice title=Vercel publish skipped::main advanced to $current before this run reached the publisher."
+              exit 0
+            fi
+          fi
+          echo "publish=true" >> "$GITHUB_OUTPUT"
+
       - name: Deploy
+        if: steps.main.outputs.publish == 'true'
         env:
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
-          EVENT: ${{ github.event_name }}
-          APP: ${{ inputs.app }}
           DRY_RUN: ${{ inputs.dry_run }}
         run: |
           set -eu
           set --
-          if [ "$EVENT" = push ]; then set -- "$@" --budget=60; fi
-          if [ "$EVENT" = workflow_dispatch ] && [ "$APP" != changed ]; then set -- "$@" "--app=$APP"; fi
-          if [ "$DRY_RUN" = true ]; then set -- "$@" --dry-run; fi
+          if [ "$DRY_RUN" = true ]; then set -- --dry-run; fi
           node scripts/deploy-changed.mjs "$@"

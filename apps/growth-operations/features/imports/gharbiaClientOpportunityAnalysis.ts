@@ -444,7 +444,12 @@ function getObservedServices(
     { pattern: /مقاولات|contracting/i, label: 'مقاولات وتوريدات' },
   ];
   for (const signal of signals) {
-    if (signal.pattern.test(text) && !services.includes(signal.label)) services.push(signal.label);
+    const match = signal.pattern.exec(text);
+    if (!match || services.includes(signal.label)) continue;
+    const segmentStart = Math.max(text.lastIndexOf('،', match.index), text.lastIndexOf(';', match.index), text.lastIndexOf('.', match.index), text.lastIndexOf('\n', match.index)) + 1;
+    const precedingContext = text.slice(segmentStart, match.index);
+    const explicitlyNegated = /(?:لا يوجد|لا تتوفر|لا يتوفر|بدون|غير متاح|لم يتم العثور على|not available|without)\s*$/i.test(precedingContext.trim());
+    if (!explicitlyNegated) services.push(signal.label);
   }
   return [...new Set(services.filter((item) => item.trim().length > 0))];
 }

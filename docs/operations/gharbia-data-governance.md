@@ -70,3 +70,72 @@ The master matrix currently has 77 cells closed by verified rows, 139 closed by 
 - Recompute row counts, verification counts, coverage-cell counts and cross-sector duplicates.
 - Add or update regression tests for every changed rule.
 - State exact-head CI and deployment evidence. A Vercel rate-limit status is not a successful preview deployment.
+
+
+## 8. Client opportunity analysis and source provenance
+
+The Gharbia research snapshot now has a derived client-opportunity layer in `gharbiaClientOpportunityAnalysis.ts`. It creates one `GharbiaClientOpportunityProfile` for every row in the four sector datasets (430 current rows: 17 accommodation, 153 travel, 145 real estate/contracting, 115 venues/events). The profile is a pre-sales research view; it does not create CRM records, assert that a business lacks an internal system, or replace direct client discovery.
+
+Each profile contains:
+- Client identity, sector, niche, locality and current verification status.
+- `sourceReferences[]`: the platform/directory name, exact URL present in the source dataset, source kind and URL scope.
+- `missingSourcePlatforms[]`: relevant presence channels not represented by a direct link in the current snapshot.
+- `evidenceGaps[]`: missing or incomplete facts that need follow-up.
+- `opportunities[]`: suggested services with rationale, evidence, priority and confidence.
+
+### Source-link rules
+
+1. Preserve the exact entity URL found in the source data. Do not manufacture a URL from a platform name, business name, Google search query or generic category page.
+2. Every source reference names its platform (for example Google Maps, Booking.com, Yellow Pages Egypt, Cybo, Facebook) and retains the original URL.
+3. Distinguish `entity_profile`, `category_directory`, `generic_search` and `unknown`. A category directory or generic search result is useful discovery evidence, but it is not a confirmed business profile.
+4. If a source name was recorded but its direct page URL was not preserved, report that URL as missing and schedule source recovery. Do not create a clickable fake reference.
+5. If notes mention an official website but no URL was captured, keep the textual mention and flag the missing direct URL separately.
+6. Record a source checked date and re-open the page before presenting the information as current. The present derived model preserves URLs from the reviewed snapshot; it does not claim every page was re-opened in this change.
+
+### Opportunity confidence and sales safety
+
+- `observed_gap` means the current public-source snapshot does not contain the relevant asset or contact field. It is a prospecting signal, not proof that the client has no such asset.
+- `needs_discovery` means the recommendation depends on internal processes, existing software, operational volume, budget or client goals. Confirm those points in a discovery call before quoting or positioning a replacement.
+- Never infer that a hotel has no PMS, POS, accounting, channel manager or CRM merely because these systems are not visible online.
+- Never promise improved Google rankings, fabricated reviews, guaranteed bookings or a specific commercial outcome.
+- Keep weak ratings tied to their platform and rating scale. Confirm review count, date and platform before making a client-facing claim.
+
+### Niche-specific service catalogue
+
+The derived recommendations start from the actual dataset sector and niche, then add discovery opportunities:
+
+| Sector / niche | Services to assess |
+|---|---|
+| Hotels and resorts | Website and direct booking, PMS, channel manager, revenue management, guest CRM, housekeeping/maintenance workflows, reputation management |
+| Hostels and guest houses | Lightweight booking/bed inventory, guest check-in/out, housekeeping, OTA profile quality, direct enquiry handling |
+| Serviced/furnished apartments | Unit availability, stay/lease management, cleaning turnover, maintenance, payment and guest communication |
+| Travel agencies | Lead CRM, quotation/follow-up, service catalogue, booking and supplier workflows |
+| Visa services | Document checklist, application case tracking, appointment and status notifications |
+| Hajj/Umrah | Group and passenger records, documents, hotel/transport itinerary, collections and group communication |
+| Ticketing / airline services | Quote, booking, issuance, amendment, cancellation and refund tracking |
+| Car rental | Fleet availability, reservations, contracts, handover, maintenance and insurance tracking |
+| Developers | Project microsites, unit inventory, availability, reservation and sales CRM |
+| Brokers / marketing offices | Property catalogue, listing workflow, lead capture, matching and viewing appointments |
+| Property managers | Units, leases, tenants, collections, maintenance and owner reporting |
+| Contractors | Project tracking, estimates, procurement, suppliers, site tasks and cost control |
+| Wedding / conference halls | Availability calendar, packages, quotations, contracts, deposits and event operations |
+| Clubs / beaches | Memberships, day passes, facility reservations, POS and event scheduling |
+| Nile boats | Trip schedule, capacity, passenger manifests, packages, catering and collections |
+
+These are service candidates, not claims that a client currently needs or lacks a named system. Tailor the scope to the services the business actually offers.
+
+### Separate Local SEO and directory-presence service
+
+Offer Local SEO / Business Listings Management as a standalone service, not as an assumed add-on to website development. The audit should compare each eligible business against:
+- Google Business Profile / Google Maps.
+- Bing Places, Apple Business Connect and Waze where the business and market are eligible.
+- Relevant sector platforms: Booking.com, Agoda, Expedia, Trip.com and Tripadvisor for accommodation; relevant travel, venue and property directories for their respective niches.
+- Relevant Egyptian business directories and official/licensing registries when applicable.
+
+For every channel, store one of: `profile_found`, `profile_missing`, `duplicate_or_conflict`, `not_eligible`, `not_checked`. When found, store the direct business-profile URL. When missing, recommend a listing-creation/claim workflow only after checking eligibility, ownership and duplicates. Do not treat a brand-level page or a category search as the client's own listing.
+
+Google's own guidance says local results are mainly based on relevance, distance and prominence; complete and accurate profile details, photos and review responses help customers assess the business, but rankings cannot be purchased or guaranteed. See [Google's local ranking guidance](https://support.google.com/business/answer/7091) and [Add or claim a Business Profile](https://support.google.com/business/answer/2911778). For accommodation price/availability links, Google documents connectivity partners rather than a guaranteed direct listing path: [Google Hotels connectivity partners](https://developers.google.com/hotels/connectivity-partners/).
+
+### Current implementation boundary
+
+The current code derives structured profiles and evidence-based recommendations for all 430 rows from the existing reviewed dataset. It does not yet perform fresh, individual web research for every client, store per-platform check dates, or persist source references as normalized CRM evidence records. Those are explicit next-stage data-enrichment tasks. Keep the raw research snapshot as the source of truth until a dedicated evidence schema and review workflow are implemented.

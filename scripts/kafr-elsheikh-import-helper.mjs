@@ -182,7 +182,7 @@ function cmdValidate() {
     throw new Error(`Expected 10 centres + 14 cities = ${UNIT_COUNT} coverage units; got ${centres.length} centres, ${cities.length} cities, ${coverageUnits.length} coverage units`);
   }
   const localUnits = parseTsv(readFileSync(resolve(IMPORTS, 'kafrElsheikhLocalUnits.tsv'), 'utf8')).slice(1);
-  if (localUnits.length !== 98) throw new Error(`Expected 98 provisional local-unit names, got ${localUnits.length}`);
+  if (localUnits.length !== 97) throw new Error(`Expected 97 provisional local-unit names, got ${localUnits.length}`);
   if (localUnits.some((row) => row.length !== 7 || row[4] !== 'بانتظار مطابقة GIS')) {
     throw new Error('Every local-unit candidate must remain a seven-column row pending GIS reconciliation');
   }

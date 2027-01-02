@@ -164,21 +164,22 @@ export function isMapsPlaceUrl(value: string | null | undefined): boolean {
   return Boolean(value && MAPS_URL_PATTERN.test(value.trim()));
 }
 
-/** Keep a Maps place URL as source evidence when it was supplied in the website column. */
+export function extractMapsPlaceUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (isMapsPlaceUrl(trimmed)) return trimmed;
+  const embeddedUrl = trimmed.match(/https?:\/\/[^\s]+/i)?.[0] ?? null;
+  return isMapsPlaceUrl(embeddedUrl) ? embeddedUrl : null;
+}
+
+/** Keep a Maps place URL as source evidence when it was supplied outside the source column. */
 export function mapsPlaceEvidenceNote(
   rawWebsite: string | null | undefined,
   rawNotes: string | null | undefined,
   sourceLabel: string | null | undefined,
   explicitWebsiteStatus?: string | null,
 ): string | null {
-  const findMapsUrl = (value: string | null | undefined): string | null => {
-    if (!value) return null;
-    const trimmed = value.trim();
-    if (isMapsPlaceUrl(trimmed)) return trimmed;
-    const embeddedUrl = trimmed.match(/https?:\/\/[^\s]+/i)?.[0] ?? null;
-    return isMapsPlaceUrl(embeddedUrl) ? embeddedUrl : null;
-  };
-  const url = findMapsUrl(rawWebsite) ?? findMapsUrl(explicitWebsiteStatus);
+  const url = extractMapsPlaceUrl(rawWebsite) ?? extractMapsPlaceUrl(explicitWebsiteStatus);
   if (!url || rawNotes?.includes(url) || sourceLabel?.includes(url)) return null;
   return `رابط صفحة المكان على خرائط Google: ${url}`;
 }
@@ -733,7 +734,8 @@ export async function analyzeImportRows(
     const verificationStatus = pick('verificationStatus');
 
     const rawWebsite = pick('website');
-    const website = isMapsPlaceUrl(rawWebsite) ? null : rawWebsite || extractDomainFromNotes(rawNotes);
+    const mapsPlaceUrl = extractMapsPlaceUrl(rawWebsite);
+    const website = mapsPlaceUrl ? null : rawWebsite || extractDomainFromNotes(rawNotes);
     const demoUrl = pick('demoUrl');
     const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
     const address = pick('address')?.slice(0, 400) ?? null;

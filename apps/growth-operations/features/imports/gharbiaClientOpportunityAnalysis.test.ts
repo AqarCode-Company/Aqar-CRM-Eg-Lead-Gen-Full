@@ -52,9 +52,11 @@ describe('Gharbia client opportunity analysis', () => {
     expect(profile?.evidenceGaps.some((gap) => gap.includes('رابط صفحة المنشأة المباشر غير محفوظ'))).toBe(true);
   });
 
-  it('retains a checked date when the source row records one', () => {
-    expect(GHARBIA_CLIENT_OPPORTUNITY_PROFILES.some((profile) =>
-      profile.sourceReferences.some((source) => source.checkedAt !== null),
+  it('retains checked dates including Arabic-Indic numerals', () => {
+    const profile = GHARBIA_CLIENT_OPPORTUNITY_PROFILES.find((item) => item.clientName === 'قاعة السندباد');
+    expect(profile?.sourceReferences.find((source) => source.platform === 'Google Maps')?.checkedAt).toBe('31 ديسمبر 2026');
+    expect(GHARBIA_CLIENT_OPPORTUNITY_PROFILES.some((item) =>
+      item.sourceReferences.some((source) => source.checkedAt !== null),
     )).toBe(true);
   });
 

@@ -7,7 +7,7 @@
 | الملف | إيه فيه | مين بيعدّل فيه |
 | --- | --- | --- |
 | `kafrElsheikhUnits.tsv` | المراكز والمدن والقرى المسجلة في دليل CAPMAS | حد واحد بس، مسؤول الوحدات |
-| `kafrElsheikhLocalUnits.tsv` | قائمة مرشحة بـ98 اسمًا تحتاج مطابقة GIS على مستوى الاسم والكود والتبعية | مسؤول الوحدات فقط |
+| `kafrElsheikhLocalUnits.tsv` | قائمة مرشحة بـ97 اسمًا بعد إزالة «الملاحة»؛ تحتاج مطابقة GIS على مستوى الاسم والكود والتبعية، مع توثيق الفجوة عن الإجمالي الرسمي البالغ 98 | مسؤول الوحدات فقط |
 | `kfsCoverage-1.tsv` + `kfsCoverage-2.tsv` + `kfsCoverage-3.tsv` + `kfsCoverage-4.tsv` + `kfsCoverage-5.tsv` + `kfsCoverage-6.tsv` + `kfsCoverage-7.tsv` + `kfsCoverage-8.tsv` | خلية لكل وحدة × 22 نوع (الحالة، عدد الصفوف، عدد verified، المسارات) | كل خط بيعدّل خلاياه بس |
 | `kafrElsheikhRealEstateLeads-1..11.tsv` · `kafrElsheikhRealEstateCoverage-1..2.tsv` · `kafrElsheikhRealEstate15-1..8.json` | ليدز العقارات والمقاولات (337 صف · 167 verified) ومصفوفة 120 خلية (55 خلية مقفولة بصفوف موثقة) بنمط TSV/JSON | مسؤول خط العقارات |
 | `kafrElsheikhHospitalityLeads-1..3.tsv` · `kafrElsheikhHospitalityCoverage-1..2.tsv` · `kafrElsheikhHospitality15-1..3.json` | ليدز الإقامة (24 صف · 20 verified) ومصفوفة 144 خلية (11 خلية مقفولة بصفوف موثقة) بنمط TSV/JSON | مسؤول خط الإقامة |
@@ -78,7 +78,7 @@
 
 ملف الوحدات الحالي يسجل 24 وحدة تغطية (10 مراكز + 14 مدينة). مدن المركز تُعامل كنطاقات مستقلة لأغراض البحث، ويُمنع تسجيل المنشأة نفسها مرتين على مستوى المركز والمدينة. الأحياء الثلاثة داخل مدينة كفر الشيخ تقسيم داخلي للعنوان وليست صفوف تغطية إضافية.
 
-**حاجز إلزامي قبل المسح الصفري:** اكتُشفت طبقة GIS رسمية على بوابة المحافظة: `https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0`. وهي طبقة مضلعات للقرى/الشياخات وتحتوي حقول `Shiakha_Name` و`Mun_Name` و`Mun_GCode` و`Markaz_Name` و`Markaz_GCode` و`Gov_Name`. كما توجد طبقة مراكز `https://portal.kfs.gov.eg/server/rest/services/Hosted/Marakez_V3/FeatureServer/0` بها أكواد المركز وأعداد الوحدات الريفية، وخدمة حدود `https://portal.kfs.gov.eg/server/rest/services/KFS/KFS_Boundaries_V1/MapServer` بطبقتي Markaz وMunicipality. لذلك فالقائمة الحالية ذات الـ98 اسمًا ليست قائمة مؤكدة بعد: هي inventory تاريخي من قائمة 2019، وتوزيعها العددي يطابق إجمالي بيان يونيو 2024 فقط. يجب استخراج القيم الفريدة لـ`Mun_Name` و`Mun_GCode` من طبقة Shiakhat داخل المحافظة، وتجميعها حسب `Markaz_Name`/`Markaz_GCode`، ثم مطابقة الاسم والكود والحدود مع الملف. حدّث كل صف إلى `مطابق GIS` فقط بعد المقارنة الفعلية. لا تغلق أي خلية بصفر قبل هذه المطابقة ومسح الوحدة وتوثيق المسارات.
+**حاجز إلزامي قبل المسح الصفري:** اكتُشفت طبقة GIS رسمية على بوابة المحافظة: `https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0`. وهي طبقة مضلعات للقرى/الشياخات وتحتوي حقول `Shiakha_Name` و`Mun_Name` و`Mun_GCode` و`Markaz_Name` و`Markaz_GCode` و`Gov_Name`. كما توجد طبقة مراكز `https://portal.kfs.gov.eg/server/rest/services/Hosted/Marakez_V3/FeatureServer/0` بها أكواد المركز وأعداد الوحدات الريفية، وخدمة حدود `https://portal.kfs.gov.eg/server/rest/services/KFS/KFS_Boundaries_V1/MapServer` بطبقتي Markaz وMunicipality. لذلك فقائمة المرشحين الحالية ذات 97 صفًا ليست قائمة مؤكدة بعد: هي inventory تاريخي من قائمة 2019، بينما بيان يونيو 2024 يثبت إجماليًا رسميًا قدره 98؛ يجب توثيق الفجوة ومطابقة الأسماء والأكواد على GIS. يجب استخراج القيم الفريدة لـ`Mun_Name` و`Mun_GCode` من طبقة Shiakhat داخل المحافظة، وتجميعها حسب `Markaz_Name`/`Markaz_GCode`، ثم مطابقة الاسم والكود والحدود مع الملف. حدّث كل صف إلى `مطابق GIS` فقط بعد المقارنة الفعلية. لا تغلق أي خلية بصفر قبل هذه المطابقة ومسح الوحدة وتوثيق المسارات.
 
 ## طريقة البحث، بالترتيب ده
 
@@ -98,7 +98,7 @@
 
 **3. مطابقة GIS ثم مسح الوحدات المحلية**
 
-قبل أي مسح صفري، استخرج من طبقة `Shiakhat/FeatureServer/0` كل القيم الفريدة لـ`Mun_Name` و`Mun_GCode` داخل `Gov_Name` كفر الشيخ، مع `Markaz_Name` و`Markaz_GCode`. اجمع أسماء القرى/الشياخات التابعة لكل وحدة لمراجعة التبعية. قارن النتائج بالـ98 صفًا في `kafrElsheikhLocalUnits.tsv`، وسجّل الأكواد وأي اختلاف/تغيير إداري. بعد اعتماد المطابقة فقط، انزل لكل وحدة محلية وامسحها واحدة واحدة. الصفر بيتكتب هنا بس.
+قبل أي مسح صفري، استخرج من طبقة `Shiakhat/FeatureServer/0` كل القيم الفريدة لـ`Mun_Name` و`Mun_GCode` داخل `Gov_Name` كفر الشيخ، مع `Markaz_Name` و`Markaz_GCode`. اجمع أسماء القرى/الشياخات التابعة لكل وحدة لمراجعة التبعية. قارن النتائج بالـ97 صفًا المرشحًا في `kafrElsheikhLocalUnits.tsv`، ووثّق أي فجوة عن الإجمالي الرسمي البالغ 98، وسجّل الأكواد وأي اختلاف/تغيير إداري. بعد اعتماد المطابقة فقط، انزل لكل وحدة محلية وامسحها واحدة واحدة. الصفر بيتكتب هنا بس.
 
 **4. الترتيب الصح للنوع على الوحدة**
 
@@ -106,7 +106,7 @@
 
 ## الوحدات المحلية القروية
 
-القائمة الحالية: `kafrElsheikhLocalUnits.tsv` — 98 اسمًا مرشحًا فريدًا من قائمة 2019، موزعة عدديًا بما يطابق بيان يونيو 2024، لكنها لم تُطابق بعد على طبقة GIS الرسمية. طبقة المطابقة: `https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0`؛ الحقول اللازمة: `Mun_Name`, `Mun_GCode`, `Markaz_Name`, `Markaz_GCode`, `Shiakha_Name`, `Gov_Name`.
+القائمة الحالية: `kafrElsheikhLocalUnits.tsv` — 97 اسمًا مرشحًا فريدًا من قائمة 2019 بعد إزالة «الملاحة»، موزعة عدديًا بما يطابق بيان يونيو 2024، لكنها لم تُطابق بعد على طبقة GIS الرسمية. طبقة المطابقة: `https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0`؛ الحقول اللازمة: `Mun_Name`, `Mun_GCode`, `Markaz_Name`, `Markaz_GCode`, `Shiakha_Name`, `Gov_Name`.
 
 رابط استعلام REST مباشر لاستخراج التركيبات الفريدة (قرية/شياخة + وحدة محلية + كودها + المركز + الأكواد):
 https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0/query?where=1%3D1&outFields=Shiakha_Name%2CMun_Name%2CMun_GCode%2CMarkaz_Name%2CMarkaz_GCode%2CGov_Name&returnGeometry=false&returnDistinctValues=true&resultRecordCount=2000&f=pjson
@@ -146,11 +146,11 @@ https://portal.kfs.gov.eg/server/rest/services/Shiakhat/FeatureServer/0/query?wh
 
 - **مركز كفر الشيخ:** قرار رئيس مجلس الوزراء رقم 772 لسنة 2019 المنشور بالجريدة الرسمية، العدد 14 بتاريخ 4 أبريل 2019، يسرد صراحةً 16 وحدة محلية قروية بعد تحويل مسير إلى مدينة، ويحدد مدينتي سيدي غازي ومسير. رابط النص: https://www.laweg.net/framePlain.aspx?ItemID=113667&NID=140497&Type=6&action=ViewActivePages . القائمة في القرار تكتب «الحلافى»، بينما الملف التشغيلي يكتب «الحلافي»؛ هذا اختلاف تهجئة محتمل لا يُحسم بالتخمين، ويجب حسم الاسم المعتمد من قيمة Mun_Name والكود Mun_GCode في GIS.
 - **مركز قلين:** قرار رئيس مجلس الوزراء رقم 1394 لسنة 2015 يذكر ثماني وحدات محلية، ومنها «الحرية»، ويحدد أسماء الوحدات صراحةً. رابط القرار: https://manshurat.org/file/17498/download . هذا مرجع قانوني تاريخي مفيد، لكنه لا يثبت وحده أن القائمة لم تتغير لاحقًا.
-- **تبعيات القرى:** الوقائع المصرية، العدد 29 بتاريخ 5 فبراير 2022، قرار محافظة كفر الشيخ رقم 2017 لسنة 2021، يقدم أمثلة مباشرة على علاقة القرية بالوحدة المحلية في مراكز كفر الشيخ ومطوبس ودسوق؛ مثل حليس التابعة لكفر المنشئ، والجزيرة الخضراء التابعة لوحدة الجزيرة الخضراء. رابط نسخة منشورة: https://www.cairo24.com/Upload/libfiles/63/5/880.pdf . هذا مصدر داعم لتدقيق علاقة القرية بالوحدة، وليس قائمة كاملة بالـ98 وحدة.
+- **تبعيات القرى:** الوقائع المصرية، العدد 29 بتاريخ 5 فبراير 2022، قرار محافظة كفر الشيخ رقم 2017 لسنة 2021، يقدم أمثلة مباشرة على علاقة القرية بالوحدة المحلية في مراكز كفر الشيخ ومطوبس ودسوق؛ مثل حليس التابعة لكفر المنشئ، والجزيرة الخضراء التابعة لوحدة الجزيرة الخضراء. رابط نسخة منشورة: https://www.cairo24.com/Upload/libfiles/63/5/880.pdf . هذا مصدر داعم لتدقيق علاقة القرية بالوحدة، وليس قائمة كاملة بأسماء الوحدات الـ98.
 - **الهيكل النهائي المعلن:** خبر اجتماع لجنة التقسيم الإداري بتاريخ 23 ديسمبر 2024 يوضح أن الحصر الميداني شمل 10 مراكز و14 مدينة و98 وحدة محلية قروية و228 قرية أم وتابع، وأن البيانات وُقعت على خرائط بالتعاون مع مركز الجيومكانية، وأن البيان المدقق النهائي كان سيُرسل بعد عرضه على المجلس التنفيذي. لذلك لا نعامل قوائم 2015/2019 كبديل عن طبقة GIS/البيان النهائي. رابط الخبر: https://www.youm7.com/story/2024/12/23/%D9%85%D8%AD%D8%A7%D9%81%D8%B8-%D9%83%D9%81%D8%B1-%D8%A7%D9%84%D8%B4%D9%8A%D8%AE-%D9%8A%D8%AA%D8%B1%D8%A3%D8%B3-%D8%A7%D8%AC%D8%AA%D9%85%D8%A7%D8%B9-%D9%84%D8%AC%D9%86%D8%A9-%D8%A7%D9%84%D8%AA%D9%82%D8%B3%D9%8A%D9%85-%D8%A7%D9%84%D8%A5%D8%AF%D8%A7%D8%B1%D9%89-%D8%A8%D8%A7%D9%84%D9%85%D8%AD%D8%A7%D9%81%D8%B8%D8%A9-%D8%A7%D8%B9%D8%B1%D9%81/6822052 .
 - **العدد لا يثبت الأسماء:** بيان المحافظة يونيو 2024 يثبت التوزيع العددي (16، 15، 13، 11، 11، 9، 8، 6، 5، 4) وإجمالي 98، لكنه لا يسرد أسماء الوحدات. رابط البيان: https://kfs.gov.eg/wp-content/uploads/2024/08/%D8%AA%D9%82%D8%B3%D9%8A%D9%85-%D8%A7%D8%AF%D8%A7%D8%B1%D9%89-%D8%B4%D9%87%D8%B1-6.pdf .
 
-**الخلاصة التنفيذية:** التدقيق القانوني عزز الإثبات لبعض المراكز/التبعيات، لكنه لم ينتج حتى الآن سجلًا قانونيًا كاملاً بأسماء وأكواد الـ98 وحدة. تظل كل صفوف القائمة في حالة «بانتظار مطابقة GIS». لا تغيّر الحالة إلى «مطابق GIS»، ولا تُغلق أي خلية بصفر، قبل استخراج Mun_Name وMun_GCode ومطابقتهما مع Markaz_Name وMarkaz_GCode من طبقة المحافظة الرسمية.
+**الخلاصة التنفيذية:** التدقيق القانوني عزز الإثبات لبعض المراكز/التبعيات، لكنه لم ينتج حتى الآن سجلًا قانونيًا كاملًا بأسماء وأكواد الوحدات الـ98 المعلنة. تظل كل صفوف القائمة في حالة «بانتظار مطابقة GIS». لا تغيّر الحالة إلى «مطابق GIS»، ولا تُغلق أي خلية بصفر، قبل استخراج Mun_Name وMun_GCode ومطابقتهما مع Markaz_Name وMarkaz_GCode من طبقة المحافظة الرسمية.
 
 ## Cross-check against KFS official February 2024 health/population bulletin
 
@@ -168,7 +168,7 @@ Observed records in the bulletin:
 
 Reconciliation flags for the current candidate roster:
 - Current Biala candidate rows include "الجرايدة" and "الناصرية", while the 2024 bulletin spells corresponding local-unit names "الجريدة" and "النصارية". Treat these as possible spelling/identity mismatches pending GIS code match, not confirmed aliases.
-- The bulletin explicitly names "الكراكات" as a local unit in Biala; it is not present as a Biala row in the current 98-name candidate roster. This is a material discrepancy to resolve against GIS and the official final register. 
+- The bulletin explicitly names "الكراكات" as a local unit in Biala; it is not present as a Biala row in the current 97-name candidate roster. This is a material discrepancy to resolve against GIS and the official final register. 
 - The bulletin includes "الكوم الطويل" as a Desouk local unit; it is not present as a Desouk row in the current candidate roster. Resolve against GIS; do not add or remove solely from this partial health-service table.
 - The bulletin's "الفيروز" and "المجد ٥٥" for El-Riyadh appear in the current candidate roster, providing corroboration for those spellings.
 - "الزهراء" appears as a تابع under "الوحدة المحلية بالعاش" in Baltim, so do not mistake the تابع name for the local-unit name.
@@ -226,7 +226,7 @@ The authoritative closure gate remains: reconcile the entire roster to distinct 
    - الرياض: الفيروز، المجد 55، أبو مصطفى.
    - بيلا: روس الفرخ، كفر الجرايدة.
 3. **مهم — تمييز اختلاف أسماء متشابهة:** «الزهراء الغربية» قرية تابعة في الخبر، بينما «الزهراء» اسم الوحدة المحلية التي تتبعها؛ و«المنشأة الصغرى» تابعة لميت الديبة وليست مرادفًا للمنشأة الكبرى؛ و«حليس» تابعة لكفر المنشى؛ و«كفر متبول» تابعة لمتبول. احتفظ بالاسم والكود لكل مستوى منفصلين.
-4. مصادر 2022–2024 مفيدة في فحص parent-child، لكنها لا تعوض طبقة GIS. لا تُغيّر حالة أي من الـ98 مرشحًا إلى «مطابق GIS» قبل استخراج `Mun_Name`, `Mun_GCode`, `Markaz_Name`, `Markaz_GCode` من FeatureServer ومطابقتها صفًا بصف.
+4. مصادر 2022–2024 مفيدة في فحص parent-child، لكنها لا تعوض طبقة GIS. لا تُغيّر حالة أي من الـ97 مرشحًا إلى «مطابق GIS» قبل استخراج `Mun_Name`, `Mun_GCode`, `Markaz_Name`, `Markaz_GCode` من FeatureServer ومطابقتها صفًا بصف.
 
 ## مرجع CAPMAS وأصل الأكواد
 
@@ -246,7 +246,7 @@ The authoritative closure gate remains: reconcile the entire roster to distinct 
 
 ## تصحيح حالات التغطية — 1 يناير 2027
 
-أُعيد فتح 343 خلية صفرية كانت معلّمة كمقفولة قبل مطابقة وحدات القرى الـ98 على طبقة GIS الرسمية. لم تتغير أعداد الصفوف أو verified أو بيانات العملاء. أصبح الماستر 143 خلية مقفولة بصفوف موثقة و385 مفتوحة؛ حسب الخط: الإقامة 11/144، السفر 39/144، العقارات 55/120، والقاعات والمناسبات 38/120. تظل كل الخلايا الصفرية مفتوحة حتى استكمال المطابقة والمسح المحلي وتوثيق المسارات والتاريخ.
+أُعيد فتح 343 خلية صفرية كانت معلّمة كمقفولة قبل مطابقة قائمة الوحدات المرشحة ذات 97 صفًا مع طبقة GIS الرسمية. لم تتغير أعداد الصفوف أو verified أو بيانات العملاء. أصبح الماستر 143 خلية مقفولة بصفوف موثقة و385 مفتوحة؛ حسب الخط: الإقامة 11/144، السفر 39/144، العقارات 55/120، والقاعات والمناسبات 38/120. تظل كل الخلايا الصفرية مفتوحة حتى استكمال المطابقة والمسح المحلي وتوثيق المسارات والتاريخ.
 
 ## قاعدة إغلاق الخلية بصفر (2 يناير 2027)
 

@@ -164,6 +164,42 @@ export function isMapsPlaceUrl(value: string | null | undefined): boolean {
   return Boolean(value && MAPS_URL_PATTERN.test(value.trim()));
 }
 
+export function extractMapsPlaceUrl(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (isMapsPlaceUrl(trimmed)) return trimmed;
+  const embeddedUrls = trimmed.match(/https?:\/\/[^\s<>"'|]+/gi) ?? [];
+  return embeddedUrls
+    .map((url) => url.replace(/[),.;]+$/, ''))
+    .find((url) => isMapsPlaceUrl(url)) ?? null;
+}
+
+/** Keep an official site when a source cell also includes a Google Maps place URL. */
+export function extractCompanyWebsite(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  const urls = trimmed.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
+  if (urls.length > 0) {
+    const websiteUrl = urls
+      .map((url) => url.replace(/[),.;]+$/, ''))
+      .find((url) => !isMapsPlaceUrl(url));
+    return websiteUrl ?? null;
+  }
+  return isMapsPlaceUrl(trimmed) ? null : trimmed;
+}
+
+/** Keep a Maps place URL as source evidence when it was supplied outside the source column. */
+export function mapsPlaceEvidenceNote(
+  rawWebsite: string | null | undefined,
+  rawNotes: string | null | undefined,
+  sourceLabel: string | null | undefined,
+  explicitWebsiteStatus?: string | null,
+): string | null {
+  const url = extractMapsPlaceUrl(rawWebsite) ?? extractMapsPlaceUrl(explicitWebsiteStatus);
+  if (!url || rawNotes?.includes(url) || sourceLabel?.includes(url)) return null;
+  return `رابط صفحة المكان على خرائط Google: ${url}`;
+}
+
 export function suggestColumnMapping(headers: string[]): Record<string, CrmImportField> {
   const mapping: Record<string, CrmImportField> = {};
   const usedFields = new Set<CrmImportField>();
@@ -173,10 +209,12 @@ export function suggestColumnMapping(headers: string[]): Record<string, CrmImpor
     const norm = normalizeArabicText(header);
     let matched: CrmImportField = 'ignore';
     for (const field of MAPPING_PRIORITY) {
-      if (usedFields.has(field)) continue;
+      // Location is intentionally repeatable: unit/city and district/area columns must both
+      // reach inference instead of silently discarding every geographic column after the first.
+      if (usedFields.has(field) && field !== 'regionLabel') continue;
       if (HEADER_SYNONYMS[field].some((syn) => norm === normalizeArabicText(syn))) {
         matched = field;
-        usedFields.add(field);
+        if (field !== 'regionLabel') usedFields.add(field);
         break;
       }
     }
@@ -188,10 +226,10 @@ export function suggestColumnMapping(headers: string[]): Record<string, CrmImpor
     if (mapping[header] !== 'ignore') continue;
     const norm = normalizeArabicText(header);
     for (const field of MAPPING_PRIORITY) {
-      if (usedFields.has(field)) continue;
+      if (usedFields.has(field) && field !== 'regionLabel') continue;
       if (HEADER_SYNONYMS[field].some((syn) => norm.includes(normalizeArabicText(syn)))) {
         mapping[header] = field;
-        usedFields.add(field);
+        if (field !== 'regionLabel') usedFields.add(field);
         break;
       }
     }
@@ -652,6 +690,7 @@ export async function analyzeImportRows(
   const country = refs.countries.find((c) => c.id === defaults.countryId);
   const callingCode = country?.callingCode ?? '+20';
   const seenInBatch = new Set<string>();
+  const seenPhonesInBatch = new Map<string, string>();
 
   const analyzed: AnalyzedImportRow[] = [];
   for (let idx = 0; idx < rows.length; idx += 1) {
@@ -664,6 +703,10 @@ export async function analyzeImportRows(
       }
       return null;
     };
+    const pickAll = (field: CrmImportField): string[] =>
+      Object.entries(mapping)
+        .filter(([header, mappedField]) => mappedField === field && raw[header]?.trim())
+        .map(([header]) => raw[header]!.trim());
 
     const rawNameAr = pick('nameAr');
     const rawNameEn = pick('nameEn');
@@ -708,11 +751,15 @@ export async function analyzeImportRows(
     const verificationStatus = pick('verificationStatus');
 
     const rawWebsite = pick('website');
-    const website = isMapsPlaceUrl(rawWebsite) ? null : rawWebsite || extractDomainFromNotes(rawNotes);
+    const mapsPlaceUrl = extractMapsPlaceUrl(rawWebsite);
+    const website = mapsPlaceUrl ? null : rawWebsite ? extractCompanyWebsite(rawWebsite) : extractDomainFromNotes(rawNotes);
     const demoUrl = pick('demoUrl');
     const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
     const address = pick('address')?.slice(0, 400) ?? null;
-    const regionLabel = pick('regionLabel')?.slice(0, 180) ?? null;
+    // Preserve every mapped geographic column (e.g. markaz + village/district) as one
+    // inference label. Previously only the first column survived and the rest were ignored.
+    const regionParts = [...new Set(pickAll('regionLabel'))];
+    const regionLabel = regionParts.length > 0 ? regionParts.join(' · ').slice(0, 180) : null;
     const {
       governorateId: inferredGovernorateId,
       cityId: inferredCityId,
@@ -760,6 +807,8 @@ export async function analyzeImportRows(
     if (sourceLabel) {
       noteParts.push(`المصدر: ${sourceLabel}`);
     }
+    const mapsEvidenceNote = mapsPlaceEvidenceNote(rawWebsite, rawNotes, sourceLabel, explicitWebsiteStatus);
+    if (mapsEvidenceNote) noteParts.push(mapsEvidenceNote);
     const notes = noteParts.length > 0 ? noteParts.join('\n').slice(0, 4000) : null;
 
     const sourceId = resolveImportSourceId(ownerId, sourceLabel);
@@ -790,10 +839,24 @@ export async function analyzeImportRows(
 
     const normName = normalizeArabicText(companyName) || 'company';
     const nameKey = `${defaults.countryId}::${normName}`;
-    const existingMatch =
-      byNormName.get(nameKey) ??
+    const nameMatch = byNormName.get(nameKey);
+    const phoneMatch =
       (primaryPhoneE164 ? byPhone.get(primaryPhoneE164) : undefined) ??
       (mobileE164 ? byPhone.get(mobileE164) : undefined);
+    const existingMatch = nameMatch ?? phoneMatch;
+    const batchPhoneMatch =
+      (primaryPhoneE164 ? seenPhonesInBatch.get(primaryPhoneE164) : undefined) ??
+      (mobileE164 ? seenPhonesInBatch.get(mobileE164) : undefined);
+    if (batchPhoneMatch && normalizeArabicText(batchPhoneMatch) !== normName) {
+      warnings.push(
+        'Phone number is also present on another row in this import with a different company name; confirm whether the contact is shared before importing separately.',
+      );
+    }
+    if (phoneMatch && nameMatch?.id !== phoneMatch.id && normalizeArabicText(phoneMatch.name) !== normName) {
+      warnings.push(
+        'Phone number matches a differently named company/contact; confirm whether the contact is shared before skipping or inserting as a separate company.',
+      );
+    }
 
     let category: AnalyzedImportRow['category'] = 'new';
     let matchedCompanyId: string | null = null;
@@ -814,6 +877,11 @@ export async function analyzeImportRows(
       resolution = 'skip';
     } else if (normName) {
       seenInBatch.add(nameKey);
+    }
+    if (errors.length === 0 && companyName) {
+      for (const phone of new Set([primaryPhoneE164, mobileE164].filter((value): value is string => Boolean(value)))) {
+        if (!seenPhonesInBatch.has(phone)) seenPhonesInBatch.set(phone, companyName);
+      }
     }
 
     analyzed.push({

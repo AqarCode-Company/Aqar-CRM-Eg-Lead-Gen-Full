@@ -7,7 +7,7 @@ import { normalizeArabicText } from '@aqar/shared-utils';
 import { SEED_REGIONS } from './seedRegions';
 import type { StageOutcomeType, Workspace } from './types';
 
-export const CURRENT_SEED_VERSION = 2;
+export const CURRENT_SEED_VERSION = 3;
 
 interface SeedSector {
   id: string;
@@ -49,13 +49,14 @@ interface SeedStageTemplate {
 export function seedDocumentId(ownerId: string, baseId: string): string {
   return `${ownerId}_${baseId}`;
 }
-const SEED_SECTORS: SeedSector[] = [
+export const SEED_SECTORS: SeedSector[] = [
   { id: 'sec_hotels', code: 'hotels', nameAr: 'الفنادق والضيافة', nameEn: 'Hotels & Hospitality', sortOrder: 1 },
   { id: 'sec_real_estate', code: 'real_estate', nameAr: 'العقارات', nameEn: 'Real Estate', sortOrder: 2 },
   { id: 'sec_travel', code: 'travel', nameAr: 'السياحة والسفر', nameEn: 'Travel & Tourism', sortOrder: 3 },
   { id: 'sec_services', code: 'services', nameAr: 'الخدمات', nameEn: 'Services', sortOrder: 4 },
   { id: 'sec_decoration', code: 'decoration', nameAr: 'الديكور والتشطيبات', nameEn: 'Decoration & Interior', sortOrder: 5 },
   { id: 'sec_maintenance', code: 'maintenance', nameAr: 'الصيانة والتشغيل', nameEn: 'Maintenance', sortOrder: 6 },
+  { id: 'sec_venues_events', code: 'venues_events', nameAr: 'الوجهات والفعاليات', nameEn: 'Venues & Events', sortOrder: 7 },
 ];
 
 const SEED_COUNTRIES: SeedCountry[] = [

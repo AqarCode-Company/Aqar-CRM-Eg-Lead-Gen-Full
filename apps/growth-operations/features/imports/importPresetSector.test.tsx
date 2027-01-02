@@ -53,7 +53,7 @@ const sector = (id: string, code: string, nameEn: string, sortOrder: number) => 
 });
 
 const refs = {
-  sectors: [sector('sec_hotels', 'hotels', 'Hotels & Hospitality', 1), sector('sec_travel', 'travel', 'Travel & Tourism', 3)],
+  sectors: [sector('sec_hotels', 'hotels', 'Hotels & Hospitality', 1), sector('sec_travel', 'travel', 'Travel & Tourism', 3), sector('sec_venues_events', 'venues_events', 'Venues & Events', 7)],
   markets: [],
   countries: [
     { id: 'ctr_eg', ownerId: 'u1', code: 'EG', nameAr: 'مصر', nameEn: 'Egypt', callingCode: '+20', isActive: true, createdAt: null, updatedAt: null },
@@ -121,7 +121,7 @@ describe('lead preset sector', () => {
     expect(analyzeImportRows.mock.calls[0]?.[3]).toMatchObject({ sectorId: 'sec_travel' });
   });
 
-  it('clears the sector for a preset that has none of its own', async () => {
+  it('applies the dedicated venues sector when the venues preset replaces hospitality', async () => {
     parsePastedTableText.mockResolvedValue(parsedBatch);
 
     render(<ImportsView refs={refs} timezone="Africa/Cairo" onDataChanged={() => {}} />);
@@ -131,12 +131,10 @@ describe('lead preset sector', () => {
 
     await backToStepOne();
     await loadPreset('imports.loadGharbiaVenuesPreset');
-    expect(sectorValue()).toBe('No sector');
+    expect(sectorValue()).toBe('Venues & Events');
 
-    // An empty sector fails company validation, so the check stops and says why instead of
-    // importing the batch under the sector the previous preset left behind.
     fireEvent.click(screen.getByText('imports.runDuplicateCheck'));
-    await waitFor(() => expect(showToast).toHaveBeenCalled());
-    expect(analyzeImportRows).not.toHaveBeenCalled();
+    await waitFor(() => expect(analyzeImportRows).toHaveBeenCalled());
+    expect(analyzeImportRows.mock.calls[0]?.[3]).toMatchObject({ sectorId: 'sec_venues_events' });
   });
 });

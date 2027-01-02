@@ -44,4 +44,31 @@ describe('finding duplicates before an import', () => {
     const [row] = await analyze('فندق جديد', '01062449498');
     expect(row).toMatchObject({ category: 'new', matchedCompanyId: null });
   });
+  it('warns when a phone-only match has a different company name and may be a shared contact', async () => {
+    const [row] = await analyze('اسم مختلف عن الشركة الموجودة', '01062449499');
+    expect(row).toMatchObject({ category: 'duplicate', matchedCompanyId: 'c1' });
+    expect(row.warnings).toContain(
+      'Phone number matches a differently named company/contact; confirm whether the contact is shared before skipping or inserting as a separate company.',
+    );
+  });
+
+  it('warns when a different company name in the same import shares a phone number', async () => {
+    const rows = await analyzeImportRows(
+      'w1',
+      [
+        { name: 'Grand Babilon', mobile: '01012345678' },
+        { name: 'Dimora', mobile: '01012345678' },
+      ],
+      { name: 'nameAr', mobile: 'mobileWhatsapp' },
+      { sectorId: 's1', countryId: 'eg' },
+      { countries: [{ id: 'eg', callingCode: '+20' }], regions: [], sectors: [], sources: [], tags: [], stages: [] } as unknown as Parameters<
+        typeof analyzeImportRows
+      >[4],
+    );
+    expect(rows[1]).toMatchObject({ category: 'new', matchedCompanyId: null });
+    expect(rows[1]?.warnings).toContain(
+      'Phone number is also present on another row in this import with a different company name; confirm whether the contact is shared before importing separately.',
+    );
+  });
+
 });

@@ -10,6 +10,7 @@ import { GHARBIA_REAL_ESTATE_LEADS_TSV } from './gharbiaRealEstateLeads';
 import { GHARBIA_REAL_ESTATE_COVERAGE_TSV } from './gharbiaRealEstateCoverage';
 import { BEHEIRA_TRAVEL_LEADS_TSV } from './beheiraTravelLeads';
 import { GHARBIA_TRAVEL_LEADS_TSV } from './gharbiaTravelLeads';
+import { GHARBIA_CLIENT_OPPORTUNITY_PROFILES } from './gharbiaClientOpportunityAnalysis';
 import { MENOUFIA_HOSPITALITY_LEADS_TSV } from './menoufiaHospitalityLeads';
 import { MENOUFIA_REAL_ESTATE_COVERAGE_TSV } from './menoufiaRealEstateCoverage';
 import { MENOUFIA_REAL_ESTATE_LEADS } from './menoufiaRealEstateLeads';
@@ -73,16 +74,16 @@ const MENOUFIA_VENUES_LEAD_COUNT = leadRowCount(MENOUFIA_VENUES_LEADS_TSV);
  */
 export const LEAD_PRESET_SECTORS = {
   cairoHospitality: 'hotels',
-  cairoVenues: undefined,
+  cairoVenues: 'venues_events',
   gharbiaHospitality: 'hotels',
-  gharbiaVenues: undefined,
+  gharbiaVenues: 'venues_events',
   gharbiaTravel: 'travel',
   beheiraTravel: 'travel',
   menoufiaHospitality: 'hotels',
   menoufiaTravel: 'travel',
   gharbiaRealEstate: 'real_estate',
   menoufiaRealEstate: 'real_estate',
-  menoufiaVenues: undefined,
+  menoufiaVenues: 'venues_events',
 } as const;
 
 export type LeadPresetSector = (typeof LEAD_PRESET_SECTORS)[keyof typeof LEAD_PRESET_SECTORS];
@@ -382,6 +383,29 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       LEAD_PRESET_SECTORS.gharbiaRealEstate,
     );
 
+  const handleExportGharbiaOpportunityReport = () => {
+    const rows = GHARBIA_CLIENT_OPPORTUNITY_PROFILES.map((profile) => ({
+      'المنشأة': sanitizeSpreadsheetCell(profile.clientName),
+      'القطاع': profile.sector,
+      'النشاط / النيش': sanitizeSpreadsheetCell(profile.niche),
+      'المنطقة': sanitizeSpreadsheetCell(profile.locality),
+      'حالة التوثيق': profile.verificationStatus,
+      'المصادر والمنصات': sanitizeSpreadsheetCell(profile.sourceReferences.map((source) => source.platform).join(' | ')),
+      'ملاحظة المصدر الأصلية': sanitizeSpreadsheetCell(profile.sourceNotes),
+      'الخدمات الظاهرة في الأدلة': sanitizeSpreadsheetCell(profile.observedServices.join(' | ')),
+      'الأصول الرقمية المرصودة': sanitizeSpreadsheetCell(profile.observedDigitalAssets.join(' | ')),
+      'أبرز فجوة قابلة للمتابعة': sanitizeSpreadsheetCell(profile.primaryEvidenceGap ?? 'لا توجد فجوة مسجلة'),
+      'الأنظمة التي تحتاج اكتشاف': sanitizeSpreadsheetCell(profile.systemsToDiscover.map((item) => `${item.system}: ${item.reason}`).join(' | ')),
+      'روابط صفحات المصادر': sanitizeSpreadsheetCell(profile.sourceReferences.map((source) => source.url ? `${source.platform}: ${source.url} [${source.scope}]` : `${source.platform}: الرابط المباشر غير محفوظ`).join(' | ')),
+      'تاريخ التحقق من المصدر': sanitizeSpreadsheetCell(profile.sourceReferences.map((source) => `${source.platform}: ${source.checkedAt ?? 'غير مسجل'}`).join(' | ')),
+      'المنصات غير المرصودة': sanitizeSpreadsheetCell(profile.missingSourcePlatforms.join(' | ')),
+      'الفجوات': sanitizeSpreadsheetCell(profile.evidenceGaps.join(' | ')),
+      'الخدمات المقترحة': sanitizeSpreadsheetCell(profile.opportunities.map((item) => `${item.titleAr}: ${item.rationaleAr}`).join(' | ')),
+      'الأولوية والثقة': sanitizeSpreadsheetCell(profile.opportunities.map((item) => `${item.code}=${item.priority}/${item.confidence}`).join(' | ')),
+    }));
+    exportRowsToCsv(rows, 'gharbia-client-opportunity-report.csv');
+  };
+
   const handleRunDuplicateCheck = async () => {
     if (!user || !parsed) return;
     // A preset with no sector of its own clears the sector, and a company without one fails
@@ -673,6 +697,15 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
               >
                 <FileSpreadsheet className="w-4 h-4 text-[var(--accent-text)]" />
                 <span>{t('imports.loadCairoVenuesPreset')}</span>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={handleExportGharbiaOpportunityReport}
+              >
+                <Download className="w-4 h-4 text-[var(--accent-text)]" />
+                <span>{locale === 'ar' ? 'تصدير تقرير فرص عملاء الغربية' : 'Export Gharbia client opportunity report'}</span>
               </Button>
               <Button
                 type="button"

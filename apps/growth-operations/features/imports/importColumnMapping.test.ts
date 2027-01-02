@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mapsPlaceEvidenceNote, suggestColumnMapping } from './importService';
+import { extractMapsPlaceUrl, mapsPlaceEvidenceNote, suggestColumnMapping } from './importService';
 
 describe('CRM import geographic column mapping', () => {
   it('keeps both the administrative unit and district columns for location inference', () => {
@@ -30,6 +30,7 @@ describe('CRM import geographic column mapping', () => {
     expect(mapsPlaceEvidenceNote(mapsUrl, null, 'خرائط جوجل — بحث بالوحدة · 31 ديسمبر 2026')).toContain(mapsUrl);
     expect(mapsPlaceEvidenceNote(mapsUrl, null, `خرائط جوجل · ${mapsUrl}`)).toBeNull();
     expect(mapsPlaceEvidenceNote(null, null, 'خرائط جوجل', `صفحة خرائط جوجل: ${mapsUrl}`)).toContain(mapsUrl);
+    expect(extractMapsPlaceUrl(`صفحة خرائط جوجل: ${mapsUrl}`)).toBe(mapsUrl);
     expect(mapsPlaceEvidenceNote('https://example.com', null, 'official website')).toBeNull();
   });
 

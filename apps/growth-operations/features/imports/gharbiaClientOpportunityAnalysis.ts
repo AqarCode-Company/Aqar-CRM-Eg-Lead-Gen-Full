@@ -59,7 +59,7 @@ function cleanUrl(value: string): string {
   return value.replace(/[.,;،؛·)\]}]+$/g, '');
 }
 
-function classifySource(url: string): ClientSourceReference {
+function classifySource(url: string, officialWebsiteLabelPresent: boolean): ClientSourceReference {
   const matched = KNOWN_PLATFORMS.find(({ test }) => test.test(url));
   let platform = matched?.platform ?? 'موقع خارجي';
   let kind: SourceKind = matched?.kind ?? 'other';
@@ -110,7 +110,7 @@ function extractSourceReferences(values: string[]): ClientSourceReference[] {
       return false;
     }
   });
-  return unique.map(classifySource);
+  return unique.map((url) => classifySource(url, officialWebsiteLabelPresent));
 }
 
 function parseTsv(value: string): string[][] {

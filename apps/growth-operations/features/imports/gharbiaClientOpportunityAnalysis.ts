@@ -396,7 +396,11 @@ function createProfile(input: {
     ...(!hasMap ? ['Google Maps / Business Profile'] : []),
     ...(!hasWebsite ? ['الموقع الرسمي'] : []),\n    ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['ذُكر موقع رسمي في الملاحظات لكن لم يُحفظ رابطه المباشر'] : []),
     ...(!hasSocial ? ['Facebook / Instagram'] : []),
-    ...(input.sector === 'accommodation' && !hasBooking ? ['منصات الحجز المناسبة'] : []),
+    ...(!sourceReferences.some((source) => source.kind === 'directory') ? ['الأدلة المحلية المصرية المناسبة (Yellow Pages Egypt / 140online / Cybo)'] : []),
+    ...(input.sector === 'accommodation' && !hasBooking ? ['Booking.com / Agoda / Expedia / Trip.com / Tripadvisor / Hostelz بحسب نوع الإقامة'] : []),
+    ...(input.sector === 'travel' && !sourceReferences.some((source) => /4safar/i.test(source.platform)) ? ['دليل شركات السياحة المرخصة / 4safar'] : []),
+    ...(input.sector === 'real_estate' ? ['منصات عرض العقارات المناسبة لنوع النشاط'] : []),
+    ...(input.sector === 'venues_events' ? ['أدلة القاعات والوجهات والفعاليات المحلية'] : []),
   ];
   const evidenceGaps = [
     ...(!hasContact ? ['رقم تواصل منشور غير متاح أو غير مكتمل'] : []),

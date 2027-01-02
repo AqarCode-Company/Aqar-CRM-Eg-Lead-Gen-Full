@@ -4,6 +4,7 @@ import {
   estimateCostUsd,
   listProviderModels,
   normalizeOpenAiCompatibleModel,
+  safeProviderFetcher,
   testProviderConnection,
   validateBaseUrl,
   type ProviderConfig,
@@ -30,6 +31,67 @@ describe('the generic OpenAI-compatible adapter', () => {
     expect(validateBaseUrl('not a url').ok).toBe(false);
     // A local host is allowed for development.
     expect(validateBaseUrl('http://localhost:11434/v1').ok).toBe(true);
+  });
+
+  it('rejects private provider destinations before making an outbound request', async () => {
+    const fetcher = vi.fn(async () => new Response('unexpected'));
+    const hostCheck = vi.fn(async () => false);
+    const safeFetch = safeProviderFetcher(fetcher as typeof fetch, {
+      hostCheck,
+      enforcePublicHost: true,
+    });
+
+    await expect(safeFetch('https://metadata.internal/latest/meta-data')).rejects.toThrow(/public https/i);
+    expect(hostCheck).toHaveBeenCalledWith('metadata.internal');
+    expect(fetcher).not.toHaveBeenCalled();
+  });
+
+  it('does not allow injected provider fetchers to bypass production SSRF checks', async () => {
+    const previous = process.env.NODE_ENV;
+    const fetcher = vi.fn(async () => new Response('unexpected'));
+    const hostCheck = vi.fn(async () => true);
+    try {
+      process.env.NODE_ENV = 'production';
+      const safeFetch = safeProviderFetcher(fetcher as typeof fetch, {
+        hostCheck,
+        enforcePublicHost: false,
+      });
+
+      await expect(safeFetch('https://provider.example/v1/models')).rejects.toThrow(/not allowed in production/i);
+      expect(fetcher).not.toHaveBeenCalled();
+      expect(hostCheck).not.toHaveBeenCalled();
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
+  });
+
+  it('disables redirects and applies a bounded timeout for production provider calls', async () => {
+    const fetcher = vi.fn(async () => new Response('ok'));
+    const hostCheck = vi.fn(async () => true);
+    const safeFetch = safeProviderFetcher(fetcher as typeof fetch, {
+      hostCheck,
+      enforcePublicHost: true,
+    });
+
+    await safeFetch('https://api.example.test/v1/models');
+
+    expect(fetcher).toHaveBeenCalledWith(
+      'https://api.example.test/v1/models',
+      expect.objectContaining({ redirect: 'error', signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it('does not allow localhost provider endpoints in production', () => {
+    const previous = process.env.NODE_ENV;
+    try {
+      process.env.NODE_ENV = 'production';
+      expect(validateBaseUrl('http://localhost:11434/v1').ok).toBe(false);
+      expect(validateBaseUrl('https://127.0.0.1/v1').ok).toBe(false);
+    } finally {
+      if (previous === undefined) delete process.env.NODE_ENV;
+      else process.env.NODE_ENV = previous;
+    }
   });
 
   it('never invents a price for a provider that publishes none', () => {

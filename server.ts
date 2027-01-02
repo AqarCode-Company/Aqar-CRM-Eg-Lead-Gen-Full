@@ -1,7 +1,7 @@
 import { handleMetaWebhook } from './api/_lib/socialWebhooks';
 import { handleTelegramWebhook } from './api/_lib/telegramChatbot';
 import 'dotenv/config';
-import express from 'express';
+import express, { type ErrorRequestHandler } from 'express';
 import { HEALTH_BODY, handleEmailSend, handleSheetsFetch } from './api/_lib/apiHandlers';
 import { increment, observe, renderPrometheus, statusClass } from './api/_lib/metrics';
 import { handleResendWebhook } from './api/_lib/webhooks';
@@ -9,6 +9,7 @@ import { OPENAPI_SPEC } from './api/_lib/openapiSpec';
 import { closeDbPool, getDbPool, handleDbAction, handlePublicWebsitePricing } from './api/_lib/db';
 import { safeEqual } from './api/_lib/secretBox';
 import { rateLimit } from './api/_lib/rateLimit';
+import { enforceIpRateLimit, ingressPolicyForPath } from './api/_lib/ipRateLimit';
 import channelFeedHandler from './api/channels/feed';
 import socialCronHandler from './api/cron/social';
 import socialDataDeletionHandler from './api/social/data-deletion';
@@ -39,9 +40,17 @@ function startServer() {
   const app = express();
   const PORT = 3000;
 
+  // Shared IP-level ingress limits run before raw-body parsing and authentication, so invalid
+  // credentials and signed callback endpoints are bounded consistently with Vercel functions.
+  app.use('/api', async (req, res, next) => {
+    const path = new URL(req.originalUrl, 'http://localhost').pathname.replace(/^\/api/, '') || '/';
+    const policy = ingressPolicyForPath(path);
+    if (await enforceIpRateLimit(req, res, policy.action, policy.max, policy.windowSeconds)) next();
+  });
+
   // Resend webhooks are signed over the exact raw bytes, so this route must run
   // before the JSON body parser touches the request.
-  app.post('/api/webhooks/resend', express.raw({ type: '*/*' }), (req, res) => {
+  app.post('/api/webhooks/resend', express.raw({ type: '*/*', limit: '256kb' }), (req, res) => {
     const raw = Buffer.isBuffer(req.body) ? req.body.toString('utf8') : '';
     const result = handleResendWebhook(raw, req.headers);
     res.status(result.status).json(result.body);
@@ -66,7 +75,7 @@ function startServer() {
     });
   });
 
-  app.use(express.json({ limit: '2mb' }));
+  app.use(express.json({ limit: '4mb' }));
 
   // An API response is never a search result.
   app.use((_req, res, next) => {
@@ -176,6 +185,27 @@ function startServer() {
     const result = await handleEmailSend(req.body, req.headers);
     res.status(result.status).json(result.body);
   });
+
+  // Body-parser failures are untrusted ingress errors. Keep their response shape stable and
+  // never echo parser messages, request fragments or framework details to an anonymous caller.
+  const requestBodyErrorHandler: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (res.headersSent) return;
+    const candidate = error && typeof error === 'object'
+      ? error as { status?: unknown; type?: unknown; name?: unknown }
+      : {};
+    const tooLarge = candidate.status === 413 || candidate.type === 'entity.too.large';
+    const invalidBody = candidate.type === 'entity.parse.failed' || candidate.type === 'request.aborted';
+    if (!tooLarge && !invalidBody) {
+      console.error('Unhandled API request error.', typeof candidate.name === 'string' ? candidate.name : 'unknown');
+      res.status(500).json({ error: 'The request could not be completed. Please try again later.' });
+      return;
+    }
+    console.error('HTTP request body rejected.', tooLarge ? 'too_large' : 'invalid');
+    res.status(tooLarge ? 413 : 400).json({
+      error: tooLarge ? 'Request body is too large.' : 'Invalid request body.',
+    });
+  };
+  app.use(requestBodyErrorHandler);
 
   // The screens are the applications under apps/. This process answers the API and nothing else.
   app.use((_req, res) => {

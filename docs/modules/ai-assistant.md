@@ -16,8 +16,8 @@ own code when the owner acts on it.
 | Kill switch | built; the server refuses a chat when it is off |
 | Tool registry and permission engine (propose-only) | built, tested |
 | Widget: chat, proposals with approve/reject, quota line, congestion message | built, rendered against a harness stub |
-| API token screen: mint, list, revoke, scopes | built, rendered |
-| Token enforcement on the API | **not built** |
+| API token screen: mint, list, revoke, scopes and expiry | built, rendered |
+| Token enforcement on the API | built, tested: workspace-bound hash lookup, explicit action/collection scope allow-list, privileged-action denial, immediate revocation and 90-day expiry |
 | Skills layer and its evaluation harness | **not built** (tables exist, no code) |
 | Jobs: customer email, support reply, lead work, dev help, search | **not built** |
 

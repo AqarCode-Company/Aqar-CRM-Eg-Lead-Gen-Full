@@ -41,6 +41,7 @@
     "cf:deploy": "wrangler deploy",
     "check:crm-copies": "node scripts/check-crm-copies.mjs",
     "test:e2e": "playwright test --config e2e/next/playwright.config.mjs",
+    "check:api-action-matrix": "node scripts/check-api-action-matrix.mjs",
     "check:damietta-coverage": "node --test scripts/check-damietta-coverage.node.mjs"
   },
   "dependencies": {

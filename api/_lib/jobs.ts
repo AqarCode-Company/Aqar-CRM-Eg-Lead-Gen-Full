@@ -13,7 +13,7 @@
 import { randomUUID } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { enrichCompanyFromWebsite } from './assistant.js';
-import { newSession } from './webTools.js';
+import { newSession, type FetchSession } from './webTools.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 
 export interface JobCompany {
@@ -203,7 +203,7 @@ export async function applyJobProgress(
  * slow site cannot hold the function open. The stop flag is read before each item, so pressing
  * stop ends the run at the next site boundary and not one site later.
  */
-export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiResult> {
+export async function runJobStep(user: AuthUser, body: unknown, session: FetchSession = newSession()): Promise<DbApiResult> {
   const readOnly = await assertWritableWorkspace(user.uid);
   if (readOnly) return readOnly;
   const payload = asRecord(body);
@@ -295,7 +295,6 @@ export async function runJobStep(user: AuthUser, body: unknown): Promise<DbApiRe
     client.release();
   }
 
-  const session = newSession();
   let worked = 0;
   let found = 0;
   let failed = 0;

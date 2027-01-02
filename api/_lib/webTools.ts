@@ -11,6 +11,7 @@
  * of the run instead of being retried.
  */
 import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttp, fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
 
 export const USER_AGENT = 'AqarCode-CRM-Enrichment/1.0 (+owner-initiated, one page at a time)';
 export const MAX_PAGE_BYTES = 400_000;
@@ -99,7 +100,33 @@ export type PageResult =
   | { ok: true; url: string; status: number; text: string; html: string; observedAt: string }
   | { ok: false; url: string; reason: 'invalid_url' | 'not_public' | 'robots' | 'blocked' | 'http' | 'not_text' | 'network'; detail: string; status?: number };
 
+class DestinationNotPublicError extends Error {
+  constructor() {
+    super('Destination host is not public.');
+    this.name = 'DestinationNotPublicError';
+  }
+}
+
 const CAPTCHA = /captcha|cf-chl|attention required|verify you are human|are you a robot|access denied/i;
+
+async function fetchSessionUrl(
+  session: FetchSession,
+  url: URL,
+  init: RequestInit,
+  maxBytes: number,
+): Promise<Response> {
+  if (session.fetcher === fetch) {
+    const resolution = await resolvePublicHost(url.hostname);
+    if (!resolution.ok || (session.hostCheck !== publicHostCheck && !(await session.hostCheck(url.hostname)))) {
+      throw new DestinationNotPublicError();
+    }
+    return url.protocol === 'https:'
+      ? fetchPinnedPublicHttps(url, init, { resolution, timeoutMs: 8000, maxBytes })
+      : fetchPinnedPublicHttp(url, init, { resolution, timeoutMs: 8000, maxBytes });
+  }
+  if (!(await session.hostCheck(url.hostname))) throw new Error('Destination host is not public.');
+  return session.fetcher(url.toString(), { ...init, redirect: 'manual' });
+}
 
 async function politeWait(session: FetchSession, host: string) {
   const last = session.lastRequestAt.get(host);
@@ -116,11 +143,12 @@ async function rulesFor(session: FetchSession, origin: string, host: string): Pr
   await politeWait(session, host);
   let rules: RobotsRules = { allows: [], disallows: [] };
   try {
-    const response = await session.fetcher(`${origin}/robots.txt`, {
+    const robotsUrl = new URL('/robots.txt', origin);
+    const response = await fetchSessionUrl(session, robotsUrl, {
       redirect: 'manual',
       headers: { 'User-Agent': USER_AGENT },
       signal: AbortSignal.timeout(6000),
-    });
+    }, 100_000);
     if (response.ok) rules = parseRobots((await response.text()).slice(0, 100_000));
     // 401 and 403 on robots.txt mean the site does not want automated visits at all.
     else if (response.status === 401 || response.status === 403) rules = { allows: [], disallows: ['/'] };
@@ -156,34 +184,64 @@ export async function fetchPage(rawUrl: string, session: FetchSession): Promise<
   } catch {
     return { ok: false, url: rawUrl, reason: 'invalid_url', detail: 'Not a valid address.' };
   }
-  if (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') {
-    return { ok: false, url: rawUrl, reason: 'invalid_url', detail: 'Only http and https addresses.' };
+  if (
+    (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
+    parsed.username ||
+    parsed.password ||
+    (parsed.protocol === 'https:' && parsed.port && parsed.port !== '443') ||
+    (parsed.protocol === 'http:' && parsed.port && parsed.port !== '80')
+  ) {
+    return { ok: false, url: rawUrl, reason: 'invalid_url', detail: 'Only standard-port public http and https addresses.' };
   }
   const host = parsed.hostname.toLowerCase();
   const stopped = session.blocked.get(host);
   if (stopped) return { ok: false, url: rawUrl, reason: 'blocked', detail: `Stopped for this run: ${stopped}` };
-  if (!(await session.hostCheck(host))) {
-    return { ok: false, url: rawUrl, reason: 'not_public', detail: 'That is not a public website.' };
-  }
   const rules = await rulesFor(session, parsed.origin, host);
   const verdict = robotsAllows(rules, `${parsed.pathname}${parsed.search}`);
   if (!verdict.allowed) {
     return { ok: false, url: rawUrl, reason: 'robots', detail: `robots.txt disallows this page (rule: ${verdict.rule}).` };
   }
   await politeWait(session, host);
-  let response: Response;
+  let response: Response | undefined;
+  let finalUrl = parsed;
   try {
-    response = await session.fetcher(parsed.toString(), {
-      redirect: 'follow',
-      headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,text/plain;q=0.8' },
-      signal: AbortSignal.timeout(8000),
-    });
-  } catch {
-    return { ok: false, url: rawUrl, reason: 'network', detail: 'The site did not answer in time.' };
+    for (let hop = 0; hop <= 3; hop += 1) {
+      response = await fetchSessionUrl(session, finalUrl, {
+        redirect: 'manual',
+        headers: { 'User-Agent': USER_AGENT, Accept: 'text/html,text/plain;q=0.8' },
+        signal: AbortSignal.timeout(8000),
+      }, MAX_PAGE_BYTES);
+      if (response.status < 300 || response.status >= 400) break;
+      const location = response.headers.get('location');
+      if (!location || hop === 3) throw new Error('Too many or invalid redirects.');
+      const redirected = new URL(location, finalUrl);
+      if (
+        (redirected.protocol !== 'https:' && redirected.protocol !== 'http:') ||
+        redirected.username ||
+        redirected.password ||
+        (redirected.protocol === 'https:' && redirected.port && redirected.port !== '443') ||
+        (redirected.protocol === 'http:' && redirected.port && redirected.port !== '80')
+      ) throw new Error('Redirect target is not allowed.');
+      const redirectedHost = redirected.hostname.toLowerCase();
+      if (session.blocked.has(redirectedHost)) throw new Error('Redirect target is blocked for this run.');
+      const redirectedRules = await rulesFor(session, redirected.origin, redirectedHost);
+      if (!robotsAllows(redirectedRules, `${redirected.pathname}${redirected.search}`).allowed) {
+        throw new Error('Redirect target robots.txt disallows this page.');
+      }
+      await politeWait(session, redirectedHost);
+      finalUrl = redirected;
+    }
+  } catch (error) {
+    if (error instanceof DestinationNotPublicError) {
+      return { ok: false, url: rawUrl, reason: 'not_public', detail: 'The destination host is not public.' };
+    }
+    return { ok: false, url: rawUrl, reason: 'network', detail: 'The site did not answer safely in time.' };
   }
+  if (!response) return { ok: false, url: rawUrl, reason: 'network', detail: 'The site did not return a response.' };
+  const finalHost = finalUrl.hostname.toLowerCase();
   if (response.status === 403 || response.status === 429) {
     const why = `HTTP ${response.status}`;
-    session.blocked.set(host, why);
+    session.blocked.set(finalHost, why);
     return { ok: false, url: rawUrl, reason: 'blocked', status: response.status, detail: `${why}: not retried, this site is left alone for the rest of the run.` };
   }
   if (!response.ok) return { ok: false, url: rawUrl, reason: 'http', status: response.status, detail: `HTTP ${response.status}` };
@@ -192,10 +250,10 @@ export async function fetchPage(rawUrl: string, session: FetchSession): Promise<
   }
   const html = (await response.text()).slice(0, MAX_PAGE_BYTES);
   if (CAPTCHA.test(html.slice(0, 4000)) && readableText(html).length < 600) {
-    session.blocked.set(host, 'captcha or access challenge');
+    session.blocked.set(finalHost, 'captcha or access challenge');
     return { ok: false, url: rawUrl, reason: 'blocked', status: response.status, detail: 'A captcha or access challenge: not retried.' };
   }
-  return { ok: true, url: response.url || parsed.toString(), status: response.status, html, text: readableText(html), observedAt: new Date(session.now()).toISOString() };
+  return { ok: true, url: finalUrl.toString(), status: response.status, html, text: readableText(html), observedAt: new Date(session.now()).toISOString() };
 }
 
 // ---------------------------------------------------------------------------

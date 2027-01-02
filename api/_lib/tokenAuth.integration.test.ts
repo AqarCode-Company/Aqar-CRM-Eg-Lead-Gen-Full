@@ -17,6 +17,7 @@ integration('API tokens against PostgreSQL', () => {
   let tokenA = '';
   let tokenAId = '';
   let tokenB = '';
+  let tokenBId = '';
 
   beforeAll(async () => {
     process.env.DATABASE_URL = databaseUrl;
@@ -34,7 +35,9 @@ integration('API tokens against PostgreSQL', () => {
     const b = await mint({ uid: wsB, email: null, emailVerified: true }, { label: 'B', scopes: ['companies:read'] });
     tokenA = (a.body as { token: string }).token;
     tokenAId = (a.body as { id: string }).id;
+    expect(new Date((a.body as { expiresAt: string }).expiresAt).getTime()).toBeGreaterThan(Date.now() + 89 * 24 * 60 * 60 * 1000);
     tokenB = (b.body as { token: string }).token;
+    tokenBId = (b.body as { id: string }).id;
   });
 
   afterAll(async () => {
@@ -70,6 +73,11 @@ integration('API tokens against PostgreSQL', () => {
     expect(mgmt.status).toBe(403);
     const companies = await pool.query(`select count(*)::int as n from crm.companies where workspace_id = $1`, [wsA]);
     expect(companies.rows[0].n).toBe(1); // the proposal wrote nothing to the business table
+  });
+
+  it('an expired token stops working even when it has not been revoked', async () => {
+    await pool.query(`update crm.api_tokens set expires_at = now() - interval '1 second' where id = $1`, [tokenBId]);
+    expect((await handle('query', { collection: 'companies' }, bearer(tokenB))).status).toBe(401);
   });
 
   it('a revoked token stops working on the next request', async () => {

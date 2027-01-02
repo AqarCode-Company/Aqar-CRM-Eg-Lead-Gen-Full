@@ -3,7 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const handleDbAction = vi.fn(async (action: string) => ({ status: 200, body: { action } }));
-vi.mock('./db', () => ({ handleDbAction }));
+vi.mock('../_lib/db.js', () => ({ handleDbAction }));
+vi.mock('../_lib/ipRateLimit.js', () => ({ enforceIpRateLimit: vi.fn(async () => true) }));
 
 const root = path.resolve(__dirname, '..', '..');
 

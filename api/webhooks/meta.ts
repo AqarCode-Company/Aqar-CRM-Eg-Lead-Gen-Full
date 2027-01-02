@@ -2,6 +2,10 @@ import type { IncomingMessage, ServerResponse } from 'http';
 import { handleMetaWebhook } from '../_lib/socialWebhooks.js';
 import { handleTelegramWebhook } from '../_lib/telegramChatbot.js';
 import { sendJson } from '../_lib/http.js';
+import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
+
+// Signed callbacks must be read as their original bounded bytes, not pre-parsed JSON.
+export const config = { api: { bodyParser: false } };
 
 /** Read the stream before touching Vercel's lazy body parser. Never reserialize signed JSON. */
 async function readRawBody(req: IncomingMessage & { body?: unknown }): Promise<string | null> {
@@ -23,6 +27,7 @@ async function readRawBody(req: IncomingMessage & { body?: unknown }): Promise<s
 }
 
 export default async function handler(req: IncomingMessage & { body?: unknown; query?: Record<string, string | string[]> }, res: ServerResponse) {
+  if (!(await enforceIpRateLimit(req, res, 'api-webhook-meta', 300, 60))) return;
   const url = new URL(req.url ?? '/', 'https://placeholder.invalid');
   const query: Record<string, string | string[]> = { ...(req.query ?? {}) };
   url.searchParams.forEach((value, key) => {

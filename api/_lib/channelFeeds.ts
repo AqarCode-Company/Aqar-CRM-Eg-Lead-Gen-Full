@@ -12,11 +12,12 @@
  *   * a feed's nights are replaced wholesale on each successful sync, so a cancellation at the
  *     channel frees the night here without anyone having to notice it.
  */
-import { randomBytes } from 'node:crypto';
+import { createHash, randomBytes } from 'node:crypto';
 import { getDbPool, type AuthUser, type DbApiResult } from './db.js';
 import { assertWritableWorkspace } from './workspaceGuard.js';
 import { nightsOf, parseIcs, reconcile } from './channelSync.js';
 import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttp, fetchPinnedPublicHttps, resolvePublicHost, type PublicHostResolution } from './safeFetch.js';
 
 export const CHANNELS = ['booking', 'airbnb', 'expedia', 'other'] as const;
 export type Channel = (typeof CHANNELS)[number];
@@ -112,6 +113,11 @@ export function newOutToken(): string {
   return randomBytes(24).toString('hex');
 }
 
+/** Store only a one-way digest of an outbound bearer token. */
+export function hashOutToken(token: string): string {
+  return createHash('sha256').update(token, 'utf8').digest('hex');
+}
+
 /** The taken nights an iCalendar document describes, sorted. */
 export function nightsFromIcs(document: string): string[] {
   const events = parseIcs(document);
@@ -163,12 +169,24 @@ export async function fetchCalendar(
       (parsed.protocol !== 'https:' && parsed.protocol !== 'http:') ||
       parsed.username ||
       parsed.password ||
-      !(await hostCheck(parsed.hostname))
+      (parsed.protocol === 'https:' && parsed.port && parsed.port !== '443') ||
+      (parsed.protocol === 'http:' && parsed.port && parsed.port !== '80')
     ) {
       return { ok: false, code: 'UNREACHABLE' };
     }
 
-    const outcome = await fetchOnce(parsed, fetchImpl);
+    let resolution: PublicHostResolution | undefined;
+    if (fetchImpl === fetch) {
+      const checked = await resolvePublicHost(parsed.hostname);
+      if (!checked.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {
+        return { ok: false, code: 'UNREACHABLE' };
+      }
+      resolution = checked;
+    } else if (!(await hostCheck(parsed.hostname))) {
+      return { ok: false, code: 'UNREACHABLE' };
+    }
+
+    const outcome = await fetchOnce(parsed, fetchImpl, resolution);
     if (outcome.kind === 'calendar') return { ok: true, body: outcome.body };
     if (outcome.kind === 'failure') return { ok: false, code: outcome.code };
     current = outcome.location;
@@ -183,17 +201,22 @@ type FetchOutcome =
   | { kind: 'redirect'; location: string };
 
 /** One checked hop: two attempts for a 5xx or a network error, none for a 4xx or a redirect. */
-async function fetchOnce(parsed: URL, fetchImpl: typeof fetch): Promise<FetchOutcome> {
+async function fetchOnce(parsed: URL, fetchImpl: typeof fetch, resolution?: PublicHostResolution): Promise<FetchOutcome> {
   let lastError: CalendarErrorCode = 'UNREACHABLE';
   for (let attempt = 0; attempt < 2; attempt += 1) {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      const response = await fetchImpl(parsed.toString(), {
+      const requestInit: RequestInit = {
         signal: controller.signal,
         redirect: 'manual',
         headers: { Accept: 'text/calendar, text/plain;q=0.8, */*;q=0.5' },
-      });
+      };
+      const response = resolution
+        ? parsed.protocol === 'https:'
+          ? await fetchPinnedPublicHttps(parsed, requestInit, { resolution, timeoutMs: FETCH_TIMEOUT_MS, maxBytes: MAX_CALENDAR_BYTES })
+          : await fetchPinnedPublicHttp(parsed, requestInit, { resolution, timeoutMs: FETCH_TIMEOUT_MS, maxBytes: MAX_CALENDAR_BYTES })
+        : await fetchImpl(parsed.toString(), requestInit);
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get('location');
         if (!location) return { kind: 'failure', code: 'UNREACHABLE' };
@@ -250,7 +273,7 @@ interface FeedRow {
   listing_name: string;
   direction: string;
   ics_url: string | null;
-  out_token: string | null;
+  out_token_hash?: string | null;
   last_synced_at: Date | null;
   last_attempt_at: Date | null;
   failure_count: number;
@@ -269,7 +292,7 @@ interface FeedRow {
 export async function channelFeedsOverview(user: AuthUser): Promise<DbApiResult> {
   const pool = getDbPool();
   const feeds = await pool.query<FeedRow>(
-    `select f.id, f.channel, f.listing_name, f.direction, f.ics_url, f.out_token,
+    `select f.id, f.channel, f.listing_name, f.direction, f.ics_url, f.out_token_hash,
             f.last_synced_at, f.last_attempt_at, f.failure_count, f.next_attempt_at,
             f.last_status, f.last_error, f.company_id,
             coalesce(nullif(c.name_ar, ''), c.name_en) as company_name
@@ -312,7 +335,8 @@ export async function channelFeedsOverview(user: AuthUser): Promise<DbApiResult>
       companyName: row.company_name,
       takenNights: held.length,
       upcomingNights: held.slice(0, 60),
-      outPath: row.direction === 'out' && row.out_token ? outFeedPath(row.out_token) : null,
+      hasOutToken: row.direction === 'out' && Boolean(row.out_token_hash),
+      outPath: null,
     };
   });
 
@@ -355,11 +379,12 @@ export async function channelFeedAdd(user: AuthUser, raw: unknown): Promise<DbAp
 
   const id = `feed_${randomBytes(9).toString('hex')}`;
   const token = input.direction === 'out' ? newOutToken() : null;
+  const tokenHash = token ? hashOutToken(token) : null;
   await pool.query(
     `insert into crm.channel_feeds
-       (id, workspace_id, company_id, channel, listing_name, direction, ics_url, out_token, last_status)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, 'new')`,
-    [id, user.uid, input.companyId, input.channel, input.listingName, input.direction, input.icsUrl, token],
+       (id, workspace_id, company_id, channel, listing_name, direction, ics_url, out_token, out_token_hash, last_status)
+     values ($1, $2, $3, $4, $5, $6, $7, null, $8, 'new')`,
+    [id, user.uid, input.companyId, input.channel, input.listingName, input.direction, input.icsUrl, tokenHash],
   );
 
   return {
@@ -391,10 +416,11 @@ export async function channelFeedRotate(user: AuthUser, raw: unknown): Promise<D
   const id = text(asRecord(raw).id);
   if (!id) return fail(400, 'Which feed?', 'FEED_ID');
   const token = newOutToken();
+  const tokenHash = hashOutToken(token);
   const result = await getDbPool().query(
-    `update crm.channel_feeds set out_token = $1, updated_at = now()
+    `update crm.channel_feeds set out_token = null, out_token_hash = $1, updated_at = now()
       where id = $2 and workspace_id = $3 and direction = 'out'`,
-    [token, id, user.uid],
+    [tokenHash, id, user.uid],
   );
   if ((result.rowCount ?? 0) === 0) return fail(404, 'That published feed is not in this workspace.', 'FEED_UNKNOWN');
   return { status: 200, body: { id, outPath: outFeedPath(token) } };
@@ -418,7 +444,7 @@ export async function channelFeedSync(
 
   const pool = getDbPool();
   const found = await pool.query<FeedRow>(
-    `select id, channel, listing_name, direction, ics_url, out_token, last_synced_at,
+    `select id, channel, listing_name, direction, ics_url, last_synced_at,
             last_attempt_at, failure_count, next_attempt_at, last_status, last_error, company_id,
             null as company_name
        from crm.channel_feeds where id = $1 and workspace_id = $2`,

@@ -1,6 +1,7 @@
 import type { IncomingMessage, ServerResponse } from 'http';
 import { handleMetaOauth } from '../_lib/socialWebhooks.js';
 import { sendJson } from '../_lib/http.js';
+import { enforceIpRateLimit } from '../_lib/ipRateLimit.js';
 
 /**
  * Where Meta sends the page owner back to. The workspace travels in the signed state, so this
@@ -11,6 +12,7 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
     sendJson(res, 405, { error: 'Meta returns here with a GET.' });
     return;
   }
+  if (!(await enforceIpRateLimit(req, res, 'api-social-oauth', 20, 60))) return;
   const url = new URL(req.url ?? '/', 'https://placeholder.invalid');
   const query: Record<string, string> = {};
   url.searchParams.forEach((value, key) => {

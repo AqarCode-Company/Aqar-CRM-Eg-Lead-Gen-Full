@@ -1825,6 +1825,7 @@
     "copy": "Copy",
     "copied": "Address copied",
     "copyFailed": "Could not copy automatically; copy it from the field.",
+    "tokenHidden": "The address is shown only when created or rotated. If you lose it, generate a new address.",
     "rotate": "New address",
     "rotated": "Address rotated; the old one no longer works.",
     "confirmRotate": "Rotate the address? The old one stops immediately and the channel needs the new one.",

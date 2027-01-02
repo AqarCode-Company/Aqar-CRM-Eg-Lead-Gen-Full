@@ -11,6 +11,9 @@
  * models whose price is `null` and whose free/paid state is unknown, not zero. Guessing "free" for
  * an unpriced model is how someone spends money by accident.
  */
+import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
+
 import {
   AUTO_FREE_MODEL,
   chatCompletion,
@@ -75,6 +78,68 @@ export const DEFAULT_BASE_URLS: Record<ProviderKind, string> = {
 
 type Fetcher = typeof fetch;
 
+/**
+ * Provider base URLs are user-configurable, so they are an SSRF boundary. In production,
+ * re-resolve the destination before every outbound call, require public HTTPS on the standard
+ * port, and reject redirects rather than allowing a provider to redirect into a private network.
+ */
+export function safeProviderFetcher(
+  fetcher: Fetcher = fetch,
+  options: { hostCheck?: HostCheck; enforcePublicHost?: boolean } = {},
+): Fetcher {
+  const hostCheck = options.hostCheck ?? publicHostCheck;
+  // Production must not let an internal caller disable SSRF checks.
+  const enforcePublicHost = process.env.NODE_ENV === 'production' || options.enforcePublicHost === true;
+  return async (input, init) => {
+    const rawUrl = input instanceof Request ? input.url : String(input);
+    let url: URL;
+    try {
+      url = new URL(rawUrl);
+    } catch {
+      throw new Error('Provider URL is invalid.');
+    }
+    if (enforcePublicHost) {
+      if (process.env.NODE_ENV === 'production' && fetcher !== fetch) {
+        throw new Error('Custom provider fetchers are not allowed in production.');
+      }
+      if (
+        url.protocol !== 'https:' ||
+        url.username ||
+        url.password ||
+        (url.port !== '' && url.port !== '443')
+      ) {
+        throw new Error('Provider host must resolve to a public HTTPS address.');
+      }
+      if (fetcher === fetch) {
+        const resolution = await resolvePublicHost(url.hostname);
+        if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(url.hostname)))) {
+          throw new Error('Provider host must resolve to a public HTTPS address.');
+        }
+        // DNS was validated as public above and fetchPinnedPublicHttps pins the socket to that exact result.
+        // codeql[js/request-forgery]
+
+        const response = await fetchPinnedPublicHttps(url, {
+          ...init,
+          redirect: 'manual',
+          signal: init?.signal ?? AbortSignal.timeout(15_000),
+        }, { resolution, timeoutMs: 15_000, maxBytes: 2_000_000 });
+        if (response.status >= 300 && response.status < 400) {
+          throw new Error('Provider redirects are not allowed.');
+        }
+        return response;
+      }
+      if (!(await hostCheck(url.hostname))) {
+        throw new Error('Provider host must resolve to a public HTTPS address.');
+      }
+    }
+    return fetcher(input, {
+      ...init,
+      redirect: enforcePublicHost ? 'error' : (init?.redirect ?? 'follow'),
+      signal: init?.signal ?? AbortSignal.timeout(15_000),
+    });
+  };
+}
+
 export function providerBaseUrl(config: ProviderConfig): string {
   const raw = (config.baseUrl ?? '').trim() || DEFAULT_BASE_URLS[config.kind];
   return raw.replace(/\/+$/, '');
@@ -85,7 +150,17 @@ function normaliseBaseUrl(raw: string): string | null {
   if (!trimmed) return null;
   try {
     const url = new URL(trimmed);
-    if (url.protocol !== 'https:' && url.hostname !== 'localhost' && url.hostname !== '127.0.0.1') {
+    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname.toLowerCase());
+    const localDevelopment = process.env.NODE_ENV !== 'production' && localHost;
+    if (
+      url.username ||
+      url.password ||
+      url.search ||
+      url.hash ||
+      (url.protocol !== 'https:' && !(localDevelopment && url.protocol === 'http:')) ||
+      (localHost && !localDevelopment) ||
+      (process.env.NODE_ENV === 'production' && url.port !== '' && url.port !== '443')
+    ) {
       return null;
     }
     return url.toString().replace(/\/+$/, '');
@@ -174,8 +249,9 @@ export async function listProviderModels(
   config: ProviderConfig,
   fetcher: Fetcher = fetch,
 ): Promise<ProviderModel[]> {
+  const safeFetch = safeProviderFetcher(fetcher);
   if (config.kind === 'openrouter') {
-    const catalogue = await getCatalogue({ fetcher });
+    const catalogue = await getCatalogue({ fetcher: safeFetch });
     return chatModels(catalogue.models).map((model) => ({
       ...model,
       providerId: config.id,
@@ -183,7 +259,7 @@ export async function listProviderModels(
       priceKnown: true,
     }));
   }
-  return listOpenAiCompatibleModels(config, fetcher);
+  return listOpenAiCompatibleModels(config, safeFetch);
 }
 
 // ---------------------------------------------------------------------------
@@ -229,7 +305,7 @@ export async function chatWithProvider(
     messages: input.messages,
     tools: input.tools,
     maxTokens: input.maxTokens,
-    fetcher,
+    fetcher: safeProviderFetcher(fetcher),
     // The OpenAI-compatible surface is the same call; only the URL differs.
     baseUrl: base,
   });
@@ -284,7 +360,7 @@ export async function probeProviderModels(
   models: ProviderModel[],
   options: { max?: number; maxAgeMs?: number; only?: string[]; fetcher?: Fetcher } = {},
 ): Promise<ProviderModel[]> {
-  const fetcher = options.fetcher ?? fetch;
+  const fetcher = safeProviderFetcher(options.fetcher ?? fetch);
   const max = options.max ?? 8;
   const maxAge = options.maxAgeMs ?? 24 * 60 * 60 * 1000;
   const now = Date.now();
@@ -344,7 +420,7 @@ export async function testProviderConnection(
     };
   }
 
-  const account = config.kind === 'openrouter' ? await fetchAccount(config.key, fetcher) : null;
+  const account = config.kind === 'openrouter' ? await fetchAccount(config.key, safeProviderFetcher(fetcher)) : null;
   const candidates =
     config.kind === 'openrouter'
       ? [...new Set([AUTO_FREE_MODEL, ...models.filter((model) => model.free && !NOT_CHAT.test(model.id) && !/toolcall|tool-call/i.test(model.id)).slice(0, 2).map((model) => model.id)])]

@@ -8,6 +8,7 @@
  * so a record cannot be used to reach the server's own network.
  */
 import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttp, fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
 
 export const CHECK_USER_AGENT = 'AqarCode-CRM-SiteCheck/1.0 (+owner-initiated, one page)';
 const MAX_CHECK_BYTES = 600_000;
@@ -105,15 +106,26 @@ export async function fetchForCheck(url: string, options: CheckOptions = {}): Pr
     if ((parsed.protocol !== 'http:' && parsed.protocol !== 'https:') || parsed.username || parsed.password) {
       return { ok: false, error: 'invalid_url' };
     }
-    if (parsed.port && !['80', '443'].includes(parsed.port)) return { ok: false, error: 'not_public' };
-    if (!(await hostCheck(parsed.hostname.toLowerCase()))) return { ok: false, error: 'not_public' };
+    if ((parsed.protocol === 'https:' && parsed.port && parsed.port !== '443') || (parsed.protocol === 'http:' && parsed.port && parsed.port !== '80')) return { ok: false, error: 'not_public' };
     let response: Response;
     try {
-      response = await fetcher(parsed.toString(), {
+      const requestInit: RequestInit = {
         redirect: 'manual',
         headers: { 'User-Agent': CHECK_USER_AGENT, Accept: 'text/html,application/xhtml+xml;q=0.9' },
         signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
+      };
+      if (fetcher === fetch) {
+        const resolution = await resolvePublicHost(parsed.hostname.toLowerCase());
+        if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname.toLowerCase())))) {
+          return { ok: false, error: 'not_public' };
+        }
+        response = parsed.protocol === 'https:'
+          ? await fetchPinnedPublicHttps(parsed, requestInit, { resolution, timeoutMs: TIMEOUT_MS, maxBytes: 2_000_000 })
+          : await fetchPinnedPublicHttp(parsed, requestInit, { resolution, timeoutMs: TIMEOUT_MS, maxBytes: 2_000_000 });
+      } else {
+        if (!(await hostCheck(parsed.hostname.toLowerCase()))) return { ok: false, error: 'not_public' };
+        response = await fetcher(parsed.toString(), requestInit);
+      }
     } catch {
       return { ok: false, error: 'network', finalUrl: parsed.toString() };
     }

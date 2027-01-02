@@ -1,9 +1,13 @@
 import { Readable } from 'node:stream';
 import { createHmac } from 'node:crypto';
-import { afterEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+
+const ipLimit = vi.hoisted(() => vi.fn());
+vi.mock('./ipRateLimit.js', () => ({ enforceIpRateLimit: ipLimit }));
 import handler from '../webhooks/meta.js';
 
-afterEach(() => vi.unstubAllEnvs());
+beforeEach(() => ipLimit.mockResolvedValue(true));
+afterEach(() => { vi.unstubAllEnvs(); ipLimit.mockReset(); });
 
 /**
  * Drives the real Node handler, not handleMetaWebhook: the Telegram dispatch lives in this file,

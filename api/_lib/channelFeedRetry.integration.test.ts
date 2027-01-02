@@ -1,6 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { Pool } from 'pg';
 import { closeDbPool } from './db';
 import { STALE_AFTER_MINUTES, retryDelayMinutes, syncStaleFeeds } from './channelFeeds';
@@ -27,7 +26,17 @@ const CALENDAR = [
 
 let setupPool: Pool | undefined;
 let server: http.Server | undefined;
-let baseUrl = '';
+const loopbackFetch: typeof fetch = (input, init) => {
+  const address = server?.address();
+  if (!address || typeof address === 'string') return Promise.reject(new Error('test server is not listening'));
+  const url = new URL(String(input));
+  if (url.hostname !== 'channel-retry.test' || (url.port && url.port !== '80')) {
+    return Promise.reject(new Error('unexpected calendar test host'));
+  }
+  url.hostname = '127.0.0.1';
+  url.port = String(address.port);
+  return fetch(url, init);
+};
 
 interface FeedRow {
   last_status: string;
@@ -60,7 +69,6 @@ integration('channel feed retry', () => {
       response.end('down');
     });
     await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
-    baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
     await setupPool.query(
       `insert into crm.workspaces (id, owner_id, owner_email, owner_name)
@@ -72,7 +80,7 @@ integration('channel feed retry', () => {
       `insert into crm.channel_feeds (id, workspace_id, channel, listing_name, direction, ics_url, last_status)
        values ($1, $3, 'booking', 'Working listing', 'in', $2, 'new'),
               ($4, $3, 'airbnb', 'Broken listing', 'in', $5, 'new')`,
-      [GOOD_FEED, `${baseUrl}/good.ics`, prefix, BROKEN_FEED, `${baseUrl}/broken.ics`],
+      [GOOD_FEED, 'http://channel-retry.test/good.ics', prefix, BROKEN_FEED, 'http://channel-retry.test/broken.ics'],
     );
   });
 
@@ -97,7 +105,7 @@ integration('channel feed retry', () => {
 
   it('records a failure as an attempt, reads the working feed in the same run, and leaves the sync time alone', async () => {
     // The test server listens on loopback; the SSRF guard is exercised by channelFeeds.test.ts.
-    const run = await syncStaleFeeds(fetch, firstRun, async () => true);
+    const run = await syncStaleFeeds(loopbackFetch, firstRun, async () => true);
 
     expect(run.checked).toBe(2);
     expect(run.ok).toBe(1);
@@ -122,10 +130,10 @@ integration('channel feed retry', () => {
   });
 
   it('is not asked again before the delay, and is asked again when it has passed', async () => {
-    const tooSoon = await syncStaleFeeds(fetch, minutes(1), async () => true);
+    const tooSoon = await syncStaleFeeds(loopbackFetch, minutes(1), async () => true);
     expect(tooSoon.checked).toBe(0);
 
-    const retry = await syncStaleFeeds(fetch, minutes(retryDelayMinutes(1) + 1), async () => true);
+    const retry = await syncStaleFeeds(loopbackFetch, minutes(retryDelayMinutes(1) + 1), async () => true);
     expect(retry.checked).toBe(1);
     expect(retry.failed).toBe(1);
     expect(retry.failures[0]?.id).toBe(BROKEN_FEED);

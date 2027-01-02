@@ -17,8 +17,7 @@
  * Everything it leaves out comes back with the reason, so the owner can see why a skill did not load.
  */
 import { createHash } from 'node:crypto';
-import { isIP } from 'node:net';
-import { lookup } from 'node:dns/promises';
+import { fetchPinnedPublicHttps, resolvePublicHost } from './safeFetch.js';
 
 export const JOBS = ['email_draft', 'support_reply', 'lead_work', 'dev_help', 'search', 'any'] as const;
 export type Job = (typeof JOBS)[number];
@@ -170,31 +169,17 @@ export const MAX_IMPORT_BYTES = 200_000;
 
 export type HostCheck = (hostname: string) => Promise<boolean>;
 
-function privateAddress(address: string): boolean {
-  if (isIP(address) === 4) {
-    const [a, b] = address.split('.').map(Number);
-    return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
-  }
-  const lower = address.toLowerCase();
-  return lower === '::1' || lower === '::' || lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80') || lower.startsWith('::ffff:');
-}
-
-export const publicHostCheck: HostCheck = async (hostname) => {
-  if (isIP(hostname)) return false;
-  if (hostname === 'localhost' || hostname.endsWith('.local') || hostname.endsWith('.internal')) return false;
-  try {
-    const records = await lookup(hostname, { all: true });
-    return records.length > 0 && records.every((record) => !privateAddress(record.address));
-  } catch {
-    return false;
-  }
-};
+export const publicHostCheck: HostCheck = async (hostname) =>
+  (await resolvePublicHost(hostname)).ok;
 
 export async function fetchSkillSource(
   rawUrl: string,
   options: { fetcher?: typeof fetch; hostCheck?: HostCheck } = {},
 ): Promise<{ ok: true; url: string; text: string; hash: string; fetchedAt: string } | { ok: false; error: string }> {
   const fetcher = options.fetcher ?? fetch;
+  if (process.env.NODE_ENV === 'production' && fetcher !== fetch) {
+    return { ok: false, error: 'Custom fetch clients are not allowed in production.' };
+  }
   const hostCheck = options.hostCheck ?? publicHostCheck;
   let current = rawUrl.trim();
   for (let hop = 0; hop < 4; hop += 1) {
@@ -207,16 +192,32 @@ export async function fetchSkillSource(
     if (parsed.protocol !== 'https:' || parsed.username || parsed.password) {
       return { ok: false, error: 'Only plain https addresses can be imported.' };
     }
-    if (!(await hostCheck(parsed.hostname))) {
-      return { ok: false, error: 'That address is not a public website.' };
-    }
+    const requestInit: RequestInit = {
+      redirect: 'manual',
+      headers: { Accept: 'text/markdown,text/plain,text/*;q=0.8', 'User-Agent': 'AqarCode-CRM/1.0' },
+      signal: AbortSignal.timeout(6000),
+    };
     let response: Response;
     try {
-      response = await fetcher(parsed.toString(), {
-        redirect: 'manual',
-        headers: { Accept: 'text/markdown,text/plain,text/*;q=0.8', 'User-Agent': 'AqarCode-CRM/1.0' },
-        signal: AbortSignal.timeout(6000),
-      });
+      if (fetcher === fetch) {
+        const resolution = await resolvePublicHost(parsed.hostname);
+        if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {
+          return { ok: false, error: 'That address is not a public website.' };
+        }
+        // DNS was validated as public above and fetchPinnedPublicHttps pins the socket to that exact result.
+        // codeql[js/request-forgery]
+
+        response = await fetchPinnedPublicHttps(parsed, requestInit, {
+          resolution,
+          timeoutMs: 6000,
+          maxBytes: MAX_IMPORT_BYTES,
+        });
+      } else {
+        if (!(await hostCheck(parsed.hostname))) {
+          return { ok: false, error: 'That address is not a public website.' };
+        }
+        response = await fetcher(parsed.toString(), requestInit);
+      }
     } catch {
       return { ok: false, error: 'The address did not answer in time.' };
     }

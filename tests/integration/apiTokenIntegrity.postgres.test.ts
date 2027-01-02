@@ -40,6 +40,15 @@ integration('API token and rate-limit integrity (PostgreSQL)', () => {
     await expect(insertToken(`${workspace}-t2`, hash)).rejects.toMatchObject({ code: '23505' });
   });
 
+  it('persists a non-null expiry for every API token', async () => {
+    const result = await pool.query(
+      `select expires_at, created_at from crm.api_tokens where workspace_id = $1 order by created_at desc limit 1`,
+      [workspace],
+    );
+    expect(result.rows[0]?.expires_at).toBeInstanceOf(Date);
+    expect(result.rows[0].expires_at.getTime()).toBeGreaterThan(result.rows[0].created_at.getTime());
+  });
+
   it('refuses a rate-limit row for a workspace that does not exist', async () => {
     await expect(
       pool.query(

@@ -66,6 +66,16 @@ describe('audit-history', () => {
     });
   });
 
+  it('does not disclose audit history for a record in another workspace', async () => {
+    rows = [];
+    const result = await auditHistoryPage(user as never, { entity: 'company', entityId: 'foreign-company' });
+
+    expect(result.status).toBe(200);
+    expect((result.body as { entries: unknown[] }).entries).toEqual([]);
+    expect(recorded[0].params.slice(0, 3)).toEqual(['workspace-1', 'company', 'foreign-company']);
+    expect(recorded[0].sql).toContain('workspace_id = $1');
+  });
+
   it('requires a record: an entity without an id is refused rather than answered with everything', async () => {
     const result = await auditHistoryPage(user as never, { entity: 'idea' });
     expect(result.status).toBe(400);

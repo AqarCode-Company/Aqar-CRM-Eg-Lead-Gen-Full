@@ -9,6 +9,8 @@
  */
 
 import { authenticateRequest, consumeApiRateLimit, ensureWorkspaceFor } from './db.js';
+import { publicHostCheck, type HostCheck } from './skills.js';
+import { fetchPinnedPublicHttps, resolvePublicHost, type HostResolution } from './safeFetch.js';
 
 export interface ApiResult {
   status: number;
@@ -53,10 +55,148 @@ export function isEmailAddress(value: string): boolean {
   return domain.lastIndexOf('.') > 0;
 }
 
+const SHEETS_MAX_BYTES = 5 * 1024 * 1024;
+const SHEETS_MAX_REDIRECTS = 4;
+const SHEETS_TIMEOUT_MS = 10_000;
+
+type SheetsCsvResult =
+  | { ok: true; csv: string }
+  | { ok: false; status: 413 | 422 | 502; error: string };
+
+function isGoogleSheetsHost(hostname: string): boolean {
+  const host = hostname.toLowerCase();
+  return host === 'docs.google.com' || host.endsWith('.googleusercontent.com');
+}
+
+async function readResponseTextLimited(response: Response): Promise<string | null> {
+  if (!response.body) return '';
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > SHEETS_MAX_BYTES) {
+        await reader.cancel();
+        return null;
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const joined = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(joined);
+}
+
+/** Follow only Google-owned export redirects and cap time and bytes before returning CSV to callers. */
+export async function fetchPublicSheetsCsv(
+  rawUrl: string,
+  options: { fetcher?: typeof fetch; hostCheck?: HostCheck } = {},
+): Promise<SheetsCsvResult> {
+  const usesDefaultFetcher = options.fetcher === undefined;
+  const fetcher = options.fetcher ?? fetch;
+  const hostCheck = options.hostCheck ?? publicHostCheck;
+  const deadline = Date.now() + SHEETS_TIMEOUT_MS;
+  let current = rawUrl;
+
+  for (let hop = 0; hop <= SHEETS_MAX_REDIRECTS; hop += 1) {
+    let parsed: URL;
+    try {
+      parsed = new URL(current);
+    } catch {
+      return { ok: false, status: 422, error: 'The Google Sheets export address is invalid.' };
+    }
+    if (
+      parsed.protocol !== 'https:' ||
+      parsed.username ||
+      parsed.password ||
+      (parsed.port !== '' && parsed.port !== '443') ||
+      !isGoogleSheetsHost(parsed.hostname)
+    ) {
+      return { ok: false, status: 422, error: 'Google Sheets redirected to an unsupported address.' };
+    }
+    let resolution: HostResolution | undefined;
+    if (usesDefaultFetcher) {
+      resolution = await resolvePublicHost(parsed.hostname);
+      if (!resolution.ok || (hostCheck !== publicHostCheck && !(await hostCheck(parsed.hostname)))) {
+        return { ok: false, status: 422, error: 'The Google Sheets export host is not publicly reachable.' };
+      }
+    } else if (!(await hostCheck(parsed.hostname))) {
+      return { ok: false, status: 422, error: 'The Google Sheets export host is not publicly reachable.' };
+    }
+
+    let response: Response;
+    try {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error('timeout');
+      const requestInit: RequestInit = {
+        headers: { 'User-Agent': 'AqarCode-CRM/1.0', Accept: 'text/csv,text/plain;q=0.9,*/*;q=0.1' },
+        redirect: 'manual',
+        signal: AbortSignal.timeout(remaining),
+      };
+      response = resolution?.ok
+        ? await fetchPinnedPublicHttps(parsed, requestInit, { resolution, timeoutMs: remaining, maxBytes: SHEETS_MAX_BYTES })
+        : await fetcher(parsed.toString(), requestInit);
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('size limit')) {
+        return { ok: false, status: 413, error: 'The Google Sheet export is larger than the 5 MiB limit.' };
+      }
+      return { ok: false, status: 502, error: 'Google Sheets did not answer in time.' };
+    }
+
+    if (response.status >= 300 && response.status < 400) {
+      const location = response.headers.get('location');
+      await response.body?.cancel().catch(() => undefined);
+      if (!location) return { ok: false, status: 422, error: 'Google Sheets returned an invalid redirect.' };
+      if (hop === SHEETS_MAX_REDIRECTS) {
+        return { ok: false, status: 422, error: 'Google Sheets redirected too many times.' };
+      }
+      try {
+        current = new URL(location, parsed).toString();
+      } catch {
+        return { ok: false, status: 422, error: 'Google Sheets returned an invalid redirect.' };
+      }
+      continue;
+    }
+
+    if (!response.ok) {
+      await response.body?.cancel().catch(() => undefined);
+      return { ok: false, status: 422, error: `Could not read public Google Sheet (HTTP ${response.status}). Make sure sharing is set to "Anyone with the link can view".` };
+    }
+
+    const contentLength = Number(response.headers.get('content-length') ?? 0);
+    if (Number.isFinite(contentLength) && contentLength > SHEETS_MAX_BYTES) {
+      await response.body?.cancel().catch(() => undefined);
+      return { ok: false, status: 413, error: 'The Google Sheet export is larger than the 5 MiB limit.' };
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    const csv = await readResponseTextLimited(response);
+    if (csv === null) {
+      return { ok: false, status: 413, error: 'The Google Sheet export is larger than the 5 MiB limit.' };
+    }
+    if (contentType.includes('text/html') || csv.trim().startsWith('<!DOCTYPE html')) {
+      return { ok: false, status: 422, error: 'The Google Sheet appears private or requires sign-in. Set sharing to "Anyone with the link" as Viewer.' };
+    }
+    return { ok: true, csv };
+  }
+
+  return { ok: false, status: 422, error: 'Google Sheets redirected too many times.' };
+}
+
 /** Safe public Google Sheets CSV proxy: avoids browser CORS and blocks SSRF. */
 export async function handleSheetsFetch(
   rawBody: unknown,
   headers: Record<string, string | string[] | undefined>,
+  options: { fetcher?: typeof fetch; hostCheck?: HostCheck } = {},
 ): Promise<ApiResult> {
   const auth = await authenticateRequest(headers, { requireVerifiedEmail: true });
   if ('status' in auth) return auth;
@@ -92,35 +232,12 @@ export async function handleSheetsFetch(
     exportUrl.pathname = `/spreadsheets/d/${parsed.spreadsheetId}/export`;
     exportUrl.searchParams.set('format', 'csv');
     exportUrl.searchParams.set('gid', parsed.gid);
-    const response = await fetch(exportUrl.toString(), {
-      headers: { 'User-Agent': 'AqarCode-CRM/1.0' },
-      redirect: 'follow',
-    });
-
-    if (!response.ok) {
-      return {
-        status: 422,
-        body: {
-          error: `Could not read public Google Sheet (HTTP ${response.status}). Make sure sharing is set to "Anyone with the link can view".`,
-        },
-      };
-    }
-
-    const contentType = response.headers.get('content-type') || '';
-    const text = await response.text();
-    if (contentType.includes('text/html') || text.trim().startsWith('<!DOCTYPE html')) {
-      return {
-        status: 422,
-        body: {
-          error:
-            'The Google Sheet appears private or requires sign-in. Set sharing to "Anyone with the link" as Viewer.',
-        },
-      };
-    }
+    const fetched = await fetchPublicSheetsCsv(exportUrl.toString(), options);
+    if (!fetched.ok) return { status: fetched.status, body: { error: fetched.error } };
 
     return {
       status: 200,
-      body: { title: `GoogleSheet_${parsed.spreadsheetId.slice(0, 8)}`, csv: text },
+      body: { title: `GoogleSheet_${parsed.spreadsheetId.slice(0, 8)}`, csv: fetched.csv },
     };
   } catch (err) {
     console.error('Google Sheets proxy failed.', err instanceof Error ? err.name : 'unknown');

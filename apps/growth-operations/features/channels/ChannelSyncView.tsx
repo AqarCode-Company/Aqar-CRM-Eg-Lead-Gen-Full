@@ -82,6 +82,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
   const [error, setError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [revealedOutPaths, setRevealedOutPaths] = useState<Record<string, string>>({});
   const [addOpen, setAddOpen] = useState(false);
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
@@ -106,6 +107,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
       const next = await fetchChannelFeeds(signal);
       if (!requestGuard.isCurrent(requestId)) return;
       setOverview(next);
+      setRevealedOutPaths({});
       setSelectedId((current) => current ?? next.feeds.find((feed) => feed.direction === 'in')?.id ?? null);
     } catch (err) {
       if (requestGuard.isCurrent(requestId)) setError(formatAppError(err, locale));
@@ -168,6 +170,11 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
     setBusyId(feed.id);
     try {
       await removeChannelFeed(feed.id);
+      setRevealedOutPaths((current) => {
+        const next = { ...current };
+        delete next[feed.id];
+        return next;
+      });
       showToast(t('channels.deleted'), 'success');
       if (selectedId === feed.id) setSelectedId(null);
       await load(true);
@@ -189,9 +196,10 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
       return;
     setBusyId(feed.id);
     try {
-      await rotateChannelFeedToken(feed.id);
-      showToast(t('channels.rotated'), 'success');
+      const rotated = await rotateChannelFeedToken(feed.id);
       await load(true);
+      setRevealedOutPaths((current) => ({ ...current, [feed.id]: rotated.outPath }));
+      showToast(t('channels.rotated'), 'success');
     } catch (err) {
       showToast(formatAppError(err, locale), 'error');
     } finally {
@@ -213,18 +221,21 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
     setSaving(true);
     setFormError(null);
     try {
-      await addChannelFeed({
+      const created = await addChannelFeed({
         channel,
         listingName,
         direction,
         icsUrl: direction === 'in' ? icsUrl : null,
       });
+      await load(true);
+      if (created.outPath) {
+        setRevealedOutPaths((current) => ({ ...current, [created.id]: created.outPath! }));
+      }
       showToast(t('channels.saved'), 'success');
       setAddOpen(false);
       setListingName('');
       setIcsUrl('');
       setDirection('in');
-      await load(true);
     } catch (err) {
       setFormError(formatAppError(err, locale));
     } finally {
@@ -297,10 +308,10 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                         size="sm"
                         variant="outline"
                         onClick={() => {
-                          const address = publishedAddress(feed.outPath);
+                          const address = publishedAddress(revealedOutPaths[feed.id] ?? feed.outPath);
                           if (address) void copy(address);
                         }}
-                        disabled={!feed.outPath}
+                        disabled={!revealedOutPaths[feed.id] && !feed.outPath}
                       >
                         <Copy aria-hidden="true" />
                         {t('channels.copy')}
@@ -329,7 +340,7 @@ export function ChannelSyncView({ timezone }: { timezone: string }) {
                     dir="ltr"
                     className="crm-cell-line w-full rounded-[var(--radius)] border border-[var(--border)] bg-[var(--canvas)] px-[var(--space-3)] py-[var(--space-2)] text-start font-mono-tech text-xs text-[var(--muted-foreground)]"
                   >
-                    {publishedAddress(feed.outPath) ?? '—'}
+                    {publishedAddress(revealedOutPaths[feed.id] ?? feed.outPath) ?? (feed.hasOutToken ? t('channels.tokenHidden') : '—')}
                   </code>
                 </RecordItem>
               ))}

@@ -8,9 +8,9 @@ import { pgConnectionOptions } from './pgSsl.js';
  * used by `npm run dev` and any node host) and by the Vercel function
  * (api/db/[...action].ts), so there is one implementation.
  *
- * Every request must carry a Firebase Auth ID token. The token is verified with
- * Google and cached only until the earlier of five minutes or its signed expiry, and every statement is scoped
- * to that user's workspace, so one user can never read or write another's rows.
+ * Workspace requests are authenticated by a verified Firebase ID token or an explicitly scoped API token.
+ * Generic collection operations and each specialized handler enforce workspace ownership in their own
+ * SQL predicates; the shared identity check is not a substitute for per-action/related-record authorization.
  *
  * The client speaks the same shape the app used against Firestore (collection,
  * document id, where/orderBy/limit/startAfter), which keeps the service layer
@@ -250,6 +250,19 @@ const DB_ACTION_RATE_LIMITS: Record<string, { max: number; windowSeconds: number
   'social-replies-sync': { max: 30, windowSeconds: 600 },
   'social-metrics-sync': { max: 30, windowSeconds: 600 },
   'social-ads-sync': { max: 30, windowSeconds: 600 },
+  // Website checks perform bounded outbound fetches; cap each workspace independently.
+  'website-check': { max: 20, windowSeconds: 600 },
+  // External search spends provider credits and must be bounded per workspace.
+  'web-search-run': { max: 20, windowSeconds: 600 },
+  'channel-feed-sync': { max: 30, windowSeconds: 600 },
+  'comms-ingest': { max: 120, windowSeconds: 600 },
+  'comms-results': { max: 120, windowSeconds: 600 },
+  'comms-log': { max: 120, windowSeconds: 600 },
+  'assistant-provider-test': { max: 10, windowSeconds: 600 },
+  'assistant-provider-retest': { max: 10, windowSeconds: 600 },
+  'assistant-provider-probe': { max: 10, windowSeconds: 600 },
+  'assistant-provider-models': { max: 10, windowSeconds: 600 },
+  'assistant-enrich-company': { max: 10, windowSeconds: 600 },
 };
 
 // Generic hard deletion is intentionally limited to disposable saved-view configuration.
@@ -382,7 +395,19 @@ export type RateLimitAction =
   | 'templates-sync'
   | 'social-replies-sync'
   | 'social-metrics-sync'
-  | 'social-ads-sync';
+  | 'social-ads-sync'
+  | 'channel-feed-read'
+  | 'website-check'
+  | 'web-search-run'
+  | 'channel-feed-sync'
+  | 'comms-ingest'
+  | 'comms-results'
+  | 'comms-log'
+  | 'assistant-provider-test'
+  | 'assistant-provider-retest'
+  | 'assistant-provider-probe'
+  | 'assistant-provider-models'
+  | 'assistant-enrich-company';
 
 export async function consumeApiRateLimit(
   workspaceId: string,
@@ -1419,6 +1444,12 @@ export async function executeWriteOps(client: PoolClient, user: AuthUser, ops: W
       if (op.op === 'set') {
         const insertColumns = [...assignments.map((item) => item.column)];
         const values = assignments.map((item) => item.value);
+        if (table === 'workspaces' && columns.has('owner_id')) {
+          // The owner is authenticated above and cannot be caller-controlled. Include it on
+          // insert so a NOT NULL owner_id is satisfied even when the client upserts its workspace.
+          insertColumns.push('owner_id');
+          values.push(user.uid);
+        }
         if (scope === 'workspace_id') {
           insertColumns.unshift('workspace_id');
           values.unshift(user.uid);

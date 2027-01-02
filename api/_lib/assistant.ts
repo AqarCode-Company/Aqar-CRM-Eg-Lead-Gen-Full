@@ -285,6 +285,7 @@ export async function saveAssistantProvider(
   }
 
   const existing = id ? (await loadProviders(user.uid)).find((row) => row.id === id) ?? null : null;
+  if (id && !existing) return { status: 404, body: { error: 'No provider with that id.' } };
   const incomingKey = str(payload.key, 400);
   let key: string;
   if (incomingKey) key = incomingKey;
@@ -1074,6 +1075,7 @@ export async function listProposals(user: AuthUser, body: unknown): Promise<DbAp
             ? row.result.errorCode
             : null,
         createdAt: row.created_at.toISOString(),
+        expiresAt: row.expires_at ? row.expires_at.toISOString() : null,
       })),
     },
   };
@@ -1161,17 +1163,18 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
 
   const token = `${TOKEN_PREFIX}${randomUUID().replace(/-/g, '')}${randomUUID().replace(/-/g, '').slice(0, 16)}`;
   const id = randomUUID();
+  const expiresAt = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000);
   // The token row and its audit row commit together: neither may exist without the other.
   const client = await getDbPool().connect();
   try {
     await client.query('begin');
     await client.query(
       `insert into crm.api_tokens
-         (id, workspace_id, label, token_prefix, token_hash, scopes, created_at)
-       values ($1, $2, $3, $4, $5, $6, now())`,
-      [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes],
+         (id, workspace_id, label, token_prefix, token_hash, scopes, expires_at, created_at)
+       values ($1, $2, $3, $4, $5, $6, $7, now())`,
+      [id, user.uid, label, token.slice(0, 10), hashToken(token), scopes, expiresAt],
     );
-    await auditTokenChange(client, user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10) }, ['label', 'scopes', 'token_hash']);
+    await auditTokenChange(client, user, 'create', id, {}, { label, scopes, prefix: token.slice(0, 10), expiresAt: expiresAt.toISOString() }, ['label', 'scopes', 'token_hash', 'expires_at']);
     await client.query('commit');
   } catch (error) {
     await client.query('rollback');
@@ -1180,7 +1183,7 @@ export async function mintApiToken(user: AuthUser, body: unknown): Promise<DbApi
     client.release();
   }
   // The plaintext token is returned exactly once, at mint time. It is stored nowhere.
-  return { status: 200, body: { id, label, token, scopes, createdAt: new Date().toISOString() } };
+  return { status: 200, body: { id, label, token, scopes, createdAt: new Date().toISOString(), expiresAt: expiresAt.toISOString() } };
 }
 
 /** The pool or one checked-out client, so the same code runs inside or outside a transaction. */
@@ -1219,7 +1222,7 @@ async function auditTokenChange(
 
 export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
   const result = await getDbPool().query(
-    `select id, label, token_prefix, scopes, last_used_at, revoked_at, created_at
+    `select id, label, token_prefix, scopes, last_used_at, revoked_at, created_at, expires_at
        from crm.api_tokens where workspace_id = $1 order by created_at desc limit 50`,
     [user.uid],
   );
@@ -1234,6 +1237,7 @@ export async function listApiTokens(user: AuthUser): Promise<DbApiResult> {
         lastUsedAt: row.last_used_at ? row.last_used_at.toISOString() : null,
         revokedAt: row.revoked_at ? row.revoked_at.toISOString() : null,
         createdAt: row.created_at.toISOString(),
+        expiresAt: row.expires_at.toISOString(),
       })),
     },
   };

@@ -7,7 +7,7 @@
  * travel-company registry for Gharbia (41 category-A companies, January 2024
  * edition), 4safar company files (licence number, phones, branches), and Google
  * Maps category search inside each unit (name, rating, review count, phone).
- * Verification rule (aligned with #594): verified requires a named establishment, a published
+ * Verification rule (aligned with PR 594): verified requires a named establishment, a published
  * phone/mobile, and a specific Maps place page or named booking/recognized directory/registry entry. Ratings are
  * optional; generic Maps home/search URLs and out-of-area pins do not qualify. Candidate rows do
  * not close a coverage cell. The fifteenth TSV column carries status; the JSON export folds it into notes.

@@ -7,9 +7,10 @@
  * travel-company registry for Gharbia (41 category-A companies, January 2024
  * edition), 4safar company files (licence number, phones, branches), and Google
  * Maps category search inside each unit (name, rating, review count, phone).
- * Same conventions as cairoHospitalityLeads.ts: typed TSV, the fifteenth column
- * carries the documentation status (verified / candidate) and the 14-column
- * JSON export folds that status into the notes column.
+ * Verification rule (aligned with #594): verified requires a named establishment, a published
+ * phone/mobile, and a specific Maps place page or official directory/registry entry. Ratings are
+ * optional; generic Maps home/search URLs and out-of-area pins do not qualify. Candidate rows do
+ * not close a coverage cell. The fifteenth TSV column carries status; the JSON export folds it into notes.
  */
 export const GHARBIA_TRAVEL_LEADS_TSV = `الاسم	المنطقة	النوع	عدد الغرف	التليفون	الموبايل	العنوان	حالة الموقع	OTA/المنصات	التقييم	عدد المراجعات	ملاحظات	إيميل	المصدر	حالة التوثيق
 شركة مصر المحروسة للسياحة	طنطا	وكالات سفر وسياحة	—		+20 15 57332338	شارع المتحف، طنطا، الغربية	غير متحقق (لم تُفتح صفحة المكان)	—	4.5	310	verified: تليفون + تقييم + صفحة حية (خرائط جوجل) · تصنيف جوجل: مركز معلومات للسياح	—	خرائط جوجل — بحث «وكالة سياحة طنطا» · 31 ديسمبر 2026 · https://www.google.com/maps/place/%D8%B4%D8%B1%D9%83%D8%A9+%D9%85%D8%B5%D8%B1+%D8%A7%D9%84%D9%85%D8%AD%D8%B1%D9%88%D8%B3%D8%A9+%D9%84%D9%84%D8%B3%D9%8A%D8%A7%D8%AD%D8%A9%E2%80%AD/data=!4m7!3m6!1s0x14f7c970f2ee9171:0x6c27431df3ec871d!8m2!3d30.7940023!4d31.0005879!16s%2Fg%2F11bywkp1rh!19sChIJcZHu8nDJ9xQRHYfs8x1DJ2w?authuser=0&hl=ar&g_ep=EgoyMDI2MTIxNi4wIJJjKgBIAVAD&rclk=1	verified

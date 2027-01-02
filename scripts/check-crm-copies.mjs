@@ -22,6 +22,10 @@ const TRACKED = [
   'export-utils.ts',
   'firestoreErrors.ts',
   'companyUpdateDiff.ts',
+  // The published price kit, not a helper: the API's tier floors and the VAT block the issue path
+  // stores on a proposal are read from it, and the drift test beside it can only speak for the copy
+  // it imports. Listing it here is what keeps the two copies one file.
+  'kit.export.json',
 ];
 
 /** Per-app exceptions, with the reason. */

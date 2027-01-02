@@ -198,6 +198,13 @@ function buildOpportunities(input: {
       confidence: 'needs_discovery',
       evidence: evidence('أنظمة التشغيل الداخلية لا يمكن إثبات وجودها أو غيابها من صفحات الويب العامة وحدها.'),
     });
+    if (/هوستل|hostel/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'hostel-lightweight-operations', titleAr: 'نظام خفيف لإدارة الأسرّة والحجوزات والنزلاء', rationaleAr: 'اكتشاف إدارة الأسرّة المشتركة وتبديل النزلاء وتسجيل الوصول والمغادرة والتنظيف؛ لا يُفترض غياب نظام قائم.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('نوع الإقامة المسجل هو هوستل؛ حجم الأسرّة وآلية التشغيل غير موثقين.') });
+    } else if (/جيست هاوس|بيت ضيافة|guest house/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'guesthouse-booking-ops', titleAr: 'إدارة مبسطة للحجوزات والإشغال وخدمة النزلاء', rationaleAr: 'حل مناسب لحجم المنشآت الصغيرة إذا كانت الحجوزات والمتابعة تُدار يدويًا؛ يجب التحقق من حجم التشغيل.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('نوع الإقامة المسجل بيت ضيافة؛ حجم التشغيل والنظام الحالي يحتاجان مقابلة.') });
+    } else if (/شقق فندقية|شقق مفروشة|apartment/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'serviced-apartment-ops', titleAr: 'إدارة الوحدات والإقامات والتنظيف والصيانة', rationaleAr: 'إدارة توافر كل وحدة ومدد الإقامة والتسليم والتنظيف والصيانة والمدفوعات.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('نوع النشاط المسجل شقق فندقية/مفروشة؛ عدد الوحدات ونموذج التشغيل يحتاجان تحققًا.') });
+    }
     addOpportunity(opportunities, {
       code: 'hotel-guest-crm',
       titleAr: 'CRM لإدارة استفسارات النزلاء والعملاء المتكررين',
@@ -223,6 +230,15 @@ function buildOpportunities(input: {
       confidence: 'needs_discovery',
       evidence: evidence('نوع النشاط المسجل هو نقطة البداية؛ تفاصيل الخدمات والتشغيل تحتاج تحققًا مباشرًا.'),
     });
+    if (/تأشيرات|فيزا|visa/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'visa-case-tracking', titleAr: 'نظام ملفات التأشيرات وتتبع المستندات والحالات', rationaleAr: 'استلام المستندات بقائمة تحقق، متابعة النواقص والمواعيد والحالة وإشعار العميل دون وعود بنتيجة التأشيرة.', priority: 'high', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط يشير إلى خدمات التأشيرات؛ أنواع التأشيرات والإجراءات الفعلية تحتاج تحققًا.') });
+    } else if (/حج|عمرة|hajj|umrah/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'hajj-umrah-operations', titleAr: 'نظام إدارة مجموعات الحج والعمرة والرحلات', rationaleAr: 'إدارة بيانات المسافرين والوثائق والغرف والنقل والجداول والتحصيل والتواصل مع المجموعة.', priority: 'high', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط يشير إلى الحج أو العمرة؛ حجم المجموعات والخدمات المقدمة يحتاج تحققًا.') });
+    } else if (/تذاكر|طيران|ticket|airline/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'ticketing-workflow', titleAr: 'إدارة طلبات تذاكر الطيران والتعديلات والاسترداد', rationaleAr: 'تتبع عروض الأسعار والحجوزات وإصدار التذاكر والتغييرات والإلغاءات والمبالغ المستردة.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط يشير إلى التذاكر أو الطيران؛ مزودو الحجز وآلية الإصدار تحتاج تحققًا.') });
+    } else if (/سيارات|تأجير|car rental/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'car-rental-fleet', titleAr: 'نظام إدارة أسطول السيارات والحجوزات والعقود', rationaleAr: 'متابعة توافر السيارات ومواعيد التسليم والاستلام والعقود والتأمين والصيانة.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط يشير إلى تأجير السيارات؛ حجم الأسطول وآلية التشغيل يحتاجان تحققًا.') });
+    }
     if (!input.websitePresent) {
       addOpportunity(opportunities, {
         code: 'travel-service-catalog',
@@ -260,6 +276,8 @@ function buildOpportunities(input: {
         confidence: 'needs_discovery',
         evidence: evidence('تصنيف المنشأة كمقاولات؛ العمليات الداخلية لم تُفحص بعد.'),
       });
+    } else if (/إدارة أملاك|إدارة عقارات|property management/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'property-management-operations', titleAr: 'نظام إدارة الأملاك والإيجارات والتحصيل والصيانة', rationaleAr: 'إدارة العقود والوحدات والمستأجرين والتحصيل ومواعيد الصيانة وطلبات الخدمة.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف المنشأة إدارة أملاك؛ عدد الوحدات والعقود والعمليات يحتاج تحققًا.') });
     } else {
       addOpportunity(opportunities, {
         code: 'property-listing-management',
@@ -287,6 +305,13 @@ function buildOpportunities(input: {
       confidence: 'needs_discovery',
       evidence: evidence('يلزم التحقق من وجود موقع مخصص ومحتوى عرض محدث.'),
     });
+    if (/قاعات|قاعة|wedding|conference/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'hall-event-sales', titleAr: 'إدارة حجوزات القاعات والعقود والعربون والباقات', rationaleAr: 'جدول توافر القاعة والباقات وعروض الأسعار والعقود والمدفوعات ومتابعة العملاء قبل المناسبة.', priority: 'high', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط قاعات مناسبات؛ إجراءات الحجز والتسعير تحتاج تحققًا.') });
+    } else if (/نوادي|بيتش|club|beach/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'club-membership-pos', titleAr: 'إدارة العضويات والدخول والحجوزات ونقاط البيع', rationaleAr: 'إدارة العضويات والتذاكر اليومية والمرافق والحجوزات والمبيعات حسب نموذج النادي.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط نوادٍ/بيتشات؛ نموذج العضوية والدخول والمبيعات يحتاج تحققًا.') });
+    } else if (/عائمات|مراكب|نيلية|boats|nile/i.test(input.niche)) {
+      addOpportunity(opportunities, { code: 'nile-boat-operations', titleAr: 'نظام تشغيل الرحلات النيلية والحجوزات والسعة', rationaleAr: 'تنظيم مواعيد الرحلات والطاقة الاستيعابية وقوائم الركاب والباقات والتجهيزات والتحصيل.', priority: 'medium', confidence: 'needs_discovery', evidence: evidence('تصنيف النشاط مراكب/عائمات؛ الجداول والسعة والخدمات الإضافية تحتاج تحققًا.') });
+    }
     addOpportunity(opportunities, {
       code: 'venue-operations',
       titleAr: 'نظام إدارة الفعاليات والتشغيل',

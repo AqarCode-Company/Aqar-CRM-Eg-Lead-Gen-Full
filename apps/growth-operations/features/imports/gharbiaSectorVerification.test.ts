@@ -17,8 +17,16 @@ function hasPublishedPhone(row: string[], indexes: number[]): boolean {
   return indexes.some((index) => (row[index] ?? '').replace(/\D/g, '').length >= MIN_PUBLISHED_PHONE_DIGITS);
 }
 
-function hasSourceUrl(row: string[], indexes: number[]): boolean {
-  return indexes.some((index) => /https?:\/\//.test(row[index] ?? ''));
+function hasQualifiedSourceEvidence(row: string[], indexes: number[]): boolean {
+  return indexes.some((index) => {
+    const value = row[index] ?? '';
+    const urls = value.match(/https?:\/\/[^\\s]+/gi) ?? [];
+    return urls.some((url) => {
+      const isMapsUrl = /(?:google\\.[^/]+\\/maps|maps\\.app\\.goo\\.gl)/i.test(url);
+      if (!isMapsUrl) return true;
+      return /\\/maps\\/place\\/|maps\\.app\\.goo\\.gl\\//i.test(url) || /[?&]cid=/i.test(url);
+    });
+  });
 }
 
 function hasOutOfAreaMapPoint(row: string[], indexes: number[]): boolean {
@@ -36,7 +44,7 @@ function hasOutOfAreaMapPoint(row: string[], indexes: number[]): boolean {
 
 function invalidVerifiedRows(rows: string[][], statusIndex: number, phoneIndexes: number[], urlIndexes: number[]) {
   return rows.slice(1).filter((row) => row[statusIndex] === 'verified'
-    && (!hasPublishedPhone(row, phoneIndexes) || !hasSourceUrl(row, urlIndexes) || hasOutOfAreaMapPoint(row, urlIndexes)));
+    && (!hasPublishedPhone(row, phoneIndexes) || !hasQualifiedSourceEvidence(row, urlIndexes) || hasOutOfAreaMapPoint(row, urlIndexes)));
 }
 
 describe('Gharbia sector verification contract', () => {

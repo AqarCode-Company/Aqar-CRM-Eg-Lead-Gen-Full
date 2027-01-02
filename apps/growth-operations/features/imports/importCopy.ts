@@ -18,6 +18,7 @@ const en = {
   saudiPhone: (value: string) => `The Saudi phone number has the wrong length: ${value}`,
   roomCount: (value: string) => `The room count was ignored because it is not valid: ${value}`,
   sharedPhone: 'The phone number matches a differently named company/contact. Confirm whether it is shared before skipping or importing separately.',
+  sharedPhoneInBatch: 'The phone number also appears on another row in this import with a different company name. Confirm whether the contact is shared before importing separately.',
   tooManyRows: 'The file has more rows than one import can take. The limit is 50,000 rows.',
   tooLarge: 'The file is larger than the 25 MB limit.',
   pasteTooLarge: 'The pasted text is larger than the 5 MB limit.',
@@ -43,6 +44,7 @@ const ar: typeof en = {
   saudiPhone: (value) => `عدد أرقام التليفون السعودي غير صحيح: ${value}`,
   roomCount: (value) => `عدد الغرف غير صالح واتجاهلناه: ${value}`,
   sharedPhone: 'رقم الهاتف مرتبط بشركة أو جهة اتصال باسم مختلف. راجع هل الرقم مشترك قبل تخطي السجل أو استيراده كشركة مستقلة.',
+  sharedPhoneInBatch: 'رقم الهاتف موجود أيضاً في صف آخر داخل نفس عملية الاستيراد باسم شركة مختلفة. راجع هل جهة الاتصال مشتركة قبل استيراد الشركتين بشكل منفصل.',
   tooManyRows: 'الملف فيه صفوف أكتر من الحد المسموح في الاستيراد الواحد، وهو 50,000 صف.',
   tooLarge: 'الملف أكبر من الحد المسموح، وهو 25 ميجا.',
   pasteTooLarge: 'النص الملصق أكبر من الحد المسموح، وهو 5 ميجا.',
@@ -68,6 +70,7 @@ export function importIssueText(message: string, locale: string): string {
   if (message.startsWith('Saudi phone number length invalid')) return copy.saudiPhone(value);
   if (message.startsWith('Invalid room count')) return copy.roomCount(value);
   if (message.startsWith('Phone number matches a differently named company/contact')) return copy.sharedPhone;
+  if (message.startsWith('Phone number is also present on another row in this import')) return copy.sharedPhoneInBatch;
   return message;
 }
 

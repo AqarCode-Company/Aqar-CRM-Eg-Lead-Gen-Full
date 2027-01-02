@@ -456,7 +456,7 @@ function getSystemsToDiscover(sector: GharbiaClientSector): SystemDiscoveryItem[
     real_estate: ['CRM للمبيعات والعملاء العقاريين', 'إدارة مخزون الوحدات والإعلانات', 'إدارة الأملاك والعقود والتحصيل', 'إدارة المشروعات والمقايسات والمشتريات'],
     venues_events: ['تقويم حجوزات وإتاحة المواعيد', 'إدارة عروض الأسعار والعقود والعربون', 'POS والتذاكر والمدفوعات', 'إدارة العضويات والدخول عند انطباقها', 'إدارة تشغيل الفعاليات والموردين'],
   };
-  return systems[sector].map((system) => ({
+  return systems[sector].map((system): SystemDiscoveryItem => ({
     system,
     status: 'needs_discovery',
     reason: 'لم يثبت وجود النظام أو غيابه من البيانات العامة؛ يجب سؤاله وفحص سير العمل قبل تقديم عرض أو اقتراح استبدال.',

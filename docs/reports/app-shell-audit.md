@@ -56,7 +56,7 @@ their order, and every host renders that one table.
 Each item names two things:
 
 - `owner` - the application that owns the screen, from
-  [the feature inventory](../architecture/migration/feature-inventory.md). The dashboard, prospects,
+  the feature inventory. The dashboard, prospects,
   companies, contacts, opportunities, follow-ups and activities belong to CRM & Sales; competitors to
   Market Research; ideas to Venture Studio; websites to Commercial Hub; assistant, campaigns, jobs,
   social, channels, matching, imports, reports and settings to Growth & Operations; the style

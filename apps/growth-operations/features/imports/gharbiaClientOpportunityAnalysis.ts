@@ -11,7 +11,7 @@ export type OpportunityConfidence = 'observed_gap' | 'needs_discovery';
 
 export interface ClientSourceReference {
   platform: string;
-  url: string;
+  url: string | null;
   kind: SourceKind;
   scope: SourceScope;
   checkedAt: string | null;
@@ -33,6 +33,7 @@ export interface GharbiaClientOpportunityProfile {
   locality: string;
   verificationStatus: string;
   sourceReferences: ClientSourceReference[];
+  sourceNotes: string;
   missingSourcePlatforms: string[];
   evidenceGaps: string[];
   opportunities: ClientOpportunity[];
@@ -101,8 +102,7 @@ function classifySource(url: string): ClientSourceReference {
   return { platform, url, kind, scope };
 }
 
-function extractSourceReferences(values: string[]): ClientSourceReference[] {
-  const allText = values.join(' ');
+function extractSourceReferences(values: string[], sourceLabelText: string): ClientSourceReference[] {
   const urls = values.flatMap((value) => (value.match(URL_PATTERN) ?? []).map(cleanUrl));
   const unique = [...new Set(urls)].filter((url) => {
     try {
@@ -112,8 +112,40 @@ function extractSourceReferences(values: string[]): ClientSourceReference[] {
       return false;
     }
   });
-  const checkedAt = allText.match(/20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}\s+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+20\d{2}/i)?.[0] ?? null;
-  return unique.map((url) => ({ ...classifySource(url), checkedAt }));
+  const checkedAt = sourceLabelText.match(/20\d{2}-\d{2}-\d{2}|\d{1,2}[/-]\d{1,2}[/-]20\d{2}|\d{1,2}\s+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\s+20\d{2}/i)?.[0] ?? null;
+  const references: ClientSourceReference[] = unique.map((url) => ({ ...classifySource(url), checkedAt }));
+  const labels: Array<{ pattern: RegExp; platform: string; kind: SourceKind }> = [
+    { pattern: /خرائط جوجل|Google Maps/i, platform: 'Google Maps', kind: 'map' },
+    { pattern: /Booking\.com/i, platform: 'Booking.com', kind: 'booking' },
+    { pattern: /Agoda/i, platform: 'Agoda', kind: 'booking' },
+    { pattern: /Expedia/i, platform: 'Expedia', kind: 'booking' },
+    { pattern: /Trip\.com/i, platform: 'Trip.com', kind: 'booking' },
+    { pattern: /Tripadvisor/i, platform: 'Tripadvisor', kind: 'booking' },
+    { pattern: /Hostelz/i, platform: 'Hostelz', kind: 'booking' },
+    { pattern: /bedandbreakfast\.eu/i, platform: 'bedandbreakfast.eu', kind: 'booking' },
+    { pattern: /HotelsCombined/i, platform: 'HotelsCombined', kind: 'booking' },
+    { pattern: /يلوبيدجز|Yellow Pages/i, platform: 'Yellow Pages Egypt', kind: 'directory' },
+    { pattern: /Cybo/i, platform: 'Cybo', kind: 'directory' },
+    { pattern: /140online/i, platform: '140online', kind: 'directory' },
+    { pattern: /4safar/i, platform: '4safar', kind: 'directory' },
+    { pattern: /Waze/i, platform: 'Waze', kind: 'map' },
+    { pattern: /Facebook/i, platform: 'Facebook', kind: 'social' },
+    { pattern: /Instagram/i, platform: 'Instagram', kind: 'social' },
+    { pattern: /وزارة السياحة|سجل المنشآت الفندقية|سجل شركات السياحة/i, platform: 'سجل وزارة السياحة', kind: 'directory' },
+    { pattern: /Waffari/i, platform: 'Waffari', kind: 'directory' },
+    { pattern: /Hawalaik/i, platform: 'Hawalaik', kind: 'directory' },
+    { pattern: /Wikimapia/i, platform: 'Wikimapia', kind: 'directory' },
+    { pattern: /Wikivoyage/i, platform: 'Wikivoyage', kind: 'directory' },
+    { pattern: /VYMaps|vymaps/i, platform: 'VYMaps', kind: 'directory' },
+    { pattern: /Hotels1000/i, platform: 'Hotels1000', kind: 'directory' },
+    { pattern: /Wanderboat/i, platform: 'Wanderboat', kind: 'directory' },
+  ];
+  for (const label of labels) {
+    if (label.pattern.test(sourceLabelText) && !references.some((reference) => reference.platform === label.platform)) {
+      references.push({ platform: label.platform, url: null, kind: label.kind, scope: 'unknown', checkedAt });
+    }
+  }
+  return references;
 }
 
 function parseTsv(value: string): string[][] {
@@ -380,10 +412,12 @@ function createProfile(input: {
   phone: string;
   mobile: string;
   rating: string;
+  sourceValues: string[];
   allValues: string[];
 }): GharbiaClientOpportunityProfile {
-  const sourceReferences = extractSourceReferences(input.allValues);
-  const officialWebsiteMentioned = /موقع رسمي|الموقع الرسمي|official website/i.test(input.allValues.join(' '));\n  const hasWebsite = sourceReferences.some((source) => source.kind === 'official_website') || officialWebsiteMentioned;
+  const sourceReferences = extractSourceReferences(input.allValues, input.sourceValues.join(' '));
+  const officialWebsiteMentioned = /موقع رسمي|الموقع الرسمي|official website/i.test(input.allValues.join(' '));
+  const hasWebsite = sourceReferences.some((source) => source.kind === 'official_website') || officialWebsiteMentioned;
   const hasMap = sourceReferences.some((source) => source.kind === 'map' && source.scope === 'entity_profile');
   const hasBooking = sourceReferences.some((source) => source.kind === 'booking' && source.scope === 'entity_profile');
   const hasSocial = sourceReferences.some((source) => source.kind === 'social' && source.scope === 'entity_profile');
@@ -428,6 +462,7 @@ function createProfile(input: {
     locality: input.locality,
     verificationStatus: input.status,
     sourceReferences,
+    sourceNotes: input.sourceValues.join(' '),
     missingSourcePlatforms,
     evidenceGaps,
     opportunities,
@@ -437,7 +472,7 @@ function createProfile(input: {
 function fromTsv(
   value: string,
   sector: GharbiaClientSector,
-  indexes: { name: number; locality: number; niche: number; phone: number; mobile: number; rating: number; status: number },
+  indexes: { name: number; locality: number; niche: number; phone: number; mobile: number; rating: number; source: number; status: number },
 ): GharbiaClientOpportunityProfile[] {
   return parseTsv(value).slice(1).filter((row) => row[indexes.name]?.trim()).map((row) => createProfile({
     name: row[indexes.name] ?? '',
@@ -448,6 +483,7 @@ function fromTsv(
     phone: row[indexes.phone] ?? '',
     mobile: row[indexes.mobile] ?? '',
     rating: row[indexes.rating] ?? '',
+    sourceValues: [row[indexes.source] ?? ''],
     allValues: row,
   }));
 }
@@ -471,6 +507,7 @@ const realEstateProfiles = GHARBIA_REAL_ESTATE_LEADS_ROWS.slice(1).filter((row) 
   phone: row[5] ?? '',
   mobile: '',
   rating: row[7] ?? '',
+  sourceValues: [row[10] ?? ''],
   allValues: row,
 }));
 

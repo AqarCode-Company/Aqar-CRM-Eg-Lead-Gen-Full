@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { suggestColumnMapping } from './importService';
+import { mapsPlaceEvidenceNote, suggestColumnMapping } from './importService';
 
 describe('CRM import geographic column mapping', () => {
   it('keeps both the administrative unit and district columns for location inference', () => {
@@ -25,4 +25,11 @@ describe('CRM import geographic column mapping', () => {
     expect(mapping['التليفون']).toBe('phone');
     expect(mapping['الهاتف']).toBe('ignore');
   });
+  it('preserves a Maps place URL in audit notes when the source label omits the URL', () => {
+    const mapsUrl = 'https://www.google.com/maps/place/Example';
+    expect(mapsPlaceEvidenceNote(mapsUrl, null, 'خرائط جوجل — بحث بالوحدة · 31 ديسمبر 2026')).toContain(mapsUrl);
+    expect(mapsPlaceEvidenceNote(mapsUrl, null, `خرائط جوجل · ${mapsUrl}`)).toBeNull();
+    expect(mapsPlaceEvidenceNote('https://example.com', null, 'official website')).toBeNull();
+  });
+
 });

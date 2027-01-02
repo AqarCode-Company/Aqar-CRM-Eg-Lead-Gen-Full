@@ -14,6 +14,7 @@ export interface ClientSourceReference {
   url: string;
   kind: SourceKind;
   scope: SourceScope;
+  checkedAt: string | null;
 }
 
 export interface ClientOpportunity {
@@ -110,7 +111,7 @@ function extractSourceReferences(values: string[]): ClientSourceReference[] {
       return false;
     }
   });
-  return unique.map((url) => classifySource(url));
+  const checkedAt = allText.match(/20\\d{2}-\\d{2}-\\d{2}|\\d{1,2}[/-]\\d{1,2}[/-]20\\d{2}|\\d{1,2}\\s+(?:يناير|فبراير|مارس|أبريل|ابريل|مايو|يونيو|يوليو|أغسطس|اغسطس|سبتمبر|أكتوبر|اكتوبر|نوفمبر|ديسمبر)\\s+20\\d{2}/i)?.[0] ?? null;\n  return unique.map((url) => ({ ...classifySource(url), checkedAt }));
 }
 
 function parseTsv(value: string): string[][] {

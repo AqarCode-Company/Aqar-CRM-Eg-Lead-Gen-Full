@@ -22,6 +22,8 @@ const TRACKED = [
   'export-utils.ts',
   'firestoreErrors.ts',
   'companyUpdateDiff.ts',
+  // Compare the published price kit wherever applications carry a copy.
+  'kit.export.json',
 ];
 
 /** Per-app exceptions, with the reason. */

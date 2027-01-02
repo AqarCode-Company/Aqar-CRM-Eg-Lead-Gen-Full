@@ -24,6 +24,8 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - [Target-state logical ERD](architecture/target-state-logical-erd.md): proposed entities, apart from existing ones
 - [Conflict and duplication register](architecture/conflict-duplication-register.md): known duplicate logic, still open
 - [Universal platform evolution plan](roadmap/universal-platform-evolution-plan.md): a proposal, not current behaviour
+- [Next.js migration roadmap](architecture/migration/migration-roadmap.md): the sequence and gates for the seven-app migration
+- [Cutover plan](migration/cutover-plan.md): historical cutover and current verification guidance
 
 ### API
 
@@ -76,7 +78,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 - [Spacing](engineering/spacing.md), [motion](engineering/motion-system.md)
 - [Accessibility statement](a11y/statement.md), [latest audit](a11y/a11y-audit.md) (generated), [technical SEO](seo/technical-seo-audit.md)
-- [Post-migration review](reports/post-migration-review.md), [open defects](reports/open-defects.md)
+- [Post-migration review](reports/post-migration-review.md), [app shell audit](reports/app-shell-audit.md), [open defects](reports/open-defects.md)
 
 ## Working on the repository
 

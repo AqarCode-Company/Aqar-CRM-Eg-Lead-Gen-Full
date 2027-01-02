@@ -844,7 +844,9 @@ export async function analyzeImportRows(
       (primaryPhoneE164 ? byPhone.get(primaryPhoneE164) : undefined) ??
       (mobileE164 ? byPhone.get(mobileE164) : undefined);
     const existingMatch = nameMatch ?? phoneMatch;
-    const batchPhoneMatch = primaryPhoneE164 ? seenPhonesInBatch.get(primaryPhoneE164) : mobileE164 ? seenPhonesInBatch.get(mobileE164) : undefined;
+    const batchPhoneMatch =
+      (primaryPhoneE164 ? seenPhonesInBatch.get(primaryPhoneE164) : undefined) ??
+      (mobileE164 ? seenPhonesInBatch.get(mobileE164) : undefined);
     if (batchPhoneMatch && normalizeArabicText(batchPhoneMatch) !== normName) {
       warnings.push(
         'Phone number is also present on another row in this import with a different company name; confirm whether the contact is shared before importing separately.',

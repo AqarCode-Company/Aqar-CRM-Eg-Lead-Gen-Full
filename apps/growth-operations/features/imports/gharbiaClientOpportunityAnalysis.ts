@@ -59,7 +59,7 @@ function cleanUrl(value: string): string {
   return value.replace(/[.,;،؛·)\]}]+$/g, '');
 }
 
-function classifySource(url: string, officialWebsiteLabelPresent: boolean): ClientSourceReference {
+function classifySource(url: string): ClientSourceReference {
   const matched = KNOWN_PLATFORMS.find(({ test }) => test.test(url));
   let platform = matched?.platform ?? 'موقع خارجي';
   let kind: SourceKind = matched?.kind ?? 'other';
@@ -110,7 +110,7 @@ function extractSourceReferences(values: string[]): ClientSourceReference[] {
       return false;
     }
   });
-  return unique.map((url) => classifySource(url, officialWebsiteLabelPresent));
+  return unique.map((url) => classifySource(url));
 }
 
 function parseTsv(value: string): string[][] {
@@ -345,7 +345,7 @@ function createProfile(input: {
   allValues: string[];
 }): GharbiaClientOpportunityProfile {
   const sourceReferences = extractSourceReferences(input.allValues);
-  const hasWebsite = sourceReferences.some((source) => source.kind === 'official_website');
+  const officialWebsiteMentioned = /موقع رسمي|الموقع الرسمي|official website/i.test(input.allValues.join(' '));\n  const hasWebsite = sourceReferences.some((source) => source.kind === 'official_website') || officialWebsiteMentioned;
   const hasMap = sourceReferences.some((source) => source.kind === 'map' && source.scope === 'entity_profile');
   const hasBooking = sourceReferences.some((source) => source.kind === 'booking' && source.scope === 'entity_profile');
   const hasSocial = sourceReferences.some((source) => source.kind === 'social' && source.scope === 'entity_profile');
@@ -356,13 +356,13 @@ function createProfile(input: {
   const hasContact = /\d{7,}/.test(`${input.phone} ${input.mobile}`);
   const missingSourcePlatforms = [
     ...(!hasMap ? ['Google Maps / Business Profile'] : []),
-    ...(!hasWebsite ? ['الموقع الرسمي'] : []),
+    ...(!hasWebsite ? ['الموقع الرسمي'] : []),\n    ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['ذُكر موقع رسمي في الملاحظات لكن لم يُحفظ رابطه المباشر'] : []),
     ...(!hasSocial ? ['Facebook / Instagram'] : []),
     ...(input.sector === 'accommodation' && !hasBooking ? ['منصات الحجز المناسبة'] : []),
   ];
   const evidenceGaps = [
     ...(!hasContact ? ['رقم تواصل منشور غير متاح أو غير مكتمل'] : []),
-    ...(!hasWebsite ? ['لم يُسجل رابط موقع رسمي مستقل'] : []),
+    ...(!hasWebsite ? ['لم يُسجل رابط موقع رسمي مستقل'] : []),\n    ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['الموقع الرسمي مذكور نصيًا لكن رابط URL غير محفوظ؛ يلزم استعادته والتحقق منه'] : []),
     ...(!hasMap ? ['لم يُسجل رابط صفحة خرائط خاصة بالمنشأة'] : []),
     ...(input.sector === 'accommodation' && !hasBooking ? ['لم تُسجل صفحة حجز مباشرة على منصة إقامة'] : []),
     ...(input.status === 'candidate' ? ['المنشأة ما زالت مرشحة وتحتاج استكمال شروط التحقق قبل اعتمادها كعميل مؤكد'] : []),

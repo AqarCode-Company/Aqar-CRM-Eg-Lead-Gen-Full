@@ -392,6 +392,7 @@ export function ImportsView({ refs, timezone, onDataChanged }: ImportsViewProps)
       'حالة التوثيق': profile.verificationStatus,
       'المصادر والمنصات': sanitizeSpreadsheetCell(profile.sourceReferences.map((source) => source.platform).join(' | ')),
       'روابط صفحات المصادر': sanitizeSpreadsheetCell(profile.sourceReferences.map((source) => `${source.platform}: ${source.url} [${source.scope}]`).join(' | ')),
+      'تاريخ التحقق من المصدر': sanitizeSpreadsheetCell(profile.sourceReferences.map((source) => `${source.platform}: ${source.checkedAt ?? 'غير مسجل'}`).join(' | ')),
       'المنصات غير المرصودة': sanitizeSpreadsheetCell(profile.missingSourcePlatforms.join(' | ')),
       'الفجوات': sanitizeSpreadsheetCell(profile.evidenceGaps.join(' | ')),
       'الخدمات المقترحة': sanitizeSpreadsheetCell(profile.opportunities.map((item) => `${item.titleAr}: ${item.rationaleAr}`).join(' | ')),

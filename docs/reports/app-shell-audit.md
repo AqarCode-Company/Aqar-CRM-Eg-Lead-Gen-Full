@@ -1,5 +1,7 @@
 # The app shell: what the legacy app had, and where it lives now
 
+> Historical audit at the baseline below. Legacy `src/` paths describe the former application and are not current files. Check `packages/ui/src/shell/` and each app's routes for current behavior.
+
 - **Purpose:** the inventory behind the shared shell, written before the change that acted on it. It exists so the next person can see what was missing and why, instead of discovering it one screen at a time.
 - **Baseline:** `main` at `72ba10c`.
 - **Status:** the shell is promoted to `packages/ui/src/shell`, rendered by all seven applications and by the legacy app, with one shared navigation (see the last section).

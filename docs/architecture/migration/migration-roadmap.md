@@ -1,5 +1,7 @@
 # Next.js and Seven-App Migration Roadmap
 
+> Historical migration plan, retained for context. The repository now contains the seven Next.js apps and no root `src/` Vite application. Verify current route ownership and deployment evidence against the source and release workflows before using these historical gates. See [migration risks](../../migration/risk-register.md).
+
 **Issue:** [#201](https://github.com/Mostafa-SAID7/Aqar-CRM-Eg-Lead-Gen-Full/issues/201)
 
 **Inventory baseline:** `main` at `2c77acb`, 2026-12-20

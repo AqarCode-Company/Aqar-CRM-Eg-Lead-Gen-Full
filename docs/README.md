@@ -25,7 +25,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 - [Conflict and duplication register](architecture/conflict-duplication-register.md): known duplicate logic, still open
 - [Universal platform evolution plan](roadmap/universal-platform-evolution-plan.md): a proposal, not current behaviour
 - [Next.js migration roadmap](architecture/migration/migration-roadmap.md): the sequence and gates for the seven-app migration
-- [Cutover plan](migration/cutover-plan.md): which application serves each URL during the cutover (P8)
+- [Cutover plan](migration/cutover-plan.md): historical cutover and current verification guidance
 
 ### API
 
@@ -71,7 +71,7 @@ What is true now, or still open. Finished reports and replaced documents are rem
 
 - Local: [the rig](development/dev-rig.md), [browser journeys](development/e2e.md) and [the harness for the applications](../e2e/next/README.md)
 - CI: [concurrency](development/ci-concurrency.md), [gates that look green](engineering/gates-that-look-green.md)
-- Hosting: [Cloudflare Workers](deployment/cloudflare-workers.md), [chatbot staging](deployment/chatbot-staging-runbook.md), [deploy fallback](deployment/deploy-fallback.md)
+- Hosting: [Cloudflare Workers](deployment/cloudflare-workers.md), [chatbot staging](deployment/chatbot-staging-runbook.md)
 - Health: [observability](deployment/observability.md), [performance budgets](engineering/performance-budgets.md), [capacity model](engineering/capacity-model.md), [load testing](engineering/load-testing.md) · [growth-operations page integrations](architecture/page-integration-audit/growth-operations.md)
 
 ## Interface and quality

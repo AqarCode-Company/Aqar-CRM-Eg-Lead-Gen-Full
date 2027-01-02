@@ -3,8 +3,9 @@
  * managers, real-estate marketers and contractors across the ten Gharbia units (Tanta,
  * Mahalla al-Kubra and the eight markaz). Same conventions as cairoVenuesLeads.ts.
  *
- * A row is verified when it has a live Maps place page and a published phone, and its source
- * column repeats that page URL - the rating is a quality signal, not proof the place exists.
+ * A row is verified when it has a live Maps place page and a published phone; the rating is
+ * a quality signal, not proof the place exists. The Maps URL is in the website/source-link column,
+ * while the source column carries the search route and date (and may repeat the URL).
  * A candidate has no published phone yet and never closes a cell. Cell states live in
  * gharbiaRealEstateCoverage.ts.
  *

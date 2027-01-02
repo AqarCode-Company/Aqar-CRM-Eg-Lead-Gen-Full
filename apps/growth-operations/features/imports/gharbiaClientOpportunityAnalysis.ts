@@ -418,21 +418,26 @@ function createProfile(input: {
   const sourceReferences = extractSourceReferences(input.allValues, input.sourceValues.join(' '));
   const officialWebsiteMentioned = /موقع رسمي|الموقع الرسمي|official website/i.test(input.allValues.join(' '));
   const hasWebsite = sourceReferences.some((source) => source.kind === 'official_website') || officialWebsiteMentioned;
-  const hasMap = sourceReferences.some((source) => source.kind === 'map' && source.scope === 'entity_profile');
-  const hasBooking = sourceReferences.some((source) => source.kind === 'booking' && source.scope === 'entity_profile');
-  const hasSocial = sourceReferences.some((source) => source.kind === 'social' && source.scope === 'entity_profile');
+  const mapMentioned = sourceReferences.some((source) => source.kind === 'map');
+  const bookingMentioned = sourceReferences.some((source) => source.kind === 'booking');
+  const directoryMentioned = sourceReferences.some((source) => source.kind === 'directory');
+  const socialMentioned = sourceReferences.some((source) => source.kind === 'social');
+  const hasMap = sourceReferences.some((source) => source.kind === 'map' && source.url !== null && source.scope === 'entity_profile');
+  const hasBooking = sourceReferences.some((source) => source.kind === 'booking' && source.url !== null && source.scope === 'entity_profile');
+  const hasSocial = sourceReferences.some((source) => source.kind === 'social' && source.url !== null && source.scope === 'entity_profile');
+  const hasDirectoryUrl = sourceReferences.some((source) => source.kind === 'directory' && source.url !== null && source.scope === 'entity_profile');
   const ratingValue = Number(input.rating);
   const rating = Number.isFinite(ratingValue) && input.rating.trim() !== '' && input.rating !== '—'
     ? ratingValue
     : null;
   const hasContact = /\d{7,}/.test(`${input.phone} ${input.mobile}`);
   const missingSourcePlatforms = [
-    ...(!hasMap ? ['Google Maps / Business Profile'] : []),
+    ...(!hasMap ? [mapMentioned ? 'رابط صفحة Google Maps المباشر غير محفوظ' : 'Google Maps / Business Profile'] : []),
     ...(!hasWebsite ? ['الموقع الرسمي'] : []),
     ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['ذُكر موقع رسمي في الملاحظات لكن لم يُحفظ رابطه المباشر'] : []),
-    ...(!hasSocial ? ['Facebook / Instagram'] : []),
-    ...(!sourceReferences.some((source) => source.kind === 'directory') ? ['الأدلة المحلية المصرية المناسبة (Yellow Pages Egypt / 140online / Cybo)'] : []),
-    ...(input.sector === 'accommodation' && !hasBooking ? ['Booking.com / Agoda / Expedia / Trip.com / Tripadvisor / Hostelz بحسب نوع الإقامة'] : []),
+    ...(!hasSocial ? [socialMentioned ? 'رابط صفحة Facebook / Instagram المباشر غير محفوظ' : 'Facebook / Instagram'] : []),
+    ...(!hasDirectoryUrl ? [directoryMentioned ? 'روابط صفحات الأدلة المذكورة غير محفوظة' : 'الأدلة المحلية المصرية المناسبة (Yellow Pages Egypt / 140online / Cybo)'] : []),
+    ...(input.sector === 'accommodation' && !hasBooking ? [bookingMentioned ? 'رابط صفحة منصة الحجز المباشر غير محفوظ' : 'Booking.com / Agoda / Expedia / Trip.com / Tripadvisor / Hostelz بحسب نوع الإقامة'] : []),
     ...(input.sector === 'travel' && !sourceReferences.some((source) => /4safar/i.test(source.platform)) ? ['دليل شركات السياحة المرخصة / 4safar'] : []),
     ...(input.sector === 'real_estate' ? ['منصات عرض العقارات المناسبة لنوع النشاط'] : []),
     ...(input.sector === 'venues_events' ? ['أدلة القاعات والوجهات والفعاليات المحلية'] : []),
@@ -441,8 +446,8 @@ function createProfile(input: {
     ...(!hasContact ? ['رقم تواصل منشور غير متاح أو غير مكتمل'] : []),
     ...(!hasWebsite ? ['لم يُسجل رابط موقع رسمي مستقل'] : []),
     ...(officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website') ? ['الموقع الرسمي مذكور نصيًا لكن رابط URL غير محفوظ؛ يلزم استعادته والتحقق منه'] : []),
-    ...(!hasMap ? ['لم يُسجل رابط صفحة خرائط خاصة بالمنشأة'] : []),
-    ...(input.sector === 'accommodation' && !hasBooking ? ['لم تُسجل صفحة حجز مباشرة على منصة إقامة'] : []),
+    ...(!hasMap ? [mapMentioned ? 'المصدر يذكر Google Maps لكن رابط صفحة المنشأة المباشر غير محفوظ' : 'لم يُسجل رابط صفحة خرائط خاصة بالمنشأة'] : []),
+    ...(input.sector === 'accommodation' && !hasBooking ? [bookingMentioned ? 'منصة حجز مذكورة دون رابط صفحة المنشأة المباشر' : 'لم تُسجل صفحة حجز مباشرة على منصة إقامة'] : []),
     ...(input.status === 'candidate' ? ['المنشأة ما زالت مرشحة وتحتاج استكمال شروط التحقق قبل اعتمادها كعميل مؤكد'] : []),
   ];
   const opportunities = buildOpportunities({

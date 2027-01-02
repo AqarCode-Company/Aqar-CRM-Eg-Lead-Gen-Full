@@ -64,6 +64,15 @@ describe('Gharbia client opportunity analysis', () => {
     expect(hotel?.opportunities.some((item) => item.code === 'local-seo-citations')).toBe(true);
   });
 
+  it('separates observed public services from internal systems that need discovery', () => {
+    for (const profile of GHARBIA_CLIENT_OPPORTUNITY_PROFILES) {
+      expect(profile.observedServices.length).toBeGreaterThan(0);
+      expect(profile.systemsToDiscover.length).toBeGreaterThan(0);
+      expect(profile.systemsToDiscover.every((item) => item.status === 'needs_discovery')).toBe(true);
+      expect(profile.primaryEvidenceGap).toBe(profile.evidenceGaps[0] ?? null);
+    }
+  });
+
   it('does not fabricate a listing URL for a missing platform', () => {
     for (const profile of GHARBIA_CLIENT_OPPORTUNITY_PROFILES) {
       expect(profile.missingSourcePlatforms.every((platform) => platform.trim().length > 0)).toBe(true);

@@ -71,6 +71,7 @@ test('Dakahlia coverage matrix is complete and consistent', () => {
         type: r[2],
         lane: r[3],
         status: r[4] ?? '',
+        route: r.length === 10 ? r[7] : '',
       });
     }
   }
@@ -94,6 +95,9 @@ test('Dakahlia coverage matrix is complete and consistent', () => {
 
   for (const c of cells) {
     assert.ok(c.status.trim(), `missing status for ${c.unit} × ${c.type}`);
+    if (c.lane === 'القاعات والمناسبات' && c.unit.startsWith('مركز ') && c.type !== 'قاعات أفراح' && c.route.includes('استعلام «قاعة أفراح» على كل قرى المركز')) {
+      assert.ok(!c.status.startsWith('صفر'), `wedding-only village search cannot close ${c.unit} × ${c.type}`);
+    }
     assert.match(c.status, /^(?:مفتوحة|مقفولة|صفر مؤرخ)/, `unrecognized status for ${c.unit} × ${c.type}: ${c.status}`);
   }
 
@@ -151,4 +155,28 @@ test('Dakahlia village inventory has only unique coded rows and matches declared
   for (const [centre, expected] of declared) {
     assert.equal(actual.get(centre) ?? 0, expected, centre + ' village count must match dakahliaUnits.tsv');
   }
+});
+
+test('Dakahlia venue coverage matches the master matrix', () => {
+  const master = new Map();
+  for (const file of loadCoverageParts()) {
+    for (const row of parseTsv(readFileSync(file, 'utf8'))) {
+      if (row[0] === 'خلية' && row[3] === 'القاعات والمناسبات') master.set(row[1] + '\0' + row[2], row);
+    }
+  }
+  const files = readdirSync(importsDir).filter((name) => /^dakahliaVenuesCoverage-\d+\.tsv$/.test(name));
+  const seen = new Set();
+  for (const file of files) {
+    for (const row of parseTsv(readFileSync(join(importsDir, file), 'utf8'))) {
+      if (row[0] !== 'خلية') continue;
+      const key = row[1] + '\0' + row[2];
+      assert.ok(!seen.has(key), 'duplicate venue cell: ' + key);
+      seen.add(key);
+      const counterpart = master.get(key);
+      assert.ok(counterpart, 'missing master venue cell: ' + key);
+      assert.deepEqual(row.slice(3, 8), counterpart.slice(3, 8), 'venue status, counts and route must match: ' + key);
+    }
+  }
+  assert.equal(seen.size, 190);
+  assert.equal(master.size, seen.size);
 });

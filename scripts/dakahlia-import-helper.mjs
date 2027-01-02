@@ -96,7 +96,7 @@ function loadCoverage() {
         type: r[2] ?? '',
         status: r[4] ?? '',
         rowCount: Number(r[5] || 0),
-        verifiedCount: Number(r[6] || 0),
+        verifiedCount: r.length === 10 && /^\d+$/.test(r[6] ?? '') ? Number(r[6]) : null,
       });
     }
   }

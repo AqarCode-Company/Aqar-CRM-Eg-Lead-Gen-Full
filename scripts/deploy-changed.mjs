@@ -204,11 +204,11 @@ async function main() {
       report(`- ${project}: deferred until a later run because the Vercel team limit is full.`);
       continue;
     }
+    remaining -= 1;
     if (dryRun) {
       report(`- ${project}: would deploy, ${reason}`);
       continue;
     }
-    remaining -= 1;
     try {
       const { url } = await vercel(token, '/v13/deployments', {}, {
         name: project,

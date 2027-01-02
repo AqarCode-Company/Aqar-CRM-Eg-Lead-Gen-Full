@@ -180,3 +180,94 @@ test('Dakahlia venue coverage matches the master matrix', () => {
   assert.equal(seen.size, 190);
   assert.equal(master.size, seen.size);
 });
+
+const queryAliases = new Map([['قاعات أفراح', ['قاعة أفراح']]]);
+
+function hasTypeQuery(route, type) {
+  return [type, ...(queryAliases.get(type) ?? [])].some((term) =>
+    route.includes('«' + term + '»') || route.includes('استعلام ' + term) || route.includes('بحث ' + term));
+}
+
+test('dated zero cells record a query for their own type', () => {
+  for (const file of loadCoverageParts()) {
+    for (const row of parseTsv(readFileSync(file, 'utf8'))) {
+      if (row[0] !== 'خلية' || !row[4].includes('صفر مؤرخ') || isOpen(row[4])) continue;
+      const route = /^\d+$/.test(row[6] ?? '') ? row[7] ?? '' : row[6] ?? '';
+      assert.ok(hasTypeQuery(route, row[2]), 'dated zero lacks a recorded query for ' + row[1] + ' × ' + row[2]);
+    }
+  }
+});
+
+test('all sector statuses match the Dakahlia master', () => {
+  const master = new Map();
+  for (const file of loadCoverageParts()) {
+    for (const row of parseTsv(readFileSync(file, 'utf8'))) {
+      if (row[0] === 'خلية') master.set(row[1] + '\0' + row[2], row[4]);
+    }
+  }
+  const seen = new Set();
+  for (const file of readdirSync(importsDir)) {
+    const kind = /^dakahlia(HospitalityCoverage|TravelCoverage|RealEstateCoverage|VenuesCoverage)-\d+\.tsv$/.exec(file)?.[1];
+    if (!kind) continue;
+    for (const row of parseTsv(readFileSync(join(importsDir, file), 'utf8'))) {
+      let unit, type, status;
+      if (kind === 'HospitalityCoverage') {
+        if (!/^(مركز|مدينة) /.test(row[0] ?? '')) continue;
+        [unit, type, status] = row;
+      } else {
+        if (row[0] !== 'خلية') continue;
+        unit = row[1];
+        type = kind === 'RealEstateCoverage' ? row[3] : row[2];
+        status = row[kind === 'TravelCoverage' ? 3 : 4];
+      }
+      const key = unit + '\0' + type;
+      assert.ok(!seen.has(key), 'duplicate sector cell: ' + key);
+      seen.add(key);
+      assert.equal(status, master.get(key), 'sector status differs: ' + key);
+    }
+  }
+  assert.equal(seen.size, master.size);
+});
+
+test('generic searches cannot substantiate a dated zero for another type', () => {
+  assert.equal(hasTypeQuery('استعلام «قاعة أفراح» على القرى', 'قاعات أفراح'), true);
+  assert.equal(hasTypeQuery('استعلام «قاعة أفراح» على القرى', 'قاعات مؤتمرات'), false);
+  assert.equal(hasTypeQuery('مسح كل القرى × 6 أنواع', 'ريزورت'), false);
+});
+
+test('closed cells have matching verified lead records and counts', () => {
+  const counts = new Map();
+  const sources = [
+    { pattern: /^dakahliaHospitalityLeads\.tsv$/, unit: 1, type: 2, state: 8 },
+    { pattern: /^dakahliaTravelLeads-\d+\.tsv$/, unit: 1, type: 2, state: 14 },
+    { pattern: /^dakahliaRealEstateLeads-\d+\.tsv$/, unit: 3, type: 1, state: 9 },
+    { pattern: /^dakahliaVenues-\d+\.tsv$/, unit: 1, type: 2, state: 14 },
+  ];
+  for (const source of sources) {
+    const files = readdirSync(importsDir).filter((file) => source.pattern.test(file));
+    assert.ok(files.length, 'missing lead files: ' + source.pattern);
+    for (const file of files) {
+      for (const row of parseTsv(readFileSync(join(importsDir, file), 'utf8'))) {
+        if (!/^(verified|candidate)/.test(row[source.state] ?? '')) continue;
+        const key = row[source.unit] + '\0' + row[source.type];
+        const count = counts.get(key) ?? { total: 0, verified: 0 };
+        count.total++;
+        if (row[source.state].startsWith('verified')) count.verified++;
+        counts.set(key, count);
+      }
+    }
+  }
+  for (const file of loadCoverageParts()) {
+    for (const row of parseTsv(readFileSync(file, 'utf8'))) {
+      if (row[0] !== 'خلية' || !row[4].startsWith('مقفولة') || row[4].includes('صفر مؤرخ')) continue;
+      const key = row[1] + '\0' + row[2];
+      const count = counts.get(key);
+      assert.ok(count?.verified, 'closed cell lacks verified leads: ' + key);
+      const expected = row[3] === 'السفر' ? count.verified : count.total;
+      assert.equal(Number(row[5]), expected, 'lead count differs: ' + key);
+      if (row[3] === 'العقارات' || row[3] === 'القاعات والمناسبات') {
+        assert.equal(Number(row[6]), count.verified, 'verified count differs: ' + key);
+      }
+    }
+  }
+});

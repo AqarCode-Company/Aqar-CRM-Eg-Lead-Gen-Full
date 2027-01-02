@@ -26,6 +26,12 @@ export interface ClientOpportunity {
   evidence: string[];
 }
 
+export interface SystemDiscoveryItem {
+  system: string;
+  status: 'needs_discovery';
+  reason: string;
+}
+
 export interface GharbiaClientOpportunityProfile {
   clientName: string;
   sector: GharbiaClientSector;
@@ -34,6 +40,10 @@ export interface GharbiaClientOpportunityProfile {
   verificationStatus: string;
   sourceReferences: ClientSourceReference[];
   sourceNotes: string;
+  observedServices: string[];
+  observedDigitalAssets: string[];
+  primaryEvidenceGap: string | null;
+  systemsToDiscover: SystemDiscoveryItem[];
   missingSourcePlatforms: string[];
   evidenceGaps: string[];
   opportunities: ClientOpportunity[];
@@ -403,6 +413,56 @@ function buildOpportunities(input: {
   return opportunities;
 }
 
+function getObservedServices(
+  sector: GharbiaClientSector,
+  niche: string,
+  allValues: string[],
+): string[] {
+  const text = allValues.join(' ');
+  const base: Record<GharbiaClientSector, string> = {
+    accommodation: 'خدمات إقامة وضيافة',
+    travel: 'خدمات سفر وسياحة',
+    real_estate: 'خدمات عقارية / مقاولات',
+    venues_events: 'خدمات وجهات وفعاليات',
+  };
+  const services = [base[sector], niche];
+  const signals: Array<{ pattern: RegExp; label: string }> = [
+    { pattern: /مطعم|restaurant/i, label: 'مطعم / خدمة طعام' },
+    { pattern: /كافيه|مقهى|cafe/i, label: 'كافيه' },
+    { pattern: /قاعات أفراح|قاعة مناسبات|wedding hall/i, label: 'استضافة مناسبات وأفراح' },
+    { pattern: /قاعات مؤتمرات|مؤتمرات|conference/i, label: 'استضافة مؤتمرات واجتماعات' },
+    { pattern: /مسبح|حمام سباحة|pool/i, label: 'مرافق سباحة' },
+    { pattern: /شاطئ|بيتش|beach/i, label: 'خدمات شاطئية' },
+    { pattern: /مراكب نيلية|عائمات|nile boat/i, label: 'رحلات نيلية' },
+    { pattern: /تأشيرات|فيزا|visa/i, label: 'خدمات تأشيرات' },
+    { pattern: /حج|عمرة|hajj|umrah/i, label: 'حج وعمرة' },
+    { pattern: /تذاكر طيران|طيران|airline ticket/i, label: 'تذاكر طيران' },
+    { pattern: /تأجير سيارات|car rental/i, label: 'تأجير سيارات' },
+    { pattern: /ترجمة|translation/i, label: 'خدمات ترجمة' },
+    { pattern: /إدارة أملاك|إدارة عقارات|property management/i, label: 'إدارة أملاك' },
+    { pattern: /تطوير عقاري|مطور عقاري|development/i, label: 'تطوير عقاري' },
+    { pattern: /مقاولات|contracting/i, label: 'مقاولات وتوريدات' },
+  ];
+  for (const signal of signals) {
+    if (signal.pattern.test(text) && !services.includes(signal.label)) services.push(signal.label);
+  }
+  return [...new Set(services.filter((item) => item.trim().length > 0))];
+}
+
+function getSystemsToDiscover(sector: GharbiaClientSector): SystemDiscoveryItem[] {
+  const systems: Record<GharbiaClientSector, string[]> = {
+    accommodation: ['PMS لإدارة الفندق والغرف', 'Channel Manager لمزامنة منصات الحجز', 'محرك حجز مباشر', 'CRM للنزلاء والاستفسارات', 'POS للمطاعم والخدمات الإضافية', 'إدارة التدبير الفندقي والصيانة', 'Revenue Management للتسعير والإشغال'],
+    travel: ['CRM لعملاء وطلبات السفر', 'نظام حجوزات وتذاكر وموردين', 'إدارة ملفات التأشيرات والمستندات', 'إدارة مجموعات الرحلات والحج والعمرة', 'التحصيل والتسويات المالية'],
+    real_estate: ['CRM للمبيعات والعملاء العقاريين', 'إدارة مخزون الوحدات والإعلانات', 'إدارة الأملاك والعقود والتحصيل', 'إدارة المشروعات والمقايسات والمشتريات'],
+    venues_events: ['تقويم حجوزات وإتاحة المواعيد', 'إدارة عروض الأسعار والعقود والعربون', 'POS والتذاكر والمدفوعات', 'إدارة العضويات والدخول عند انطباقها', 'إدارة تشغيل الفعاليات والموردين'],
+  };
+  return systems[sector].map((system) => ({
+    system,
+    status: 'needs_discovery',
+    reason: 'لم يثبت وجود النظام أو غيابه من البيانات العامة؛ يجب سؤاله وفحص سير العمل قبل تقديم عرض أو اقتراح استبدال.',
+  }));
+}
+
 function createProfile(input: {
   name: string;
   sector: GharbiaClientSector;
@@ -450,6 +510,16 @@ function createProfile(input: {
     ...(input.sector === 'accommodation' && !hasBooking ? [bookingMentioned ? 'منصة حجز مذكورة دون رابط صفحة المنشأة المباشر' : 'لم تُسجل صفحة حجز مباشرة على منصة إقامة'] : []),
     ...(input.status === 'candidate' ? ['المنشأة ما زالت مرشحة وتحتاج استكمال شروط التحقق قبل اعتمادها كعميل مؤكد'] : []),
   ];
+  const observedServices = getObservedServices(input.sector, input.niche, input.allValues);
+  const observedDigitalAssets = sourceReferences.map((source) =>
+    source.url
+      ? `${source.platform}: ${source.scope === 'entity_profile' ? 'صفحة منشأة مباشرة' : source.scope === 'category_directory' ? 'صفحة دليل تصنيفية' : source.scope === 'generic_search' ? 'بحث عام' : 'رابط غير مصنف'}`
+      : `${source.platform}: مذكور في المصدر دون رابط مباشر محفوظ`,
+  );
+  if (officialWebsiteMentioned && !sourceReferences.some((source) => source.kind === 'official_website')) {
+    observedDigitalAssets.push('الموقع الرسمي: مذكور نصيًا دون رابط مباشر محفوظ');
+  }
+  const systemsToDiscover = getSystemsToDiscover(input.sector);
   const opportunities = buildOpportunities({
     sector: input.sector,
     niche: input.niche,
@@ -470,6 +540,10 @@ function createProfile(input: {
     verificationStatus: input.status,
     sourceReferences,
     sourceNotes: input.sourceValues.join(' '),
+    observedServices,
+    observedDigitalAssets: [...new Set(observedDigitalAssets)],
+    primaryEvidenceGap: evidenceGaps[0] ?? null,
+    systemsToDiscover,
     missingSourcePlatforms,
     evidenceGaps,
     opportunities,

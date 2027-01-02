@@ -10,22 +10,22 @@ const MIN_PUBLISHED_PHONE_DIGITS = 5;
 const GHARBIA_BOUNDS = { minLat: 30.4, maxLat: 31.5, minLon: 30.4, maxLon: 31.8 };
 
 function parseTsv(value: string): string[][] {
-  return value.split('\\n').filter((line) => line.trim().length > 0).map((line) => line.split('\\t'));
+  return value.split('\n').filter((line) => line.trim().length > 0).map((line) => line.split('\t'));
 }
 
 function hasPublishedPhone(row: string[], indexes: number[]): boolean {
-  return indexes.some((index) => (row[index] ?? '').replace(/\\D/g, '').length >= MIN_PUBLISHED_PHONE_DIGITS);
+  return indexes.some((index) => (row[index] ?? '').replace(/\D/g, '').length >= MIN_PUBLISHED_PHONE_DIGITS);
 }
 
 function hasSourceUrl(row: string[], indexes: number[]): boolean {
-  return indexes.some((index) => /https?:\\/\\//.test(row[index] ?? ''));
+  return indexes.some((index) => /https?:\/\//.test(row[index] ?? ''));
 }
 
 function hasOutOfAreaMapPoint(row: string[], indexes: number[]): boolean {
   return indexes.some((index) => {
     const value = row[index] ?? '';
-    const match = value.match(/!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/)
-      ?? value.match(/@(-?\\d+(?:\\.\\d+)?),(-?\\d+(?:\\.\\d+)?)/);
+    const match = value.match(/!3d(-?\d+(?:\.\d+)?)!4d(-?\d+(?:\.\d+)?)/)
+      ?? value.match(/@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/);
     if (!match) return false;
     const lat = Number(match[1]);
     const lon = Number(match[2]);
@@ -56,8 +56,7 @@ describe('Gharbia sector verification contract', () => {
   });
 
   it('keeps real-estate verified rows backed by a published phone and map/source URL', () => {
-    const rows = GHARBIA_REAL_ESTATE_LEADS_ROWS;
-    expect(invalidVerifiedRows(rows, 9, [5], [6, 10])).toEqual([]);
+    expect(invalidVerifiedRows(GHARBIA_REAL_ESTATE_LEADS_ROWS, 9, [5], [6, 10])).toEqual([]);
   });
 
   it('does not promote known location/contact exceptions back to verified', () => {

@@ -172,6 +172,20 @@ export function extractMapsPlaceUrl(value: string | null | undefined): string | 
   return isMapsPlaceUrl(embeddedUrl) ? embeddedUrl : null;
 }
 
+/** Keep an official site when a source cell also includes a Google Maps place URL. */
+export function extractCompanyWebsite(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const trimmed = value.trim();
+  const urls = trimmed.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
+  if (urls.length > 0) {
+    const websiteUrl = urls
+      .map((url) => url.replace(/[),.;]+$/, ''))
+      .find((url) => !isMapsPlaceUrl(url));
+    return websiteUrl ?? null;
+  }
+  return isMapsPlaceUrl(trimmed) ? null : trimmed;
+}
+
 /** Keep a Maps place URL as source evidence when it was supplied outside the source column. */
 export function mapsPlaceEvidenceNote(
   rawWebsite: string | null | undefined,
@@ -735,7 +749,7 @@ export async function analyzeImportRows(
 
     const rawWebsite = pick('website');
     const mapsPlaceUrl = extractMapsPlaceUrl(rawWebsite);
-    const website = mapsPlaceUrl ? null : rawWebsite || extractDomainFromNotes(rawNotes);
+    const website = rawWebsite ? extractCompanyWebsite(rawWebsite) : extractDomainFromNotes(rawNotes);
     const demoUrl = pick('demoUrl');
     const websiteStatus = inferWebsiteStatus(website, explicitWebsiteStatus, otaPlatforms);
     const address = pick('address')?.slice(0, 400) ?? null;

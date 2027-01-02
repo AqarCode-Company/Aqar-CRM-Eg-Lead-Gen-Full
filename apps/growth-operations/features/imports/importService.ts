@@ -690,6 +690,7 @@ export async function analyzeImportRows(
   const country = refs.countries.find((c) => c.id === defaults.countryId);
   const callingCode = country?.callingCode ?? '+20';
   const seenInBatch = new Set<string>();
+  const seenPhonesInBatch = new Map<string, string>();
 
   const analyzed: AnalyzedImportRow[] = [];
   for (let idx = 0; idx < rows.length; idx += 1) {
@@ -843,6 +844,12 @@ export async function analyzeImportRows(
       (primaryPhoneE164 ? byPhone.get(primaryPhoneE164) : undefined) ??
       (mobileE164 ? byPhone.get(mobileE164) : undefined);
     const existingMatch = nameMatch ?? phoneMatch;
+    const batchPhoneMatch = primaryPhoneE164 ? seenPhonesInBatch.get(primaryPhoneE164) : mobileE164 ? seenPhonesInBatch.get(mobileE164) : undefined;
+    if (batchPhoneMatch && normalizeArabicText(batchPhoneMatch) !== normName) {
+      warnings.push(
+        'Phone number is also present on another row in this import with a different company name; confirm whether the contact is shared before importing separately.',
+      );
+    }
     if (phoneMatch && nameMatch?.id !== phoneMatch.id && normalizeArabicText(phoneMatch.name) !== normName) {
       warnings.push(
         'Phone number matches a differently named company/contact; confirm whether the contact is shared before skipping or inserting as a separate company.',
@@ -868,6 +875,11 @@ export async function analyzeImportRows(
       resolution = 'skip';
     } else if (normName) {
       seenInBatch.add(nameKey);
+    }
+    if (errors.length === 0 && companyName) {
+      for (const phone of new Set([primaryPhoneE164, mobileE164].filter((value): value is string => Boolean(value)))) {
+        if (!seenPhonesInBatch.has(phone)) seenPhonesInBatch.set(phone, companyName);
+      }
     }
 
     analyzed.push({

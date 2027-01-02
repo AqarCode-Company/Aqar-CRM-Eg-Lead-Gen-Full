@@ -29,6 +29,7 @@ describe('CRM import geographic column mapping', () => {
     const mapsUrl = 'https://www.google.com/maps/place/Example';
     expect(mapsPlaceEvidenceNote(mapsUrl, null, 'خرائط جوجل — بحث بالوحدة · 31 ديسمبر 2026')).toContain(mapsUrl);
     expect(mapsPlaceEvidenceNote(mapsUrl, null, `خرائط جوجل · ${mapsUrl}`)).toBeNull();
+    expect(mapsPlaceEvidenceNote(null, null, 'خرائط جوجل', `صفحة خرائط جوجل: ${mapsUrl}`)).toContain(mapsUrl);
     expect(mapsPlaceEvidenceNote('https://example.com', null, 'official website')).toBeNull();
   });
 

@@ -29,6 +29,7 @@ The workflow is intentionally **staged and reviewable**, not bidirectional. The 
 - **dated zero:** a cell may close as zero only after a dated search has covered the named local units/villages and relevant source routes; candidate-only cells remain open.
 - **out-of-area map pin:** keep as candidate until a Gharbia branch is independently evidenced. Do not accept a matching brand name as proof of a local branch.
 - **shared phone:** a phone shared by differently named businesses is a review signal, not proof that the businesses are the same company. Choose `insert_new` only after confirming distinct establishments; otherwise update the matched company.
+- The current Gharbia review found shared numbers across Grand Babilon/Dimora, Villa Almasa/Porto Diamond, and two El-Safty contractor names. Keep these as review cases; do not merge by phone alone. Repeated travel brand names in different units are retained as separate branches where their place IDs and branch evidence differ.
 
 ## 4. Gharbia coverage baseline
 

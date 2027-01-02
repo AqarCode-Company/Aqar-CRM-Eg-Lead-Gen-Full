@@ -1,6 +1,6 @@
 /**
  * Gharbia venues and events dataset (117 rows, 97 verified / 20 candidate): wedding and conference halls, clubs and
- * beaches, Nile boats, booking desks, real estate and contracting — 10 units (طنطا، المحلة الكبرى
+ * beaches, Nile boats, and booking desks — 10 units (طنطا، المحلة الكبرى
  * + المراكز الثمانية) per the 2026 division, 31 December 2026.
  * Travel agencies are NOT in this file: they live in gharbiaTravelLeads.ts.
  * Village rule: a row whose address names a village belongs to that village's markaz (column 15 keeps the village).

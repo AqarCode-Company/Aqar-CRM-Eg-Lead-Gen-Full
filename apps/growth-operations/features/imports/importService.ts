@@ -164,6 +164,18 @@ export function isMapsPlaceUrl(value: string | null | undefined): boolean {
   return Boolean(value && MAPS_URL_PATTERN.test(value.trim()));
 }
 
+/** Keep a Maps place URL as source evidence when it was supplied in the website column. */
+export function mapsPlaceEvidenceNote(
+  rawWebsite: string | null | undefined,
+  rawNotes: string | null | undefined,
+  sourceLabel: string | null | undefined,
+): string | null {
+  if (!isMapsPlaceUrl(rawWebsite)) return null;
+  const url = rawWebsite!.trim();
+  if (rawNotes?.includes(url) || sourceLabel?.includes(url)) return null;
+  return `رابط صفحة المكان على خرائط Google: ${url}`;
+}
+
 export function suggestColumnMapping(headers: string[]): Record<string, CrmImportField> {
   const mapping: Record<string, CrmImportField> = {};
   const usedFields = new Set<CrmImportField>();
@@ -769,6 +781,8 @@ export async function analyzeImportRows(
     if (sourceLabel) {
       noteParts.push(`المصدر: ${sourceLabel}`);
     }
+    const mapsEvidenceNote = mapsPlaceEvidenceNote(rawWebsite, rawNotes, sourceLabel);
+    if (mapsEvidenceNote) noteParts.push(mapsEvidenceNote);
     const notes = noteParts.length > 0 ? noteParts.join('\n').slice(0, 4000) : null;
 
     const sourceId = resolveImportSourceId(ownerId, sourceLabel);
